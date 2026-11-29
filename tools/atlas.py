@@ -408,6 +408,11 @@ ALSO = {
 }
 CITIES = 15  # per country, the most populated, its capital too
 NOTABLE = 3  # and the cities Natural Earth ranks this notable or more (Vladivostok), wherever they are
+LARGE = 500_000  # and every city this populated or more (its urban area, POP_MAX: Bonn)
+# and the capitals a school atlas names: each first-level division's (a région's, a state's, a
+# province's: Rennes, Turku), and a country's other capitals Natural Earth marks (its official,
+# legislative or former one: The Hague, Kyoto, Lagos)
+CAPITALS = ("Admin-1 capital", "Admin-1 region capital", "Admin-0 capital alt")
 TOLERANCE = 0.03  # degrees: a point closer than this to the line it would cut away goes
 SMALLEST = 0.02  # square degrees: smaller islands left out, unless they are the country itself
 SCALE = 100  # coordinates kept as integers, in hundredths of a degree (about 1 km)
@@ -1064,7 +1069,9 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         # its capital, and its nations' (Edinburgh, Cardiff, Belfast: Natural Earth's "region capital")
         capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
         notable = [p for p in found if (p.get("SCALERANK") or 99) <= NOTABLE]
-        chosen = list({id(p): p for p in capitals + found[:CITIES] + notable}.values())
+        regional = [p for p in found if p.get("FEATURECLA") in CAPITALS or p.get("CAPIN")]
+        large = [p for p in found if (p.get("POP_MAX") or 0) >= LARGE]
+        chosen = list({id(p): p for p in capitals + found[:CITIES] + notable + regional + large}.values())
         for p in chosen:
             x, y = p["_xy"]
             (left, _, right, _) = out_countries[code]["b"]

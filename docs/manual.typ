@@ -1,10 +1,10 @@
 // The manual of notosaurus-atlas and notosaurus-atlas-history: every map in it drawn as it is
 // read, by the code beside it (tools/docs.py manual; tests/test_docs.py checks each refusal it
 // quotes against Typst's own message)
-#import "@preview/notosaurus-atlas:0.20.0": map
-#import "@preview/notosaurus-atlas-history:0.20.0" as history
+#import "@preview/notosaurus-atlas:0.21.0": map, population
+#import "@preview/notosaurus-atlas-history:0.21.0" as history
 
-#let version = "0.20.0"
+#let version = "0.21.0"
 #let accent = rgb("#0b6aa8")
 
 #set document(title: "notosaurus-atlas: the manual", author: "Chabanois Cédric")
@@ -40,7 +40,7 @@
 // notosaurus-atlas-history's map; `beside`: the map to the right of the code, else under it
 #let example(code, past: false, beside: true) = {
   set par(justify: false)
-  let drawn = eval(code.text, mode: "markup", scope: (map: if past { history.map } else { map }))
+  let drawn = eval(code.text, mode: "markup", scope: (map: if past { history.map } else { map }, population: population))
   let source = raw(code.text, lang: "typ", block: true)
   block(breakable: false, above: 1.1em, below: 1.3em, if beside {
     grid(columns: (1fr, auto), column-gutter: 10pt, align: top, source, drawn)
@@ -122,17 +122,24 @@ give it for other systems.
 
 ```sh
 dir=~/.local/share/typst/packages/preview
-mkdir -p $dir/notosaurus-atlas/0.20.0 $dir/notosaurus-atlas-history/0.20.0
-tar -xzf notosaurus-atlas-0.20.0.tar.gz -C $dir/notosaurus-atlas/0.20.0
-tar -xzf notosaurus-atlas-history-0.20.0.tar.gz -C $dir/notosaurus-atlas-history/0.20.0
+mkdir -p $dir/notosaurus-atlas/0.21.0 $dir/notosaurus-atlas-history/0.21.0
+tar -xzf notosaurus-atlas-0.21.0.tar.gz -C $dir/notosaurus-atlas/0.21.0
+tar -xzf notosaurus-atlas-history-0.21.0.tar.gz -C $dir/notosaurus-atlas-history/0.21.0
 ```
 
-Then import the one you need:
+Then import one of them, not both:
+
+- For maps of today's world only, import *notosaurus-atlas*.
+- For maps of past years, import *notosaurus-atlas-history*. Its `map` replaces the atlas's and
+  draws today's world too (without `year`, or with a year from 1992 on): a document needs no other
+  import. Its licence is the GPL-3.0's for the borders of past years (@licences).
 
 ```typ
-#import "@preview/notosaurus-atlas:0.20.0": map           // today's world
-#import "@preview/notosaurus-atlas-history:0.20.0": map   // the same, with `year`
+#import "@preview/notosaurus-atlas:0.21.0": map           // today's world
+#import "@preview/notosaurus-atlas-history:0.21.0": map   // today's world and past years
 ```
+
+Both packages also export `population` (@values).
 
 A map is a block, like an image: put it in a figure, a grid, a page of its own. The examples of
 this manual are compiled on a page as large as the map
@@ -184,9 +191,11 @@ country, they are drawn in insets under its map (@insets).
 == Cities <cities>
 
 #parameter("cities") puts a red dot on each city, its name beside it; a capital's name is in bold.
-The atlas has some 2,370 cities: every country's capital, the largest cities (Natural Earth's
-populated places), and some 130 places of history lessons that Natural Earth lacks or names
-otherwise, from Wikidata: Troy, Carthage, Aix-la-Chapelle, Verdun, Austerlitz, Wittenberg,
+The atlas has some 3,560 cities, from Natural Earth's populated places: every country's capital
+and its other capitals (The Hague, Kyoto); every first-level division's capital (a French
+région's, a US state's, a province's: Rennes, Sacramento); each country's 15 most populated
+cities and every city of half a million people or more (Bonn). It also has some 130 places of
+history lessons that Natural Earth lacks or names otherwise, from Wikidata: Troy, Carthage, Aix-la-Chapelle, Verdun, Austerlitz, Wittenberg,
 Ðiện Biên Phủ… A city is found by its name in any of the six languages (`"Seville"`, `"Séville"`,
 `"Sevilla"`), and by a former name (`"Leningrad"`, `"Stalingrad"`, `"Peking"`). A former town
 that is a place of its own keeps its own dot: `"Constantinople"`, `"Lutèce"`.
@@ -318,28 +327,42 @@ is a dictionary from a city's name to its value; the cities valued are shown, wh
 `cities` or not. #parameter("unit") says what the values are, as the legend writes it: values need
 one. The legend shows the largest value's circle and a round one below it.
 
+The values are yours, with their source. Below are the UN's figures for the largest urban
+agglomerations in 2018 (UN DESA, _World Urbanization Prospects: The 2018 Revision_), rounded
+to a tenth of a million:
+
 #example(```typ
 #map(
-  countries: ("France",),
-  values: ("Paris": 11, "Lyon": 2.3,
-    "Marseille": 1.9, "Toulouse": 1.5),
+  values: ("São Paulo": 21.7,
+    "Mexico City": 21.6, "New York": 18.8,
+    "Buenos Aires": 15.0, "Lima": 10.4),
   unit: "million people",
   width: 6cm,
 )
 ```)
 
-The numbers above are rounded, for the example's sake. `values: "population"` takes each city's population from the atlas (Natural Earth's, its urban
-area's) in millions, for the cities in `cities`. In French, German, Spanish, Italian and
-Portuguese (`#set text(lang: …)`), the legend writes a decimal comma.
+The atlas has a population for each of its cities, and #parameter("population") gives them by
+name, as a dictionary for `values`: `population("Tokyo", "Delhi")`. They are each city's urban
+area in millions, rounded to a tenth, from Natural Earth's populated places (5.1.2, `POP_MAX`),
+and they date from *circa 2010*. For the 500 or so largest urban areas they are the UN's
+_World Urbanization Prospects_ (2007 revision) estimates, taken by Natural Earth in 2010; for
+the others they are derived from LandScan. Write a newer source's numbers when the map needs
+today's. In French, German, Spanish, Italian and Portuguese (`#set text(lang: …)`), the legend
+writes a decimal comma.
 
 #example(```typ
+#set text(lang: "fr")
 #map(
-  cities: ("Tokyo", "Delhi", "Shanghai", "São Paulo", "Mexico City", "Cairo"),
-  values: "population",
-  unit: "million people",
-  width: 8cm,
+  countries: ("France",),
+  values: population("Paris", "Lyon",
+    "Marseille", "Toulouse", "Nantes"),
+  unit: "millions d'habitants",
+  width: 6cm,
 )
-```, beside: false)
+```)
+
+`values: "population"`, which earlier versions took, is refused, with its message pointing to
+`population()` (@refusals).
 
 = Routes and flows
 
@@ -536,6 +559,15 @@ come under it.
 
 = Past years <past>
 
+#block(fill: rgb("#eef5fb"), stroke: 0.6pt + accent, radius: 3pt, inset: 9pt, width: 100%, {
+  set par(justify: false)
+  [*Import notosaurus-atlas-history* for maps of past years:
+  `#import "@preview/notosaurus-atlas-history:0.21.0": map`. Its `map` replaces notosaurus-atlas's
+  (import one or the other, not both): it takes `year`, and draws today's world as well. *Its
+  borders of past years are under the GPL-3.0* (derived from historical-basemaps, @licences): a
+  map drawn of a past year reproduces them.]
+})
+
 notosaurus-atlas-history's `map` is notosaurus-atlas's, with #parameter("year") drawing the states
 of that year: their borders, their names, the colonies with their empire. Everything else is the
 same.
@@ -636,7 +668,7 @@ A name it does not have at all:
 
 #refusal(`#map(countries: ("Atlantis",))`, `no country called "Atlantis" in the atlas: its usual name, or its three-letter code ("ESP")`)
 
-#refusal(`#map(countries: ("France",), cities: ("Rennes",))`, `no city called "Rennes" in the atlas (a country's capital, its largest cities, the places of history lessons): leave it out`)
+#refusal(`#map(countries: ("France",), cities: ("Carnac",))`, `no city called "Carnac" in the atlas (a country's capital, its regions' capitals, its largest cities, the places of history lessons): leave it out`)
 
 A past year, with notosaurus-atlas or out of the layers' years:
 
@@ -653,6 +685,8 @@ A state of the past without its year, and today's country in a year it was not a
 A parameter given wrong:
 
 #refusal(`#map(cities: ("Paris", "Lyon"), values: ("Paris": 12, "Lyon": 2))`, `values need their unit, as the legend writes it (unit: "millions d'habitants")`)
+
+#refusal(`#map(cities: ("Tokyo",), values: "population", unit: "millions")`, `values: "population" is no more: values are numbers with their source, ("Tokyo": 37.4, "Delhi": 32.9), or the atlas's own, population("Tokyo", "Delhi") (Natural Earth's urban areas, circa 2010)`)
 
 #refusal(`#map(routes: ((name: "R", places: ("Madrid", "Lisbon")),))`, `"Madrid" is not by the sea: a sea route passes ports, capes, canals, seas and straits, countries or islands by the sea`)
 
@@ -715,7 +749,7 @@ Public License v3.0 or later.
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
   [`groups`], [`(name, countries, regions)`; `empire` with a year], [@groups],
   [`zones`], [`(name, countries, regions, places, around)`], [@zones],
-  [`values`, `unit`], [`(city: number)` or `"population"`; the legend's unit], [@values],
+  [`values`, `unit`], [`(city: number)`, yours or `population(…)`'s; the legend's unit], [@values],
   [`routes`], [`(name, places, by: "sea" or "land")`], [@routes],
   [`flows`], [`(from, to, from-name, to-name, kind, value, label)`], [@flows],
   [`points`], [`(name, at: (lat, lon), icon, label)`], [@points],

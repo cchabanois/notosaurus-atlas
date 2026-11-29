@@ -20,7 +20,7 @@ A country, its cities and its rivers:
 ![France with eight cities and four rivers](examples/france.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.20.0": map
+#import "@preview/notosaurus-atlas:0.21.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
@@ -69,17 +69,24 @@ A sea route. The map works out its way over the sea, round Africa here:
 ))
 ```
 
-Proportional circles, here the cities' populations from the atlas:
+Proportional circles. Here the numbers are the UN's (World Urbanization Prospects 2018), given
+with the map:
 
-![The largest cities sized by their population](examples/megacities.png)
+![The largest cities of the Americas sized by their population in 2018](examples/megacities.png)
 
 ```typ
 #map(
-  cities: ("Tokyo", "Delhi", "Shanghai", "São Paulo", "Mexico City", "Cairo", "Mumbai", "New York", "Lagos", "Paris"),
-  values: "population",
+  values: ("São Paulo": 21.7, "Mexico City": 21.6, "New York": 18.8, "Buenos Aires": 15.0,
+    "Rio de Janeiro": 13.3, "Los Angeles": 12.5, "Bogotá": 10.6, "Lima": 10.4),
   unit: "million people",
 )
 ```
+
+`population("Tokyo", "Delhi")` gives the atlas's own figures instead, as a dictionary for
+`values`. They are Natural Earth's (`POP_MAX`, 5.1.2): urban areas circa 2010. For the 500 or so
+largest, these are the UN's World Urbanization Prospects (2007 revision) estimates; for the
+others, LandScan-derived. Import it with the map:
+`#import "@preview/notosaurus-atlas:0.21.0": map, population`.
 
 A country's far lands, each in an inset:
 
@@ -96,14 +103,14 @@ The [examples folder](examples/) has more: regions, flows, a polar view, names i
 
 ## Quick start
 
-The package is not on Typst Universe yet. Download `notosaurus-atlas-0.20.0.tar.gz` from the
+The package is not on Typst Universe yet. Download `notosaurus-atlas-0.21.0.tar.gz` from the
 [releases](https://github.com/cchabanois/notosaurus-atlas/releases) and unpack it as a local package
-in `{data-dir}/typst/packages/preview/notosaurus-atlas/0.20.0/`. On Linux, `{data-dir}` is
+in `{data-dir}/typst/packages/preview/notosaurus-atlas/0.21.0/`. On Linux, `{data-dir}` is
 `~/.local/share`. [Typst's local packages](https://github.com/typst/packages#local-packages)
 gives it for other systems. Then:
 
 ```typ
-#import "@preview/notosaurus-atlas:0.20.0": map
+#import "@preview/notosaurus-atlas:0.21.0": map
 
 #map(countries: ("Spain",), cities: ("Madrid", "Barcelona", "Seville"))
 ```
@@ -120,7 +127,7 @@ Every parameter is optional; a map needs at least one place to show.
 | `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands; oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas; a ring when too small to see |
 | `groups` | `(name: …, countries: …, regions: …)`; at most 8 groups and zones together | each in its own colour, named in the legend |
 | `zones` | `(name: …, countries: …, regions: …, places: …, around: …)` | an outlined, tinted area named in the legend |
-| `values`, `unit` | `("Tokyo": 37.4, …)` or `"population"`; the legend's unit | proportional circles on the cities |
+| `values`, `unit` | `("Tokyo": 37.4, …)`, your numbers or `population(…)`'s; the legend's unit | proportional circles on the cities |
 | `routes` | `(name: …, places: (…), by: "sea" or "land")` | an arrowed line; by sea it finds its way over the water |
 | `flows` | `(from: …, to: …, kind: …, value: …, label: …)` | curved arrows, one colour for each kind, as wide as their value |
 | `points`, `lines` | `(name: …, at: (lat, lon))`; `(name: …, through: (…), style: "wall")` | what the atlas lacks, by coordinates |

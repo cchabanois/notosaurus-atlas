@@ -20,7 +20,7 @@ What the map draws:
 - **Countries** by their usual name in French, English, German, Spanish, Italian or Portuguese,
   or their ISO code (`"Espagne"`, `"Spain"`, `"ESP"`); their far parts in insets (France's
   overseas departments, Hawaii); small lands ringed so they show.
-- **Cities**: capitals, the largest cities, and the places of history lessons by today's or a
+- **Cities**: capitals, the regions' capitals, the largest cities, and the places of history lessons by today's or a
   former name (`"Constantinople"`, `"Lutèce"`, `"Leningrad"`, `"Aix-la-Chapelle"`, `"Verdun"`).
 - **Regions** (a country's first-level divisions, and nations such as Scotland), **rivers**,
   **reliefs** (mountains, deserts, plains, peninsulas, islands) and **waters** (oceans, seas,
@@ -48,7 +48,7 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 [Typst's packages](https://github.com/typst/packages#local-packages) for other systems):
 
 ```typ
-#import "@preview/notosaurus-atlas:0.20.0": map
+#import "@preview/notosaurus-atlas:0.21.0": map
 
 #set page(width: auto, height: auto, margin: 6pt)
 #map(countries: ("France",), cities: ("Paris", "Lyon", "Marseille"), rivers: ("Loire", "Seine"))
@@ -56,7 +56,7 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 ```
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.20.0": map
+#import "@preview/notosaurus-atlas-history:0.21.0": map
 
 #map(
   year: 1914,
@@ -128,7 +128,8 @@ gh release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --di
 
 The tests draw maps with the checkout's packages on the data of `dist/`'s archives (the
 packages' version if built, else the newest; `ATLAS_DIST=<folder>` another), as Notosaurus draws
-them. CI does the same with the latest release's archives.
+them. CI does the same with the archives of the packages' version, its newest pre-release
+(`v<version>-rc.<n>`) before the final one, else the latest release's (`tools/release_data.sh`).
 
 The examples (`packages/<name>/examples/*.typ`) are drawn by the tests too, each against the
 image beside it: after a change to an example or to a `lib.typ` that changes how it draws, make

@@ -1,5 +1,5 @@
 // Names in another language: Germany, Austria and Switzerland in German
-#import "@preview/notosaurus-atlas:0.20.0": map
+#import "@preview/notosaurus-atlas:0.21.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #set text(lang: "de")

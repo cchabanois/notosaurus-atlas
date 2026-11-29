@@ -58,6 +58,17 @@ def test_a_city_by_a_former_name(today, former):
     assert len(dots) == 1 and (today is None or dots == {dot(today)})
 
 
+def test_the_cities_a_school_atlas_names():
+    """Besides each country's capital and its most populated: every first-level division's
+    capital (Rennes, a région's; Turku; Sacramento, a state's), a country's other capitals
+    (The Hague, Kyoto) and every city of half a million people or more (Bonn): a lesson's
+    cities were refused, left out of its map."""
+    body = '#map(countries: ("France", "Germany"), cities: ("Paris", "Rennes", "Bonn"), labels: false)'
+    assert compile_svg(body).startswith("<svg")
+    for name in ("Turku", "Sacramento", "The Hague", "Kyoto"):
+        assert compile_svg(f'#map(cities: ("{name}",), labels: false)').startswith("<svg"), name
+
+
 def test_the_places_of_history_lessons_found():
     """Places of history lessons Natural Earth lacks (Aix-la-Chapelle, Cordoue, Troie, Verdun,
     Austerlitz, Ðiện Biên Phủ…), by their names in the page's languages."""
@@ -859,7 +870,7 @@ def _bubbles(svg: str) -> list[float]:
 
 def test_cities_sized_by_their_values():
     """Proportional circles: a city's circle's area its value (four times the value, twice the
-    radius), the legend the largest's and a round one under it; "population", the atlas's
+    radius), the legend the largest's and a round one under it; population(), the atlas's
     own (Tokyo's larger than Paris's)."""
     svg = compile_svg(
         '#map(cities: ("Paris", "Lyon"), values: ("Paris": 36, "Lyon": 9), unit: "millions", labels: false)'
@@ -871,11 +882,23 @@ def test_cities_sized_by_their_values():
     height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
     assert height(svg) > height(plain) and _bubbles(plain) == []
     tokyo, paris, *_ = _bubbles(
-        compile_svg('#map(cities: ("Tokyo", "Paris"), values: "population", unit: "millions", labels: false)')
+        compile_svg('#map(values: population("Tokyo", "Paris"), unit: "millions", labels: false)')
     )
     assert tokyo > 1.5 * paris
     with pytest.raises(Refused, match=r"values need their unit"):
         compile_svg('#map(cities: ("Paris",), values: ("Paris": 2))')
+
+
+def test_the_atlas_populations_asked_by_name():
+    """population(): each city's urban area in millions, as `cities` names it (in any of the
+    page's languages, "Name, Country" for one of several); the map's `values` never takes them
+    of itself: "population" refused, population() offered."""
+    tokyo = compile_svg('#repr(population("Tokyo", "Séville").values())')
+    assert compile_svg('#repr(population("TOKYO", "Seville").values())') == tokyo
+    with pytest.raises(Refused, match=r'values: "population" is no more.*population\("Tokyo"'):
+        compile_svg('#map(cities: ("Tokyo",), values: "population", unit: "millions")')
+    with pytest.raises(Refused, match=r'no city called "Atlantis"'):
+        compile_svg('#population("Atlantis")')
 
 
 def _dashed_length(svg: str) -> float:
