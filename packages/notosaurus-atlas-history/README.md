@@ -19,7 +19,7 @@ Two alliances in 1914:
 ![Europe in 1914: the Triple Entente and the Triple Alliance](examples/europe-1914.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.21.0": map
+#import "@preview/notosaurus-atlas-history:0.22.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1914, groups: (
@@ -84,15 +84,15 @@ After the Congress of Vienna:
 ## Quick start
 
 The package is not on Typst Universe yet. Download both archives,
-`notosaurus-atlas-history-0.21.0.tar.gz` and `notosaurus-atlas-0.21.0.tar.gz`, from the
+`notosaurus-atlas-history-0.22.0.tar.gz` and `notosaurus-atlas-0.22.0.tar.gz`, from the
 [releases](https://github.com/cchabanois/notosaurus-atlas/releases). This package imports
 notosaurus-atlas at the same version, so unpack each as a local package in
-`{data-dir}/typst/packages/preview/<name>/0.21.0/`. On Linux, `{data-dir}` is `~/.local/share`.
+`{data-dir}/typst/packages/preview/<name>/0.22.0/`. On Linux, `{data-dir}` is `~/.local/share`.
 [Typst's local packages](https://github.com/typst/packages#local-packages) gives it for other
 systems. Then:
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.21.0": map
+#import "@preview/notosaurus-atlas-history:0.22.0": map
 
 #map(year: 1938, countries: ("Czechoslovakia",), cities: ("Prague",))
 ```
@@ -124,7 +124,8 @@ A state is named as it was then, in any of the six languages (`"Austria-Hungary"
 state's own (`"Russia"` for the Russian Empire). If today's country was then another state's
 land, the error names the states that were there. A map of a past year takes no `regions`: the
 atlas's regions are today's. A group's `empire: "France"` holds the state and every land it ruled that year: its
-colonies and protectorates. Every other parameter is notosaurus-atlas's: see its
+colonies and protectorates. Its labels follow the document's language (`lang: auto`), states included ("Austria-Hungary" in an
+English document, "Österreich-Ungarn" in a German one). Every other parameter is notosaurus-atlas's: see its
 [README](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas#readme).
 
 ## Data and licences

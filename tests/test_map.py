@@ -95,14 +95,17 @@ def test_the_places_of_history_lessons_found():
 def test_a_place_of_history_before_its_namesakes():
     """Two places of one name: a lesson's map with no country chooses the place of history
     (Cordoue in Spain, not Argentina's Córdoba; Waterloo in Belgium), a map of a country its
-    own (Argentina's)."""
+    own (Argentina's); a name only Spain's ("Cordoue") on Argentina's map refused, its
+    country said after a comma drawn."""
     dot = lambda body: compile_svg(body)  # noqa: E731
     assert dot('#map(cities: ("Cordoue",), labels: false)') == dot('#map(cities: ("Córdoba",), labels: false)')
     assert dot('#map(countries: ("Espagne",), cities: ("Córdoba",), labels: false)') == dot(
         '#map(countries: ("Espagne",), cities: ("Cordoue",), labels: false)'
     )
     argentina = dot('#map(countries: ("Argentine",), cities: ("Córdoba",), labels: false)')
-    assert argentina != dot('#map(countries: ("Argentine",), cities: ("Cordoue",), labels: false)')
+    with pytest.raises(Refused, match=r'"Cordoue, ES" if that one is meant'):
+        dot('#map(countries: ("Argentine",), cities: ("Cordoue",), labels: false)')
+    assert argentina != dot('#map(countries: ("Argentine",), cities: ("Cordoue, ES",), labels: false)')
     assert dot('#map(countries: ("Belgique",), cities: ("Waterloo",), labels: false)') == dot(
         '#map(countries: ("Belgique",), cities: ("Waterloo",), labels: false)'
     )
@@ -1198,3 +1201,88 @@ def test_the_present_package_holds_no_past():
     with pytest.raises(Refused) as refused:
         compile_svg('#map(countries: ("Prusse",))')
     assert "state of the past" not in str(refused.value)
+
+
+def test_places_by_their_codes():
+    """The safe way to name a place: a country by its ISO 3166-1 code (alpha-3 or alpha-2), a
+    region by its ISO 3166-2 code, a city by its country's code after a comma or by its
+    Wikidata item: the same map as by their names."""
+    same = lambda *bodies: len({compile_svg(b) for b in bodies}) == 1  # noqa: E731
+    assert same(*(f'#map(countries: ("{c}",), labels: false)' for c in ("France", "FRA", "FR", "fr")))
+    assert same(*(f'#map(countries: ("France",), regions: ("{r}",), labels: false)' for r in ("Bretagne", "FR-BRE")))
+    assert same(*(f'#map(countries: ("États-Unis",), regions: ("{r}",), labels: false)' for r in ("Texas", "US-TX")))
+    assert same(*(f'#map(cities: ("{c}",), labels: false)' for c in ("Paris", "Q90", "Paris, FR", "Paris, FRA")))
+    brest = {compile_svg(f'#map(cities: ("{c}",), labels: false)') for c in ("Brest, FR", "Brest, BY")}
+    assert len(brest) == 2
+
+
+def test_a_homonym_afar_is_refused_not_taken():
+    """ "Brest" on a map of France gave Belarus's Brest, unsaid. A city of the name in none of
+    the map's countries and away from them is refused, saying how to write the one afar; given
+    with its country, or on a map of no country, it is drawn; a neighbour's stays (London
+    beside France)."""
+    assert compile_svg('#map(countries: ("France",), cities: ("Brest",), labels: false)') == compile_svg(
+        '#map(countries: ("France",), cities: ("Brest, FR",), labels: false)'
+    )
+    with pytest.raises(
+        Refused, match=r'no city called "Minsk" in the map.s countries \(FRA\).*"Minsk, BY" if that one'
+    ):
+        compile_svg('#map(countries: ("France",), cities: ("Minsk",))')
+    assert compile_svg('#map(countries: ("France",), cities: ("Minsk, BY",))').startswith("<svg")
+    assert compile_svg('#map(countries: ("France",), cities: ("London",))').startswith("<svg")
+    assert compile_svg('#map(cities: ("Minsk",))').startswith("<svg")
+
+
+def test_a_far_land_asked_as_a_region_is_drawn():
+    """Greenland among Denmark's regions framed the map westward, on the sea, Greenland itself
+    left out (the frame's crop for a land far larger than the others, meant for Russia beside
+    Europe, cut it to its part nearest Denmark: sea). A land away from the others is framed
+    whole: the map as wide as Greenland and Denmark."""
+
+    def aspect(svg):
+        w, h = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
+        return w, h
+
+    both = compile_svg('#map(countries: ("Danemark",), regions: ("Groenland",), labels: false)')
+    width, height = aspect(both)
+    assert height > 0.8 * width  # (Greenland's 30 degrees of latitude, not a band of sea)
+    assert both == compile_svg('#map(countries: ("Danemark", "Groenland"), insets: false, labels: false)')
+
+
+def test_names_written_in_the_documents_language():
+    """`lang: auto` (the document's language, text.lang): a place named in another of the six
+    languages, or by a code, is written in the document's ("Munich" in a German document:
+    München); one in its language already, or a former name the atlas knows (Königsberg),
+    as written; `lang: none` as written; a language outside the six as written."""
+    city = lambda lang, name, extra="": compile_svg(  # noqa: E731
+        f'#set text(lang: "{lang}")\n#map(cities: ("{name}",){extra})'
+    )
+    assert city("de", "Munich") == city("de", "München") == city("de", "Q1726") == city("fr", "München", ', lang: "de"')
+    assert city("fr", "München") == city("fr", "Munich") != city("de", "Munich")
+    assert city("de", "Munich", ", lang: none") != city("de", "München", ", lang: none")
+    assert city("de", "Königsberg") != city("de", "Kaliningrad")
+    assert city("nl", "Munich") != city("nl", "München")
+    country = lambda lang, name: compile_svg(f'#set text(lang: "{lang}")\n#map(countries: ("{name}", "Pologne"))')  # noqa: E731
+    assert country("en", "Allemagne") == country("en", "Germany") == country("en", "DEU")
+    river = lambda lang, name: compile_svg(f'#set text(lang: "{lang}")\n#map(rivers: ("{name}",))')  # noqa: E731
+    assert river("de", "Rhin") == river("de", "Rhein") != river("fr", "Rhein")
+
+
+def test_the_maps_own_icons():
+    """`icon: auto` (the default): each of the map's icons (Maki's) drawn by any word naming it;
+    an unknown word refused, saying the words there are (not a silent dot); a function of the
+    document's still draws them."""
+    words = json.loads((atlas_folder() / "icons.json").read_text(encoding="utf-8"))["words"]
+    icons = ", ".join(f'(icon: "{w}", at: "Paris")' for w in sorted(words))
+    assert compile_svg(f'#map(countries: ("France",), icons: ({icons},))').startswith("<svg")
+    harbor = compile_svg('#map(countries: ("France",), icons: ((icon: "harbor", at: "Marseille", label: "Port"),))')
+    assert harbor == compile_svg(
+        '#map(countries: ("France",), icons: ((icon: "Port", at: "Marseille", label: "Port"),))'
+    )
+    with pytest.raises(Refused, match=r'no icon called "spaceport" among the map.s \d+ .*"harbor"'):
+        compile_svg('#map(countries: ("France",), icons: ((icon: "spaceport", at: "Marseille"),))')
+    own = "#let mine(word, size: 10pt) = box(width: size, height: size, fill: navy)\n"
+    drawn = compile_svg(
+        own + '#map(countries: ("France",), icon: mine, icons: ((icon: "spaceport", at: "Marseille"),))'
+    )
+    assert drawn != harbor and drawn.startswith("<svg")

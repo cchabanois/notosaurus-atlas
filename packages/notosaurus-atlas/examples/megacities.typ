@@ -1,5 +1,5 @@
 // Values: the largest cities of the Americas in 2018, sized by their population (UN figures)
-#import "@preview/notosaurus-atlas:0.21.0": map
+#import "@preview/notosaurus-atlas:0.22.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 // Urban agglomerations in 2018, in millions: UN DESA, World Urbanization Prospects: The 2018 Revision

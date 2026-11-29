@@ -10,7 +10,7 @@ atlas has the places, the map frames them, colours them, places their names and 
 It comes as two packages, built together from this repository at one version:
 
 - [**notosaurus-atlas**](packages/notosaurus-atlas/README.md): today's world. Licence
-  `MIT AND Unicode-3.0`.
+  `MIT AND Unicode-3.0 AND CC0-1.0`.
 - [**notosaurus-atlas-history**](packages/notosaurus-atlas-history/README.md): the same map with
   the borders of a past year, 1815 to 1991. Licence `MIT AND GPL-3.0-only` (its borders are
   derived from GPL-3.0 data).
@@ -33,6 +33,8 @@ What the map draws:
   1914's alliances, the Cold War's blocs): notosaurus-atlas-history's map.
 - **Polar views** (`pole: "north"` or `"south"`), a **frame** on a part of the world, points,
   lines and icons by coordinates for what the atlas lacks.
+- Places by their codes, the safe way (ISO 3166-1 and 3166-2, Wikidata items, `"Brest, FR"`),
+  labels written in the document's language (`lang: auto`), icons of its own (Maki's).
 - Labels placed apart, never cut by the frame; a name the atlas lacks stops the map with the
   names it has nearest, never a guess.
 
@@ -48,7 +50,7 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 [Typst's packages](https://github.com/typst/packages#local-packages) for other systems):
 
 ```typ
-#import "@preview/notosaurus-atlas:0.21.0": map
+#import "@preview/notosaurus-atlas:0.22.0": map
 
 #set page(width: auto, height: auto, margin: 6pt)
 #map(countries: ("France",), cities: ("Paris", "Lyon", "Marseille"), rivers: ("Loire", "Seine"))
@@ -56,7 +58,7 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 ```
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.21.0": map
+#import "@preview/notosaurus-atlas-history:0.22.0": map
 
 #map(
   year: 1914,
@@ -76,7 +78,7 @@ The packages are not on Typst Universe yet.
   (the years it has).
 - The [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) (PDF, from `docs/manual.typ`): every parameter taught with a map drawn
   for each, the data, the refusals, performance, licences. Each release has it attached from
-  0.21.0 on.
+  0.22.0 on.
 - The [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html): every example
   with its code, on the documentation site (GitHub Pages).
 - The function's comments (`packages/notosaurus-atlas/lib.typ`, `one-map` and `map`), and
@@ -110,11 +112,16 @@ The packages are not on Typst Universe yet.
 
 ```sh
 python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python tools/atlas.py [sources folder] [--refresh-history] [--cache=<dir> | --no-cache]
+.venv/bin/python tools/atlas.py [sources folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache]
 ```
 
-The sources are downloaded unless the folder given has them: Natural Earth 5.1.2, Unicode
-CLDR 46, OpenHistoricalMap (through Overpass: some 150 MB a year of borders), historical-basemaps.
+The sources are Natural Earth 5.1.2, Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
+150 MB a year of borders) and historical-basemaps. Each is downloaded once per machine and kept in
+`$XDG_CACHE_HOME/notosaurus-atlas-sources` (else `~/.cache/notosaurus-atlas-sources`), under a
+key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):
+a pin raised downloads it anew. A folder given keeps them instead, each by its name;
+`--no-sources-cache` keeps none. Downloads are written aside then renamed, so a build stopped
+midway leaves no half file. `tools/release.sh` builds with the machine's folder too.
 Each step's result is kept in `~/.cache/notosaurus-atlas`, so a build redoes only what changed
 and writes the archives a whole build would, byte for byte. A whole build takes some 12 minutes;
 a `lib.typ` alone changed, a few seconds. Wikidata is asked only with `--refresh-history`.
@@ -167,6 +174,8 @@ Notosaurus unpacks archives once, into a cache named after them.
   - [Natural Earth](https://www.naturalearthdata.com/): public domain.
   - [Unicode CLDR](https://cldr.unicode.org/) 46 (countries' usual names, in notosaurus-atlas):
     Unicode License v3 ([LICENSE-CLDR](packages/notosaurus-atlas/LICENSE-CLDR)).
+  - [Maki](https://github.com/mapbox/maki) 8.0.1 by Mapbox (the map's icons, in notosaurus-atlas,
+    `tools/icons.py`): CC0 1.0 ([LICENSE-Maki](packages/notosaurus-atlas/LICENSE-Maki)).
   - [Wikidata](https://www.wikidata.org/) (places of history, straits, names): CC0.
   - [OpenHistoricalMap](https://www.openhistoricalmap.org/) (past borders, in
     notosaurus-atlas-history): CC0.

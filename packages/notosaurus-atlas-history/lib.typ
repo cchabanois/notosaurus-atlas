@@ -6,8 +6,8 @@
 
 // The present's functions and values, from here too (a document importing this package alone);
 // the present package itself as `present` (its own `atlas` is its data)
-#import "@preview/notosaurus-atlas:0.21.0": *
-#import "@preview/notosaurus-atlas:0.21.0" as present
+#import "@preview/notosaurus-atlas:0.22.0": *
+#import "@preview/notosaurus-atlas:0.22.0" as present
 
 // Its layers (year, from, to: the years each stands for) and the past states' names (their
 // keys, the years that have them: a refusal says so)

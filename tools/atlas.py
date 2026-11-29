@@ -15,7 +15,16 @@ islands), waters.json (oceans, seas, gulfs, straits, lakes: their short names to
 (the sea ways a map's routes go by, made from the countries' outlines: seaways; with the
 ports, the capes and the canals routes and flows pass).
 
-  python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache]
+  python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache]
+
+The sources' raw bytes (Natural Earth's, CLDR's, historical-basemaps', OpenHistoricalMap's
+Overpass answers: some 150 MB a layer) are kept in `folder` when one is given, each by its
+name; else in the machine's own sources folder ($XDG_CACHE_HOME, else ~/.cache, then
+notosaurus-atlas-sources), each under a key of what pins it (its URL at a fixed version or
+commit, the Overpass query at OHM_DATE): a pinned source is downloaded once per machine, a pin
+changed downloads it anew. Written aside, then renamed (a build stopped leaves no half file).
+--no-sources-cache: nothing kept, everything downloaded. Wikidata's answers are kept only in a
+`folder` given (tools/atlas-*.json keep what a build needs from them).
 
 Each step's result is kept (tools/atlas_cache.py) in ~/.cache/notosaurus-atlas (--cache=<dir>
 another), by what it reads (the sources' bytes, the steps' results before it, the lists kept
@@ -408,7 +417,7 @@ ALSO = {
 }
 CITIES = 15  # per country, the most populated, its capital too
 NOTABLE = 3  # and the cities Natural Earth ranks this notable or more (Vladivostok), wherever they are
-LARGE = 500_000  # and every city this populated or more (its urban area, POP_MAX: Bonn)
+LARGE = 100_000  # and every city this populated or more (its urban area, POP_MAX: Bonn, Brest)
 # and the capitals a school atlas names: each first-level division's (a région's, a state's, a
 # province's: Rennes, Turku), and a country's other capitals Natural Earth marks (its official,
 # legislative or former one: The Hague, Kyoto, Lagos)
@@ -520,6 +529,41 @@ def names(properties: dict, own: str, *more: str) -> list[str]:
     return list(dict.fromkeys(n.strip() for n in [*found, own, *more] if n and n.strip()))
 
 
+def in_languages(properties: dict) -> dict[str, str]:
+    """A Natural Earth feature's name in each of the page's languages, by language (fr, en…)."""
+    found = {
+        lang.lower(): properties.get(f"NAME_{lang}") or properties.get(f"name_{lang.lower()}") for lang in LANGUAGES
+    }
+    return {lang: name.strip() for lang, name in found.items() if name and name.strip()}
+
+
+def wikidata_languages(entity: dict) -> dict[str, str]:
+    """A Wikidata item's label in each of the page's languages (Brazil's Portuguese when
+    Portugal's is missing), by language."""
+    said = entity.get("labels", {})
+    found = {lang: said[lang]["value"] for lang in CLDR_LANGUAGES if lang in said}
+    if "pt" not in found and "pt-br" in said:
+        found["pt"] = said["pt-br"]["value"]
+    return found
+
+
+def tagged(item: dict, *sources: dict) -> dict:
+    """`item` with its name in each of the page's languages ("ln": an index in its names "n" for
+    fr, en, de, es, it, pt; -1 when none), the first source that has one giving it (a name
+    added to its names, and keys, when it lacks it): a map writes a place in its page's
+    language. Nothing when no source has any."""
+    chosen = [next((src[lang] for src in sources if src.get(lang)), "") for lang in CLDR_LANGUAGES]
+    if not any(chosen):
+        item.pop("ln", None)
+        return item
+    for name in chosen:
+        if name and name not in item["n"]:
+            item["n"].append(name)
+            item["k"] = sorted(set(item["k"]) | {fold(name)})
+    item["ln"] = [item["n"].index(name) if name else -1 for name in chosen]
+    return item
+
+
 def download(name: str, folder: Path | None = None, url: str | None = None) -> dict:
     """A JSON file, from `folder` when it has it (by that name), else from its URL (Natural
     Earth's, by default)."""
@@ -543,18 +587,27 @@ def fetch(name: str, folder: Path | None = None, url: str | None = None) -> byte
     raise AssertionError("unreachable")
 
 
-def usual_names(folder: Path | None = None) -> dict[str, list[str]]:
+def usual_names(sources: "Sources | None" = None) -> dict[str, list[str]]:
     """Each country's usual names in the page's languages, by its two-letter code (CLDR):
     its short and variant ones too ("UK", "Birmanie"); the world's parts' by their M49 code
     ("030": Asie orientale)."""
     found: dict[str, list[str]] = defaultdict(list)
     for lang in CLDR_LANGUAGES:
-        data = download(f"cldr-{lang}.json", folder, CLDR.format(lang))
+        url = CLDR.format(lang)
+        raw = (sources or Sources(None)).get(f"cldr-{lang}.json", url, lambda url=url: fetch("", None, url))
+        data = json.loads(raw)
         for key, name in data["main"][lang]["localeDisplayNames"]["territories"].items():
             code = key.split("-alt-")[0]
             if (len(code) == 2 and code.isalpha()) or (len(code) == 3 and code.isdigit()):  # (M49's: "030")
                 found[code].append(name)
+                if key == code:  # (its name in that language, not a variant: "<code>@<lang>")
+                    found[f"{code}@{lang}"] = [name]
     return found
+
+
+def usual_in_languages(usual: dict, code: str) -> dict[str, str]:
+    """A code's usual name (CLDR's) in each of the page's languages, by language."""
+    return {lang: usual[f"{code}@{lang}"][0] for lang in CLDR_LANGUAGES if f"{code}@{lang}" in usual}
 
 
 def history(folder: Path | None = None, refresh: bool = False) -> list[dict]:
@@ -575,19 +628,31 @@ def kept_places(listed: list, file: Path, prefix: str, folder: Path | None, refr
     titles = [t for t, _ in listed]
     if not refresh:
         before = {p["title"]: p for p in json.loads(file.read_text(encoding="utf-8"))}
+        # (a place kept without its name in each language: those asked alone, the rest kept as it was)
+        unlabelled = [(t, more) for t, more in listed if t in before and "l" not in before[t]]
+        if unlabelled:
+            asked = wikidata_places(unlabelled, prefix + "-languages", None, missing_ok=True)
+            for (t, _), found in zip(unlabelled, asked, strict=True):
+                before[t]["l"] = found["l"] if found else {}
         new = [(t, more) for t, more in listed if t not in before]
         if not new and list(before) == titles:
-            return [{"n": before[t]["n"], "xy": tuple(before[t]["xy"])} for t in titles]
+            if unlabelled:
+                kept = [{"title": t, "n": before[t]["n"], "l": before[t]["l"], "xy": before[t]["xy"]} for t in titles]
+                file.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            return [{"n": before[t]["n"], "l": before[t].get("l", {}), "xy": tuple(before[t]["xy"])} for t in titles]
         found = dict(zip([t for t, _ in new], wikidata_places(new, prefix + "-new", None) if new else [], strict=True))
-        places = [found[t] if t in found else {"n": before[t]["n"], "xy": tuple(before[t]["xy"])} for t in titles]
+        places = [
+            found[t] if t in found else {"n": before[t]["n"], "l": before[t].get("l", {}), "xy": tuple(before[t]["xy"])}
+            for t in titles
+        ]
     else:
         places = wikidata_places(listed, prefix, folder)
-    kept = [{"title": t, "n": p["n"], "xy": list(p["xy"])} for t, p in zip(titles, places, strict=True)]
+    kept = [{"title": t, "n": p["n"], "l": p["l"], "xy": list(p["xy"])} for t, p in zip(titles, places, strict=True)]
     file.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return places
 
 
-def wikidata_places(listed: list, prefix: str, folder: Path | None = None) -> list[dict]:
+def wikidata_places(listed: list, prefix: str, folder: Path | None = None, missing_ok: bool = False) -> list:
     """A list's places from Wikidata: (names, (longitude, latitude)) each, the names it gives
     in the page's languages then the list's own."""
     titles = [t for t, _ in listed]
@@ -613,6 +678,9 @@ def wikidata_places(listed: list, prefix: str, folder: Path | None = None) -> li
     places = []
     for title, more in listed:
         entity = entities.get(title)
+        if entity is None and missing_ok:
+            places.append(None)
+            continue
         if entity is None:
             raise SystemExit(f"Wikidata has no place for the article {title!r}")
         point = entity["claims"]["P625"][0]["mainsnak"]["datavalue"]["value"]
@@ -621,17 +689,58 @@ def wikidata_places(listed: list, prefix: str, folder: Path | None = None) -> li
             for lang in ("fr", "en", "de", "es", "it", "pt-br", "pt")
             if lang in entity["labels"]
         ]
-        places.append({"n": list(dict.fromkeys([*labels, *more])), "xy": (point["longitude"], point["latitude"])})
+        places.append(
+            {
+                "n": list(dict.fromkeys([*labels, *more])),
+                "l": wikidata_languages(entity),
+                "xy": (point["longitude"], point["latitude"]),
+            }
+        )
     return places
 
 
-def overpass(name: str, folder: Path | None, query: str) -> bytes:
-    """What OpenHistoricalMap's Overpass answers `query` (as its database stood on OHM_DATE),
-    its bytes, from `folder` when it has it (by that name), else asked, then kept there: a layer's
-    states are some 150 MB."""
-    if folder and (folder / name).is_file():
-        return (folder / name).read_bytes()
-    query = f'[out:json][timeout:900][date:"{OHM_DATE}"];{query}'
+def sources_folder() -> Path:
+    """Where the sources are kept by default: the machine's cache, outside git."""
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "notosaurus-atlas-sources"
+
+
+class Sources:
+    """Where the sources' raw bytes are kept: a folder given (each by its name), the machine's
+    sources folder (`keyed`: each under a key of what pins it, so that a pinned source is
+    downloaded once), or none (each downloaded every time)."""
+
+    def __init__(self, folder: Path | None, keyed: bool = False) -> None:
+        self.folder, self.keyed = folder, keyed
+
+    def path(self, name: str, pin: str) -> Path | None:
+        if self.folder is None:
+            return None
+        if not self.keyed:
+            return self.folder / name
+        return self.folder / hashlib.sha256(pin.encode()).hexdigest()[:16] / name
+
+    def get(self, name: str, pin: str, ask: Callable[[], bytes]) -> bytes:
+        """A source's bytes: kept, else asked (downloaded) then kept, written aside then renamed."""
+        path = self.path(name, pin)
+        if path and path.is_file():
+            return path.read_bytes()
+        raw = ask()
+        if path:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            aside = path.with_name(f".{path.name}.{os.getpid()}.part")
+            aside.write_bytes(raw)
+            aside.replace(path)
+        return raw
+
+
+def overpass_query(query: str) -> str:
+    """An Overpass query as OpenHistoricalMap is asked it: as its database stood on OHM_DATE."""
+    return f'[out:json][timeout:900][date:"{OHM_DATE}"];{query}'
+
+
+def overpass(query: str) -> bytes:
+    """What OpenHistoricalMap's Overpass answers `query` (overpass_query's), its bytes: a layer's
+    states are some 150 MB (kept by Sources)."""
     request = urllib.request.Request(
         OHM, data=urllib.parse.urlencode({"data": query}).encode(), headers={"User-Agent": "notosaurus-atlas"}
     )
@@ -644,8 +753,6 @@ def overpass(name: str, folder: Path | None, query: str) -> bytes:
             if e.code not in (429, 504) or not wait:
                 raise
             time.sleep(wait)
-    if folder:
-        (folder / name).write_bytes(raw)
     return raw
 
 
@@ -694,9 +801,14 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
     BORDERS_FILE keeps them; the missing ones asked (all of them when `refresh`), then kept."""
     kept = {} if refresh or not BORDERS_FILE.is_file() else json.loads(BORDERS_FILE.read_text(encoding="utf-8"))
     items, articles = kept.get("items", {}), kept.get("articles", {})
-    if set(items) == ids and set(articles) == titles:
-        return {"items": items, "articles": articles}
+    # (each one's name in each of the page's languages: an item's "l", an article's "languages";
+    # one kept before without them: those asked alone, the rest kept as it was)
+    languages = kept.get("languages", {})
+    complete = all("l" in items[q] for q in ids & set(items)) and titles <= set(languages)
+    if set(items) == ids and set(articles) == titles and complete:
+        return {"items": items, "articles": articles, "languages": languages}
     items, articles = {q: items[q] for q in ids & set(items)}, {t: articles[t] for t in titles & set(articles)}
+    languages = {t: languages[t] for t in titles & set(languages)}
 
     def entities(asked: list[str], props: str, name: str) -> dict:
         found = {}
@@ -723,6 +835,10 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
         values = [c["mainsnak"].get("datavalue", {}).get("value", {}) for c in entity.get("claims", {}).get(prop, [])]
         return [v["id"] for v in values if isinstance(v, dict) and "id" in v]
 
+    unlabelled = sorted(q for q in items if "l" not in items[q])
+    got = entities(unlabelled, "labels", "wikidata-state-languages") if unlabelled else {}
+    for q in unlabelled:
+        items[q]["l"] = wikidata_languages(got.get(q, {}))
     asked = sorted(ids - set(items))
     found = entities(asked, "labels|claims", "wikidata-states") if asked else {}
     linked = sorted({q for e in found.values() for p in ("P361", "P17") for q in claimed(e, p)})
@@ -735,12 +851,13 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
         entity = found.get(q, {})
         items[q] = {
             "n": labels(entity),
+            "l": wikidata_languages(entity),
             "en": entity.get("labels", {}).get("en", {}).get("value", ""),
             "part": [n for n in map(in_english, claimed(entity, "P361")) if n],
             "country": [n for n in map(in_english, claimed(entity, "P17")) if n and q not in claimed(entity, "P17")],
         }
     # historical-basemaps' states: each article's item, past its redirect (Wikipedia's API)
-    asked_titles = sorted(titles - set(articles))
+    asked_titles = sorted(t for t in titles if t not in articles or t not in languages)
     for start in range(0, len(asked_titles), 45):
         batch = asked_titles[start : start + 45]
         query = urllib.parse.urlencode(
@@ -755,12 +872,12 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
             target = title
             while target in moved:
                 target = moved[target]
-            articles[title] = labels(named.get(of.get(target, ""), {})) or [title]
-    BORDERS_FILE.write_text(
-        json.dumps({"items": items, "articles": articles}, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    return {"items": items, "articles": articles}
+            if title not in articles:
+                articles[title] = labels(named.get(of.get(target, ""), {})) or [title]
+            languages[title] = wikidata_languages(named.get(of.get(target, ""), {}))
+    found = {"items": items, "articles": articles, "languages": languages}
+    BORDERS_FILE.write_text(json.dumps(found, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return found
 
 
 def empire_of(name: str) -> int | None:
@@ -788,6 +905,9 @@ def name_state(state: dict, year: int, named: dict, today: dict) -> dict:
     now = today.get(tags.get("wikidata", "-"), []) if year >= until else []  # (not Taiwan's for China's of 1942)
     all_names = [*said, *given, *also, *today.get(fold(own), []), *now]
     state["n"] = list(dict.fromkeys(n.strip() for n in all_names if n and n.strip()))
+    # its name in each of the page's languages: Wikidata's, else OHM's own
+    ohm = {lang.lower(): n for lang, n in zip(LANGUAGES, given, strict=False) if n}
+    state["l"] = [item.get("l", {}) if item else named.get("languages", {}).get(title, {}), ohm]
     whole = [empire_of(n) for n in (own, english(tags)) if n and n in {m for e in EMPIRES for m in e[:-1]}]
     state["is"] = whole[0] if whole else None
     if tags:
@@ -978,7 +1098,7 @@ def past_states(year: int, data: dict, extra: dict, named: dict, today: dict, na
             inmost = polylabel(max(polygons_drawn, key=lambda g: g.area), tolerance=0.05)
             at = [round(inmost.x * SCALE), round(inmost.y * SCALE)]
         entry = {
-            "n": state["n"],
+            "n": list(state["n"]),
             "at": at,
             # (Wikidata's "Austria–Hungary" found as "Austria-Hungary" too)
             "k": sorted({fold(n) for n in state["n"]} | {fold(n.replace("–", "-")) for n in state["n"]}),
@@ -991,7 +1111,7 @@ def past_states(year: int, data: dict, extra: dict, named: dict, today: dict, na
         empire = None if "of" in state else ruled_by(state, set(rulers))
         if empire is not None and rulers[empire] != i:
             entry["o"] = codes[rulers[empire]]
-        countries[codes[i]] = entry
+        countries[codes[i]] = tagged(entry, *state.get("l", []))
     return {"year": year, "countries": countries}
 
 
@@ -1054,6 +1174,17 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         if len(held) == 1:
             (code,) = held
             out_countries[code]["k"] = sorted(set(out_countries[code]["k"]) | {key})
+    # Its name in each of the page's languages (CLDR's usual one, else Natural Earth's), and its
+    # two-letter code (ISO 3166-1 alpha-2) when it alone has it and no other goes by it
+    own_properties = {f["properties"]["ADM0_A3"]: f["properties"] for f in countries["features"]}
+    for code, country in out_countries.items():
+        two = two_letters(own_properties[code])
+        single = bool(two) and holders.get(two) == [code]
+        cldr = usual_in_languages(usual or {}, two) if single else {}
+        cldr = {lang: n for lang, n in cldr.items() if not taken[fold(n)] - {code}}
+        tagged(country, cldr, in_languages(own_properties[code]))
+        if single and two.isalpha() and not taken[fold(two)] - {code}:
+            country["k"] = sorted(set(country["k"]) | {fold(two)})
     by_country: dict[str, list] = {}
     for feature in places["features"]:
         p = feature["properties"]
@@ -1080,17 +1211,18 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
             elif x * SCALE > right + 180 * SCALE:
                 x -= 360
             all_names = names(p, p["NAME"])
-            cities.append(
-                {
-                    "c": code,
-                    "n": all_names,
-                    "k": sorted({fold(n) for n in all_names}),
-                    "x": round(x * SCALE),
-                    "y": round(y * SCALE),
-                    "p": p.get("POP_MAX") or 0,
-                    "cap": p.get("ADM0CAP") == 1,
-                }
-            )
+            # (its Wikidata item a key too: "Q90", a city never mistaken)
+            item = [fold(p["WIKIDATAID"])] if re.fullmatch(r"Q\d+", p.get("WIKIDATAID") or "") else []
+            city = {
+                "c": code,
+                "n": all_names,
+                "k": sorted({fold(n) for n in all_names} | set(item)),
+                "x": round(x * SCALE),
+                "y": round(y * SCALE),
+                "p": p.get("POP_MAX") or 0,
+                "cap": p.get("ADM0CAP") == 1,
+            }
+            cities.append(tagged(city, in_languages(p)))
     for city in cities:  # their former names (Leningrad, Saïgon)
         for key in city["k"]:
             for old in OLD_NAMES.get((city["c"], key), ()):
@@ -1119,16 +1251,19 @@ def add_place(place: dict, cities: list[dict], countries: dict) -> None:
     shapes = [(f["properties"]["ADM0_A3"], shape(f["geometry"])) for f in countries["features"]]
     code = min(shapes, key=lambda item: item[1].distance(point))[0]
     cities.append(
-        {
-            "c": code,
-            "n": place["n"],
-            "k": sorted(keys),
-            "x": round(x * SCALE),
-            "y": round(y * SCALE),
-            "p": 0,
-            "cap": False,
-            "h": 1,
-        }
+        tagged(
+            {
+                "c": code,
+                "n": list(place["n"]),
+                "k": sorted(keys),
+                "x": round(x * SCALE),
+                "y": round(y * SCALE),
+                "p": 0,
+                "cap": False,
+                "h": 1,
+            },
+            place.get("l", {}),
+        )
     )
 
 
@@ -1215,8 +1350,73 @@ TILE = 4  # degrees: a large area's name has a place in each tile this wide
 RIVER_GAP = 1  # degrees: a river's parts this near each other one river (two Colorados apart)
 # Reliefs Natural Earth misnames (its French name of the Apennines is the Ligurian ones'):
 # their names added, as RIVER_NAMES'
+# RIVER_NAMES' rivers in each of the page's languages (fr, en, de, es, it, pt; "" none known),
+# by Natural Earth's first name of them: the name a map writes in its page's language
+RIVER_LANGUAGES = {
+    "Rhine": ("Rhin", "Rhine", "Rhein", "Rin", "Reno", "Reno"),
+    "Danube": ("Danube", "Danube", "Donau", "Danubio", "Danubio", "Danúbio"),
+    "Thames": ("Tamise", "Thames", "Themse", "Támesis", "Tamigi", "Tâmisa"),
+    "Nile": ("Nil", "Nile", "Nil", "Nilo", "Nilo", "Nilo"),
+    "Abay": ("Nil Bleu", "Blue Nile", "Blauer Nil", "Nilo Azul", "Nilo Azzurro", "Nilo Azul"),
+    "Amazonas": ("Amazone", "Amazon", "Amazonas", "Amazonas", "Rio delle Amazzoni", "Rio Amazonas"),
+    "Yangtze": ("Yangzi Jiang", "Yangtze", "Jangtsekiang", "", "Fiume Azzurro", ""),
+    "Huang": ("Fleuve Jaune", "Yellow River", "Gelber Fluss", "Río Amarillo", "Fiume Giallo", "Rio Amarelo"),
+    "Ganges": ("Gange", "Ganges", "Ganges", "Ganges", "Gange", "Ganges"),
+    "Mekong": ("Mékong", "Mekong", "Mekong", "Mekong", "Mekong", "Mecong"),
+    "Dnepre": ("Dniepr", "Dnieper", "Dnepr", "Dniéper", "Dnepr", ""),
+    "Vistula": ("Vistule", "Vistula", "Weichsel", "Vístula", "Vistola", "Vístula"),
+    "Oder": ("Oder", "Oder", "Oder", "", "Oder", ""),
+    "Elbe": ("Elbe", "Elbe", "Elbe", "Elba", "Elba", "Elba"),
+    "Tajo": ("Tage", "Tagus", "Tajo", "Tajo", "Tago", "Tejo"),
+    "Euphrates": ("Euphrate", "Euphrates", "Euphrat", "Éufrates", "Eufrate", "Eufrates"),
+    "Tigris": ("Tigre", "Tigris", "Tigris", "Tigris", "Tigri", "Tigre"),
+    "St. Lawrence": (
+        "Saint-Laurent",
+        "Saint Lawrence",
+        "Sankt-Lorenz-Strom",
+        "San Lorenzo",
+        "San Lorenzo",
+        "São Lourenço",
+    ),
+    "Zambezi": ("Zambèze", "Zambezi", "Sambesi", "Zambeze", "", "Zambeze"),
+    "Sénégal": ("Sénégal", "Senegal", "Senegal", "Senegal", "Senegal", "Senegal"),
+    "Severnaya Dvina": ("Dvina septentrionale", "Northern Dvina", "Nördliche Dwina", "Dvina Septentrional", "", ""),
+    "Amu  Darya": ("Amou-Daria", "Amu Darya", "Amudarja", "Amu Daria", "Amu Darya", ""),
+    "Syr  Darya": ("Syr-Daria", "Syr Darya", "Syrdarja", "Sir Daria", "Syr Darya", ""),
+    "São  Francisco": (
+        "São Francisco",
+        "São Francisco",
+        "São Francisco",
+        "San Francisco",
+        "São Francisco",
+        "São Francisco",
+    ),
+    "Ayeyarwady": ("Irrawaddy", "Irrawaddy", "Irawadi", "Irawadi", "Irrawaddy", ""),
+    "Salween": ("Salouen", "Salween", "Saluen", "Salween", "Salween", "Salween"),
+    "Heilong Jiang": ("Amour", "Amur", "Amur", "Amur", "Amur", "Amur"),
+    "Orinoco": ("Orénoque", "Orinoco", "Orinoko", "Orinoco", "Orinoco", "Orinoco"),
+    "Ural": ("Oural", "Ural", "Ural", "Ural", "Ural", "Ural"),
+    "Yenisey": ("Ienisseï", "Yenisei", "Jenissei", "Yeniséi", "Enisej", ""),
+    "Lena": ("Léna", "Lena", "Lena", "Lena", "Lena", "Lena"),
+    "Neva": ("Néva", "Neva", "Newa", "Neva", "Neva", "Neva"),
+    "Paraná": ("Parana", "Paraná", "Paraná", "Paraná", "Paraná", "Paraná"),
+    "Ebro": ("Èbre", "Ebro", "Ebro", "Ebro", "Ebro", "Ebro"),
+    "Po": ("Pô", "Po", "Po", "Po", "Po", ""),
+    "Tevere": ("Tibre", "Tiber", "Tiber", "Tíber", "Tevere", "Tibre"),
+    "Mississippi": ("Mississippi", "Mississippi", "Mississippi", "Misisipi", "Mississippi", "Mississippi"),
+    "Missouri": ("Missouri", "Missouri", "Missouri", "Misuri", "Missouri", "Missouri"),
+    "Volga": ("Volga", "Volga", "Wolga", "Volga", "Volga", "Volga"),
+    "Seine": ("Seine", "Seine", "Seine", "Sena", "", "Sena"),
+    "Loire": ("Loire", "Loire", "Loire", "Loira", "Loira", ""),
+    "Rhône": ("Rhône", "Rhone", "Rhone", "Ródano", "Rodano", "Ródano"),
+    "Garonne": ("Garonne", "Garonne", "Garonne", "Garona", "", "Garona"),
+    "Meuse": ("Meuse", "Meuse", "Maas", "Mosa", "Mosa", "Mosa"),
+    "Moselle": ("Moselle", "Moselle", "Mosel", "Mosela", "Mosella", "Mosela"),
+}
+
+
 RELIEF_NAMES = [
-    (("APPENNINI",), ("Apennins", "Apennines", "Apennin", "Apeninos", "Appennini")),
+    (("APPENNINI",), ("Apennins", "Apennines", "Apennin", "Apeninos", "Appennini", "Apeninos")),
 ]
 # What a relief is drawn as: Natural Earth's classes
 RELIEF_KINDS = {
@@ -1290,26 +1490,30 @@ def rivers(main_rivers: dict, europe: dict) -> list:
         if not own or p.get("featurecla") != "River" or not feature["geometry"]:
             continue
         key = aliases.get(fold(own), fold(own))
-        groups[key].append((names(p, own, p.get("name_en") or ""), shape(feature["geometry"])))
+        groups[key].append((names(p, own, p.get("name_en") or ""), shape(feature["geometry"]), in_languages(p)))
     out = []
     for key, found in groups.items():
         # Its parts near each other: one river each (the Colorado of the United States, Argentina's)
         clusters: list[list] = []
         for item in found:
-            near = [c for c in clusters if any(item[1].distance(other) <= RIVER_GAP for _, other in c)]
+            near = [c for c in clusters if any(item[1].distance(other) <= RIVER_GAP for _, other, _ in c)]
             for c in near:
                 clusters.remove(c)
             clusters.append([item] + [x for c in near for x in c])
         for cluster in clusters:
-            whole = shapely.line_merge(shapely.union_all([g for _, g in cluster]))
+            whole = shapely.line_merge(shapely.union_all([g for _, g, _ in cluster]))
             line = whole.simplify(tolerance(whole) / 2)
             lines = one_side([list(g.coords) for g in parts(line) if len(g.coords) >= 2])
             lines = [ints(points) for points in lines]
             if not lines:
                 continue
-            own = [n for found_names, _ in cluster for n in found_names]
+            own = [n for found_names, _, _ in cluster for n in found_names]
             all_names = list(dict.fromkeys(list(RIVER_NAMES[key][1]) + own if isinstance(key, int) else own))
-            out.append(named(all_names, {"b": box(lines), "l": lines, "len": round(line.length * 10)}))
+            river = named(all_names, {"b": box(lines), "l": lines, "len": round(line.length * 10)})
+            curated = RIVER_LANGUAGES.get(RIVER_NAMES[key][0][0], ()) if isinstance(key, int) else ()
+            out.append(
+                tagged(river, dict(zip(CLDR_LANGUAGES, curated, strict=False)), *(langs for _, _, langs in cluster))
+            )
     return out
 
 
@@ -1323,7 +1527,8 @@ def reliefs(regions: dict) -> list:
         if drawn:
             more = added.get(fold(p["NAME"]), ())
             all_names = list(dict.fromkeys([*more, *names(p, p["NAME"], p.get("NAMEALT") or "")]))
-            out.append(named(all_names, drawn | {"c": kind}))
+            curated = dict(zip(CLDR_LANGUAGES, more, strict=False)) if len(more) >= len(CLDR_LANGUAGES) else {}
+            out.append(tagged(named(all_names, drawn | {"c": kind}), curated, in_languages(p)))
     return out
 
 
@@ -1377,7 +1582,7 @@ def waters(marine: dict, lakes: dict, passages: list | None = None) -> list:
             lake = feature in lakes["features"]  # drawn over the land, not under it
             water = named(names(p, own, p.get("namealt") or "", p.get("name_alt") or ""), drawn | {"lake": lake})
             water["k"] = sorted(set(water["k"]) | water_keys(water["n"]))
-            out.append(water)
+            out.append(tagged(water, in_languages(p)))
     canals = {fold(n): canal_names for canal_names, _ in CANALS for n in canal_names}
     for passage in passages or []:
         more = [n for found in passage["n"] if fold(found) in canals for n in canals[fold(found)]]
@@ -1398,10 +1603,14 @@ def waters(marine: dict, lakes: dict, passages: list | None = None) -> list:
             for w in same:
                 w["n"] = list(dict.fromkeys([*w["n"], *all_names]))
                 w["k"] = sorted(set(w["k"]) | keys | water_keys(all_names))
+                # (its names in the languages Natural Earth lacks: Wikidata's)
+                indices = w.get("ln", [-1] * len(CLDR_LANGUAGES))
+                given = {lang: w["n"][i] for lang, i in zip(CLDR_LANGUAGES, indices, strict=True) if i >= 0}
+                tagged(w, given, passage.get("l", {}))
             continue
         water = named(all_names, {"b": [*at, *at], "r": [], "at": [at], "lake": False})
         water["k"] = sorted(set(water["k"]) | water_keys(all_names))
-        out.append(water)
+        out.append(tagged(water, passage.get("l", {})))
     return out
 
 
@@ -1429,11 +1638,12 @@ def region_codes(admin1: dict) -> list[str]:
     return sorted(found - {""})
 
 
-def region_names(codes: list[str], refresh: bool = False) -> dict[str, list[str]]:
-    """Each region's names in the page's languages from Wikidata (CC0), by its ISO code
-    ("IT-75": Pouilles, Apulia, Apulien, Apulia, Puglia, Apúlia), as REGIONS_FILE keeps them;
-    the codes it lacks asked (all with `refresh`), then kept. `codes`: region_codes'."""
+def region_names(codes: list[str], refresh: bool = False) -> dict[str, dict[str, str]]:
+    """Each region's name in each of the page's languages from Wikidata (CC0), by its ISO code
+    ("IT-75": fr Pouilles, en Apulia, de Apulien…), as REGIONS_FILE keeps them; the codes it
+    lacks asked (all with `refresh`), then kept. `codes`: region_codes'."""
     kept = {} if refresh or not REGIONS_FILE.is_file() else json.loads(REGIONS_FILE.read_text(encoding="utf-8"))
+    kept = {c: names for c, names in kept.items() if isinstance(names, dict)}  # (kept before by language: asked again)
     asked = [c for c in codes if c not in kept]
     for start in range(0, len(asked), 400):
         batch = asked[start : start + 400]
@@ -1447,10 +1657,10 @@ def region_names(codes: list[str], refresh: bool = False) -> dict[str, list[str]
         for b in download(f"wikidata-regions-{start}.json", None, url)["results"]["bindings"]:
             found[b["code"]["value"]][b["l"]["xml:lang"]] = b["l"]["value"]
         for code in batch:
-            kept[code] = [found[code][lang] for lang in ("fr", "en", "de", "es", "it", "pt") if lang in found[code]]
-    kept = {c: list(dict.fromkeys(kept[c])) for c in codes}
+            kept[code] = {lang: found[code][lang] for lang in CLDR_LANGUAGES if lang in found[code]}
+    kept = {c: kept[c] for c in codes}
     REGIONS_FILE.write_text(
-        json.dumps(kept, ensure_ascii=False, separators=(",", ":"))[1:-1].replace('],"', '],\n"').join("{}") + "\n",
+        json.dumps(kept, ensure_ascii=False, separators=(",", ":"))[1:-1].replace('},"', '},\n"').join("{}") + "\n",
         encoding="utf-8",
     )
     return kept
@@ -1483,11 +1693,12 @@ def country_nations(admin1: dict) -> dict[str, dict]:
     return out
 
 
-def nation_names(nations: dict, refresh: bool = False) -> dict[str, list[str]]:
+def nation_names(nations: dict, refresh: bool = False) -> dict[str, dict[str, str]]:
     """Each nation's names in the page's languages from Wikidata (CC0), by its English name and
     its country's ISO 3166-2 prefix ("Scotland", "GB-": Écosse, Scotland, Schottland…), as
     NATIONS_FILE keeps them; the nations it lacks asked (all with `refresh`), then kept."""
     kept = {} if refresh or not NATIONS_FILE.is_file() else json.loads(NATIONS_FILE.read_text(encoding="utf-8"))
+    kept = {k: names for k, names in kept.items() if isinstance(names, dict)}  # (kept before by language: asked again)
     for code, parts_ in sorted(nations.items()):
         for name in sorted(parts_):
             key = f"{code}:{name}"
@@ -1501,9 +1712,7 @@ def nation_names(nations: dict, refresh: bool = False) -> dict[str, list[str]]:
             found: dict = {}
             for b in download(f"wikidata-nation-{code}-{fold(name)}.json", None, url)["results"]["bindings"]:
                 found.setdefault(b["l"]["xml:lang"], b["l"]["value"])
-            kept[key] = list(
-                dict.fromkeys([*(found[lang] for lang in ("fr", "en", "de", "es", "it", "pt") if lang in found), name])
-            )
+            kept[key] = {lang: found[lang] for lang in CLDR_LANGUAGES if lang in found}
     NATIONS_FILE.write_text(
         json.dumps(dict(sorted(kept.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
     )
@@ -1532,9 +1741,13 @@ def regions(admin1: dict, wikidata: dict | None = None, nations: dict | None = N
             p = f["properties"]
             drawn = area_of(g, simplify=detail)
             if drawn:
-                more = wikidata.get(iso_code(p.get("iso_3166_2")), [])
+                code_ = iso_code(p.get("iso_3166_2"))
+                more = wikidata.get(code_, {})
                 own = names(p, p["name"], p.get("gn_name") or "", p.get("woe_name") or "")
-                units.append(named(list(dict.fromkeys([*own, *more])), drawn))
+                unit = named(list(dict.fromkeys([*own, *more.values()])), drawn)
+                # (its ISO 3166-2 code a key too: "FR-29", "US-TX")
+                unit["k"] = sorted(set(unit["k"]) | ({fold(code_)} if code_ else set()))
+                units.append(tagged(unit, more, in_languages(p)))
         members: dict = defaultdict(list)
         group_codes: dict = {}
         for f, g in zip(features, shapes, strict=True):
@@ -1548,7 +1761,10 @@ def regions(admin1: dict, wikidata: dict | None = None, nations: dict | None = N
             for n, g in zip(group_names, shapely.coverage_simplify(merged, detail), strict=True):
                 drawn = area_of(g, simplify=detail)
                 if drawn:
-                    groups.append(named(list(dict.fromkeys([*wikidata.get(group_codes[n], []), n])), drawn))
+                    more = wikidata.get(group_codes[n], {})
+                    group = named(list(dict.fromkeys([*more.values(), n])), drawn)
+                    group["k"] = sorted(set(group["k"]) | ({fold(group_codes[n])} if group_codes[n] else set()))
+                    groups.append(tagged(group, more))
         # the country's nations (Scotland, Flanders) as groups too, with their names
         country_parts = (nations or {}).get(code, {})
         if country_parts:
@@ -1557,7 +1773,8 @@ def regions(admin1: dict, wikidata: dict | None = None, nations: dict | None = N
             for n, g in zip(part_names, shapely.coverage_simplify(merged, detail), strict=True):
                 drawn = area_of(g, simplify=detail)
                 if drawn:
-                    groups.append(named(country_parts["names"].get(n, [n]), drawn))
+                    more = country_parts["names"].get(n, {})
+                    groups.append(tagged(named(list(dict.fromkeys([*more.values(), n])), drawn), more))
         if units:
             out[code] = {"units": units, "groups": groups}
     return out
@@ -1744,6 +1961,7 @@ def territories(admin1: dict, countries: dict, usual: dict, relief: dict) -> dic
                 "o": code,
                 "t": 1,
             }
+            tagged(out[name], usual_in_languages(usual, iso) if more else {}, in_languages(p))
             taken |= keys
     return out
 
@@ -1780,6 +1998,7 @@ def small_lands(admin1: dict, countries_geo: dict, countries: dict, usual: dict)
         if not keys or not rings:
             continue
         land = {"n": all_names, "k": sorted(keys | {code.lower()}), "b": box(rings), "f": box(main(rings)), "r": rings}
+        tagged(land, usual_in_languages(usual, two) if cldr else {}, in_languages(p))
         holder = holders.get(p.get("sov_a3"))
         if holder and holder != code:
             land["o"] = holder
@@ -1907,7 +2126,7 @@ def areas(countries_geo: dict, countries: dict, usual: dict) -> list[dict]:
     for m49, (held, more) in AREAS.items():
         all_names = list(dict.fromkeys([*usual.get(m49, []), *more]))
         codes = sorted({code for h in held for code in sub[h]})
-        out.append(named(all_names, {"c": codes}))
+        out.append(tagged(named(all_names, {"c": codes}), usual_in_languages(usual, m49)))
     for all_names, codes in USAGE_AREAS:
         out.append(named(list(all_names), {"c": [c for c in codes if c in countries]}))
     # (a name a country or another area has too: theirs)
@@ -2168,7 +2387,8 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
         if at:
             all_names = names(p, p["name"], p.get("name_alt") or "")
             x, y = f["geometry"]["coordinates"]
-            capes.append(named(all_names, {"x": round(x * SCALE), "y": round(y * SCALE), "s": at}))
+            cape = named(all_names, {"x": round(x * SCALE), "y": round(y * SCALE), "s": at})
+            capes.append(tagged(cape, in_languages(p)))
     by_name = {(c["c"], k): i for i, c in enumerate(world["cities"]) for k in c["k"]}
     canals = []
     for canal_names, ends in CANALS:
@@ -2196,7 +2416,7 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
 # (LICENSE-CLDR: CLDR_LICENCE's; LICENSE-historical-basemaps: BORDERS_SOURCE's LICENSE), committed
 # in its folder
 SHIPPED = {
-    PRESENT: ("lib.typ", "README.md", "NOTICE", "LICENSE-CLDR"),
+    PRESENT: ("lib.typ", "README.md", "NOTICE", "LICENSE-CLDR", "icons.json", "LICENSE-Maki"),
     PAST: ("lib.typ", "README.md", "NOTICE", "LICENSE-historical-basemaps"),
 }
 
@@ -2355,7 +2575,7 @@ def _past_states(data: dict, extra: dict, named: dict, nations: tuple[dict, list
 def _own_nations(lands: dict, known: dict) -> dict:
     """Each country's nations: their regions, and their names (by English name, else itself)."""
     return {
-        code: {"lands": parts_, "names": {n: known.get(f"{code}:{n}", [n]) for n in parts_}}
+        code: {"lands": parts_, "names": {n: known.get(f"{code}:{n}", {}) for n in parts_}}
         for code, parts_ in lands.items()
     }
 
@@ -2385,14 +2605,25 @@ def _text(data) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
+def sources_for(given: Path | None, bypass: bool = False) -> Sources:
+    """Where a build keeps its sources: the folder given (by name), else none when `bypass`,
+    else the machine's sources folder (keyed by what pins each)."""
+    if given is not None:
+        return Sources(given)
+    return Sources(None) if bypass else Sources(sources_folder(), keyed=True)
+
+
 def cache_folder() -> Path:
     """Where the steps are kept by default: the user's cache, outside git."""
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "notosaurus-atlas"
 
 
-def build(folder: Path | None = None, refresh_history: bool = False, kept: Path | None = None) -> None:
+def build(
+    folder: Path | None = None, refresh_history: bool = False, kept: Path | None = None, sources: Sources | None = None
+) -> None:
     """The atlas's two archives, its steps read from `kept` when their code and data are the
-    same (none: every step made)."""
+    same (none: every step made), its sources kept by `sources` (else in `folder`, by name)."""
+    sources = sources or Sources(folder)
     check_packages()
     import numpy
 
@@ -2403,12 +2634,14 @@ def build(folder: Path | None = None, refresh_history: bool = False, kept: Path 
         root=ROOT,
     )
 
-    def source(name: str, url: str | None = None, ask: Callable[[], bytes] | None = None) -> Node:
-        """A source, by what it holds: from `folder` when it has it (read again for each step
-        reading it), else downloaded (or asked: Overpass), once."""
-        path = folder / name if folder else None
+    def source(name: str, url: str | None = None, query: str | None = None) -> Node:
+        """A source, by what it holds: kept by `sources` (read again for each step reading it),
+        else downloaded (or asked: Overpass's `query`), once, then kept."""
+        pin = f"{OHM} {overpass_query(query)}" if query is not None else url or SOURCE + name
+        path = sources.path(name, pin)
         if not (path and path.is_file()):
-            raw = ask() if ask else fetch(name, None, url)
+            ask = (lambda: overpass(overpass_query(query))) if query is not None else lambda: fetch(name, None, url)
+            raw = sources.get(name, pin, ask)
             if not (path and path.is_file()):
                 return cache.source(name, lambda: json.loads(raw), hashlib.sha256(raw).hexdigest())
         assert path is not None
@@ -2417,7 +2650,7 @@ def build(folder: Path | None = None, refresh_history: bool = False, kept: Path 
     files = (COUNTRIES, PLACES, RIVERS, RIVERS_EUROPE, RELIEFS, WATERS, LAKES, REGIONS, CAPES)
     with ThreadPoolExecutor() as pool:  # all at once
         countries, places, main_rivers, europe, relief, marine, lakes, admin1, capes = pool.map(source, files)
-    usual = cache.value("usual", usual_names(folder))
+    usual = cache.value("usual", usual_names(sources))
     world = cache.step(
         _world, countries, places, usual, cache.value("history", history(folder, refresh_history)), lakes
     )
@@ -2430,12 +2663,12 @@ def build(folder: Path | None = None, refresh_history: bool = False, kept: Path 
     # Overpass serves two queries at a time), historical-basemaps' nearest layer for the land
     # OHM leaves to none
     ever_query = 'rel["boundary"="administrative"]["admin_level"="2"];out tags;'
-    ever = source("ohm-states.json", ask=lambda: overpass("ohm-states.json", folder, ever_query))
+    ever = source("ohm-states.json", query=ever_query)
     asked = cache.step(_asked_states, ever)
 
     def layer(year: int) -> Node:
         name = f"ohm-{year}.json"
-        return source(name, ask=lambda: overpass(name, folder, f"rel(id:{asked.get()[year]});out geom;"))
+        return source(name, query=f"rel(id:{asked.get()[year]});out geom;")
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
@@ -2511,13 +2744,15 @@ def build(folder: Path | None = None, refresh_history: bool = False, kept: Path 
 
 
 if __name__ == "__main__":
-    flags = {"--refresh-history", "--no-cache"}
+    flags = {"--refresh-history", "--no-cache", "--no-sources-cache"}
     arguments = [a for a in sys.argv[1:] if a not in flags and not a.startswith("--cache=")]
     chosen = [a.removeprefix("--cache=") for a in sys.argv[1:] if a.startswith("--cache=")]
     started = time.monotonic()
+    given = Path(arguments[0]) if arguments else None
     build(
-        Path(arguments[0]) if arguments else None,
+        given,
         "--refresh-history" in sys.argv[1:],
         None if "--no-cache" in sys.argv[1:] else Path(chosen[-1]) if chosen else cache_folder(),
+        sources_for(given, "--no-sources-cache" in sys.argv[1:]),
     )
     print(f"{time.monotonic() - started:.0f} s")

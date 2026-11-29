@@ -1,10 +1,10 @@
 // The manual of notosaurus-atlas and notosaurus-atlas-history: every map in it drawn as it is
 // read, by the code beside it (tools/docs.py manual; tests/test_docs.py checks each refusal it
 // quotes against Typst's own message)
-#import "@preview/notosaurus-atlas:0.21.0": map, population
-#import "@preview/notosaurus-atlas-history:0.21.0" as history
+#import "@preview/notosaurus-atlas:0.22.0": map, population, atlas-icon, map-icons
+#import "@preview/notosaurus-atlas-history:0.22.0" as history
 
-#let version = "0.21.0"
+#let version = "0.22.0"
 #let accent = rgb("#0b6aa8")
 
 #set document(title: "notosaurus-atlas: the manual", author: "Chabanois Cédric")
@@ -122,9 +122,9 @@ give it for other systems.
 
 ```sh
 dir=~/.local/share/typst/packages/preview
-mkdir -p $dir/notosaurus-atlas/0.21.0 $dir/notosaurus-atlas-history/0.21.0
-tar -xzf notosaurus-atlas-0.21.0.tar.gz -C $dir/notosaurus-atlas/0.21.0
-tar -xzf notosaurus-atlas-history-0.21.0.tar.gz -C $dir/notosaurus-atlas-history/0.21.0
+mkdir -p $dir/notosaurus-atlas/0.22.0 $dir/notosaurus-atlas-history/0.22.0
+tar -xzf notosaurus-atlas-0.22.0.tar.gz -C $dir/notosaurus-atlas/0.22.0
+tar -xzf notosaurus-atlas-history-0.22.0.tar.gz -C $dir/notosaurus-atlas-history/0.22.0
 ```
 
 Then import one of them, not both:
@@ -135,8 +135,8 @@ Then import one of them, not both:
   import. Its licence is the GPL-3.0's for the borders of past years (@licences).
 
 ```typ
-#import "@preview/notosaurus-atlas:0.21.0": map           // today's world
-#import "@preview/notosaurus-atlas-history:0.21.0": map   // today's world and past years
+#import "@preview/notosaurus-atlas:0.22.0": map           // today's world
+#import "@preview/notosaurus-atlas-history:0.22.0": map   // today's world and past years
 ```
 
 Both packages also export `population` (@values).
@@ -147,8 +147,8 @@ this manual are compiled on a page as large as the map
 
 == How a map is made
 
-+ Each name is found in the atlas, in any of its six languages (@languages). A country can also
-  be named by its three-letter code.
++ Each place is found in the atlas by its code (the safest, @codes) or by its name in any of six
+  languages. Its label is written in the document's language (@languages).
 + The map is framed on what it is about: the countries, regions, groups, zones, cities, routes,
   flows, points and lines asked; else on the rivers and reliefs; else on the waters. A tenth is
   added around, and the frame is never a thin strip, so that the neighbours show.
@@ -161,6 +161,36 @@ Every parameter is optional, but a map shows at least one place. The sections th
 them in turn; @summary sums them up in a table.
 
 = Places
+
+== Naming places: codes first <codes>
+
+A name can be ambiguous: Georgia is a country and a US state, Brest a French port and a city of
+Belarus, Córdoba a city of Spain and one of Argentina. A code never is. The safe way to name a
+place is by its code, and the map still writes the place's name, in the document's language:
+
+#table(
+  columns: (auto, 1fr, auto),
+  table.header[Place][Its code][Example],
+  [a country], [ISO 3166-1, three letters or two], [`"DEU"`, `"DE"`],
+  [a region], [ISO 3166-2], [`"FR-BRE"`, `"US-TX"`, `"DE-BY"`],
+  [a city], [its Wikidata item, or its name with its country's code after a comma],
+  [`"Q1726"`, `"Munich, DE"`],
+)
+
+Names are a convenience: in any of the six languages, as an atlas writes them (`"Allemagne"`,
+`"Germany"`, `"Deutschland"`). The examples of this manual mostly use names, for reading's sake.
+
+#example(```typ
+#map(
+  countries: ("US",),
+  regions: ("US-GA", "US-FL", "US-AL"),
+  cities: ("Atlanta, US", "Q37043"),
+  width: 6cm,
+)
+```)
+
+In `countries`, `"Georgia"` is the country; in `regions`, among the United States', the state:
+`"US-GA"` says which either way. Q37043 is Wikidata's item for Tallahassee.
 
 == Countries <countries>
 
@@ -218,9 +248,14 @@ a comma to choose:
 )
 ```)
 
-The map does not shorten what you write after the comma: the label above reads
-"Tripoli, Lebanon". A city the atlas lacks stops the map (@refusals); a place it lacks altogether
-can still be drawn by its coordinates (@points).
+The label leaves off what follows the comma: both read "Tripoli" (with `lang: none`, as written,
+@languages). The country can be its code too (`"Tripoli, LB"`).
+
+On a map of some countries, a city is looked for in them first. A name the atlas has only far
+from them is refused rather than taken: on a map of France, `"Minsk"` stops the map and says to
+write `"Minsk, BY"` if that one is meant. A neighbour's city stays (London or Geneva beside
+France), and on a map of no country any city is found. A city the atlas lacks stops the map too
+(@refusals); a place it lacks altogether can still be drawn by its coordinates (@points).
 
 == Regions <regions>
 
@@ -463,18 +498,28 @@ a named line is in the legend.
 
 == Icons <icons>
 
-#parameter("icons") draws an icon at a place: `(icon: …, at: …, label: …)`, where `icon` is a word
-(`"harbor"`), `at` a city of the atlas or `(latitude, longitude)`, and `label` its name in the
-legend. The map does not draw icons itself: #parameter("icon") is the function that does, called
-as `icon(word, size: …)`. An icon it draws as nothing (zero wide) leaves the place's dot.
+#parameter("icons") draws an icon at a place: `(icon: …, at: …, label: …)`, where `icon` is an
+English word (`"harbor"`, `"factory"`), `at` a city of the atlas or `(latitude, longitude)`, and
+`label` its name in the legend. The map has its own icons: 45 of Maki's (Mapbox, CC0), each named
+by a few words (`"harbor"`, `"harbour"`, `"port"` are one), all of them in @all-icons.
 
 #example(```typ
-#let icon(word, size: 10pt) = if word == "harbor" {
-  box(width: size, height: size, radius: 2pt, fill: navy)
-} else { box(width: 0pt) }
-#map(countries: ("France",), icon: icon, icons: (
+#map(countries: ("France",), icons: (
   (icon: "harbor", at: "Marseille", label: "Port"),
-  (icon: "harbor", at: "Bordeaux", label: "Port"),
+  (icon: "port", at: "Le Havre", label: "Port"),
+  (icon: "factory", at: "Lyon", label: "Industry"),
+  (icon: "castle", at: (47.62, 1.52), label: "Château"),
+), width: 5.5cm)
+```)
+
+A word naming none of them stops the map with the words there are. #parameter("icon") is the
+function drawing them: `auto` (the default) for the map's own, or one of yours, called as
+`icon(word, size: …)`; an icon yours draws as nothing (zero wide) leaves the place's dot.
+
+#example(```typ
+#let mine(word, size: 10pt) = box(width: size, height: size, radius: 2pt, fill: navy)
+#map(countries: ("France",), icon: mine, icons: (
+  (icon: "anything", at: "Marseille", label: "Mine"),
 ), width: 5.5cm)
 ```)
 
@@ -562,7 +607,7 @@ come under it.
 #block(fill: rgb("#eef5fb"), stroke: 0.6pt + accent, radius: 3pt, inset: 9pt, width: 100%, {
   set par(justify: false)
   [*Import notosaurus-atlas-history* for maps of past years:
-  `#import "@preview/notosaurus-atlas-history:0.21.0": map`. Its `map` replaces notosaurus-atlas's
+  `#import "@preview/notosaurus-atlas-history:0.22.0": map`. Its `map` replaces notosaurus-atlas's
   (import one or the other, not both): it takes `year`, and draws today's world as well. *Its
   borders of past years are under the GPL-3.0* (derived from historical-basemaps, @licences): a
   map drawn of a past year reproduces them.]
@@ -626,23 +671,41 @@ regions. Its cities, rivers, reliefs, waters, routes and flows are the present's
 
 = Names in six languages <languages>
 
-Every place is found by its name in English, French, German, Spanish, Italian or Portuguese, and
-the map writes it as you wrote it. A map in another language is a map with its names in that
-language:
+Every place is found by its code or by its name in English, French, German, Spanish, Italian or
+Portuguese. The map writes it in the document's language: #parameter("lang") is `auto` by
+default, `text.lang` (set by `#set text(lang: …)`; Typst's default is English). One map, two
+documents:
 
 #example(```typ
-#set text(lang: "fr")
-#map(
-  countries: ("Espagne", "Portugal"),
-  cities: ("Madrid", "Lisbonne", "Séville"),
-  rivers: ("Tage",),
-  width: 6cm,
-)
+#let europe = (countries: ("FRA", "DEU"), cities: ("Q90", "Q1726"),
+  rivers: ("Rhine",), width: 4.2cm)
+#grid(columns: 2, column-gutter: 6pt,
+  { set text(lang: "fr"); map(..europe) },
+  { set text(lang: "de"); map(..europe) })
+```, beside: false)
+
+The rule is one, for every place (countries, cities, regions, rivers, reliefs, waters, the places
+routes and flows pass, the past's states):
+
+- a code (`"DEU"`, `"FR-BRE"`, `"Q1726"`) is written as the place's name in the document's language;
+- a name the place has in another of the six languages is replaced by its name in the document's
+  (`"Munich"` in a German document: München);
+- a name in the document's language already is kept as written, and so is a name in none of the
+  six, such as a former or historical name the atlas knows (Königsberg, Leningrad, Bombay,
+  Constantinople) or a variant;
+- a city's country after a comma is left off (`"Brest, FR"`: Brest);
+- when the atlas lacks the place's name in the document's language, the name is kept as written.
+
+#example(```typ
+#set text(lang: "de")
+#map(cities: ("Munich", "Königsberg", "Q90"), width: 6cm)
 ```)
 
+`lang: "it"` forces a language whatever the document's; `lang: none` writes every name as given,
+codes included. A document in a language outside the six (`"nl"`, `"pl"`) gets its names as
+written, as with `none`. The text's language also sets the decimal mark of the values' legend.
 Names are compared folded: case, accents, hyphens, apostrophes and dots do not matter
-(`"Cote d'Ivoire"` finds `"Côte d'Ivoire"`). The text's language (`#set text(lang: …)`) changes
-only the decimal mark of the values' legend.
+(`"Cote d'Ivoire"` finds `"Côte d'Ivoire"`).
 
 = When a name is refused <refusals>
 
@@ -689,6 +752,10 @@ A parameter given wrong:
 #refusal(`#map(cities: ("Tokyo",), values: "population", unit: "millions")`, `values: "population" is no more: values are numbers with their source, ("Tokyo": 37.4, "Delhi": 32.9), or the atlas's own, population("Tokyo", "Delhi") (Natural Earth's urban areas, circa 2010)`)
 
 #refusal(`#map(routes: ((name: "R", places: ("Madrid", "Lisbon")),))`, `"Madrid" is not by the sea: a sea route passes ports, capes, canals, seas and straits, countries or islands by the sea`)
+
+#refusal(`#map(countries: ("France",), cities: ("Minsk",))`, `no city called "Minsk" in the map's countries (FRA) in the atlas; it has one in Biélorussie: "Minsk, BY" if that one is meant, else leave it out`)
+
+#refusal(`#map(countries: ("France",), icons: ((icon: "spaceport", at: "Paris"),))`, `no icon called "spaceport" among the map's 45 (Maki's), named "abbey", "aerodrome", "agriculture", "air base", "airfield", "airport", "antenna"`)
 
 #refusal(`#map(countries: ("France",), frame: "Atlantis")`, `no place called "Atlantis" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out`)
 
@@ -754,7 +821,7 @@ Public License v3.0 or later.
   [`flows`], [`(from, to, from-name, to-name, kind, value, label)`], [@flows],
   [`points`], [`(name, at: (lat, lon), icon, label)`], [@points],
   [`lines`], [`(name, through, style)`], [@lines],
-  [`icons`, `icon`], [`(icon, at, label)`; the function drawing icons], [@icons],
+  [`icons`, `icon`], [`(icon, at, label)`; `auto` (the map's own) or a function], [@icons],
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
   [`insets`], [`auto`, `false`], [@insets],
@@ -762,7 +829,24 @@ Public License v3.0 or later.
   [`labels`], [`true`, `false`], [@names],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
   [`year`], [1815 to 1991 (history); from 1992, today], [@past],
+  [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],
 )
 
 `borders` is how notosaurus-atlas-history gives its borders to notosaurus-atlas's map; a document
 never sets it.
+
+= The map's icons <all-icons>
+
+The 45 icons of `icon: auto`, from Maki #map-icons.maki (Mapbox, CC0 1.0), each with the words
+that name it. Any case works, and hyphens count as spaces.
+
+#{
+  let by-icon = (:)
+  for (word, name) in map-icons.words {
+    by-icon.insert(name, by-icon.at(name, default: ()) + (word,))
+  }
+  set par(justify: false)
+  grid(columns: 3, column-gutter: 10pt, row-gutter: 8pt,
+    ..map-icons.icons.keys().map(name => grid(columns: (auto, 1fr), column-gutter: 6pt, align: horizon,
+      atlas-icon(name, size: 16pt), text(8.5pt, by-icon.at(name).map(w => raw(w)).join(", ")))))
+}
