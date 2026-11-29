@@ -7,6 +7,7 @@ with the borders of any year from 1815 to 1991.
 Its `map` is notosaurus-atlas's, the same in every way. `year` draws the states of that year:
 their borders, their names, and the colonies with their empire. Made for
 [Notosaurus](https://github.com/cchabanois/notosaurus), it works in any Typst document. The
+[manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) teaches it (its chapter "Past years"), and the
 [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html) shows every example with its
 code.
 
