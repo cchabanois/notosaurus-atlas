@@ -1,9 +1,9 @@
-"""The maps' atlas (the figures' "map" family, notosaurus_core/typst_rules/map.md): the
-countries' outlines and their main cities from Natural Earth (public domain), simplified,
-with the map function (notosaurus_core/atlas/lib.typ), as a Typst package of our own:
-core/notosaurus_core/typst/notosaurus-atlas-<version>.tar.gz, unpacked with the others
-(figures_typst.packages). Nothing is downloaded when a map is drawn. Run again to change
-the data or the function (VERSION raised with it), then commit what it wrote.
+"""The atlas: the countries' outlines and their main cities from Natural Earth (public domain),
+simplified, with the map function (lib.typ), as a Typst package: dist/notosaurus-atlas-<version>.tar.gz,
+its name and version those of typst.toml (the only place to change them), the archive Notosaurus
+ships (its figures' "map" family). Nothing is downloaded when a map is drawn. Run again to change
+the data or the function (typst.toml's version raised with it), then release the archive
+(tools/release.sh).
 
 Besides atlas.json (countries, cities, lakes: every map reads it), files a map reads only
 when it asks for them: rivers.json, reliefs.json (mountains, deserts, plains, peninsulas,
@@ -12,7 +12,7 @@ islands), waters.json (oceans, seas, gulfs, straits, lakes: their short names to
 (the sea ways a map's routes go by, made from the countries' outlines: seaways; with the
 ports, the capes and the canals routes and flows pass).
 
-  .venv/bin/python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache]
+  python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache]
 
 Each step's result is kept (tools/atlas_cache.py) in ~/.cache/notosaurus-atlas (--cache=<dir>
 another), by what it reads (the sources' bytes, the steps' results before it, the lists kept
@@ -43,7 +43,7 @@ tools/atlas-passages.json, committed: the same atlas whatever day it is made; Wi
 only with --refresh-history (HISTORY or PASSAGES changed, or their data refreshed), which writes
 those files again.
 
-Needs shapely (requirements-dev.txt): regions simplified together, their borders shared.
+Needs shapely (requirements.txt): regions simplified together, their borders shared.
 """
 
 import gzip
@@ -56,6 +56,7 @@ import re
 import sys
 import tarfile
 import time
+import tomllib
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -72,10 +73,11 @@ from shapely.geometry import shape
 from shapely.ops import polygonize, polylabel
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE = ROOT / "core" / "notosaurus_core"
-LIB = CORE / "atlas" / "lib.typ"
-TARGET = CORE / "typst"
-NAME, VERSION = "notosaurus-atlas", "0.19.0"
+LIB = ROOT / "lib.typ"
+TARGET = ROOT / "dist"
+# The package's typst.toml, shipped as it is: its name and version the archive's
+TOML = (ROOT / "typst.toml").read_text(encoding="utf-8")
+NAME, VERSION = (tomllib.loads(TOML)["package"][key] for key in ("name", "version"))
 SOURCE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/"
 COUNTRIES = "ne_50m_admin_0_countries.geojson"  # 1:50m: a country's shape, light enough
 PLACES = "ne_10m_populated_places.geojson"  # 1:10m: the cities, their names in many languages
@@ -2172,29 +2174,10 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
     }
 
 
-TOML = f"""[package]
-name = "{NAME}"
-version = "{VERSION}"
-entrypoint = "lib.typ"
-authors = ["Notosaurus"]
-license = "AGPL-3.0-or-later"
-description = "School maps: countries, cities, regions, rivers, reliefs, seas, from Natural Earth (public domain)."
-"""
-NOTICE = """The map function (lib.typ) is Notosaurus's (AGPL-3.0-or-later). The data (the .json
-files) is made from Natural Earth (https://www.naturalearthdata.com/), public domain: 1:50m
-countries and lakes; 1:10m populated places, rivers, geographic regions and points (capes),
-marine areas and first-level divisions; simplified by tools/atlas.py, the sea ways (ways.json)
-computed from them. The countries' usual names in each
-language from Unicode CLDR 46 (https://cldr.unicode.org/), under the Unicode License v3: its
-copyright and permission notice in LICENSE-CLDR, beside this file. The places of history and
-the sea's straits, channels and canals Natural Earth lacks from Wikidata
-(https://www.wikidata.org/, CC0). The borders of past years (borders/<year>.json) from
-OpenHistoricalMap (https://www.openhistoricalmap.org/, its contributors, CC0); the land it leaves
-to no state (Africa's and Asia's states before their colonisation) from historical-basemaps by
-André Ourednik (https://github.com/aourednik/historical-basemaps), under the GNU General Public
-License v3: its text in LICENSE-historical-basemaps, beside this file; their states' names from
-Wikidata (CC0).
-"""
+# What the archive ships beside the data: the data's sources and their licences (NOTICE), the
+# licences' texts they ask to go with them (LICENSE-CLDR: CLDR_LICENCE's; LICENSE-historical-basemaps:
+# BORDERS_SOURCE's LICENSE), committed beside this folder
+NOTICES = ("NOTICE", "LICENSE-CLDR", "LICENSE-historical-basemaps")
 
 
 # The build's steps (atlas_cache: each kept, by what it reads and its code): what build() did
@@ -2444,11 +2427,7 @@ def build(folder: Path | None = None, refresh_history: bool = False, kept: Path 
     contents = {
         "typst.toml": TOML,
         "lib.typ": LIB.read_text(encoding="utf-8"),
-        "NOTICE": NOTICE,
-        "LICENSE-CLDR": fetch("cldr-LICENSE", folder, CLDR_LICENCE).decode("utf-8"),
-        "LICENSE-historical-basemaps": fetch("historical-basemaps-LICENSE", folder, BORDERS_SOURCE + "LICENSE").decode(
-            "utf-8"
-        ),
+        **{name: (ROOT / name).read_text(encoding="utf-8") for name in NOTICES},
     }
     contents |= {name: _text(step.get()) for name, step in made.items()}
     contents |= {f"regions/{code}.json": _text(data) for code, data in sorted(all_regions.get().items())}
@@ -2459,6 +2438,7 @@ def build(folder: Path | None = None, refresh_history: bool = False, kept: Path 
         f"borders/{year}-coarse.json": _text(coarsen(step.get()["countries"])) for year, step in states.items()
     }
     contents["names.json"] = _text(cache.step(_names, all_regions, whole, *states.values()).get())
+    TARGET.mkdir(exist_ok=True)
     for old in TARGET.glob(f"{NAME}-*.tar.gz"):
         old.unlink()
     archive = TARGET / f"{NAME}-{VERSION}.tar.gz"

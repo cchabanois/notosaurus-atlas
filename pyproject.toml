@@ -1,0 +1,30 @@
+[project]
+name = "notosaurus-atlas"
+description = "A ready-made school atlas for Typst: its build tool and tests (the package itself: typst.toml)"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.13"
+# The package's name and version: typst.toml, the only place to change them
+# The build's and the tests' dependencies: requirements.txt
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# A test that hangs fails after this (its stack printed), not the CI job at its own timeout
+timeout = 120
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+  "E", "W",  # pycodestyle
+  "F",       # pyflakes
+  "I",       # import order
+  "UP",      # modern syntax
+  "B",       # likely bugs
+  "SIM",     # simpler code
+  "RUF",     # ruff-specific
+]
+ignore = [
+  "SIM108",                        # if/else blocks are often clearer than a ternary
+  "RUF001", "RUF002", "RUF003",    # typographic characters (…, ×, →) are intended
+]

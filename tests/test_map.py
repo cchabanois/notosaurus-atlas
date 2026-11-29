@@ -1,5 +1,6 @@
-"""The map family (our atlas): places found by any name, history's places, what the atlas
-lacks, a map's size."""
+"""The map function (lib.typ) on the atlas's data: places found by any name, history's places,
+what the atlas lacks, groups, routes and flows, past years' borders, polar maps, labels placed
+(atlas_typst: how a map is drawn here)."""
 
 import io
 import itertools
@@ -7,15 +8,14 @@ import json
 import re
 
 import pytest
-
-from notosaurus_core import figures, figures_typst
+from atlas_typst import ROOT, VERSION, Refused, atlas_folder, compile_svg, packages, to_png
 
 
 def test_a_map_finds_its_places_by_any_name():
     """A country by its name in any of the page's languages, or its code: the same map; a city
     as the lesson writes it ("Séville", "Seville"): the same dot."""
     maps = {
-        figures_typst.compile_svg("map", f'#map(countries: ("{country}",), cities: ("{city}",), labels: false)')
+        compile_svg(f'#map(countries: ("{country}",), cities: ("{city}",), labels: false)')
         for country, city in (("Espagne", "Séville"), ("Spain", "Seville"), ("ESP", "SEVILLE"))
     }
     assert len(maps) == 1
@@ -35,7 +35,7 @@ def test_a_map_finds_its_places_by_any_name():
 def test_a_country_by_its_usual_name_in_every_language(code, names):
     """A country by the name a lesson gives it in any of the page's languages (CLDR's usual
     ones): the same map as by its code ("Chine" was refused, "China" found)."""
-    maps = {figures_typst.compile_svg("map", f'#map(countries: ("{name}",))') for name in (code, *names)}
+    maps = {compile_svg(f'#map(countries: ("{name}",))') for name in (code, *names)}
     assert len(maps) == 1
 
 
@@ -53,7 +53,7 @@ def test_a_city_by_a_former_name(today, former):
     """A city as a history lesson names it, by its name of then in any of the page's languages:
     one dot whatever the language, today's city's when it is only renamed (Leningrad), the old
     town's when it is a place of its own (Constantinople, Lutèce: Wikidata's)."""
-    dot = lambda name: figures_typst.compile_svg("map", f'#map(cities: ("{name}",), labels: false)')  # noqa: E731
+    dot = lambda name: compile_svg(f'#map(cities: ("{name}",), labels: false)')  # noqa: E731
     dots = {dot(name) for name in former}
     assert len(dots) == 1 and (today is None or dots == {dot(today)})
 
@@ -78,14 +78,14 @@ def test_the_places_of_history_lessons_found():
         "Wittenberg",
         "Canterbury",
     ):
-        assert figures_typst.compile_svg("map", f'#map(cities: ("{name}",))').startswith("<svg"), name
+        assert compile_svg(f'#map(cities: ("{name}",))').startswith("<svg"), name
 
 
 def test_a_place_of_history_before_its_namesakes():
     """Two places of one name: a lesson's map with no country chooses the place of history
     (Cordoue in Spain, not Argentina's Córdoba; Waterloo in Belgium), a map of a country its
     own (Argentina's)."""
-    dot = lambda body: figures_typst.compile_svg("map", body)  # noqa: E731
+    dot = lambda body: compile_svg(body)  # noqa: E731
     assert dot('#map(cities: ("Cordoue",), labels: false)') == dot('#map(cities: ("Córdoba",), labels: false)')
     assert dot('#map(countries: ("Espagne",), cities: ("Córdoba",), labels: false)') == dot(
         '#map(countries: ("Espagne",), cities: ("Cordoue",), labels: false)'
@@ -110,25 +110,17 @@ def test_a_place_of_history_before_its_namesakes():
 def test_a_sea_by_its_short_name(long, short):
     """A sea or an ocean as a lesson writes it, short, in any of the page's languages
     ("Méditerranée" was refused, "mer Méditerranée" found): the same map."""
-    maps = {figures_typst.compile_svg("map", f'#map(waters: ("{name}",), labels: false)') for name in (long, *short)}
+    maps = {compile_svg(f'#map(waters: ("{name}",), labels: false)') for name in (long, *short)}
     assert len(maps) == 1
 
 
 def test_a_place_the_atlas_lacks_said_never_guessed():
     """A city the atlas doesn't have (not a capital nor among its country's largest): the
     figure stops, saying so, for the AI to leave it out; never a dot placed by guess."""
-    with pytest.raises(figures_typst.Unusable, match=r"no city called .Trifouilly."):
-        figures_typst.compile_svg("map", '#map(countries: ("France",), cities: ("Trifouilly",))')
-    with pytest.raises(figures_typst.Unusable, match=r"no country called .Atlantide."):
-        figures_typst.compile_svg("map", '#map(countries: ("Atlantide",))')
-
-
-def test_a_map_stays_light():
-    """Only what the frame shows is drawn (the countries cut to it, a point the eye wouldn't
-    see skipped), its numbers to the tenth: well within a figure's size, Russia included."""
-    for country in ("France", "United States of America", "Russia"):
-        svg = figures.clean(figures_typst.compile_svg("map", f'#map(countries: ("{country}",))'))
-        assert len(svg) < figures.MAX_SIZE / 2, country
+    with pytest.raises(Refused, match=r"no city called .Trifouilly."):
+        compile_svg('#map(countries: ("France",), cities: ("Trifouilly",))')
+    with pytest.raises(Refused, match=r"no country called .Atlantide."):
+        compile_svg('#map(countries: ("Atlantide",))')
 
 
 def test_a_map_finds_rivers_reliefs_waters_and_regions_by_any_name():
@@ -142,49 +134,35 @@ def test_a_map_finds_rivers_reliefs_waters_and_regions_by_any_name():
     }
     for layer, written in cases.items():
         country = "États-Unis" if layer == "regions" else "France"
-        maps = {
-            figures_typst.compile_svg("map", f'#map(countries: ("{country}",), {layer}: ("{w}",), labels: false)')
-            for w in written
-        }
+        maps = {compile_svg(f'#map(countries: ("{country}",), {layer}: ("{w}",), labels: false)') for w in written}
         assert len(maps) == 1, layer
 
 
 def test_a_map_frames_what_it_is_asked_and_names_it():
     """Without a country, a river is the map (the Danube, Germany to the Black Sea); a sea
     beside the countries framed is named in the frame (the Atlantic beside France)."""
-    danube = figures_typst.compile_svg("map", '#map(rivers: ("Danube",))')
-    france = figures_typst.compile_svg("map", '#map(countries: ("France",))')
+    danube = compile_svg('#map(rivers: ("Danube",))')
+    france = compile_svg('#map(countries: ("France",))')
     assert danube != france
-    with_sea = figures_typst.compile_svg("map", '#map(countries: ("France",), waters: ("océan Atlantique",))')
+    with_sea = compile_svg('#map(countries: ("France",), waters: ("océan Atlantique",))')
     assert len(re.findall(r"<use|<path", with_sea)) > len(re.findall(r"<use|<path", france))  # its name's glyphs
 
 
 def test_a_region_needs_its_country_and_a_name_the_atlas_has():
-    with pytest.raises(figures_typst.Unusable, match=r"put it in countries"):
-        figures_typst.compile_svg("map", '#map(regions: ("Bretagne",))')
-    with pytest.raises(figures_typst.Unusable, match=r"no region called .Atlantis."):
-        figures_typst.compile_svg("map", '#map(countries: ("France",), regions: ("Atlantis",))')
-    with pytest.raises(figures_typst.Unusable, match=r"no river called .Trifouille."):
-        figures_typst.compile_svg("map", '#map(countries: ("France",), rivers: ("Trifouille",))')
+    with pytest.raises(Refused, match=r"put it in countries"):
+        compile_svg('#map(regions: ("Bretagne",))')
+    with pytest.raises(Refused, match=r"no region called .Atlantis."):
+        compile_svg('#map(countries: ("France",), regions: ("Atlantis",))')
+    with pytest.raises(Refused, match=r"no river called .Trifouille."):
+        compile_svg('#map(countries: ("France",), rivers: ("Trifouille",))')
 
 
 def test_a_region_too_small_to_see_is_circled():
     """Rhode Island, or Hawaii's islands beside the whole United States: a circle around it
     (its colour alone wouldn't show); Texas, seen, has none."""
     for state, circled in (("Rhode Island", True), ("Hawaï", True), ("Texas", False)):
-        svg = figures_typst.compile_svg("map", f'#map(countries: ("USA",), regions: ("{state}",), labels: false)')
+        svg = compile_svg(f'#map(countries: ("USA",), regions: ("{state}",), labels: false)')
         assert ("#d9822b" in svg) == circled, state
-
-
-def test_a_map_with_everything_stays_within_a_figures_size():
-    """Rivers, reliefs, waters and regions drawn as the countries are (cut to the frame, thinned):
-    a full map of France, or the world's oceans, within a figure's size."""
-    for body in (
-        '#map(countries: ("France",), regions: ("Bretagne", "Occitanie"), rivers: ("Loire", "Seine", "Rhône"), '
-        'reliefs: ("Alpes", "Pyrénées"), waters: ("Manche", "mer Méditerranée"), cities: ("Paris", "Lyon"))',
-        '#map(waters: ("océan Pacifique", "océan Atlantique", "océan Indien"))',
-    ):
-        assert len(figures.clean(figures_typst.compile_svg("map", body))) < figures.MAX_SIZE, body
 
 
 def test_the_atlas_folds_names_as_typst_does():
@@ -193,8 +171,7 @@ def test_the_atlas_folds_names_as_typst_does():
     for written, plain in (("Łódź", "Lodz"), ("Saint-Pétersbourg", "saint petersbourg"), ("Kraków", "KRAKOW")):
         country = "Russie" if written.startswith("Saint") else "Pologne"
         a, b = (
-            figures_typst.compile_svg("map", f'#map(countries: ("{country}",), cities: ("{w}",), labels: false)')
-            for w in (written, plain)
+            compile_svg(f'#map(countries: ("{country}",), cities: ("{w}",), labels: false)') for w in (written, plain)
         )
         assert a == b, written
 
@@ -205,7 +182,7 @@ def test_the_places_of_history_kept_as_listed():
     --refresh-history shows here, not at the next build."""
     import sys
 
-    sys.path.insert(0, str(figures_typst.HERE.parent.parent / "tools"))
+    sys.path.insert(0, str(ROOT / "tools"))
     import atlas
 
     kept = json.loads(atlas.HISTORY_FILE.read_text(encoding="utf-8"))
@@ -223,16 +200,12 @@ def test_groups_coloured_one_colour_each_with_a_legend():
     colour, a key under the map in it; the same countries alone in `countries` have neither."""
     entente = '(name: "Entente", countries: ("France", "Royaume-Uni"))'
     alliance = '(name: "Alliance", countries: ("Allemagne", "Italie"))'
-    grouped = figures_typst.compile_svg("map", f"#map(groups: ({entente}, {alliance}), labels: false)")
-    plain = figures_typst.compile_svg(
-        "map", '#map(countries: ("France", "Royaume-Uni", "Allemagne", "Italie"), labels: false)'
-    )
+    grouped = compile_svg(f"#map(groups: ({entente}, {alliance}), labels: false)")
+    plain = compile_svg('#map(countries: ("France", "Royaume-Uni", "Allemagne", "Italie"), labels: false)')
     tints = set(_fills(grouped)) - set(_fills(plain))
     assert len(tints) == 2  # one colour a group, nothing else new
     # The legend: the groups' names written under the map (another name, another drawing)
-    renamed = figures_typst.compile_svg(
-        "map", f"#map(groups: ({entente.replace('Entente', 'Triple-Entente')}, {alliance}), labels: false)"
-    )
+    renamed = compile_svg(f"#map(groups: ({entente.replace('Entente', 'Triple-Entente')}, {alliance}), labels: false)")
     assert renamed != grouped
     height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
     assert height(grouped) > height(plain)
@@ -241,10 +214,8 @@ def test_groups_coloured_one_colour_each_with_a_legend():
 def test_groups_all_framed():
     """The frame holds every group (France's and Japan's): each drawn in its colour, not
     only its key in the legend."""
-    svg = figures_typst.compile_svg(
-        "map", '#map(groups: ((name: "A", countries: ("France",)), (name: "B", countries: ("Japon",))))'
-    )
-    plain = set(_fills(figures_typst.compile_svg("map", '#map(countries: ("France", "Japon"))')))
+    svg = compile_svg('#map(groups: ((name: "A", countries: ("France",)), (name: "B", countries: ("Japon",))))')
+    plain = set(_fills(compile_svg('#map(countries: ("France", "Japon"))')))
     tints = [f for f in _fills(svg) if f not in plain]
     assert len(set(tints)) == 2 and all(tints.count(t) >= 2 for t in set(tints))  # a country and its key
 
@@ -252,8 +223,7 @@ def test_groups_all_framed():
 def test_a_country_far_larger_than_the_groups_framed_near_them():
     """Russia beside France and Germany: the map framed on them and Russia's part nearest,
     not to the Pacific (Paris and Berlin wide apart), Russia's own map whole."""
-    svg = figures_typst.compile_svg(
-        "map",
+    svg = compile_svg(
         '#map(groups: ((name: "A", countries: ("France", "Allemagne")), (name: "B", countries: ("Russie",))), '
         'cities: ("Paris", "Berlin"), labels: false)',
     )
@@ -264,10 +234,8 @@ def test_a_country_far_larger_than_the_groups_framed_near_them():
 
 def test_a_region_coloured_in_a_group():
     """A group of regions (China's west), their country shown: drawn in the group's colour."""
-    svg = figures_typst.compile_svg(
-        "map", '#map(countries: ("Chine",), groups: ((name: "Ouest", regions: ("Tibet", "Xinjiang")),))'
-    )
-    plain = set(_fills(figures_typst.compile_svg("map", '#map(countries: ("Chine",))')))
+    svg = compile_svg('#map(countries: ("Chine",), groups: ((name: "Ouest", regions: ("Tibet", "Xinjiang")),))')
+    plain = set(_fills(compile_svg('#map(countries: ("Chine",))')))
     assert len({f for f in _fills(svg) if f not in plain}) == 1
 
 
@@ -285,14 +253,13 @@ def test_a_region_coloured_in_a_group():
 def test_a_group_wrongly_written_said(groups, said):
     """A group the map can't draw stops the figure, saying why, for the AI to write it again;
     never guessed."""
-    with pytest.raises(figures_typst.Unusable, match=said):
-        figures_typst.compile_svg("map", f"#map(groups: {groups})")
+    with pytest.raises(Refused, match=said):
+        compile_svg(f"#map(groups: {groups})")
 
 
 def _atlas_folder():
     """The atlas package as Typst reads it (unpacked), and its version."""
-    version = re.search(r"notosaurus-atlas:([\d.]+)", (figures_typst.RULES / "map.typ").read_text()).group(1)
-    return figures_typst.packages() / "preview" / "notosaurus-atlas" / version, version
+    return atlas_folder(), VERSION
 
 
 def _query(function: str, items: tuple[str, ...], what: str) -> list:
@@ -335,7 +302,7 @@ def _land():
     import shapely
     import shapely.affinity
 
-    sys.path.insert(0, str(figures_typst.HERE.parent.parent / "tools"))
+    sys.path.insert(0, str(ROOT / "tools"))
     import atlas
 
     folder, _ = _atlas_folder()
@@ -413,14 +380,13 @@ def _colours(svg: str) -> set[str]:
 def test_routes_and_flows_drawn_in_their_colours_with_a_legend():
     """Each route and each kind of flow in its own colour, its arrows, and a legend under the
     map: with groups too, theirs beside."""
-    plain = figures_typst.compile_svg("map", '#map(cities: ("Lisbonne", "Calicut"), labels: false)')
+    plain = compile_svg('#map(cities: ("Lisbonne", "Calicut"), labels: false)')
     route = '(name: "Vasco de Gama", places: ("Lisbonne", "Calicut"))'
-    drawn = figures_typst.compile_svg("map", f"#map(routes: ({route},), labels: false)")
+    drawn = compile_svg(f"#map(routes: ({route},), labels: false)")
     assert len(_colours(drawn) - _colours(plain) - {"#000000"}) == 1  # its line and arrows (the legend's text black)
     height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
     flows = '(from: "Mexique", to: "États-Unis", kind: "migrations"), (from: "Maroc", to: "France", kind: "tourisme")'
-    both = figures_typst.compile_svg(
-        "map",
+    both = compile_svg(
         f'#map(routes: ({route},), flows: ({flows}), groups: ((name: "G", countries: ("Inde",)),), labels: false)',
     )
     assert len(_colours(both) - _colours(drawn)) >= 3  # the two kinds of flows, the group's tint
@@ -430,17 +396,15 @@ def test_routes_and_flows_drawn_in_their_colours_with_a_legend():
 def test_routes_and_flows_framed():
     """The frame holds every route's way and every flow's ends: the map of a voyage round
     Africa shows its south, a flow from Mexico to France both."""
-    lone = figures_typst.compile_svg("map", '#map(cities: ("Lisbonne", "Calicut"), labels: false)')
-    round_africa = figures_typst.compile_svg(
-        "map", '#map(routes: ((name: "A", places: ("Lisbonne", "Calicut")),), labels: false)'
-    )
+    lone = compile_svg('#map(cities: ("Lisbonne", "Calicut"), labels: false)')
+    round_africa = compile_svg('#map(routes: ((name: "A", places: ("Lisbonne", "Calicut")),), labels: false)')
 
     def aspect(svg: str) -> float:
         size = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
         return float(size.group(2)) / float(size.group(1))
 
     assert aspect(round_africa) > aspect(lone) * 1.3  # down to the Cape: taller
-    flow = figures_typst.compile_svg("map", '#map(flows: ((from: "Mexico", to: "Paris"),), labels: false)')
+    flow = compile_svg('#map(flows: ((from: "Mexico", to: "Paris"),), labels: false)')
     dots = re.findall(r'<path fill="#d62f2f"[^>]*transform="translate\(([\d.]+) ', flow)
     width = float(re.search(r'width="([\d.]+)pt"', flow).group(1))
     assert len(dots) == 2 and abs(float(dots[0]) - float(dots[1])) > width / 3
@@ -465,8 +429,8 @@ def test_routes_and_flows_framed():
 def test_a_route_or_flow_wrongly_written_said(asked, said):
     """A route or flow the map can't draw stops the figure, saying why, for the AI to write
     it again; never guessed."""
-    with pytest.raises(figures_typst.Unusable, match=said):
-        figures_typst.compile_svg("map", f"#map({asked})")
+    with pytest.raises(Refused, match=said):
+        compile_svg(f"#map({asked})")
 
 
 def _point(name: str) -> tuple[float, float]:
@@ -492,9 +456,9 @@ def test_a_place_said_with_its_country():
     (way,) = _ways('(name: "A", places: ("Madrid", "Valencia, Venezuela"), by: "land")')
     assert way[-1][0] < -60  # Venezuela's, not Spain's
     # (one the atlas lacks there: said, the country offered, never El Salvador's capital)
-    with pytest.raises(figures_typst.Unusable, match=r"no place called .San Salvador. in Bahamas.*name the country"):
-        figures_typst.compile_svg("map", '#map(routes: ((name: "A", places: ("Lisbonne", "San Salvador, Bahamas")),))')
-    figures_typst.compile_svg("map", '#map(cities: ("Valencia, Venezuela",))')
+    with pytest.raises(Refused, match=r"no place called .San Salvador. in Bahamas.*name the country"):
+        compile_svg('#map(routes: ((name: "A", places: ("Lisbonne", "San Salvador, Bahamas")),))')
+    compile_svg('#map(cities: ("Valencia, Venezuela",))')
 
 
 def test_an_ocean_is_all_its_parts():
@@ -502,8 +466,8 @@ def test_an_ocean_is_all_its_parts():
     North Pacific stays in it, the ocean drawn whole."""
     (way,) = _ways('(name: "A", places: ("Shanghai", "océan Pacifique", "Los Angeles"))')
     assert min(y for _, y in way) > 15
-    one = figures_typst.compile_svg("map", '#map(waters: ("North Pacific Ocean",))')
-    whole = figures_typst.compile_svg("map", '#map(waters: ("océan Pacifique",))')
+    one = compile_svg('#map(waters: ("North Pacific Ocean",))')
+    whole = compile_svg('#map(waters: ("océan Pacifique",))')
     assert len(re.findall(r'fill="#b5d2ec"', whole)) > len(re.findall(r'fill="#b5d2ec"', one))
 
 
@@ -519,8 +483,8 @@ def test_a_flow_from_a_region_named_tinted_and_from_its_nearest_place():
     gulf = '(from: "Inde", to: ("Arabie saoudite", "Koweït"), to-name: "Golfe")'
     (kinds,) = _query("read-flows", (gulf,), "r.to.places.map(p => p.kind)")
     assert kinds == ["country", "country"]
-    lone = figures_typst.compile_svg("map", '#map(flows: ((from: "Mexique", to: "États-Unis"),), labels: false)')
-    region = figures_typst.compile_svg("map", f"#map(flows: ({flow},), labels: false)")
+    lone = compile_svg('#map(flows: ((from: "Mexique", to: "États-Unis"),), labels: false)')
+    region = compile_svg(f"#map(flows: ({flow},), labels: false)")
     assert len(_fills(region)) > len(_fills(lone))  # the region's places
 
 
@@ -536,8 +500,7 @@ def _arrows(svg: str) -> list[tuple[float, float]]:
 def test_flows_long_enough_to_see_and_their_widths_apart():
     """On a world map an arrow between neighbours is still long enough to see, and the
     arrows' widths tell their values apart: the least the thinnest, the largest the widest."""
-    svg = figures_typst.compile_svg(
-        "map",
+    svg = compile_svg(
         "#map(flows: ("
         '(from: "Allemagne", to: "Espagne", value: 2), (from: "Chine", to: "Thaïlande", value: 3),'
         '(from: "États-Unis", to: "Mexique", value: 2.5)), labels: false)',
@@ -560,8 +523,7 @@ def _labels(svg: str) -> list[tuple[float, float, float, float]]:
 def test_names_never_cut_by_the_frame():
     """Every name stays whole within the map, the frame grown or the name moved in: a strait
     at the frame's edge too."""
-    svg = figures_typst.compile_svg(
-        "map",
+    svg = compile_svg(
         '#map(cities: ("Shanghai", "Rotterdam"), routes: ((name: "A", places: ("Shanghai", "Singapour",'
         ' "détroit de Malacca", "canal de Suez", "détroit de Gibraltar", "Rotterdam")),'
         ' (name: "B", places: ("Shanghai", "océan Pacifique", "Los Angeles"))))',
@@ -578,9 +540,7 @@ def test_names_never_cut_by_the_frame():
 def test_a_sea_a_route_crosses_named_on_its_way():
     """A sea or an ocean a route crosses is named on itself, where the route crosses it
     (halfway from the place before to the place after), not where the route enters it."""
-    svg = figures_typst.compile_svg(
-        "map", '#map(routes: ((name: "A", places: ("Séville", "océan Atlantique", "Rio de Janeiro")),))'
-    )
+    svg = compile_svg('#map(routes: ((name: "A", places: ("Séville", "océan Atlantique", "Rio de Janeiro")),))')
     (sea,) = [
         (float(x), float(y))
         for x, y in re.findall(
@@ -599,14 +559,12 @@ def _atlas_value(tmp_path, expression: str):
     """What the atlas's map function computes, read back (a Typst value, as JSON)."""
     import typst
 
-    version = re.search(r"notosaurus-atlas:([\d.]+)", (figures_typst.RULES / "map.typ").read_text()).group(1)
+    version = VERSION
     page = tmp_path / "query.typ"
     page.write_text(
         f'#import "@preview/notosaurus-atlas:{version}": *\n#metadata({expression}) <value>\n', encoding="utf-8"
     )
-    found = typst.query(
-        str(page), "<value>", field="value", one=True, format="json", package_path=str(figures_typst.packages())
-    )
+    found = typst.query(str(page), "<value>", field="value", one=True, format="json", package_path=str(packages()))
     return json.loads(found)
 
 
@@ -617,7 +575,7 @@ def test_a_past_years_states_with_their_borders_then():
     page's languages, by their short names too (« RDA », « Allemagne » in 1914)."""
 
     def drawn(body):
-        return figures_typst.compile_svg("map", body)
+        return compile_svg(body)
 
     for names in (("Autriche-Hongrie", "Austria-Hungary", "Österreich-Ungarn"), ("URSS", "Union soviétique", "USSR")):
         year = 1914 if "Autriche" in names[0] else 1960
@@ -628,7 +586,7 @@ def test_a_past_years_states_with_their_borders_then():
     assert len(then) == 1 and today not in then
     assert drawn('#map(year: 1985, countries: ("RDA", "RFA"), labels: false)')
     assert drawn('#map(year: 2005, countries: ("Allemagne",), labels: false)') == today  # today's from 1992
-    with pytest.raises(figures_typst.Unusable, match="Autriche-Hongrie"):
+    with pytest.raises(Refused, match="Autriche-Hongrie"):
         drawn('#map(countries: ("Autriche-Hongrie",))')  # today's atlas: no such country
 
 
@@ -653,7 +611,7 @@ def test_the_years_of_history_lessons(year, states):
     kingdom of Hungary « Hongrie », the Ethiopian Empire « Éthiopie »: the country of today
     each mostly is)."""
     names = ", ".join(f'"{s}"' for s in states)
-    assert figures_typst.compile_svg("map", f"#map(year: {year}, countries: ({names},))").startswith("<svg")
+    assert compile_svg(f"#map(year: {year}, countries: ({names},))").startswith("<svg")
 
 
 @pytest.mark.parametrize(
@@ -713,7 +671,7 @@ def test_a_past_years_states_are_places_of_flows():
     """A flow between the Cold War's states (East Germany's refugees to West Germany): from
     each state's inmost point, as a country of today; « RDA » was no place for a flow."""
     flow = '#map(year: 1960, countries: ("RDA", "RFA"), flows: ((from: "RDA", to: "RFA", kind: "réfugiés"),))'
-    assert figures_typst.compile_svg("map", flow).startswith("<svg")
+    assert compile_svg(flow).startswith("<svg")
 
 
 @pytest.mark.parametrize(
@@ -728,8 +686,8 @@ def test_a_past_years_states_are_places_of_flows():
 def test_a_past_year_the_atlas_lacks_said_never_drawn_wrong(body, said):
     """Another time than the atlas's years (1789, before 1815) refused, said, rather than drawn
     with the borders of another; a state that didn't exist then refused too."""
-    with pytest.raises(figures_typst.Unusable, match=said):
-        figures_typst.compile_svg("map", body)
+    with pytest.raises(Refused, match=said):
+        compile_svg(body)
 
 
 def test_the_past_states_names_kept_as_listed():
@@ -739,7 +697,7 @@ def test_the_past_states_names_kept_as_listed():
     « Allemagne ») without a word."""
     import sys
 
-    sys.path.insert(0, str(figures_typst.HERE.parent.parent / "tools"))
+    sys.path.insert(0, str(ROOT / "tools"))
     import atlas
 
     kept = json.loads(atlas.BORDERS_FILE.read_text(encoding="utf-8"))
@@ -754,9 +712,9 @@ def test_a_canal_is_a_water_drawn_where_it_is():
     folder, _ = _atlas_folder()
     canals = json.loads((folder / "ways.json").read_text(encoding="utf-8"))["canals"]
     for canal in canals:
-        maps = {figures_typst.compile_svg("map", f'#map(waters: ("{n}",), labels: false)') for n in canal["n"]}
+        maps = {compile_svg(f'#map(waters: ("{n}",), labels: false)') for n in canal["n"]}
         assert len(maps) == 1, canal["n"]
-    assert figures_typst.compile_svg("map", '#map(waters: ("canal de Kiel", "canal de Corinthe"))').startswith("<svg")
+    assert compile_svg('#map(waters: ("canal de Kiel", "canal de Corinthe"))').startswith("<svg")
 
 
 @pytest.mark.parametrize(
@@ -772,7 +730,7 @@ def test_a_canal_is_a_water_drawn_where_it_is():
 def test_a_strait_by_its_name_in_every_language(names):
     """The sea's passages Natural Earth lacks (Hormuz, Dover, Bering, Bonifacio) or names in
     two languages only (Gibraltar): by their names in the page's languages (Wikidata's), one map."""
-    maps = {figures_typst.compile_svg("map", f'#map(waters: ("{n}",), labels: false)') for n in names}
+    maps = {compile_svg(f'#map(waters: ("{n}",), labels: false)') for n in names}
     assert len(maps) == 1
 
 
@@ -793,8 +751,7 @@ def _rings(svg: str) -> int:
 def test_a_water_too_small_to_see_is_ringed_and_named_within():
     """A strait or a canal on a world map (less than 10pt across, or a point): a ring at its
     place, its name beside it within the frame; a sea seen whole has none."""
-    svg = figures_typst.compile_svg(
-        "map",
+    svg = compile_svg(
         '#map(waters: ("détroit de Gibraltar", "canal de Suez", "détroit d\'Ormuz", "détroit de Malacca",'
         ' "canal de Panama"))',
     )
@@ -808,7 +765,7 @@ def test_a_water_too_small_to_see_is_ringed_and_named_within():
         assert x >= 0 and y >= 0 and x + w <= width + 0.01 and y + h <= height + 0.01
     for a, b in itertools.combinations(labels, 2):
         assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1]
-    assert _rings(figures_typst.compile_svg("map", '#map(countries: ("France",), waters: ("mer Méditerranée",))')) == 0
+    assert _rings(compile_svg('#map(countries: ("France",), waters: ("mer Méditerranée",))')) == 0
 
 
 @pytest.mark.parametrize(
@@ -822,10 +779,10 @@ def test_a_water_too_small_to_see_is_ringed_and_named_within():
 def test_a_water_the_atlas_lacks_said_with_the_nearest_it_has(written, close):
     """A name the atlas lacks, written a letter or two from one it has: the figure stops
     naming it, for the AI to write it so; one far from all: "leave it out" only."""
-    with pytest.raises(figures_typst.Unusable, match=rf"no water called .{re.escape(written)}.*it has .*{close}"):
-        figures_typst.compile_svg("map", f'#map(waters: ("{written}",))')
-    with pytest.raises(figures_typst.Unusable, match=r"no water called .Trifouille. in the atlas: leave it out"):
-        figures_typst.compile_svg("map", '#map(waters: ("Trifouille",))')
+    with pytest.raises(Refused, match=rf"no water called .{re.escape(written)}.*it has .*{close}"):
+        compile_svg(f'#map(waters: ("{written}",))')
+    with pytest.raises(Refused, match=r"no water called .Trifouille. in the atlas: leave it out"):
+        compile_svg('#map(waters: ("Trifouille",))')
 
 
 def test_the_passages_kept_as_listed():
@@ -833,31 +790,12 @@ def test_the_passages_kept_as_listed():
     in its order, each with its names and its point."""
     import sys
 
-    sys.path.insert(0, str(figures_typst.HERE.parent.parent / "tools"))
+    sys.path.insert(0, str(ROOT / "tools"))
     import atlas
 
     kept = json.loads(atlas.PASSAGES_FILE.read_text(encoding="utf-8"))
     assert [p["title"] for p in kept] == [title for title, _ in atlas.PASSAGES]
     assert all(p["n"] and len(p["xy"]) == 2 for p in kept)
-
-
-def test_a_map_centred_on_a_pole():
-    """The Arctic of a HGGSP lesson (its countries, its ocean, the sea routes along Russia and
-    through Canada's islands) and Antarctica: drawn as seen from above the pole, never as a
-    band across the top of a world map; within a figure's size, every Arctic coast in it."""
-    arctic = (
-        '#map(pole: "north", countries: ("Russie", "Canada", "États-Unis", "Norvège", "Groenland"), '
-        'waters: ("océan Arctique",), routes: ((name: "Route maritime du Nord", places: ("Mourmansk", '
-        '"mer de Kara", "mer de Laptev", "mer des Tchouktches"), by: "sea"), (name: "Passage du Nord-Ouest", '
-        'places: ("mer de Baffin", "passage du Nord-Ouest", "mer de Beaufort", "mer des Tchouktches"), by: "sea")))'
-    )
-    south = '#map(pole: "south", countries: ("Antarctique",), waters: ("océan Austral",))'
-    flat = '#map(countries: ("Russie", "Canada", "États-Unis", "Norvège", "Groenland"))'
-    drawn = [figures.clean(figures_typst.compile_svg("map", body)) for body in (arctic, south, flat)]
-    assert all(len(svg) < figures.MAX_SIZE for svg in drawn)
-    assert drawn[0] != drawn[2]
-    with pytest.raises(figures_typst.Unusable, match="pole"):
-        figures_typst.compile_svg("map", '#map(pole: "arctic", countries: ("Canada",))')
 
 
 def test_a_ring_round_the_pole_drawn_without_its_seam():
@@ -866,8 +804,8 @@ def test_a_ring_round_the_pole_drawn_without_its_seam():
     the pole. The outline leaves its seams out, the land stays whole."""
     from PIL import Image
 
-    svg = figures_typst.compile_svg("map", '#map(pole: "south", countries: ("Antarctique",), labels: false)')
-    image = Image.open(io.BytesIO(figures.to_png(figures.clean(svg)))).convert("L")
+    svg = compile_svg('#map(pole: "south", countries: ("Antarctique",), labels: false)')
+    image = Image.open(io.BytesIO(to_png(svg))).convert("L")
     (w, h) = image.size
     # (the pole at the middle; the 180th meridian down from it, short of the Ross Sea's coast)
     assert all(image.getpixel((w // 2, h // 2 + dy)) > 200 for dy in range(3, h // 15))
@@ -881,15 +819,15 @@ def test_every_place_the_atlas_lacks_said_at_once():
         '#map(routes: ((name: "R", places: ("Mourmansk", "mer de Nulle-Part", "mer des Tchouktches"), by: "sea"),'
         ' (name: "P", places: ("Halifax", "baie de Nulle-Part"), by: "sea")))'
     )
-    with pytest.raises(figures_typst.Unusable, match='"mer de Nulle-Part", "baie de Nulle-Part"'):
-        figures_typst.compile_svg("map", body)
+    with pytest.raises(Refused, match='"mer de Nulle-Part", "baie de Nulle-Part"'):
+        compile_svg(body)
 
 
 @pytest.mark.parametrize("water", ["mer des Laptev", "baie de Baffin"])
 def test_the_arctic_waters_as_french_writes_them(water):
     """« mer des Laptev » and « baie de Baffin », as French writes them too (Natural Earth:
     « mer de Laptev », « mer de Baffin »)."""
-    assert figures_typst.compile_svg("map", f'#map(pole: "north", waters: ("{water}",))').startswith("<svg")
+    assert compile_svg(f'#map(pole: "north", waters: ("{water}",))').startswith("<svg")
 
 
 def test_a_water_named_where_it_is_on_a_map_centred_on_a_pole():
@@ -899,8 +837,8 @@ def test_a_water_named_where_it_is_on_a_map_centred_on_a_pole():
 
     def drawn(labels):
         body = f'#map(pole: "north", waters: ("océan Arctique",), labels: {labels})'
-        svg = figures_typst.compile_svg("map", body)
-        return Image.open(io.BytesIO(figures.to_png(figures.clean(svg)))).convert("RGB")
+        svg = compile_svg(body)
+        return Image.open(io.BytesIO(to_png(svg))).convert("RGB")
 
     # (where the name is: what it changes on the map)
     (x0, y0, x1, y1) = ImageChops.difference(drawn("true"), drawn("false")).getbbox()
@@ -912,16 +850,12 @@ def test_a_region_that_is_a_country_shown_as_one():
     """« Danemark par le Groenland »: the AI put Greenland among Denmark's regions, but the
     atlas has it as a country of its own, and the map was refused (the Arctic drawn by hand)."""
     body = '#map(pole: "north", countries: ("Danemark", "États-Unis"), regions: ("Groenland", "Alaska"))'
-    assert figures_typst.compile_svg("map", body).startswith("<svg")
+    assert compile_svg(body).startswith("<svg")
 
 
 def _past_states(year: int) -> dict:
     """A year's states as the atlas ships them (borders/<year>.json in its archive)."""
-    import tarfile
-
-    (archive,) = figures_typst.ARCHIVES.glob("notosaurus-atlas-*.tar.gz")
-    with tarfile.open(archive) as tar:
-        return json.loads(tar.extractfile(f"borders/{year}.json").read())["countries"]
+    return json.loads((atlas_folder() / "borders" / f"{year}.json").read_text(encoding="utf-8"))["countries"]
 
 
 def _holding(states: dict, lon: float, lat: float) -> list[str]:
@@ -968,10 +902,10 @@ def test_a_name_the_atlas_lacks_answered_at_once():
         start = time.monotonic()
         for body, refusal in maps:
             if refusal is None:
-                figures_typst.compile_svg("map", body)
+                compile_svg(body)
             else:
-                with pytest.raises(figures_typst.Unusable, match=refusal):
-                    figures_typst.compile_svg("map", body)
+                with pytest.raises(Refused, match=refusal):
+                    compile_svg(body)
         return time.monotonic() - start
 
     known = ('#map(waters: ("golfe de Gascogne",))', None), ('#map(rivers: ("Loire",))', None)
@@ -982,20 +916,6 @@ def test_a_name_the_atlas_lacks_answered_at_once():
         ('#map(rivers: ("Loir",))', 'it has "Loire"'),
     )
     assert refused < 3 * drawn + 1, (refused, drawn)
-
-
-def test_real_places_are_a_map_a_plan_is_not():
-    """The kinds sent a map of real places with a lesson's own sites or areas to "other" (sites
-    of an event, rural areas: "no map"), drawn as free SVG with invented coasts, and let a
-    town's sectors go to the map (a country with its capital, no sector). Real towns and areas
-    of real land are the map's; a town's inside, a plan, a front drawn across the land are
-    other's."""
-    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', figures_typst.KINDS))
-    assert "sites of an event, are its cities" in kinds["map"]
-    assert "rural areas" in kinds["map"] and "regions or countries coloured by group" in kinds["map"]
-    assert "a town's inside" in kinds["map"] and "a front" in kinds["map"]
-    assert "a plan or a sketch of a town" in kinds["other"]
-    assert "never a box plot nor a crystal, nor real countries, regions or towns" in kinds["other"]
 
 
 def _apart(labels: list[tuple[float, float, float, float]]) -> bool:
@@ -1009,8 +929,7 @@ def test_a_routes_passages_ringed_their_names_apart():
     """The straits and the canal a route passes, too small to see on a world map: a ring at
     each, as waters' are, and every name apart (« détroit de Gibraltar » was written against
     « détroit de Malacca », east of the Mediterranean, with no mark for either)."""
-    svg = figures_typst.compile_svg(
-        "map",
+    svg = compile_svg(
         '#map(cities: ("Shanghai", "Singapour", "Rotterdam", "Los Angeles"), routes: ((name: "A", places:'
         ' ("Shanghai", "Singapour", "détroit de Malacca", "canal de Suez", "détroit de Gibraltar", "Rotterdam"),'
         ' by: "sea"), (name: "B", places: ("Shanghai", "océan Pacifique", "Los Angeles"), by: "sea")))',
@@ -1025,8 +944,7 @@ def test_small_regions_named_beside_their_circles_apart():
     """Regions too small to see, close together (Guadeloupe and Martinique on a map of France
     and its overseas regions): each name beside its circle, none on another's (« Martinique »
     was written on « Guadeloupe »)."""
-    svg = figures_typst.compile_svg(
-        "map",
+    svg = compile_svg(
         '#map(countries: ("France",), regions: ("Guadeloupe", "Martinique", "Guyane", "La Réunion", "Mayotte"))',
     )
     labels = _labels(svg)
@@ -1039,8 +957,7 @@ def test_grouped_countries_named_short_on_two_lines_if_need_be():
     the description's name and the atlas's ("France", not "Troisième République française",
     once stacked with the other long official names over central Europe); a name too long for
     its land on one line on two ("Empire / russe"); none over another."""
-    svg = figures_typst.compile_svg(
-        "map",
+    svg = compile_svg(
         '#map(year: 1914, names: true, groups: ((name: "Triple-Entente", countries: ("France", "Royaume-Uni",'
         ' "Empire russe")), (name: "Triple-Alliance", countries: ("Empire allemand", "Autriche-Hongrie", "Italie"))))',
     )
@@ -1068,8 +985,8 @@ def test_a_countrys_far_part_is_a_place_of_its_own(part, country):
     """Any country's far part (an overseas department, an archipelago across the sea) found
     by its name like a country, its map framed on it: "Guadeloupe" was refused as a country,
     then as a relief, and the drawing fell back to SVG."""
-    alone = figures_typst.compile_svg("map", f'#map(countries: ("{part}",), labels: false)')
-    assert alone != figures_typst.compile_svg("map", f'#map(countries: ("{country}",), labels: false)')
+    alone = compile_svg(f'#map(countries: ("{part}",), labels: false)')
+    assert alone != compile_svg(f'#map(countries: ("{country}",), labels: false)')
 
 
 def _height(svg: str) -> float:
@@ -1081,22 +998,20 @@ def test_a_country_with_its_far_parts_draws_them_in_insets():
     States with Hawaii): the country's map, each far one in an inset under it, named; not a
     world map where the country is a speck. `insets: false`: where they lie, one map."""
     for asked in ('"Danemark", "Groenland", "îles Féroé"', '"États-Unis", "Hawaï", "Porto Rico"'):
-        insets = figures_typst.compile_svg("map", f"#map(countries: ({asked}), labels: false)")
-        one = figures_typst.compile_svg("map", f"#map(countries: ({asked}), labels: false, insets: false)")
+        insets = compile_svg(f"#map(countries: ({asked}), labels: false)")
+        one = compile_svg(f"#map(countries: ({asked}), labels: false, insets: false)")
         assert _height(insets) > _height(one) * 1.2, asked
     # (a land near its country, Jersey by the United Kingdom: no inset)
-    near = figures_typst.compile_svg("map", '#map(countries: ("Royaume-Uni", "Jersey"), labels: false)')
-    assert near == figures_typst.compile_svg(
-        "map", '#map(countries: ("Royaume-Uni", "Jersey"), labels: false, insets: false)'
-    )
+    near = compile_svg('#map(countries: ("Royaume-Uni", "Jersey"), labels: false)')
+    assert near == compile_svg('#map(countries: ("Royaume-Uni", "Jersey"), labels: false, insets: false)')
 
 
 def test_a_part_of_the_world_is_its_countries():
     """A part of the world a lesson names (East Asia, Latin America, the Maghreb) is its
     countries: in a group, coloured; a flow's end, tinted and named ("Asie de l'Est" was
     refused as a place)."""
-    group = lambda countries: figures_typst.compile_svg(  # noqa: E731
-        "map", f'#map(groups: ((name: "A", countries: {countries}),), labels: false)'
+    group = lambda countries: compile_svg(  # noqa: E731
+        f'#map(groups: ((name: "A", countries: {countries}),), labels: false)'
     )
     assert group('("Maghreb",)') == group('("Maroc", "Algérie", "Tunisie")')
     assert group('("Asie de l\'Est",)') != group('("Chine",)')
@@ -1119,16 +1034,14 @@ def test_a_refusal_says_what_the_atlas_has_instead(body, said):
     """A name the atlas has as something else: the refusal says what (a region and its
     country, a state of a past year, the year's states on a country's land, a country's far
     part), for the next try to be right, never "leave it out" when it can tell."""
-    with pytest.raises(figures_typst.Unusable, match=said):
-        figures_typst.compile_svg("map", body)
+    with pytest.raises(Refused, match=said):
+        compile_svg(body)
 
 
 def test_the_sites_of_history_are_places():
     """The camps of the Shoah are places of history lessons, on a map of 1942 too (Auschwitz
     was refused: no town of its country's largest)."""
-    svg = figures_typst.compile_svg(
-        "map", '#map(year: 1942, countries: ("Reich allemand",), cities: ("Auschwitz", "Treblinka", "Drancy"))'
-    )
+    svg = compile_svg('#map(year: 1942, countries: ("Reich allemand",), cities: ("Auschwitz", "Treblinka", "Drancy"))')
     assert svg.startswith("<svg")
 
 
@@ -1144,10 +1057,7 @@ def test_the_sites_of_history_are_places():
 def test_a_region_by_its_name_in_every_language(country, names):
     """Any country's regions by their names in the page's languages and their own ("Lombardie",
     "Puglia" were refused: Natural Earth names Italy's regions once, in Italian or English)."""
-    maps = {
-        figures_typst.compile_svg("map", f'#map(countries: ("{country}",), regions: ("{n}",), labels: false)')
-        for n in names
-    }
+    maps = {compile_svg(f'#map(countries: ("{country}",), regions: ("{n}",), labels: false)') for n in names}
     assert len(maps) == 1
 
 
@@ -1155,7 +1065,7 @@ def test_a_region_by_its_name_in_every_language(country, names):
 def test_a_land_too_small_for_the_countries_scale_is_a_country(land):
     """Gibraltar, Sint Maarten, Monaco: lands Natural Earth's countries leave out, found as
     countries ("Gibraltar" was refused, and the British territories' map fell back to SVG)."""
-    assert figures_typst.compile_svg("map", f'#map(countries: ("{land}",), labels: false)').startswith("<svg")
+    assert compile_svg(f'#map(countries: ("{land}",), labels: false)').startswith("<svg")
 
 
 def _bubbles(svg: str) -> list[float]:
@@ -1168,23 +1078,21 @@ def test_cities_sized_by_their_values():
     """Proportional circles: a city's circle's area its value (four times the value, twice the
     radius), the legend the largest's and a round one under it; "population", the atlas's
     own (Tokyo's larger than Paris's)."""
-    svg = figures_typst.compile_svg(
-        "map", '#map(cities: ("Paris", "Lyon"), values: ("Paris": 36, "Lyon": 9), unit: "millions", labels: false)'
+    svg = compile_svg(
+        '#map(cities: ("Paris", "Lyon"), values: ("Paris": 36, "Lyon": 9), unit: "millions", labels: false)'
     )
     big, small, *legend = _bubbles(svg)
     assert big == pytest.approx(2 * small, rel=0.02)
     assert len(legend) == 2 and legend[0] == pytest.approx(big, rel=0.02)
-    plain = figures_typst.compile_svg("map", '#map(cities: ("Paris", "Lyon"), labels: false)')
+    plain = compile_svg('#map(cities: ("Paris", "Lyon"), labels: false)')
     height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
     assert height(svg) > height(plain) and _bubbles(plain) == []
     tokyo, paris, *_ = _bubbles(
-        figures_typst.compile_svg(
-            "map", '#map(cities: ("Tokyo", "Paris"), values: "population", unit: "millions", labels: false)'
-        )
+        compile_svg('#map(cities: ("Tokyo", "Paris"), values: "population", unit: "millions", labels: false)')
     )
     assert tokyo > 1.5 * paris
-    with pytest.raises(figures_typst.Unusable, match=r"values need their unit"):
-        figures_typst.compile_svg("map", '#map(cities: ("Paris",), values: ("Paris": 2))')
+    with pytest.raises(Refused, match=r"values need their unit"):
+        compile_svg('#map(cities: ("Paris",), values: ("Paris": 2))')
 
 
 def _dashed_length(svg: str) -> float:
@@ -1200,14 +1108,13 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
     """A zone of regions (two départements side by side): tinted, its outline dashed without
     the border they share (one area: shorter than their two outlines); one spanning cities (a
     megalopolis) rounded around them; each named in the legend."""
-    zone = lambda regions: figures_typst.compile_svg(  # noqa: E731
-        "map", f'#map(countries: ("France",), zones: ((name: "Z", regions: ({regions})),), labels: false)'
+    zone = lambda regions: compile_svg(  # noqa: E731
+        f'#map(countries: ("France",), zones: ((name: "Z", regions: ({regions})),), labels: false)'
     )
     both, meuse, marne = zone('"Meuse", "Haute-Marne"'), zone('"Meuse",'), zone('"Haute-Marne",')
     assert 0 < _dashed_length(both) < 0.95 * (_dashed_length(meuse) + _dashed_length(marne))
-    plain = figures_typst.compile_svg("map", '#map(countries: ("États-Unis",), labels: false)')
-    megalopolis = figures_typst.compile_svg(
-        "map",
+    plain = compile_svg('#map(countries: ("États-Unis",), labels: false)')
+    megalopolis = compile_svg(
         '#map(countries: ("États-Unis",), zones: ((name: "Mégalopolis", places: ("Boston", "New York",'
         ' "Washington")),), labels: false)',
     )
@@ -1225,8 +1132,8 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
     ],
 )
 def test_a_zone_wrongly_written_said(zones, said):
-    with pytest.raises(figures_typst.Unusable, match=said):
-        figures_typst.compile_svg("map", f'#map(countries: ("France",), zones: {zones})')
+    with pytest.raises(Refused, match=said):
+        compile_svg(f'#map(countries: ("France",), zones: {zones})')
 
 
 def test_countries_named_on_their_land_or_beside_it():
@@ -1234,10 +1141,10 @@ def test_countries_named_on_their_land_or_beside_it():
     fits (Angola, Namibia), beside it with a line where it doesn't (Zimbabwe); `names: false`
     none; a single country is not named."""
     body = '#map(countries: ("Afrique du Sud", "Namibie", "Botswana", "Angola", "Zimbabwe", "Mozambique"){})'
-    named, bare = (figures_typst.compile_svg("map", body.format(extra)) for extra in ("", ", names: false"))
+    named, bare = (compile_svg(body.format(extra)) for extra in ("", ", names: false"))
     assert len(_labels(named)) == 6 and _labels(bare) == []
     assert re.search(r'<path[^>]*stroke="#5a5a5a"', named)  # a line to a name beside its country
-    assert _labels(figures_typst.compile_svg("map", '#map(countries: ("France",))')) == []
+    assert _labels(compile_svg('#map(countries: ("France",))')) == []
 
 
 def test_a_frame_asked_wins_over_what_is_drawn():
@@ -1245,19 +1152,17 @@ def test_a_frame_asked_wins_over_what_is_drawn():
     as the world the British Empire spans."""
     size = lambda svg: tuple(float(v) for v in re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg).groups())  # noqa: E731
     groups = 'groups: ((name: "R", empire: "Royaume-Uni"), (name: "F", empire: "France")), labels: false'
-    world = size(figures_typst.compile_svg("map", f"#map(year: 1914, {groups})"))
-    africa = size(figures_typst.compile_svg("map", f'#map(year: 1914, frame: "Afrique", {groups})'))
+    world = size(compile_svg(f"#map(year: 1914, {groups})"))
+    africa = size(compile_svg(f'#map(year: 1914, frame: "Afrique", {groups})'))
     assert world[0] > world[1] * 1.2 and africa[1] > africa[0]
-    with pytest.raises(figures_typst.Unusable, match=r"no place called .Atlantide. to frame"):
-        figures_typst.compile_svg("map", '#map(countries: ("France",), frame: "Atlantide")')
+    with pytest.raises(Refused, match=r"no place called .Atlantide. to frame"):
+        compile_svg('#map(countries: ("France",), frame: "Atlantide")')
 
 
 def test_an_empire_with_a_land_of_no_name():
     """Spain's empire in 1914: one of its lands has no name in the atlas ("array is empty",
     the figure refused); its code then, the map drawn."""
-    assert figures_typst.compile_svg("map", '#map(year: 1914, groups: ((name: "E", empire: "Espagne"),))').startswith(
-        "<svg"
-    )
+    assert compile_svg('#map(year: 1914, groups: ((name: "E", empire: "Espagne"),))').startswith("<svg")
 
 
 def test_every_country_shown_named_even_crowded():
@@ -1278,7 +1183,7 @@ def test_every_country_shown_named_even_crowded():
         "Mali",
     )
     countries = ", ".join(f'"{n}"' for n in names)
-    svg = figures_typst.compile_svg("map", f'#map(countries: ({countries}), cities: ("Dakar", "Accra"))')
+    svg = compile_svg(f'#map(countries: ({countries}), cities: ("Dakar", "Accra"))')
     assert len(_labels(svg)) == len(names) + 2
 
 
@@ -1288,9 +1193,7 @@ def test_a_circles_legend_writes_its_unit():
     glyphs = lambda unit: len(  # noqa: E731
         re.findall(
             r"<use",
-            figures_typst.compile_svg(
-                "map", f'#map(cities: ("Paris",), values: ("Paris": 2), unit: "{unit}", labels: false)'
-            ),
+            compile_svg(f'#map(cities: ("Paris",), values: ("Paris": 2), unit: "{unit}", labels: false)'),
         )
     )
     assert glyphs("QQQQQ") - glyphs("Q") == 8
@@ -1300,7 +1203,7 @@ def test_a_part_of_the_world_shown_names_each_of_its_countries():
     """A part of the world in countries (the Maghreb) with another country: each of its
     countries named by its own name, as when listed one by one (the names were paired with
     the countries in order, "Maghreb" written on Morocco and "France" on Algeria)."""
-    svg = lambda countries: figures_typst.compile_svg("map", f"#map(countries: ({countries}))")  # noqa: E731
+    svg = lambda countries: compile_svg(f"#map(countries: ({countries}))")  # noqa: E731
     assert svg('"Maghreb", "France"') == svg('"Maroc", "Algérie", "Tunisie", "France"')
 
 
@@ -1312,7 +1215,7 @@ def test_circles_zones_and_a_frame_on_a_country_with_far_parts():
         'zones: ((name: "Z", regions: ("Bretagne",)),)',
         'frame: "France"',
     ):
-        svg = figures_typst.compile_svg("map", f'#map(countries: ("France", "Guadeloupe"), {extra})')
+        svg = compile_svg(f'#map(countries: ("France", "Guadeloupe"), {extra})')
         assert svg.startswith("<svg"), extra
 
 
@@ -1332,13 +1235,13 @@ def test_a_countrys_nations_are_its_regions():
     was refused as a region, then "Scotland" as a country: the map fell back to a drawing);
     asked as a country, the refusal says whose region it is."""
     for name in ("Écosse", "Scotland", "pays de Galles", "Irlande du Nord", "Angleterre"):
-        svg = figures_typst.compile_svg("map", f'#map(countries: ("Royaume-Uni",), regions: ("{name}",))')
+        svg = compile_svg(f'#map(countries: ("Royaume-Uni",), regions: ("{name}",))')
         assert svg.startswith("<svg"), name
     # and their capitals are cities (Belfast was refused as one: a district's name)
     body = '#map(countries: ("Royaume-Uni",), cities: ("Édimbourg", "Cardiff", "Belfast"))'
-    assert figures_typst.compile_svg("map", body).startswith("<svg")
-    with pytest.raises(figures_typst.Unusable, match="is a region of"):
-        figures_typst.compile_svg("map", '#map(countries: ("Scotland",))')
+    assert compile_svg(body).startswith("<svg")
+    with pytest.raises(Refused, match="is a region of"):
+        compile_svg('#map(countries: ("Scotland",))')
 
 
 @pytest.mark.parametrize("part", ["Afrique de l'Ouest", "Antilles", "Afrique de l'Est"])
@@ -1347,7 +1250,7 @@ def test_a_part_of_the_world_by_its_usual_name_is_a_flows_end(part):
     « Afrique occidentale »; « Antilles », the Caribbean) is a flow's end: the triangular trade
     lost a drawing to both."""
     body = f'#map(flows: ((from: "Europe de l\'Ouest", to: "{part}"),))'
-    assert figures_typst.compile_svg("map", body).startswith("<svg")
+    assert compile_svg(body).startswith("<svg")
 
 
 def test_an_empire_holds_its_dominions():
@@ -1365,7 +1268,7 @@ def test_an_empire_holds_its_dominions():
 def test_more_places_of_history_lessons(place):
     """Places the syllabus names that the atlas lacked (Éphèse for Christianity's spread,
     Dunhuang on the Silk Road): the map refused them, then fell back to a drawing."""
-    assert figures_typst.compile_svg("map", f'#map(cities: ("{place}",))').startswith("<svg")
+    assert compile_svg(f'#map(cities: ("{place}",))').startswith("<svg")
 
 
 @pytest.mark.parametrize(
@@ -1382,7 +1285,7 @@ def test_a_past_state_by_the_name_lessons_give_it(name, year):
     """A state of the past by the name a French lesson writes (« Inde britannique » for the
     British Raj, « Nord-Vietnam »): refused, the map lost the state."""
     body = f'#map(year: {year}, countries: ("{name}",))'
-    assert figures_typst.compile_svg("map", body).startswith("<svg")
+    assert compile_svg(body).startswith("<svg")
 
 
 def _city_degrees(name: str) -> tuple[float, float]:
@@ -1398,10 +1301,8 @@ def test_a_point_by_its_coordinates_is_placed_as_the_atlas_places_its_cities():
     atlas at those coordinates is (the same map, Paris given by its coordinates or by its
     name)."""
     lat, lon = _city_degrees("Paris")
-    by_name = figures_typst.compile_svg("map", '#map(countries: ("France",), cities: ("Paris",), labels: false)')
-    by_point = figures_typst.compile_svg(
-        "map", f'#map(countries: ("France",), points: ((name: "P", at: ({lat}, {lon})),), labels: false)'
-    )
+    by_name = compile_svg('#map(countries: ("France",), cities: ("Paris",), labels: false)')
+    by_point = compile_svg(f'#map(countries: ("France",), points: ((name: "P", at: ({lat}, {lon})),), labels: false)')
     assert by_point == by_name
 
 
@@ -1412,8 +1313,8 @@ def test_a_line_through_its_points_in_its_style_with_its_legend():
         '#map(countries: ("Chine",), labels: false, lines: ((name: "QQQQQ", through: ((40.4, 116.6),'
         ' (39.9, 111.0), (39.8, 98.2)), style: "wall"),))'
     )
-    svg = figures_typst.compile_svg("map", wall)
-    plain = figures_typst.compile_svg("map", '#map(countries: ("Chine",), labels: false)')
+    svg = compile_svg(wall)
+    plain = compile_svg('#map(countries: ("Chine",), labels: false)')
     assert "#5b3a1e" in svg and "#5b3a1e" not in plain
     assert len(re.findall(r"<use", svg)) >= len(re.findall(r"<use", plain)) + 5  # its name in the legend
 
@@ -1421,8 +1322,7 @@ def test_a_line_through_its_points_in_its_style_with_its_legend():
 def test_a_zone_by_its_outline():
     """A zone no region nor city makes, given by its outline (three points or more): tinted,
     its outline dashed, as the other zones."""
-    svg = figures_typst.compile_svg(
-        "map",
+    svg = compile_svg(
         '#map(countries: ("France",), labels: false, zones: ((name: "Z", around: ((48.6, 1.3), (48.5, 2.2),'
         " (48.0, 2.1), (47.9, 1.2))),))",
     )
@@ -1443,68 +1343,14 @@ def test_a_zone_by_its_outline():
 def test_coordinates_wrongly_written_said(asked, said):
     """What the map can't draw by coordinates stops the figure, saying why; a place the atlas
     lacks asked by its name is still refused as before (its coordinates are only for it)."""
-    with pytest.raises(figures_typst.Unusable, match=said):
-        figures_typst.compile_svg("map", f'#map(countries: ("France",), {asked})')
-
-
-def test_an_icon_on_a_map_in_place_of_its_dot_with_its_legend():
-    """Icons on a map (a sketch map's symbols): each drawn at its place (a city of the atlas, or
-    by its coordinates) in place of the dot, the legend built from their labels, each once."""
-    plain = figures_typst.compile_svg("map", '#map(countries: ("France",), cities: ("Rouen",))')
-    svg = figures_typst.compile_svg(
-        "map",
-        '#map(countries: ("France",), icons: ((icon: "harbor", at: "Rouen", label: "Port"),'
-        ' (icon: "harbor", at: (49.49, 0.11), label: "Port"), (icon: "silo", at: (48.3, 1.6), label: "Silos")))',
-    )
-    # three icons on the map and two in the legend (Port once)
-    assert svg.count("<image") - plain.count("<image") == 5
-
-
-def test_an_unknown_icon_word_draws_the_dot_and_is_told():
-    """A word no icon has: the place's dot drawn, the figure kept, the word told to the app."""
-    token = figures_typst.icons_missing.set([])
-    try:
-        svg = figures_typst.compile_svg(
-            "map", '#map(countries: ("France",), icons: ((icon: "zzqqblorp", at: "Rouen", label: "X"),))'
-        )
-        assert figures_typst.icons_missing.get() == ["zzqqblorp"]
-    finally:
-        figures_typst.icons_missing.reset(token)
-    assert svg.startswith("<svg") and "<image" not in svg
-
-
-def test_names_keep_clear_of_icons():
-    """An icon where a city's name would go (right of its dot): the name moved off it."""
-    lat, lon = _city_degrees("Lyon")
-
-    def name_at(icons: str) -> list[str]:
-        svg = figures_typst.compile_svg("map", f'#map(countries: ("France",), cities: ("Lyon",){icons})')
-        # (a name: a translated group, its white box, its glyphs flipped in it)
-        return re.findall(r'<g transform="translate\(([^)]+)\)">(?:<path[^>]*/>)?<g transform="matrix\(1 0 0 -1', svg)
-
-    alone = name_at("")
-    beside = name_at(f', icons: ((icon: "factory", at: ({lat}, {lon + 0.9})),)')
-    assert alone and beside and alone != beside
-
-
-def test_icons_on_a_map_with_flows_compile():
-    """Icons on a heavy map (three flows across the world): it compiles within the memory a
-    figure is given (the threads an image starts reserved more than the limit, unused)."""
-    flows = ", ".join(
-        f'(from: "États-Unis", to: "{to}", kind: "F")' for to in ("Europe", "Asie de l'Est", "Amérique latine")
-    )
-    svg = figures_typst.compile_svg(
-        "map",
-        f'#map(countries: ("États-Unis",), icons: ((icon: "harbor", at: "New York", label: "P"),'
-        f' (icon: "harbor", at: "Houston", label: "P")), flows: ({flows},))',
-    )
-    assert svg.count("<image") >= 2
+    with pytest.raises(Refused, match=said):
+        compile_svg(f'#map(countries: ("France",), {asked})')
 
 
 def _atlas_tools():
     import sys
 
-    sys.path.insert(0, str(figures_typst.HERE.parent.parent / "tools"))
+    sys.path.insert(0, str(ROOT / "tools"))
     import atlas
 
     return atlas
