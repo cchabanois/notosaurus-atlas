@@ -128,7 +128,8 @@ gh release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --di
 
 The tests draw maps with the checkout's packages on the data of `dist/`'s archives (the
 packages' version if built, else the newest; `ATLAS_DIST=<folder>` another), as Notosaurus draws
-them. CI does the same with the latest release's archives.
+them. CI does the same with the archives of the packages' version, its newest pre-release
+(`v<version>-rc.<n>`) before the final one, else the latest release's (`tools/release_data.sh`).
 
 The examples (`packages/<name>/examples/*.typ`) are drawn by the tests too, each against the
 image beside it: after a change to an example or to a `lib.typ` that changes how it draws, make
