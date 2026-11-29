@@ -6,7 +6,8 @@ what it shows. They are compiled as the tests compile maps (tests/atlas_typst.py
 checkout's packages, the data of dist/'s archives, Typst's own fonts and DejaVu Sans only).
 
   python tools/docs.py images         # each example's PNG beside it (the READMEs show them)
-  python tools/docs.py site <folder>  # the site GitHub Pages serves: index, gallery
+  python tools/docs.py manual <pdf>   # the manual (docs/manual.typ), its maps drawn as it compiles
+  python tools/docs.py site <folder>  # the site GitHub Pages serves: index, gallery, the manual
 
 The images are made here, never by hand: run `images` again after a change to an example or to
 a lib.typ, and commit them. The site's images are made again each time it is built."""
@@ -152,9 +153,21 @@ document.</p>
 """
 
 
-def site(folder: Path, manual: Path | None = None) -> None:
+MANUAL = ROOT / "docs" / "manual.typ"
+
+
+def manual(pdf: Path) -> None:
+    """The manual as a PDF (its examples' maps drawn as it compiles; it reads nothing outside
+    the repository)."""
+    pdf.parent.mkdir(parents=True, exist_ok=True)
+    out = compile_document(MANUAL, format="pdf", root=ROOT)
+    assert isinstance(out, bytes)
+    pdf.write_bytes(out)
+
+
+def site(folder: Path) -> None:
     """The documentation site in `folder` (made anew): index.html, gallery.html, style.css,
-    images/ (every example's), manual.pdf when given."""
+    images/ (every example's), manual.pdf."""
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "images").mkdir(parents=True)
@@ -162,9 +175,8 @@ def site(folder: Path, manual: Path | None = None) -> None:
     found = examples()
     for example, png in zip(found, render_all(found), strict=True):
         (folder / "images" / f"{example.stem}.png").write_bytes(png)
-    if manual:
-        shutil.copy(manual, folder / "manual.pdf")
-    nav = '<a href="manual.pdf">Manual (PDF)</a>' if manual else ""
+    manual(folder / "manual.pdf")
+    nav = '<a href="manual.pdf">Manual (PDF)</a>'
 
     def page(name: str, heading: str, body: str) -> None:
         text = PAGE.format(title=heading, manual=nav, repository=REPOSITORY, body=body, version=VERSION)
@@ -189,7 +201,7 @@ def site(folder: Path, manual: Path | None = None) -> None:
             third=third.stem,
             third_title=html.escape(title(third)),
             start=html.escape(start),
-            manual_line=', the <a href="manual.pdf">manual</a> (PDF)' if manual else "",
+            manual_line=', the <a href="manual.pdf">manual</a> (PDF)',
         ),
     )
     sections = []
@@ -214,8 +226,10 @@ def site(folder: Path, manual: Path | None = None) -> None:
 def main(argv: list[str]) -> None:
     if argv[:1] == ["images"] and len(argv) == 1:
         images()
-    elif argv[:1] == ["site"] and len(argv) in (2, 3):
-        site(Path(argv[1]), Path(argv[2]) if len(argv) == 3 else None)
+    elif argv[:1] == ["manual"] and len(argv) == 2:
+        manual(Path(argv[1]))
+    elif argv[:1] == ["site"] and len(argv) == 2:
+        site(Path(argv[1]))
     else:
         sys.exit(__doc__)
 

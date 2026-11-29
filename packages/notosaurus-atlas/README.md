@@ -9,7 +9,8 @@ English, French, German, Spanish, Italian or Portuguese. A name it lacks stops t
 error names the places it has nearest. The map never guesses.
 
 Made for [Notosaurus](https://github.com/cchabanois/notosaurus), it works in any Typst document.
-The [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html) shows every example
+The [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) teaches every parameter with a map drawn for each,
+and the [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html) shows every example
 with its code.
 
 ## Examples
