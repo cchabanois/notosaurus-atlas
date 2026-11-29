@@ -1213,6 +1213,10 @@
     boxes = asked.map(name => {
       let key = fold(name)
       let code = country-code(name, all: all)
+      // (a region of the map's own countries before a country elsewhere of its name: Georgia,
+      // the state, on a map of the United States)
+      let own = if past or (code != none and code in about) { none } else { region-of(name, about) }
+      if own != none { return region((at: own)).b }
       if code != none { return all.at(code).f }
       let found = reliefs-all.filter(x => key in x.k) + waters-all.filter(x => key in x.k)
       let r = if past or found.len() > 0 { none } else { region-of(name, about) }

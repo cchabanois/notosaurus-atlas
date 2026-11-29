@@ -1286,3 +1286,14 @@ def test_the_maps_own_icons():
         own + '#map(countries: ("France",), icon: mine, icons: ((icon: "spaceport", at: "Marseille"),))'
     )
     assert drawn != harbor and drawn.startswith("<svg")
+
+
+def test_a_frame_on_a_region_of_the_maps_countries_before_a_country_elsewhere():
+    """A map of the United States framed on "Georgia" was framed on the country of the
+    Caucasus (the world, from Atlanta to Tbilisi): a region of the map's own countries comes
+    first, as its code would say."""
+    body = (
+        '#map(countries: ("United States",), regions: ("Georgia", "Florida"), frame: ("{}", "Florida"), labels: false)'
+    )
+    assert compile_svg(body.format("Georgia")) == compile_svg(body.format("US-GA"))
+    assert compile_svg('#map(countries: ("Armenia",), frame: "Georgia", labels: false)').startswith("<svg")
