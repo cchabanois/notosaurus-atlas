@@ -1,6 +1,6 @@
-"""The map function (lib.typ) on the atlas's data: places found by any name, history's places,
-what the atlas lacks, groups, routes and flows, past years' borders, polar maps, labels placed
-(atlas_typst: how a map is drawn here)."""
+"""notosaurus-atlas: its map function (lib.typ) on its data: places found by any name, history's
+places, what the atlas lacks, groups, routes and flows, polar maps, labels placed; a past year
+left to notosaurus-atlas-history (test_history) (atlas_typst: how a map is drawn here)."""
 
 import io
 import itertools
@@ -568,144 +568,6 @@ def _atlas_value(tmp_path, expression: str):
     return json.loads(found)
 
 
-def test_a_past_years_states_with_their_borders_then():
-    """1914's alliances and the Cold War's blocs: the atlas had today's countries only, the
-    Austro-Hungarian Empire, the Soviet Union or East Germany drawn as Austria, Russia or
-    nothing. A map's `year` draws that time's states (OpenHistoricalMap), named then in the
-    page's languages, by their short names too (« RDA », « Allemagne » in 1914)."""
-
-    def drawn(body):
-        return compile_svg(body)
-
-    for names in (("Autriche-Hongrie", "Austria-Hungary", "Österreich-Ungarn"), ("URSS", "Union soviétique", "USSR")):
-        year = 1914 if "Autriche" in names[0] else 1960
-        assert len({drawn(f'#map(year: {year}, countries: ("{n}",), labels: false)') for n in names}) == 1
-    # the German Empire's borders are not today's Germany's; 1914's lasts the war
-    today = drawn('#map(countries: ("Allemagne",), labels: false)')
-    then = {drawn(f'#map(year: {y}, countries: ("Allemagne",), labels: false)') for y in (1914, 1918)}
-    assert len(then) == 1 and today not in then
-    assert drawn('#map(year: 1985, countries: ("RDA", "RFA"), labels: false)')
-    assert drawn('#map(year: 2005, countries: ("Allemagne",), labels: false)') == today  # today's from 1992
-    with pytest.raises(Refused, match="Autriche-Hongrie"):
-        drawn('#map(countries: ("Autriche-Hongrie",))')  # today's atlas: no such country
-
-
-@pytest.mark.parametrize(
-    ("year", "states"),
-    [
-        (1815, ("Prusse", "Empire d'Autriche", "royaume uni des Pays-Bas", "Empire russe", "Royaume-Uni")),
-        (1866, ("Italie", "Prusse", "Empire d'Autriche", "royaume de Bavière")),
-        (1880, ("Empire allemand", "Autriche-Hongrie", "Italie", "Algérie")),
-        (1900, ("Afrique-Occidentale française", "Éthiopie", "Afrique orientale allemande")),
-        (1923, ("URSS", "république de Weimar", "Tchécoslovaquie", "Yougoslavie", "Pologne")),
-        (1938, ("Troisième Reich", "Tchécoslovaquie", "URSS")),
-        (1942, ("Allemagne", "régime de Vichy", "Slovaquie", "Hongrie", "Croatie", "Mandchoukouo")),
-        (1946, ("zone d'occupation soviétique en Allemagne", "zone d'occupation française en Allemagne", "Autriche")),
-        (1960, ("RDA", "RFA", "Algérie", "Angola", "Chine")),
-    ],
-)
-def test_the_years_of_history_lessons(year, states):
-    """The Congress of Vienna's Europe, Italy made, after Germany's unity, Africa partitioned,
-    between the wars, before the war, Europe under Germany, Germany's zones, the Cold War:
-    every year from 1815 to 1991, its states by their names then or their short names (a
-    kingdom of Hungary « Hongrie », the Ethiopian Empire « Éthiopie »: the country of today
-    each mostly is)."""
-    names = ", ".join(f'"{s}"' for s in states)
-    assert compile_svg(f"#map(year: {year}, countries: ({names},))").startswith("<svg")
-
-
-@pytest.mark.parametrize(
-    ("year", "land", "ruler"),
-    [
-        (1880, "Algérie", "France"),
-        (1960, "Angola", "Portugal"),
-        (1942, "Taïwan", "Japon"),
-        (1942, "Corée", "Japon"),
-        (1914, "Égypte", "Royaume-Uni"),
-        (1914, "Indochine française", "France"),
-        (1880, "Sénégal", "France"),
-    ],
-)
-def test_a_land_a_state_ruled_far_from_its_own_is_its(tmp_path, year, land, ruler):
-    """Algeria was France's departments, Angola Portugal's province: OpenHistoricalMap draws
-    them as part of France or Portugal, and « Algérie » was no state of 1960. A state's land
-    far from its own, on another of today's countries, is a land it ruled named as that
-    country (Korea, two countries today: « Corée »). Egypt, which OHM lacks in 1914, and
-    Senegal in 1880 (« Senegal (FR) ») from historical-basemaps, with their ruler; French
-    Indochina, which says nowhere whose it was, France's (RULED)."""
-    expression = (
-        f"{{ let all = borders({year}); let at(n) = find-country(n, all: all, year: {year}); "
-        f'all.at(at("{land}")).at("o", default: none) == at("{ruler}") }}'
-    )
-    assert _atlas_value(tmp_path, expression)
-
-
-def test_a_country_of_its_own_is_nobodys_colony(tmp_path):
-    """OpenHistoricalMap says Kenya's republic (1985) a colony of the British Empire: a state
-    that says it was a country, not a colony, ruled by none; Jamaica's colony (1914) still
-    the United Kingdom's."""
-    expression = (
-        '{ let all = borders(1985); all.at(find-country("Kenya", all: all, year: 1985)).at("o", default: none) }'
-    )
-    assert _atlas_value(tmp_path, expression) is None
-    expression = (
-        '{ let all = borders(1914); all.at(find-country("Jamaïque", all: all, year: 1914)).at("o", default: none) }'
-    )
-    assert _atlas_value(tmp_path, expression) is not None
-
-
-def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled(tmp_path):
-    """A colonial empire's map (1914) as a group `empire: "France"`: the ruler and its colonies
-    and protectorates (OHM's colony_of, Wikidata's « part of », a colony's name: « German
-    East Africa »), never a colony listed by hand."""
-    groups = '((name: "E", empire: "France"), (name: "A", empire: "Allemagne"))'
-    expression = (
-        f"read-groups({groups}, all: borders(1914), year: 1914).map(g => g.countries.map(c => borders(1914).at(c).n))"
-    )
-    french, german = ({name for names in group for name in names} for group in _atlas_value(tmp_path, expression))
-    assert {"France", "French West Africa", "Algeria", "French protectorate in Morocco"} <= french
-    assert {"German Empire", "Kamerun", "Togoland", "German East Africa"} <= german and "Kamerun" not in french
-
-
-def test_a_past_years_states_are_places_of_flows():
-    """A flow between the Cold War's states (East Germany's refugees to West Germany): from
-    each state's inmost point, as a country of today; « RDA » was no place for a flow."""
-    flow = '#map(year: 1960, countries: ("RDA", "RFA"), flows: ((from: "RDA", to: "RFA", kind: "réfugiés"),))'
-    assert compile_svg(flow).startswith("<svg")
-
-
-@pytest.mark.parametrize(
-    ("body", "said"),
-    [
-        ('#map(year: 1789, countries: ("France",))', "no borders of 1789"),
-        ('#map(year: 1914, countries: ("France",), regions: ("Bretagne",))', "no regions on a map of a past year"),
-        ('#map(groups: ((name: "E", empire: "France"),))', "an empire is a past year's"),
-        ('#map(year: 1914, countries: ("Tchécoslovaquie",))', "no state called"),
-    ],
-)
-def test_a_past_year_the_atlas_lacks_said_never_drawn_wrong(body, said):
-    """Another time than the atlas's years (1789, before 1815) refused, said, rather than drawn
-    with the borders of another; a state that didn't exist then refused too."""
-    with pytest.raises(Refused, match=said):
-        compile_svg(body)
-
-
-def test_the_past_states_names_kept_as_listed():
-    """tools/atlas-borders.json (what Wikidata gave the past states, kept: the same atlas
-    whatever day it is made) has every name ALSO and ITEMS go by (or OHM's own, for a state
-    Wikidata lacks: RULED's): a state Wikidata renamed would lose its short names (« URSS »,
-    « Allemagne ») without a word."""
-    import sys
-
-    sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
-
-    kept = json.loads(atlas.BORDERS_FILE.read_text(encoding="utf-8"))
-    english = {item["en"] for item in kept["items"].values()} | set(kept["articles"])
-    assert set(atlas.ALSO) <= english | set(atlas.RULED) | set(atlas.OHM_ONLY)
-    assert all(kept["articles"].get(article) for _, article in atlas.ITEMS.values())
-
-
 def test_a_canal_is_a_water_drawn_where_it_is():
     """A canal the atlas knows (a sea route's, ways.json) is a water too, by any of its names:
     "canal de Suez" in `waters` stopped the figure ("no water called"), the AI then leaving it out."""
@@ -853,42 +715,6 @@ def test_a_region_that_is_a_country_shown_as_one():
     assert compile_svg(body).startswith("<svg")
 
 
-def _past_states(year: int) -> dict:
-    """A year's states as the atlas ships them (borders/<year>.json in its archive)."""
-    return json.loads((atlas_folder() / "borders" / f"{year}.json").read_text(encoding="utf-8"))["countries"]
-
-
-def _holding(states: dict, lon: float, lat: float) -> list[str]:
-    """The names (the first of each) of the states whose rings hold a point."""
-    x, y = lon * 100, lat * 100
-
-    def within(ring):
-        inside = False
-        for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1], strict=True):
-            if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
-                inside = not inside
-        return inside
-
-    return [s["n"][0] if s["n"] else "" for s in states.values() if any(within(r) for r in s["r"])]
-
-
-def test_a_federation_keeps_its_colonies_land():
-    """French West Africa in 1914 was no more than a piece of today's Niger: OpenHistoricalMap
-    draws its colonies over it (Upper Senegal and Niger, Mauritania), and each, lying in it,
-    was taken from it. A land lying in another of the same empire is a part of it, the
-    federation whole; a state lying in another's (Manchukuo in China) still taken from it."""
-    then = _past_states(1914)
-    for city, lon, lat in (
-        ("Dakar", -17.44, 14.69),
-        ("Conakry", -13.68, 9.51),
-        ("Bamako", -8.0, 12.65),
-        ("Niamey", 2.11, 13.51),
-    ):
-        assert "Afrique-Occidentale française" in _holding(then, lon, lat), city
-    harbin = _holding(_past_states(1942), 126.63, 45.75)
-    assert "Mandchoukouo" in harbin and not any("Chine" in n for n in harbin)
-
-
 def test_a_name_the_atlas_lacks_answered_at_once():
     """The nearest names to one the atlas lacks were measured against every name of every
     water, each folded again: 9 seconds a figure, past the compile's limit under load (the
@@ -952,23 +778,6 @@ def test_small_regions_named_beside_their_circles_apart():
     assert _apart(labels)
 
 
-def test_grouped_countries_named_short_on_two_lines_if_need_be():
-    """A past year's alliances, their states named (`names: true`): each by the shorter of
-    the description's name and the atlas's ("France", not "Troisième République française",
-    once stacked with the other long official names over central Europe); a name too long for
-    its land on one line on two ("Empire / russe"); none over another."""
-    svg = compile_svg(
-        '#map(year: 1914, names: true, groups: ((name: "Triple-Entente", countries: ("France", "Royaume-Uni",'
-        ' "Empire russe")), (name: "Triple-Alliance", countries: ("Empire allemand", "Autriche-Hongrie", "Italie"))))',
-    )
-    labels = _labels(svg)
-    assert len(labels) == 6
-    assert _apart(labels)
-    assert max(w for _, _, w, _ in labels) < 80  # "Royaume-Uni de Grande-Bretagne et d'Irlande": 162
-    heights = sorted(h for _, _, _, h in labels)
-    assert heights[-1] > 2 * heights[0]  # "Empire russe" on two lines, on Russia
-
-
 @pytest.mark.parametrize(
     ("part", "country"),
     [
@@ -1017,32 +826,6 @@ def test_a_part_of_the_world_is_its_countries():
     assert group('("Asie de l\'Est",)') != group('("Chine",)')
     (places,) = _query("read-flows", ('(from: "Asie de l\'Est", to: "Amérique latine")',), "r.to.places.len()")
     assert places > 20
-
-
-@pytest.mark.parametrize(
-    ("body", "said"),
-    [
-        ('#map(countries: ("Basse-Saxe",))', r"Basse-Saxe.* is a region of Allemagne"),
-        ('#map(countries: ("France",), regions: ("Bavière",))', r"Bavière.* is a region of Allemagne"),
-        ('#map(countries: ("Prusse",))', r"Prusse.* is a state of the past.*1815"),
-        ('#map(year: 1942, countries: ("Pologne",))', r"no state called .Pologne. in 1942.*Reich allemand"),
-        ('#map(countries: ("France",), reliefs: ("Guadeloupe",))', r"Guadeloupe.* is a part of France .*in countries"),
-        ('#map(cities: ("Groenland",))', r"Groenland.* is a country: in countries"),
-    ],
-)
-def test_a_refusal_says_what_the_atlas_has_instead(body, said):
-    """A name the atlas has as something else: the refusal says what (a region and its
-    country, a state of a past year, the year's states on a country's land, a country's far
-    part), for the next try to be right, never "leave it out" when it can tell."""
-    with pytest.raises(Refused, match=said):
-        compile_svg(body)
-
-
-def test_the_sites_of_history_are_places():
-    """The camps of the Shoah are places of history lessons, on a map of 1942 too (Auschwitz
-    was refused: no town of its country's largest)."""
-    svg = compile_svg('#map(year: 1942, countries: ("Reich allemand",), cities: ("Auschwitz", "Treblinka", "Drancy"))')
-    assert svg.startswith("<svg")
 
 
 @pytest.mark.parametrize(
@@ -1147,24 +930,6 @@ def test_countries_named_on_their_land_or_beside_it():
     assert _labels(compile_svg('#map(countries: ("France",))')) == []
 
 
-def test_a_frame_asked_wins_over_what_is_drawn():
-    """The colonial empires of 1914 framed on Africa: the map as tall as Africa, not as wide
-    as the world the British Empire spans."""
-    size = lambda svg: tuple(float(v) for v in re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg).groups())  # noqa: E731
-    groups = 'groups: ((name: "R", empire: "Royaume-Uni"), (name: "F", empire: "France")), labels: false'
-    world = size(compile_svg(f"#map(year: 1914, {groups})"))
-    africa = size(compile_svg(f'#map(year: 1914, frame: "Afrique", {groups})'))
-    assert world[0] > world[1] * 1.2 and africa[1] > africa[0]
-    with pytest.raises(Refused, match=r"no place called .Atlantide. to frame"):
-        compile_svg('#map(countries: ("France",), frame: "Atlantide")')
-
-
-def test_an_empire_with_a_land_of_no_name():
-    """Spain's empire in 1914: one of its lands has no name in the atlas ("array is empty",
-    the figure refused); its code then, the map drawn."""
-    assert compile_svg('#map(year: 1914, groups: ((name: "E", empire: "Espagne"),))').startswith("<svg")
-
-
 def test_every_country_shown_named_even_crowded():
     """West Africa's small countries side by side: each named, on its land or beside it with a
     line where no place is clear (Zimbabwe, Botswana once left out), never dropped."""
@@ -1253,39 +1018,11 @@ def test_a_part_of_the_world_by_its_usual_name_is_a_flows_end(part):
     assert compile_svg(body).startswith("<svg")
 
 
-def test_an_empire_holds_its_dominions():
-    """The British Empire of 1914 holds its dominions: Australia (a "country" in OpenHistoricalMap,
-    no colony_of) was grey on every map of the empires of 1914."""
-    folder, _ = _atlas_folder()
-    states = json.loads((folder / "borders" / "1914.json").read_text(encoding="utf-8"))["countries"]
-    britain = next(code for code, s in states.items() if "United Kingdom of Great Britain and Ireland" in s["n"])
-    for dominion in ("Australia", "Canada", "Dominion of New Zealand"):
-        code = next(code for code, s in states.items() if dominion in s["n"])
-        assert states[code].get("o") == britain, (dominion, states[code].get("o"))
-
-
 @pytest.mark.parametrize("place", ["Éphèse", "Dunhuang", "Bethléem"])
 def test_more_places_of_history_lessons(place):
     """Places the syllabus names that the atlas lacked (Éphèse for Christianity's spread,
     Dunhuang on the Silk Road): the map refused them, then fell back to a drawing."""
     assert compile_svg(f'#map(cities: ("{place}",))').startswith("<svg")
-
-
-@pytest.mark.parametrize(
-    ("name", "year"),
-    [
-        ("Union sud-africaine", 1914),
-        ("Inde britannique", 1914),
-        ("Empire des Indes", 1925),
-        ("Nord-Vietnam", 1960),
-        ("Terre-Neuve", 1920),
-    ],
-)
-def test_a_past_state_by_the_name_lessons_give_it(name, year):
-    """A state of the past by the name a French lesson writes (« Inde britannique » for the
-    British Raj, « Nord-Vietnam »): refused, the map lost the state."""
-    body = f'#map(year: {year}, countries: ("{name}",))'
-    assert compile_svg(body).startswith("<svg")
 
 
 def _city_degrees(name: str) -> tuple[float, float]:
@@ -1379,17 +1116,15 @@ def test_coarse_outlines_keep_neighbours_joined_and_leave_specks_out():
     assert scale == 100
 
 
-def test_wide_maps_read_coarse_outlines_today_and_in_the_past():
-    """The atlas ships each country's coarse outline in files of their own (read only by a
-    wide map): today's and each past year's, fewer points than the fine ones."""
+def test_wide_maps_read_coarse_outlines():
+    """The atlas ships each country's coarse outline in a file of its own (read only by a
+    wide map), fewer points than the fine ones (the past's: test_history)."""
     folder, _ = _atlas_folder()
     fine = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))["countries"]
     coarse = json.loads((folder / "coarse.json").read_text(encoding="utf-8"))
     assert len(coarse) > 150
     count = lambda rings: sum(len(r) for r in rings)  # noqa: E731
     assert sum(count(r) for r in coarse.values()) * 3 < sum(count(fine[c]["r"]) for c in coarse)
-    for year in json.loads((folder / "atlas.json").read_text(encoding="utf-8"))["years"]:
-        assert (folder / "borders" / f"{year[0]}-coarse.json").is_file(), year
 
 
 def test_a_copy_round_the_world_left_out_when_it_misses_the_frame():
@@ -1418,3 +1153,25 @@ def test_a_copy_round_the_world_left_out_when_it_misses_the_frame():
     assert middle == [0], middle
     assert sorted(east_edge) == [-full, 0], east_edge  # its copy moved west meets the frame's west edge
     assert east_frame == [0], east_frame
+
+
+@pytest.mark.parametrize("year", [1815, 1914, 1991])
+def test_a_past_year_is_the_history_packages(year):
+    """The past's borders are another package's (notosaurus-atlas-history, GPL-3.0 data): this
+    one's map refuses a past year, saying which package's map draws it; never today's borders
+    drawn for then. A year of today's borders (from 1992) is today's map."""
+    with pytest.raises(Refused, match=rf"a map of {year} needs the borders of then.*notosaurus-atlas-history"):
+        compile_svg(f'#map(year: {year}, countries: ("France",))')
+    assert compile_svg('#map(year: 2005, countries: ("France",))') == compile_svg('#map(countries: ("France",))')
+
+
+def test_the_present_package_holds_no_past():
+    """Nothing of the past's data in notosaurus-atlas: no borders, no years, no past states'
+    names (a name refused on today's map said a state of the past only by the history's map)."""
+    folder = atlas_folder()
+    assert not (folder / "borders").exists() and not (folder / "history.json").exists()
+    assert "years" not in json.loads((folder / "atlas.json").read_text(encoding="utf-8"))
+    assert set(json.loads((folder / "names.json").read_text(encoding="utf-8"))) == {"regions"}
+    with pytest.raises(Refused) as refused:
+        compile_svg('#map(countries: ("Prusse",))')
+    assert "state of the past" not in str(refused.value)

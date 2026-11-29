@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   tests:
-    # The checkout's map function (lib.typ) and build tool tried on the latest release's data:
+    # The checkout's two packages (their lib.typ) and build tool tried on the latest release's data
+    # (one before the split, 0.19.0, split as the build splits it: tests/atlas_typst.py):
     # a full build (tools/atlas.py: some 12 minutes, OpenHistoricalMap's Overpass asked for
     # every year's states) is made locally, before a release (tools/release.sh)
     runs-on: ubuntu-latest
@@ -28,7 +29,7 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check . && ruff format --check .
-      - name: The latest release's archive, for its data
+      - name: The latest release's archives, for their data
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download --repo "${{ github.repository }}" --pattern 'notosaurus-atlas-*.tar.gz' --dir dist

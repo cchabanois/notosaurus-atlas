@@ -1,8 +1,11 @@
 """The atlas: the countries' outlines and their main cities from Natural Earth (public domain),
-simplified, with the map function (lib.typ), as a Typst package: dist/notosaurus-atlas-<version>.tar.gz,
-its name and version those of typst.toml (the only place to change them), the archive Notosaurus
-ships (its figures' "map" family). Nothing is downloaded when a map is drawn. Run again to change
-the data or the function (typst.toml's version raised with it), then release the archive
+simplified, with the map function, as two Typst packages built together at one version (their
+typst.toml in packages/<name>/, the only place to change it): dist/notosaurus-atlas-<version>.tar.gz
+(today's world: packages/notosaurus-atlas/lib.typ, its data below) and
+dist/notosaurus-atlas-history-<version>.tar.gz (the past: borders/<year>.json and history.json,
+packages/notosaurus-atlas-history/lib.typ, a map that gives them to the present's). The archives
+Notosaurus pins (its figures' "map" family). Nothing is downloaded when a map is drawn. Run again
+to change the data or the functions (the version raised with them), then release the archives
 (tools/release.sh).
 
 Besides atlas.json (countries, cities, lakes: every map reads it), files a map reads only
@@ -29,12 +32,15 @@ A country's nations (the United Kingdom's Scotland, Wales…) are groups of its 
 names from Wikidata kept in tools/atlas-nations.json the same way.
 A country's far parts (its overseas departments, its archipelagos across the sea) are places of
 their own in atlas.json ("t", "o" their country); the world's parts (UN M49) groups of countries
-("areas"); names.json what a name the map refuses is otherwise (a region, a state of the past).
+("areas"); names.json what a name the map refuses is otherwise (a region), history.json's states
+the same for the past's states (a state of the past: the history's map says so).
 
-borders/<year>.json: the states of each of LAYERS' days from OpenHistoricalMap (CC0), as its
-database stood on OHM_DATE; the land it leaves to no state filled by historical-basemaps' (GPL-3.0,
-its licence shipped); their names from Wikidata (kept in tools/atlas-borders.json, asked again
-with --refresh-history). OHM's answers are kept in `folder`, when given (some 150 MB a layer).
+notosaurus-atlas-history: borders/<year>.json, the states of each of LAYERS' days from
+OpenHistoricalMap (CC0), as its database stood on OHM_DATE; the land it leaves to no state
+filled by historical-basemaps' (GPL-3.0, its licence shipped: the history package's data is
+GPL-3.0 too); history.json the layers' years; their names from Wikidata (kept in
+tools/atlas-borders.json, asked again with --refresh-history). OHM's answers are kept in
+`folder`, when given (some 150 MB a layer).
 
 The sources read from `folder` when it has them (by their names), else downloaded: Natural
 Earth's and CLDR's at a fixed version. The places of history (HISTORY) are read from
@@ -73,11 +79,15 @@ from shapely.geometry import shape
 from shapely.ops import polygonize, polylabel
 
 ROOT = Path(__file__).resolve().parent.parent
-LIB = ROOT / "lib.typ"
 TARGET = ROOT / "dist"
-# The package's typst.toml, shipped as it is: its name and version the archive's
-TOML = (ROOT / "typst.toml").read_text(encoding="utf-8")
-NAME, VERSION = (tomllib.loads(TOML)["package"][key] for key in ("name", "version"))
+# The two packages, one build: the present (today's countries, cities, regions, rivers, reliefs,
+# waters, sea ways) and the past (the borders of past years, a map giving them to the present's).
+# Each folder's typst.toml shipped as it is, its name and version the archive's; one version
+# for both (the past's lib.typ imports the present's at it)
+PRESENT, PAST = "notosaurus-atlas", "notosaurus-atlas-history"
+PACKAGES = {name: ROOT / "packages" / name for name in (PRESENT, PAST)}
+TOMLS = {name: (folder / "typst.toml").read_text(encoding="utf-8") for name, folder in PACKAGES.items()}
+VERSION = tomllib.loads(TOMLS[PRESENT])["package"]["version"]
 SOURCE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/"
 COUNTRIES = "ne_50m_admin_0_countries.geojson"  # 1:50m: a country's shape, light enough
 PLACES = "ne_10m_populated_places.geojson"  # 1:10m: the cities, their names in many languages
@@ -2174,10 +2184,48 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
     }
 
 
-# What the archive ships beside the data: the data's sources and their licences (NOTICE), the
-# licences' texts they ask to go with them (LICENSE-CLDR: CLDR_LICENCE's; LICENSE-historical-basemaps:
-# BORDERS_SOURCE's LICENSE), committed beside this folder
-NOTICES = ("NOTICE", "LICENSE-CLDR", "LICENSE-historical-basemaps")
+# What each archive ships beside its data: its lib.typ, its README.md, its LICENSE (the repository's: MIT), its
+# NOTICE (which file is under what), the licences' texts its data's sources ask to go with them
+# (LICENSE-CLDR: CLDR_LICENCE's; LICENSE-historical-basemaps: BORDERS_SOURCE's LICENSE), committed
+# in its folder
+SHIPPED = {
+    PRESENT: ("lib.typ", "README.md", "NOTICE", "LICENSE-CLDR"),
+    PAST: ("lib.typ", "README.md", "NOTICE", "LICENSE-historical-basemaps"),
+}
+
+
+def check_packages() -> None:
+    """The two packages at one version, the past's lib.typ importing the present's at it."""
+    for name, toml in TOMLS.items():
+        package = tomllib.loads(toml)["package"]
+        if (package["name"], package["version"]) != (name, VERSION):
+            raise SystemExit(f"{name}'s typst.toml: {package['name']} {package['version']}, not {name} {VERSION}")
+    lib = (PACKAGES[PAST] / "lib.typ").read_text(encoding="utf-8")
+    imported = set(re.findall(rf'"@preview/{PRESENT}:([\d.]+)"', lib))
+    if imported != {VERSION}:
+        raise SystemExit(f"{PAST}'s lib.typ imports {PRESENT} {', '.join(sorted(imported))}, not {VERSION}")
+
+
+def write_archive(path: Path, contents: dict[str, str]) -> None:
+    """A package's archive: gzip's header without a date (mtime=0), as the files': the same
+    sources, the same archive."""
+    with (
+        path.open("wb") as raw,
+        gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as packed,
+        tarfile.open(fileobj=packed, mode="w") as tar,
+    ):
+        for name, content in contents.items():
+            data = content.encode()
+            info = tarfile.TarInfo(name)
+            info.size, info.mtime, info.mode = len(data), 0, 0o644
+            tar.addfile(info, io.BytesIO(data))
+
+
+def shipped(name: str) -> dict[str, str]:
+    """A package's own files, its typst.toml first."""
+    licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    files = {file: (PACKAGES[name] / file).read_text(encoding="utf-8") for file in SHIPPED[name]}
+    return {"typst.toml": TOMLS[name], "LICENSE": licence, **files}
 
 
 # The build's steps (atlas_cache: each kept, by what it reads and its code): what build() did
@@ -2336,8 +2384,9 @@ def cache_folder() -> Path:
 
 
 def build(folder: Path | None = None, refresh_history: bool = False, kept: Path | None = None) -> None:
-    """The atlas, its steps read from `kept` when their code and data are the same (none:
-    every step made)."""
+    """The atlas's two archives, its steps read from `kept` when their code and data are the
+    same (none: every step made)."""
+    check_packages()
     import numpy
 
     cache = Cache(
@@ -2424,38 +2473,33 @@ def build(folder: Path | None = None, refresh_history: bool = False, kept: Path 
         "waters.json": all_waters,
         "ways.json": cache.step(seaways, whole, all_waters, all_reliefs, capes),
     }
-    contents = {
-        "typst.toml": TOML,
-        "lib.typ": LIB.read_text(encoding="utf-8"),
-        **{name: (ROOT / name).read_text(encoding="utf-8") for name in NOTICES},
-    }
-    contents |= {name: _text(step.get()) for name, step in made.items()}
-    contents |= {f"regions/{code}.json": _text(data) for code, data in sorted(all_regions.get().items())}
-    contents |= {f"borders/{year}.json": _text(step.get()) for year, step in states.items()}
+    world_data = whole.get()
+    names = cache.step(_names, all_regions, whole, *states.values()).get()
+    present = shipped(PRESENT)
+    present |= {"atlas.json": _text({k: v for k, v in world_data.items() if k != "years"})}
+    present |= {name: _text(step.get()) for name, step in made.items() if name != "atlas.json"}
+    present |= {f"regions/{code}.json": _text(data) for code, data in sorted(all_regions.get().items())}
     # Each country's outline for a wide frame (a world map drawn as fast as a country's)
-    contents["coarse.json"] = _text(coarsen(whole.get()["countries"]))
-    contents |= {
-        f"borders/{year}-coarse.json": _text(coarsen(step.get()["countries"])) for year, step in states.items()
-    }
-    contents["names.json"] = _text(cache.step(_names, all_regions, whole, *states.values()).get())
+    present["coarse.json"] = _text(coarsen(world_data["countries"]))
+    present["names.json"] = _text({"regions": names["regions"]})
+    past = shipped(PAST)
+    past["history.json"] = _text({"years": world_data["years"], "states": names["states"]})
+    past |= {f"borders/{year}.json": _text(step.get()) for year, step in states.items()}
+    past |= {f"borders/{year}-coarse.json": _text(coarsen(step.get()["countries"])) for year, step in states.items()}
     TARGET.mkdir(exist_ok=True)
-    for old in TARGET.glob(f"{NAME}-*.tar.gz"):
-        old.unlink()
-    archive = TARGET / f"{NAME}-{VERSION}.tar.gz"
-    # gzip's header without a date (mtime=0), as the files': the same sources, the same archive
-    with (
-        archive.open("wb") as raw,
-        gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as packed,
-        tarfile.open(fileobj=packed, mode="w") as tar,
-    ):
-        for name, content in contents.items():
-            raw = content.encode()
-            info = tarfile.TarInfo(name)
-            info.size, info.mtime, info.mode = len(raw), 0, 0o644
-            tar.addfile(info, io.BytesIO(raw))
-    sizes = ", ".join(f"{n} {len(c.encode()) // 1024} KB" for n, c in contents.items() if not n.startswith("regions/"))
-    regions_size = sum(len(c.encode()) for n, c in contents.items() if n.startswith("regions/")) // 1024
-    print(f"{archive.relative_to(ROOT)}: {archive.stat().st_size // 1024} KB ({sizes}, regions/ {regions_size} KB)")
+    for name, contents in ((PRESENT, present), (PAST, past)):
+        for old in TARGET.glob(f"{name}-[0-9]*.tar.gz"):
+            old.unlink()
+        archive = TARGET / f"{name}-{VERSION}.tar.gz"
+        write_archive(archive, contents)
+        kb = lambda files: sum(len(c.encode()) for c in files) // 1024  # noqa: E731
+        folders = ("regions/", "borders/")
+        sizes = [f"{n} {kb([c])} KB" for n, c in contents.items() if not n.startswith(folders)]
+        sizes += [f"{f} {kb(c for n, c in contents.items() if n.startswith(f))} KB" for f in folders]
+        print(
+            f"{archive.relative_to(ROOT)}: {archive.stat().st_size // 1024} KB, {len(contents)} files",
+            f"({', '.join(sizes)})",
+        )
     print(f"Steps made: {', '.join(cache.made) or 'none'}; kept: {len(cache.kept)}")
 
 
