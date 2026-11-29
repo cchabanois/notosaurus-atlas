@@ -138,6 +138,29 @@ def compile_svg(body: str, past: bool = False) -> str:
     return svg.decode("utf-8")
 
 
+def compile_document(
+    path: Path, format: str = "svg", ppi: float | None = None, root: Path | None = None
+) -> bytes | list[bytes]:
+    """A document of one's own compiled as its reader would (an example of the gallery, the
+    manual: docs.py), its `@preview/notosaurus-atlas…` imports the checkout's packages, in
+    DejaVu Sans and Typst's own fonts only; Refused when Typst refuses it. A PNG of several
+    pages: one each. `root`: the folder it reads files from (its own, by default)."""
+    with tempfile.TemporaryDirectory(prefix="notosaurus-atlas-document-") as tmp:
+        try:
+            return typst.compile(
+                path,
+                format=format,
+                ppi=ppi,
+                root=str(root or path.parent),
+                package_path=str(packages()),
+                package_cache_path=tmp,
+                font_paths=[str(FONTS)],
+                ignore_system_fonts=True,
+            )
+        except Exception as e:
+            raise Refused(f"{path.name}: {e}") from e
+
+
 def to_png(svg: str) -> bytes:
     """The map as a PNG on white, 800 pixels wide (its size in points read as pixels: resvg
     takes no unit)."""

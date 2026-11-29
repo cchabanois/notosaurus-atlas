@@ -5,3 +5,7 @@ entrypoint = "lib.typ"
 authors = ["Chabanois Cédric"]
 license = "MIT AND Unicode-3.0"
 description = "School maps: countries, cities, regions, rivers, reliefs, seas, from Natural Earth (public domain)."
+repository = "https://github.com/cchabanois/notosaurus-atlas"
+homepage = "https://cchabanois.github.io/notosaurus-atlas/"
+# The documentation's examples and their images: shown by the README, never imported
+exclude = ["examples/"]

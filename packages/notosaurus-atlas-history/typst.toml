@@ -5,3 +5,7 @@ entrypoint = "lib.typ"
 authors = ["Chabanois Cédric"]
 license = "MIT AND GPL-3.0-only"
 description = "School maps of a past year, 1815 to 1991: notosaurus-atlas's map with the borders of then."
+repository = "https://github.com/cchabanois/notosaurus-atlas"
+homepage = "https://cchabanois.github.io/notosaurus-atlas/"
+# The documentation's examples and their images: shown by the README, never imported
+exclude = ["examples/"]
