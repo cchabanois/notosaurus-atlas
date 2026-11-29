@@ -2454,8 +2454,8 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
 # (LICENSE-CLDR: CLDR_LICENCE's; LICENSE-historical-basemaps: BORDERS_SOURCE's LICENSE), committed
 # in its folder
 SHIPPED = {
-    PRESENT: ("lib.typ", "README.md", "NOTICE", "LICENSE-CLDR", "icons.json", "LICENSE-Maki"),
-    PAST: ("lib.typ", "README.md", "NOTICE", "LICENSE-historical-basemaps"),
+    PRESENT: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-CLDR", "icons.json", "LICENSE-Maki"),
+    PAST: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-historical-basemaps"),
 }
 
 
@@ -2465,10 +2465,12 @@ def check_packages() -> None:
         package = tomllib.loads(toml)["package"]
         if (package["name"], package["version"]) != (name, VERSION):
             raise SystemExit(f"{name}'s typst.toml: {package['name']} {package['version']}, not {name} {VERSION}")
-    lib = (PACKAGES[PAST] / "lib.typ").read_text(encoding="utf-8")
+    lib = "".join((PACKAGES[PAST] / f).read_text(encoding="utf-8") for f in ("lib.typ", "internal.typ"))
     imported = set(re.findall(rf'"@preview/{PRESENT}:([\d.]+)"', lib))
     if imported != {VERSION}:
-        raise SystemExit(f"{PAST}'s lib.typ imports {PRESENT} {', '.join(sorted(imported))}, not {VERSION}")
+        raise SystemExit(
+            f"{PAST}'s lib.typ and internal.typ import {PRESENT} {', '.join(sorted(imported))}, not {VERSION}"
+        )
 
 
 def write_archive(path: Path, contents: dict[str, str]) -> None:

@@ -169,3 +169,24 @@ def to_png(svg: str) -> bytes:
     svg = re.sub(r'(<svg[^>]*?(?:width|height)="[\d.]+)pt"', r'\1"', svg, count=1)
     svg = re.sub(r'(<svg[^>]*?(?:width|height)="[\d.]+)pt"', r'\1"', svg, count=1)
     return bytes(resvg_py.svg_to_bytes(svg_string=svg, background="#ffffff", width=800))
+
+
+def internals(body: str, past: bool = False):
+    """What `body` (Typst ending in `#metadata(…) <found>`) finds with the packages' internals
+    (internal.typ: the functions lib.typ never exports), the present's and, when `past`, the
+    history's too; its files read by their path from the packages' folder ("preview/…")."""
+    import uuid
+
+    folder = packages()
+    imports = f'#import "preview/{PRESENT}/{VERSION}/internal.typ": *\n'
+    if past:
+        imports += f'#import "preview/{PAST}/{VERSION}/internal.typ": *\n'
+    path = folder / f"query-{uuid.uuid4().hex}.typ"
+    path.write_text(imports + body.strip() + "\n", encoding="utf-8")
+    try:
+        found = typst.query(path, "<found>", field="value", one=True, root=str(folder), package_path=str(folder))
+    except Exception as e:
+        raise Refused(str(e)) from e
+    finally:
+        path.unlink()
+    return json.loads(found)

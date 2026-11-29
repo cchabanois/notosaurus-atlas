@@ -8,7 +8,7 @@ import json
 import re
 
 import pytest
-from atlas_typst import ROOT, VERSION, Refused, atlas_folder, compile_svg, packages, to_png
+from atlas_typst import ROOT, VERSION, Refused, atlas_folder, compile_svg, internals, to_png
 
 
 def test_a_map_finds_its_places_by_any_name():
@@ -279,28 +279,13 @@ def _atlas_folder():
 def _query(function: str, items: tuple[str, ...], what: str) -> list:
     """What the atlas's `function` (read-routes, read-flows) finds for `items`, `what` taken
     from each (a Typst expression of `r`)."""
-    import shutil
-    import tempfile
-    from pathlib import Path
-
-    import typst
-
-    folder, version = _atlas_folder()
-    source = (
-        f'#import "@preview/notosaurus-atlas:{version}": {function}\n'
+    data = f"preview/notosaurus-atlas/{VERSION}/"
+    return internals(
         f"#let found = {function}(("
         + "".join(r + "," for r in items)
-        + '), (), json("ways.json"), json("waters.json"), json("reliefs.json"))\n'
+        + f'), (), json("{data}ways.json"), json("{data}waters.json"), json("{data}reliefs.json"))\n'
         f"#metadata(found.map(r => {what})) <found>\n"
     )
-    with tempfile.TemporaryDirectory() as tmp:
-        for name in ("ways.json", "waters.json", "reliefs.json"):  # the package's, beside the document
-            shutil.copy(folder / name, tmp)
-        path = Path(tmp) / "found.typ"
-        path.write_text(source, encoding="utf-8")
-        found = typst.query(path, "<found>", field="value", root=tmp, package_path=str(folder.parent.parent.parent))
-    (value,) = json.loads(found)
-    return value
 
 
 def _ways(*routes: str) -> list[list[tuple[float, float]]]:
@@ -571,15 +556,7 @@ def test_a_sea_a_route_crosses_named_on_its_way():
 
 def _atlas_value(tmp_path, expression: str):
     """What the atlas's map function computes, read back (a Typst value, as JSON)."""
-    import typst
-
-    version = VERSION
-    page = tmp_path / "query.typ"
-    page.write_text(
-        f'#import "@preview/notosaurus-atlas:{version}": *\n#metadata({expression}) <value>\n', encoding="utf-8"
-    )
-    found = typst.query(str(page), "<value>", field="value", one=True, format="json", package_path=str(packages()))
-    return json.loads(found)
+    return internals(f"#metadata({expression}) <found>")
 
 
 def test_a_canal_is_a_water_drawn_where_it_is():
@@ -1176,26 +1153,14 @@ def test_wide_maps_read_coarse_outlines():
 def test_a_copy_round_the_world_left_out_when_it_misses_the_frame():
     """On a map crossed by routes each ring may be drawn moved by ±360°: only the copies that
     meet the frame are worked out (a world map's rings once, not three times)."""
-    import tempfile
-    from pathlib import Path
-
-    import typst
-
-    folder, version = _atlas_folder()
     full = 36000
-    source = (
-        f'#import "@preview/notosaurus-atlas:{version}": copies\n'
+    (middle, east_edge, east_frame) = internals(
         "#metadata((\n"
         f"  copies((-1000, 0, 1000, 500), (0, {full}, -{full}), (-18900, -9000, 18900, 9000)),\n"
         f"  copies((17000, 0, 18000, 500), (0, {full}, -{full}), (-18900, -9000, 18900, 9000)),\n"
         f"  copies((17000, 0, 18000, 500), (0, {full}, -{full}), (10000, -9000, 20000, 9000)),\n"
-        ")) <found>\n"
+        ")) <found>"
     )
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "found.typ"
-        path.write_text(source, encoding="utf-8")
-        found = typst.query(path, "<found>", field="value", root=tmp, package_path=str(folder.parent.parent.parent))
-    (middle, east_edge, east_frame) = json.loads(found)[0]
     assert middle == [0], middle
     assert sorted(east_edge) == [-full, 0], east_edge  # its copy moved west meets the frame's west edge
     assert east_frame == [0], east_frame
@@ -1317,3 +1282,92 @@ def test_a_frame_on_a_region_of_the_maps_countries_before_a_country_elsewhere():
     )
     assert compile_svg(body.format("Georgia")) == compile_svg(body.format("US-GA"))
     assert compile_svg('#map(countries: ("Armenia",), frame: "Georgia", labels: false)').startswith("<svg")
+
+
+def _width(svg: str) -> float:
+    return float(re.search(r'width="([\d.]+)pt"', svg).group(1))
+
+
+def test_coordinates_across_the_180th_meridian_framed_the_short_way():
+    """A line, a zone's outline or points on either side of the 180th meridian (Fiji's): the
+    Pacific around them, the line and the outline across it in one piece; they were framed
+    from 179° west to 179° east, the whole world, the line drawn across it."""
+    line = compile_svg('#map(lines: ((name: "L", through: ((-17, 178), (-17, -178))),))')
+    zone = compile_svg(
+        '#map(countries: ("Fiji",), zones: ((name: "Z", around: ((-15, 175), (-15, -175), (-20, -175), (-20, 175))),))'
+    )
+    points = compile_svg('#map(points: ((name: "A", at: (-17, 179)), (name: "B", at: (-17, -179))))')
+    for svg in (line, zone, points):
+        assert svg.count('fill="#e4e4e4"') < 20  # (the world's countries in grey: not drawn)
+    a, b = (float(x) for x in re.findall(r'<path fill="#d62f2f"[^>]*transform="translate\(([\d.]+) ', points))
+    assert abs(a - b) < 0.6 * _width(points)
+    assert _dashed_length(zone) < 4 * _width(zone)  # (its outline once round, never across the page)
+
+
+def test_a_countrys_name_on_its_land_across_the_pacific():
+    """A map across the 180th meridian (a route from Shanghai to Vancouver): each country's
+    name on its own land, as on any map; the land was looked for a turn away from where it is
+    drawn, the name put beside it with a line."""
+    svg = compile_svg('#map(countries: ("Canada", "China"), routes: ((name: "R", places: ("Shanghai", "Vancouver")),))')
+    assert svg.count('stroke="#5a5a5a"') == 0  # (a name's line to its place: none)
+
+
+def test_a_country_out_of_the_frame_is_not_named():
+    """A frame cut on another place (Corsica) or a map centred on a pole: a country whose place
+    the frame leaves out is not named, as a city out of it is not; its name was moved into the
+    frame's corner, or onto another land (the United States written on Canada)."""
+    corsica = '#map(countries: ("France", "Spain", "Italy"), frame: "Corse"'
+    assert compile_svg(corsica + ")") == compile_svg(corsica + ", names: false)")
+    arctic = compile_svg('#map(pole: "north", countries: ("Canada", "United States", "Russia"))')
+    assert len(_labels(arctic)) == 2  # (Canada, Russia)
+
+
+def test_a_part_of_the_world_alone_names_its_countries():
+    """`names: auto` names the countries asked when they are two or more: a part of the world
+    alone (Europe) is many; it was counted as one name, its countries left unnamed."""
+    europe = compile_svg('#map(countries: ("Europe",))')
+    assert europe != compile_svg('#map(countries: ("Europe",), names: false)')
+    assert len(_labels(europe)) >= 10
+    assert compile_svg('#map(countries: ("France",))') == compile_svg('#map(countries: ("France",), names: false)')
+
+
+def test_a_parameter_of_one_name_and_a_year_written_wrong():
+    """rivers, reliefs, waters: one name alone as countries takes it ("type string has no
+    method map" before); a year not a whole number refused, said ("cannot compare string and
+    integer" before)."""
+    assert compile_svg('#map(countries: "France", rivers: "Loire", reliefs: "Alpes", waters: "Manche")') == compile_svg(
+        '#map(countries: "France", rivers: ("Loire",), reliefs: ("Alpes",), waters: ("Manche",))'
+    )
+    with pytest.raises(Refused, match=r'year is a whole number, year: 1914, not "1914"'):
+        compile_svg('#map(countries: "France", year: "1914")')
+
+
+def test_a_value_under_another_spelling_of_a_city_is_that_city():
+    """A city in cities and its value under another of its names ("Seville", "Séville"): one
+    dot and one circle, the name as cities writes it; it was two of each, one over the other."""
+    svg = compile_svg('#map(countries: "Spain", cities: ("Seville",), values: ("Séville": 1.5), unit: "M")')
+    assert svg == compile_svg('#map(countries: "Spain", cities: ("Seville",), values: ("Seville": 1.5), unit: "M")')
+    assert len(re.findall(r'<path fill="#d62f2f"', svg)) == 1
+
+
+def test_a_legends_numbers_never_carry_float_noise_and_take_their_languages_decimal_mark():
+    """The legend's round number under the largest (a quarter of it, rounded down to 1, 2 or
+    5 times a power of ten): 0.000005, never 4.9999999999999996e-6; a decimal comma in every
+    language that writes one (Dutch, Polish, not only the page's five), a point in English."""
+    rounded = internals("#metadata((0.00003, 0.3, 4000, 0.07).map(v => str(round-below(v / 4)))) <found>")
+    assert rounded == ["0.000005", "0.05", "1000", "0.01"]
+
+    def legend(lang: str) -> str:
+        return compile_svg(f'#set text(lang: "{lang}")\n#map(cities: ("Paris",), values: ("Paris": 2.5), unit: "u")')
+
+    assert legend("nl") == legend("de") == legend("pl") != legend("en")
+
+
+def test_a_package_exports_only_what_a_document_uses():
+    """`#import "@preview/notosaurus-atlas:…": *` binds map, population and the icons' only:
+    it bound every helper (size, far, atlas, palette…), a document's own names shadowed."""
+    for package in ("notosaurus-atlas", "notosaurus-atlas-history"):
+        names = internals(
+            f'#import "@preview/{package}:{VERSION}" as m\n#metadata(dictionary(m).keys().sorted()) <found>'
+        )
+        assert names == ["atlas-icon", "map", "map-icons", "population"], package
