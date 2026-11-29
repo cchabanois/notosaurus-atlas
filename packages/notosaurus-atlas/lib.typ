@@ -909,6 +909,17 @@
   if names.named().len() > 0 { panic("population takes cities' names: population(\"Tokyo\", \"Delhi\")") }
   names.pos().map(name => {
     if type(name) != str { panic("population takes cities' names, not " + repr(name)) }
+    // (a name cities of several countries share: population() knows no map's countries, so
+    // it never picks one; "Name, CC" names the one meant, and the map draws that one, the
+    // same city whose number it is)
+    let (bare, code) = qualified(name)
+    if code == none {
+      let key = fold(bare)
+      let homes = atlas.cities.filter(c => key in c.k).map(c => c.c).dedup()
+      if homes.len() > 1 {
+        panic("several cities called \"" + name + "\" in the atlas: population needs the one meant, " + homes.map(h => "\"" + bare + ", " + short-code(h) + "\"").join(" or ") + " (written so in values, the map draws that one)")
+      }
+    }
     let c = find-city(name, ())
     (name, calc.max(0.1, calc.round(c.p / 1000000, digits: 1)))
   }).to-dict()

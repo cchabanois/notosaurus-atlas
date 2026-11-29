@@ -1,5 +1,5 @@
 // Africa in 1900: the colonial empires
-#import "@preview/notosaurus-atlas-history:0.22.0": map
+#import "@preview/notosaurus-atlas-history:0.22.1": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1900, frame: "Africa", groups: (
