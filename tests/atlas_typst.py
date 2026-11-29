@@ -1,16 +1,20 @@
-"""What the tests draw maps with: the package as Typst reads it (preview/<name>/<version>/),
-its data from a built archive, its map function the checkout's lib.typ (a change of the
-function tried on the data as it is), unpacked once a process in a folder of its own.
+"""What the tests draw maps with: the two packages as Typst reads them (preview/<name>/<version>/),
+their data from built archives, their lib.typ the checkout's (a change of a function tried on
+the data as it is), the checkout's typst.toml (its version) too, unpacked once a process in a
+folder of their own.
 
-The archive: $ATLAS_ARCHIVE, else dist/<name>-<version>.tar.gz (tools/atlas.py's), else the
-newest in dist/ (a release's, downloaded: `gh release download --repo
-cchabanois/notosaurus-atlas --pattern '*.tar.gz' --dir dist`, as CI does).
+The archives: in $ATLAS_DIST, else dist/ (tools/atlas.py's, or a release's downloaded: `gh
+release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --dir dist`, as CI
+does), each package's at the checkout's version, else its newest. An atlas of before the split
+(0.19.0 and older: one package, the past's borders in it) is split as tools/atlas.py splits it.
 
 A map is drawn as Notosaurus draws it (its figures' "map" family): on a page as large as the map,
-in DejaVu Sans (tests/fonts/), no other font, nothing downloaded."""
+in DejaVu Sans (tests/fonts/), no other font, nothing downloaded; with notosaurus-atlas's map,
+or notosaurus-atlas-history's (`past=True`: a map of a past year)."""
 
 import atexit
 import functools
+import json
 import os
 import re
 import shutil
@@ -23,58 +27,101 @@ import typst
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / "tests" / "fonts"
-_META = tomllib.loads((ROOT / "typst.toml").read_text(encoding="utf-8"))["package"]
-NAME, VERSION = _META["name"], _META["version"]
-PREAMBLE = (
-    '#set text(font: "DejaVu Sans")\n'
-    "#set page(width: auto, height: auto, margin: 6pt)\n"
-    f'#import "@preview/{NAME}:{VERSION}": map\n'
-)
+PRESENT, PAST = "notosaurus-atlas", "notosaurus-atlas-history"
+FOLDERS = {name: ROOT / "packages" / name for name in (PRESENT, PAST)}
+VERSION = tomllib.loads((FOLDERS[PRESENT] / "typst.toml").read_text(encoding="utf-8"))["package"]["version"]
+
+
+def preamble(package: str) -> str:
+    return (
+        '#set text(font: "DejaVu Sans")\n'
+        "#set page(width: auto, height: auto, margin: 6pt)\n"
+        f'#import "@preview/{package}:{VERSION}": map\n'
+    )
 
 
 class Refused(Exception):
     """Typst refused the map (the map function's panic, or a mistake): its message."""
 
 
-def archive() -> Path:
-    """The built archive the data is read from."""
-    if os.environ.get("ATLAS_ARCHIVE"):
-        return Path(os.environ["ATLAS_ARCHIVE"])
-    dist = ROOT / "dist"
-    own = dist / f"{NAME}-{VERSION}.tar.gz"
+def _version(path: Path, name: str) -> tuple[int, ...] | None:
+    found = re.fullmatch(re.escape(name) + r"-(\d+)\.(\d+)\.(\d+)\.tar\.gz", path.name)
+    return tuple(map(int, found.groups())) if found else None
+
+
+def archive(name: str) -> Path | None:
+    """A package's built archive, at the checkout's version, else its newest; none."""
+    dist = Path(os.environ.get("ATLAS_DIST") or ROOT / "dist")
+    own = dist / f"{name}-{VERSION}.tar.gz"
     if own.is_file():
         return own
-    built = sorted(dist.glob(f"{NAME}-*.tar.gz"), key=lambda p: tuple(map(int, p.name[len(NAME) + 1 : -7].split("."))))
-    if not built:
+    built = sorted((p for p in dist.glob(f"{name}-*.tar.gz") if _version(p, name)), key=lambda p: _version(p, name))
+    return built[-1] if built else None
+
+
+def _files(path: Path) -> dict[str, bytes]:
+    with tarfile.open(path, mode="r:gz") as tar:
+        return {m.name: tar.extractfile(m).read() for m in tar.getmembers() if m.isfile()}  # type: ignore[union-attr]
+
+
+def _split(combined: dict[str, bytes]) -> tuple[dict[str, bytes], dict[str, bytes]]:
+    """An atlas of before the split as the two packages (their data; their own files the
+    checkout's): the years and the past states' names out of atlas.json and names.json."""
+    atlas = json.loads(combined["atlas.json"])
+    names = json.loads(combined["names.json"])
+    text = lambda data: json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()  # noqa: E731
+    present = {n: d for n, d in combined.items() if n.endswith(".json") and not n.startswith("borders/")}
+    present["atlas.json"] = text({k: v for k, v in atlas.items() if k != "years"})
+    present["names.json"] = text({"regions": names["regions"]})
+    past = {n: d for n, d in combined.items() if n.startswith("borders/")}
+    past["history.json"] = text({"years": atlas["years"], "states": names["states"]})
+    return present, past
+
+
+def data() -> dict[str, dict[str, bytes]]:
+    """Each package's data files, by their names."""
+    present, past = archive(PRESENT), archive(PAST)
+    if present is None:
         raise FileNotFoundError(
-            "No built atlas: run tools/atlas.py, or download a release's archive into dist/ "
+            "No built atlas: run tools/atlas.py, or download a release's archives into dist/ "
             "(gh release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --dir dist)"
         )
-    return built[-1]
+    files = _files(present)
+    if any(n.startswith("borders/") for n in files):  # (before the split: one package)
+        return dict(zip((PRESENT, PAST), _split(files), strict=True))
+    if past is None:
+        raise FileNotFoundError(f"No built {PAST} beside {present.name}: run tools/atlas.py")
+    keep = lambda files: {n: d for n, d in files.items() if n.endswith(".json")}  # noqa: E731
+    return {PRESENT: keep(files), PAST: keep(_files(past))}
 
 
 @functools.cache
 def packages() -> Path:
-    """The packages' folder Typst reads: the archive unpacked, the checkout's lib.typ in it."""
+    """The packages' folder Typst reads: each package's data, the checkout's own files."""
     folder = Path(tempfile.mkdtemp(prefix="notosaurus-atlas-tests-"))
     atexit.register(shutil.rmtree, folder, ignore_errors=True)
-    package = folder / "preview" / NAME / VERSION
-    with tarfile.open(archive(), mode="r:gz") as tar:
-        tar.extractall(package, filter="data")
-    shutil.copy(ROOT / "lib.typ", package / "lib.typ")
+    for name, files in data().items():
+        package = folder / "preview" / name / VERSION
+        for file, content in files.items():
+            (package / file).parent.mkdir(parents=True, exist_ok=True)
+            (package / file).write_bytes(content)
+        for own in FOLDERS[name].iterdir():
+            if own.is_file():
+                shutil.copy(own, package / own.name)
     return folder
 
 
-def atlas_folder() -> Path:
-    """The package as Typst reads it (unpacked)."""
-    return packages() / "preview" / NAME / VERSION
+def atlas_folder(name: str = PRESENT) -> Path:
+    """A package as Typst reads it (unpacked)."""
+    return packages() / "preview" / name / VERSION
 
 
-def compile_svg(body: str) -> str:
-    """The map's SVG; Refused when Typst refuses it (its message)."""
+def compile_svg(body: str, past: bool = False) -> str:
+    """The map's SVG (notosaurus-atlas-history's map when `past`); Refused when Typst refuses it
+    (its message)."""
     with tempfile.TemporaryDirectory(prefix="notosaurus-atlas-map-") as tmp:
         path = Path(tmp) / "map.typ"
-        path.write_text(PREAMBLE + body.strip() + "\n", encoding="utf-8")
+        path.write_text(preamble(PAST if past else PRESENT) + body.strip() + "\n", encoding="utf-8")
         try:
             svg = typst.compile(
                 path,

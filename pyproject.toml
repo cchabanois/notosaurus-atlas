@@ -1,7 +1,7 @@
 [project]
 name = "notosaurus-atlas"
 description = "A ready-made school atlas for Typst: its build tool and tests (the package itself: typst.toml)"
-license = "AGPL-3.0-or-later"
+license = "MIT"
 requires-python = ">=3.13"
 # The package's name and version: typst.toml, the only place to change them
 # The build's and the tests' dependencies: requirements.txt

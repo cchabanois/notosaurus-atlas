@@ -23,25 +23,32 @@
   }
   none
 }
-// The borders of a year (tools/atlas.py, borders/<year>.json): those of the atlas's years
-// whose time it falls in (1914's from 1914 to 1918, 1960's from 1949 to 1991), today's from
-// 1992; another year refused, said (never a past map drawn with the wrong borders)
+// The past: a map of a past year is notosaurus-atlas-history's, whose map gives this one the
+// borders of then (`borders`: its years, (year, from, to) each, a layer's states and coarse
+// outlines by its year, the past states' names by their keys); this package alone draws today's
 #let today-from = 1992
-#let borders(year) = {
+#let history-package = "notosaurus-atlas-history"
+// The states of a year: those of the layer whose time it falls in (1914's from 1914 to 1918,
+// 1960's from 1949 to 1991), today's from 1992; another year refused, said (never a past map
+// drawn with the wrong borders)
+#let year-borders(year, history) = {
   if year == none or year >= today-from { return atlas.countries }
-  let found = atlas.years.find(((_, from, to)) => year >= from and year <= to)
+  if history == none {
+    panic("a map of " + str(year) + " needs the borders of then, which this package lacks: draw it with the map of the package " + history-package + " (its version this one's), the same map with year")
+  }
+  let found = history.years.find(((_, from, to)) => year >= from and year <= to)
   if found == none {
-    let spans = atlas.years.map(((_, from, to)) => str(from) + "–" + str(to)).join(", ")
+    let spans = history.years.map(((_, from, to)) => str(from) + "–" + str(to)).join(", ")
     panic("no borders of " + str(year) + " in the atlas: it has those of " + spans + " and today's (from " + str(today-from) + "); no year for another time")
   }
-  json("borders/" + str(found.first()) + ".json").countries
+  (history.layer)(found.first()).countries
 }
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or
 // those of the layer a year draws; read only by a map that draws them
-#let coarse-outlines(year) = {
+#let coarse-outlines(year, history) = {
   if year == none or year >= today-from { return json("coarse.json") }
-  let found = atlas.years.find(((_, from, to)) => year >= from and year <= to)
-  json("borders/" + str(found.first()) + "-coarse.json")
+  let found = history.years.find(((_, from, to)) => year >= from and year <= to)
+  (history.coarse)(found.first())
 }
 
 // A part of the world (East Asia, Latin America, the Maghreb: tools/atlas.py's AREAS): its
@@ -55,7 +62,7 @@
 // What a name the map refuses is when the atlas knows it otherwise, said in the refusal (the
 // next try right): a country or a country's far part, a part of the world, a region of a
 // country, a state of a past year, a city; none else. `asked`: what it was asked as
-#let what-is(name, asked) = {
+#let what-is(name, asked, history: none) = {
   let key = fold(name)
   let quoted = "\"" + name + "\""
   let code = if asked == "country" { none } else { country-code(name) }
@@ -75,7 +82,7 @@
     let countries = held.map(code => atlas.countries.at(code, default: (n: (code,))).n.first())
     return quoted + " is a region of " + countries.join(", ") + ": that country in countries, it in regions"
   }
-  let years = names.states.at(key, default: ())
+  let years = if history == none { () } else { history.states.at(key, default: ()) }
   if years.len() > 0 {
     return quoted + " is a state of the past in the atlas: year: a year of its time (the atlas has it in " + years.map(str).join(", ") + "); before 1815, today's countries on its land"
   }
@@ -106,10 +113,10 @@
   let found = city-indices(name, shown)
   if found.len() == 0 { none } else { found.first() }
 }
-#let find-city(name, shown) = {
+#let find-city(name, shown, history: none) = {
   let i = city-index(name, shown)
   if i == none {
-    let said = what-is(name, "city")
+    let said = what-is(name, "city", history: history)
     if said != none { panic("no city called \"" + name + "\" in the atlas: " + said) }
     panic("no city called \"" + name + "\" in the atlas (a country's capital, its largest cities, the places of history lessons): leave it out")
   }
@@ -202,11 +209,11 @@
   }
   found.sorted(key: ((d, _)) => d).slice(0, calc.min(3, found.len())).map(((_, n)) => n)
 }
-#let find-in(items, name, what, near) = {
+#let find-in(items, name, what, near, history: none) = {
   let key = fold(name)
   let found = items.filter(i => key in i.k)
   if found.len() == 0 {
-    let said = what-is(name, what)
+    let said = what-is(name, what, history: history)
     if said != none { panic("no " + what + " called \"" + name + "\" in the atlas: " + said) }
     let close = nearest-names(items, key)
     if close.len() == 0 { panic("no " + what + " called \"" + name + "\" in the atlas: leave it out") }
@@ -241,7 +248,7 @@
   counts.sorted(key: ((_, n)) => -n).map(((name, _)) => name)
 }
 
-#let find-country(name, all: atlas.countries, year: none) = {
+#let find-country(name, all: atlas.countries, year: none, history: none) = {
   let code = country-code(name, all: all)
   if code == none and year != none {
     // A country of today: the year's states on its land, said
@@ -261,7 +268,7 @@
     panic("no state called \"" + name + "\" in " + str(year) + " in the atlas" + hint)
   }
   if code == none {
-    let said = what-is(name, "country")
+    let said = what-is(name, "country", history: history)
     if said != none { panic("no country called \"" + name + "\" in the atlas: " + said) }
     let close = nearest-names(all.values(), fold(name))
     if close.len() > 0 {
@@ -286,11 +293,11 @@
   }
   none
 }
-#let find-region(name, shown) = {
+#let find-region(name, shown, history: none) = {
   let found = region-of(name, shown)
   if found != none { return found }
   if shown.len() == 0 { panic("a region (\"" + name + "\") is shown with its country: put it in countries") }
-  let said = what-is(name, "region")
+  let said = what-is(name, "region", history: history)
   if said != none { panic("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": " + said) }
   panic("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": leave it out")
 }
@@ -302,7 +309,7 @@
 // Groups as asked, checked: (name, countries: their codes, names: as written, regions: their
 // names); a past
 // year's `empire`: a state and every land it ruled then (its colonies, protectorates)
-#let read-groups(groups, all: atlas.countries, year: none) = {
+#let read-groups(groups, all: atlas.countries, year: none, history: none) = {
   if type(groups) == dictionary { groups = (groups,) }  // a single group without its comma
   if groups.len() > palette.len() {
     panic("at most " + str(palette.len()) + " groups on a map, one colour each: join some")
@@ -325,7 +332,7 @@
     // (a part of the world: its countries, today's; each once)
     let wanted = listed("countries").map(n => {
       let part = if year == none and country-code(n, all: all) == none { area-codes(n) } else { none }
-      if part == none { ((n, find-country(n, all: all, year: year)),) } else { part.map(c => (all.at(c).n.first(), c)) }
+      if part == none { ((n, find-country(n, all: all, year: year, history: history)),) } else { part.map(c => (all.at(c).n.first(), c)) }
     }).join(default: ())
     let wanted = wanted.enumerate().filter(((i, (_, c))) => wanted.slice(0, i).all(((_, d)) => d != c)).map(((_, w)) => w)
     let codes = wanted.map(((_, c)) => c)
@@ -333,7 +340,7 @@
     let ruled = ()  // (an empire's lands: never circled, too many small ones on a world map)
     if "empire" in g {
       if year == none { panic("an empire is a past year's (year: 1914): today's countries rule no colonies in the atlas") }
-      let ruler = find-country(g.empire, all: all, year: year)
+      let ruler = find-country(g.empire, all: all, year: year, history: history)
       let lands = all.pairs().filter(((_, c)) => c.at("o", default: none) == ruler).map(((code, _)) => code)
       for code in (ruler, ..lands).filter(c => c not in codes) {
         codes.push(code)
@@ -465,7 +472,7 @@
   let r = reliefs-all.at(i)
   (kind: "relief", name: name, xy: r.at.first(), port: none, nodes: ways.reliefs.at(i), rings: r.r)
 }
-#let find-place(name, shown, ways, waters-all, reliefs-all, all: none) = {
+#let find-place(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   let (bare, code) = qualified(name)
   let cities = city-indices(name, shown)
   if cities.len() > 0 { return city-place(cities.first(), bare, ways, cities.slice(1)) }
@@ -508,11 +515,11 @@
   none
 }
 
-#let place-or-said(name, shown, ways, waters-all, reliefs-all, all: none) = {
+#let place-or-said(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   if type(name) != str { panic("a place is its name, a string: \"" + repr(name) + "\" is not") }
-  let place = find-place(name, shown, ways, waters-all, reliefs-all, all: all)
+  let place = find-place(name, shown, ways, waters-all, reliefs-all, all: all, history: history)
   if place == none {
-    let said = what-is(name, "place")
+    let said = what-is(name, "place", history: history)
     if said != none and said.contains("region of") { panic("no place called \"" + name + "\" in the atlas: " + said.replace(": that country in countries, it in regions", ": that country instead")) }
     panic("no place called \"" + name + "\" in the atlas (a city, a cape, a canal, a sea or strait, a country, a continent or a part of one): name another the route or flow passes, or leave it out")
   }
@@ -521,9 +528,9 @@
 
 // Every place of routes or flows the atlas lacks, said at once (the AI's next try fixes them
 // all, not one a try)
-#let all-said(names, shown, ways, waters-all, reliefs-all, all: none) = {
+#let all-said(names, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   let missing = names.filter(n => type(n) == str and not n.contains(",")).dedup()
-    .filter(n => (all != none or area-codes(n) == none) and find-place(n, shown, ways, waters-all, reliefs-all, all: all) == none)
+    .filter(n => (all != none or area-codes(n) == none) and find-place(n, shown, ways, waters-all, reliefs-all, all: all, history: history) == none)
   if missing.len() > 1 {
     panic("no places called " + missing.map(n => "\"" + n + "\"").join(", ") + " in the atlas (a city, a cape, a canal, a sea or strait, a country, a continent or a part of one): name others the routes or flows pass, or leave them out")
   }
@@ -562,10 +569,10 @@
 }
 
 // Routes as asked, checked, their ways found: (name, by, stops: the places, way: its points)
-#let read-routes(routes, shown, ways, waters-all, reliefs-all, all: none) = {
+#let read-routes(routes, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   if type(routes) == dictionary { routes = (routes,) }
   let names = routes.filter(r => type(r) == dictionary).map(r => r.at("places", default: ())).map(p => if type(p) == str { (p,) } else { p })
-  all-said(names.join(default: ()), shown, ways, waters-all, reliefs-all, all: all)
+  all-said(names.join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
   routes.map(r => {
     if type(r) != dictionary or "name" not in r or "places" not in r {
       panic("a route is (name: \"…\", places: (…), by: \"sea\" or \"land\"): its name, for the legend, and the places it passes in their order")
@@ -579,7 +586,7 @@
     if names.len() < 2 {
       panic("the route \"" + r.name + "\" passes fewer than two places: its start and its end at least, in their order")
     }
-    let stops = names.map(n => place-or-said(n, shown, ways, waters-all, reliefs-all, all: all))
+    let stops = names.map(n => place-or-said(n, shown, ways, waters-all, reliefs-all, all: all, history: history))
     // A city whose name others share: the one nearest the places before and after it on the
     // route (Tripoli after Beirut, Lebanon's; after Tunis, Libya's)
     stops = stops.enumerate().map(((i, p)) => {
@@ -697,10 +704,10 @@
 
 // Flows as asked, checked: (from, to: each its places, its middle `xy`, the point the arrow
 // leaves or reaches `at`, its name when several places make it; kind, value, label)
-#let read-flows(flows, shown, ways, waters-all, reliefs-all, all: none) = {
+#let read-flows(flows, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   if type(flows) == dictionary { flows = (flows,) }
   let ends = flows.filter(f => type(f) == dictionary).map(f => (f.at("from", default: ()), f.at("to", default: ())))
-  all-said(ends.join(default: ()).map(e => if type(e) == str { (e,) } else { e }).join(default: ()), shown, ways, waters-all, reliefs-all, all: all)
+  all-said(ends.join(default: ()).map(e => if type(e) == str { (e,) } else { e }).join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
   flows.map(f => {
     if type(f) != dictionary or "from" not in f or "to" not in f {
       panic("a flow is (from: …, to: …, kind: \"…\", value: …, label: \"…\"): where it leaves and where it goes, a place or several, its kind for the legend, its size, what it carries")
@@ -721,7 +728,7 @@
       let name = f.at(end + "-name", default: none)
       // A part of the world the atlas has no place for (East Asia, Latin America): its
       // countries, the region they make named as it was
-      let part = if all == none and names.len() == 1 and type(names.first()) == str and area-codes(names.first()) != none and find-place(names.first(), shown, ways, waters-all, reliefs-all) == none { area-codes(names.first()) } else { none }
+      let part = if all == none and names.len() == 1 and type(names.first()) == str and area-codes(names.first()) != none and find-place(names.first(), shown, ways, waters-all, reliefs-all, history: history) == none { area-codes(names.first()) } else { none }
       if part != none {
         if name == none { name = names.first() }
         names = part.map(c => atlas.countries.at(c).n.first())
@@ -733,7 +740,7 @@
       // Singapore), not its city
       let places = names.map(n => {
         let code = if names.len() > 1 { country-code(n, all: if all == none { atlas.countries } else { all }) } else { none }
-        if code != none { country-place(code, n, ways, all: all) } else { place-or-said(n, shown, ways, waters-all, reliefs-all, all: all) }
+        if code != none { country-place(code, n, ways, all: all) } else { place-or-said(n, shown, ways, waters-all, reliefs-all, all: all, history: history) }
       })
       // Several: their middle, each on the side of the first
       let points = unwrapped(places.map(p => p.xy))
@@ -840,7 +847,9 @@
 // legend, framed; each named when labels; width, height: the most the map takes
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
-  names: auto, frame: none, points: (), lines: (), icons: (), icon: none, width: 8cm, height: 7cm, least: 4) = context {
+  names: auto, frame: none, points: (), lines: (), icons: (), icon: none, width: 8cm, height: 7cm, least: 4, borders: none) = context {
+  // (the past's borders, given by notosaurus-atlas-history's map: kept under their own name)
+  let history = borders
   // (the values' unit, its name kept: the map's own `unit` is the length of an atlas unit)
   let value-unit = unit
   // (what the map draws by coordinates, kept under their own names: `points` and `lines` are
@@ -860,12 +869,12 @@
   }
   if pole not in (none, "north", "south") { panic("pole is \"north\" or \"south\" (a map centred on it), not " + repr(pole)) }
   // The states drawn: a past year's (its borders), else today's countries
-  let all = borders(year)
+  let all = year-borders(year, history)
   let past = year != none and year < today-from
   // (a part of the world: its countries, today's)
   let shown-by = countries.map(n => {
     let part = if not past and country-code(n) == none { area-codes(n) } else { none }
-    if part == none { (find-country(n, all: all, year: if past { year }),) } else { part }
+    if part == none { (find-country(n, all: all, year: if past { year }, history: history),) } else { part }
   })
   let shown = shown-by.join(default: ()).dedup()
   // A region that is no region of the countries shown but a country of the atlas, shown as
@@ -875,7 +884,7 @@
   }
   shown += as-country.map(n => country-code(n)).filter(c => c not in shown)
   let regions = regions.filter(n => n not in as-country)
-  let sets = read-groups(groups, all: all, year: if past { year })
+  let sets = read-groups(groups, all: all, year: if past { year }, history: history)
   let grouped = sets.map(g => g.countries).join(default: ())
   // Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
   // megalopolis, a basin), made of the countries or regions it covers, or spanning a few
@@ -899,7 +908,7 @@
     if listed("countries").len() + listed("regions").len() + listed("places").len() + around.len() == 0 {
       panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around)")
     }
-    (name: z.name, countries: listed("countries").map(n => find-country(n, all: all, year: if past { year })),
+    (name: z.name, countries: listed("countries").map(n => find-country(n, all: all, year: if past { year }, history: history)),
       regions: listed("regions"), places: listed("places"), around: around.map(q => geo(q, "the zone \"" + z.name + "\"")))
   })
   if sets.len() + zone-sets.len() > palette.len() {
@@ -915,7 +924,7 @@
   // population); the cities valued are shown. "population": each city's of the atlas, in
   // millions (Natural Earth's, its urban area's), when the description gives none
   let values = if values == "population" {
-    let found = cities.map(name => (name, find-city(name, shown + sets.map(g => g.countries).join(default: ()))))
+    let found = cities.map(name => (name, find-city(name, shown + sets.map(g => g.countries).join(default: ()), history: history)))
     found.map(((name, c)) => (name, calc.max(0.1, calc.round(c.p / 1000000, digits: 1)))).to-dict()
   } else { values }
   if values != (:) and value-unit == none {
@@ -928,7 +937,7 @@
     if type(v) not in (int, float) or v <= 0 { panic("a value is a number above 0: \"" + name + "\": " + repr(v)) }
   }
   let cities = cities + values.keys().filter(n => n not in cities)
-  let towns = cities.map(name => (name: name, city: find-city(name, about)))
+  let towns = cities.map(name => (name: name, city: find-city(name, about, history: history)))
   // Points by their coordinates (a site, a camp, a town the atlas lacks), a dot each and its
   // name, or an icon; icons at a place (a city of the atlas, a point) or by their coordinates.
   // Each town's icon, if any: (word, label)
@@ -960,7 +969,7 @@
     if type(ic.at) == str {
       let i = towns.position(t => t.name == ic.at)
       if i == none {
-        towns.push((name: ic.at, city: find-city(ic.at, about)))
+        towns.push((name: ic.at, city: find-city(ic.at, about, history: history)))
         town-icons.push(spec)
       } else { town-icons.at(i) = spec }
     } else {
@@ -1002,8 +1011,8 @@
     let (waters-all, reliefs-all) = (json("waters.json"), json("reliefs.json"))
     // (a past year's states the places they pass, by their names then)
     let then = if past { all } else { none }
-    if routes.len() > 0 { trips = read-routes(routes, about, ways, waters-all, reliefs-all, all: then) }
-    if flows.len() > 0 { arrows = read-flows(flows, about, ways, waters-all, reliefs-all, all: then) }
+    if routes.len() > 0 { trips = read-routes(routes, about, ways, waters-all, reliefs-all, all: then, history: history) }
+    if flows.len() > 0 { arrows = read-flows(flows, about, ways, waters-all, reliefs-all, all: then, history: history) }
     // The cities they pass, a red dot each (once)
     let passed = trips.map(t => t.stops).join(default: ()) + arrows.map(f => f.from.places + f.to.places).join(default: ())
     for p in passed.filter(p => p.kind == "city") {
@@ -1019,10 +1028,10 @@
   if past and (regions.len() > 0 or sets.any(g => g.regions.len() > 0)) {
     panic("no regions on a map of a past year: the atlas's regions are today's; its states only")
   }
-  let areas = regions.map(name => (name: name, at: find-region(name, shown)))
-  let group-areas = sets.enumerate().map(((i, g)) => g.regions.map(name => (name: name, at: find-region(name, about), group: i))).join(default: ())
-  let zone-areas = zone-sets.map(z => z.regions.map(name => (name: name, at: find-region(name, about)))) 
-  let zone-towns = zone-sets.map(z => z.places.map(name => find-city(name, about)))
+  let areas = regions.map(name => (name: name, at: find-region(name, shown, history: history)))
+  let group-areas = sets.enumerate().map(((i, g)) => g.regions.map(name => (name: name, at: find-region(name, about, history: history), group: i))).join(default: ())
+  let zone-areas = zone-sets.map(z => z.regions.map(name => (name: name, at: find-region(name, about, history: history)))) 
+  let zone-towns = zone-sets.map(z => z.places.map(name => find-city(name, about, history: history)))
   let region(a) = json("regions/" + a.at.code + ".json").at(a.at.level).at(a.at.index)
   let near = if about.len() == 0 { none } else {
     let bs = about.map(code => all.at(code).b)
@@ -1031,15 +1040,15 @@
   }
   let lines = if rivers.len() == 0 { () } else {
     let all = json("rivers.json")
-    rivers.map(name => (name: name, item: find-in(all, name, "river", near)))
+    rivers.map(name => (name: name, item: find-in(all, name, "river", near, history: history)))
   }
   let lands = if reliefs.len() == 0 { () } else {
     let all = json("reliefs.json")
-    reliefs.map(name => (name: name, item: find-in(all, name, "relief", near)))
+    reliefs.map(name => (name: name, item: find-in(all, name, "relief", near, history: history)))
   }
   let seas = if waters.len() == 0 { () } else {
     let all = json("waters.json")
-    waters.map(name => (name: name, item: find-in(all, name, "water", near)))
+    waters.map(name => (name: name, item: find-in(all, name, "water", near, history: history)))
   }
   let s = atlas.scale
   // The frame: the countries, regions, groups and cities asked; else the rivers, reliefs and waters
@@ -1322,7 +1331,7 @@
   // coarse one ("q": simplified for a world map, its specks left out), the same borders as
   // its neighbours'; its full one else (a country, a region, an inset)
   let coarse = pole != none or fx1 - fx0 >= COARSE * s
-  let coarse-of = if coarse { coarse-outlines(year) } else { (:) }
+  let coarse-of = if coarse { coarse-outlines(year, history) } else { (:) }
   let outline(code) = coarse-of.at(code, default: all.at(code).r)
   let near-frame(b) = if pole != none {
     // (centred on a pole: what comes within the frame's corners of it)
@@ -1989,15 +1998,17 @@
 // A country with its far parts or lands (its overseas departments, its archipelagos across
 // the sea, Greenland beside Denmark): the country's map, each far one in an inset under it,
 // named, at its own scale (an island seen, half a degree around it at least), its cities in it; `insets: false` draws them where they are (the
-// world). Else, and with routes, flows, groups, zones, values, a frame, a year or a pole, one map
+// world). Else, and with routes, flows, groups, zones, values, a frame, a year or a pole, one map.
+// `borders`: the past's, given by notosaurus-atlas-history's map (a past year drawn only with them)
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
-  names: auto, frame: none, points: (), lines: (), icons: (), icon: none, insets: auto, width: 8cm, height: 7cm) = {
+  names: auto, frame: none, points: (), lines: (), icons: (), icon: none, insets: auto, width: 8cm, height: 7cm,
+  borders: none) = {
   let countries = if type(countries) == str { (countries,) } else { countries }
   let regions = if type(regions) == str { (regions,) } else { regions }
   let cities = if type(cities) == str { (cities,) } else { cities }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
-    flows: flows, year: year, pole: pole, labels: labels, unit: unit, names: names, icon: icon)
+    flows: flows, year: year, pole: pole, labels: labels, unit: unit, names: names, icon: icon, borders: borders)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, icons: icons, width: width, height: height)
   if (insets == false or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() + icons.len() > 0
