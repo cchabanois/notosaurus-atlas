@@ -10,6 +10,14 @@
    "Estreito de Ormuz",
    "détroit d'Hormuz"
   ],
+  "l": {
+   "fr": "détroit d'Ormuz",
+   "en": "Strait of Hormuz",
+   "de": "Straße von Hormus",
+   "es": "Estrecho de Ormuz",
+   "it": "stretto di Hormuz",
+   "pt": "Estreito de Ormuz"
+  },
   "xy": [
    56.5,
    26.6
@@ -24,6 +32,14 @@
    "détroit de Bab-el-Mandeb",
    "Strait of Bab-el-Mandeb"
   ],
+  "l": {
+   "fr": "Bab-el-Mandeb",
+   "en": "Bab-el-Mandeb",
+   "de": "Bab al-Mandab",
+   "es": "Bab el-Mandeb",
+   "it": "Bab el-Mandeb",
+   "pt": "Bab-el-Mandeb"
+  },
   "xy": [
    43.333333333333,
    12.583333333333
@@ -39,6 +55,14 @@
    "stretto di Gibilterra",
    "Estreito de Gibraltar"
   ],
+  "l": {
+   "fr": "détroit de Gibraltar",
+   "en": "Strait of Gibraltar",
+   "de": "Straße von Gibraltar",
+   "es": "Estrecho de Gibraltar",
+   "it": "stretto di Gibilterra",
+   "pt": "Estreito de Gibraltar"
+  },
   "xy": [
    -5.516111111111111,
    35.97388888888889
@@ -54,6 +78,14 @@
    "stretto di Malacca",
    "Estreito de Malaca"
   ],
+  "l": {
+   "fr": "détroit de Malacca",
+   "en": "Strait of Malacca",
+   "de": "Straße von Malakka",
+   "es": "Estrecho de Malaca",
+   "it": "stretto di Malacca",
+   "pt": "Estreito de Malaca"
+  },
   "xy": [
    101.037,
    2.833
@@ -71,6 +103,14 @@
    "détroit du Pas-de-Calais",
    "Pas-de-Calais"
   ],
+  "l": {
+   "fr": "pas de Calais",
+   "en": "Strait of Dover",
+   "de": "Straße von Dover",
+   "es": "Paso de Calais",
+   "it": "Stretto di Dover",
+   "pt": "Estreito de Dover"
+  },
   "xy": [
    1.45,
    51
@@ -86,6 +126,14 @@
    "la Manica",
    "Canal da Mancha"
   ],
+  "l": {
+   "fr": "Manche",
+   "en": "English Channel",
+   "de": "Ärmelkanal",
+   "es": "canal de la Mancha",
+   "it": "la Manica",
+   "pt": "Canal da Mancha"
+  },
   "xy": [
    -2,
    50
@@ -102,6 +150,14 @@
    "Bosphorus",
    "détroit du Bosphore"
   ],
+  "l": {
+   "fr": "Bosphore",
+   "en": "Bosporus Strait",
+   "de": "Bosporus",
+   "es": "Bósforo",
+   "it": "Bosforo",
+   "pt": "Bósforo"
+  },
   "xy": [
    29.08,
    41.12
@@ -116,6 +172,14 @@
    "Dardanelos",
    "Dardanelli"
   ],
+  "l": {
+   "fr": "détroit des Dardanelles",
+   "en": "Dardanelles",
+   "de": "Dardanellen",
+   "es": "Dardanelos",
+   "it": "Dardanelli",
+   "pt": "Dardanelos"
+  },
   "xy": [
    26.4,
    40.2
@@ -131,6 +195,14 @@
    "stretto di Kerč'",
    "Estreito de Kerch"
   ],
+  "l": {
+   "fr": "détroit de Kertch",
+   "en": "Strait of Kerch",
+   "de": "Straße von Kertsch",
+   "es": "Estrecho de Kerch",
+   "it": "stretto di Kerč'",
+   "pt": "Estreito de Kerch"
+  },
   "xy": [
    36.65,
    45.35
@@ -146,6 +218,14 @@
    "Stretto di Messina",
    "Estreito de Messina"
   ],
+  "l": {
+   "fr": "détroit de Messine",
+   "en": "Strait of Messina",
+   "de": "Straße von Messina",
+   "es": "Estrecho de Mesina",
+   "it": "Stretto di Messina",
+   "pt": "Estreito de Messina"
+  },
   "xy": [
    15.6325,
    38.245833333333
@@ -162,6 +242,14 @@
    "Estreito de Bonifacio",
    "détroit de Bonifacio"
   ],
+  "l": {
+   "fr": "Bouches de Bonifacio",
+   "en": "Strait of Bonifacio",
+   "de": "Straße von Bonifacio",
+   "es": "Estrecho de Bonifacio",
+   "it": "Bocche di Bonifacio",
+   "pt": "Estreito de Bonifacio"
+  },
   "xy": [
    9.2127777777778,
    41.311944444444
@@ -177,6 +265,14 @@
    "canale d'Otranto",
    "Estreito de Otranto"
   ],
+  "l": {
+   "fr": "canal d'Otrante",
+   "en": "Strait of Otranto",
+   "de": "Straße von Otranto",
+   "es": "Canal de Otranto",
+   "it": "canale d'Otranto",
+   "pt": "Estreito de Otranto"
+  },
   "xy": [
    18.92556111111111,
    40.21943888888889
@@ -192,6 +288,14 @@
    "Stretto di Sicilia",
    "Estreito da Sicília"
   ],
+  "l": {
+   "fr": "canal de Sicile",
+   "en": "Strait of Sicily",
+   "de": "Straße von Sizilien",
+   "es": "canal de Sicilia",
+   "it": "Stretto di Sicilia",
+   "pt": "Estreito da Sicília"
+  },
   "xy": [
    11.2,
    37.2
@@ -204,6 +308,14 @@
    "Öresund",
    "Oresund"
   ],
+  "l": {
+   "fr": "Øresund",
+   "en": "Øresund",
+   "de": "Öresund",
+   "es": "Oresund",
+   "it": "Øresund",
+   "pt": "Öresund"
+  },
   "xy": [
    12.75,
    55.75
@@ -218,6 +330,14 @@
    "Gran Belt",
    "Grande Belt"
   ],
+  "l": {
+   "fr": "Grand Belt",
+   "en": "Great Belt",
+   "de": "Großer Belt",
+   "es": "Gran Belt",
+   "it": "Grande Belt",
+   "pt": "Grande Belt"
+  },
   "xy": [
    11,
    55.333
@@ -233,6 +353,14 @@
    "Piccolo Belt",
    "Pequeno Belt"
   ],
+  "l": {
+   "fr": "Petit Belt",
+   "en": "Little Belt",
+   "de": "Kleiner Belt",
+   "es": "Pequeño Belt",
+   "it": "Piccolo Belt",
+   "pt": "Pequeno Belt"
+  },
   "xy": [
    9.8333333333333,
    55.183333333333
@@ -245,6 +373,13 @@
    "Fehmarnbelt",
    "Estreito de Fehmarn"
   ],
+  "l": {
+   "fr": "Fehmarn Belt",
+   "en": "Fehmarn Belt",
+   "de": "Fehmarnbelt",
+   "it": "Fehmarn Belt",
+   "pt": "Estreito de Fehmarn"
+  },
   "xy": [
    11.31899,
    54.5816
@@ -255,6 +390,14 @@
   "n": [
    "Skagerrak"
   ],
+  "l": {
+   "fr": "Skagerrak",
+   "en": "Skagerrak",
+   "de": "Skagerrak",
+   "es": "Skagerrak",
+   "it": "Skagerrak",
+   "pt": "Skagerrak"
+  },
   "xy": [
    9.0730555555556,
    57.847222222222
@@ -267,6 +410,14 @@
    "Kattegat",
    "Categat"
   ],
+  "l": {
+   "fr": "Cattégat",
+   "en": "Kattegat",
+   "de": "Kattegat",
+   "es": "Categat",
+   "it": "Kattegat",
+   "pt": "Kattegat"
+  },
   "xy": [
    11.428055555556,
    56.928333333333
@@ -282,6 +433,14 @@
    "Canale del Nord",
    "Canal do Norte"
   ],
+  "l": {
+   "fr": "canal du Nord",
+   "en": "North Channel",
+   "de": "Nordkanal",
+   "es": "Canal del Norte",
+   "it": "Canale del Nord",
+   "pt": "Canal do Norte"
+  },
   "xy": [
    -5.62194,
    55.0575
@@ -297,6 +456,14 @@
    "Canale di San Giorgio",
    "Canal de São Jorge"
   ],
+  "l": {
+   "fr": "canal Saint-Georges",
+   "en": "St George's Channel",
+   "de": "St.-Georgs-Kanal",
+   "es": "Canal de San Jorge",
+   "it": "Canale di San Giorgio",
+   "pt": "Canal de São Jorge"
+  },
   "xy": [
    -6,
    52
@@ -312,6 +479,14 @@
    "Stretto di Bering",
    "Estreito de Bering"
   ],
+  "l": {
+   "fr": "détroit de Béring",
+   "en": "Bering Strait",
+   "de": "Beringstraße",
+   "es": "Estrecho de Bering",
+   "it": "Stretto di Bering",
+   "pt": "Estreito de Bering"
+  },
   "xy": [
    -168.97694444444446,
    65.75
@@ -327,6 +502,14 @@
    "stretto di Magellano",
    "Estreito de Magalhães"
   ],
+  "l": {
+   "fr": "détroit de Magellan",
+   "en": "Strait of Magellan",
+   "de": "Magellanstraße",
+   "es": "Estrecho de Magallanes",
+   "it": "stretto di Magellano",
+   "pt": "Estreito de Magalhães"
+  },
   "xy": [
    -71,
    -54
@@ -342,6 +525,14 @@
    "Canale di Drake",
    "Passagem de Drake"
   ],
+  "l": {
+   "fr": "passage de Drake",
+   "en": "Drake Passage",
+   "de": "Drakestraße",
+   "es": "Mar de Hoces",
+   "it": "Canale di Drake",
+   "pt": "Passagem de Drake"
+  },
   "xy": [
    -62.909444444444,
    -58.580277777778
@@ -356,6 +547,14 @@
    "Canale di Beagle",
    "Estreito de Beagle"
   ],
+  "l": {
+   "fr": "canal Beagle",
+   "en": "Beagle Channel",
+   "de": "Beagle-Kanal",
+   "es": "canal Beagle",
+   "it": "Canale di Beagle",
+   "pt": "Estreito de Beagle"
+  },
   "xy": [
    -68.13638888888889,
    -54.87555555555556
@@ -370,6 +569,13 @@
    "Estrecho de Le Maire",
    "Estreito de Le Maire"
   ],
+  "l": {
+   "fr": "détroit de Le Maire",
+   "en": "Le Maire Strait",
+   "de": "Le-Maire-Straße",
+   "es": "Estrecho de Le Maire",
+   "pt": "Estreito de Le Maire"
+  },
   "xy": [
    -64.91666667,
    -54.83333333
@@ -385,6 +591,14 @@
    "Stretti della Florida",
    "Estreito da Flórida"
   ],
+  "l": {
+   "fr": "détroit de Floride",
+   "en": "Florida Strait",
+   "de": "Floridastraße",
+   "es": "Estrecho de Florida",
+   "it": "Stretti della Florida",
+   "pt": "Estreito da Flórida"
+  },
   "xy": [
    -80.925833333333,
    23.934166666667
@@ -400,6 +614,14 @@
    "canale dello Yucatán",
    "Canal do Iucatão"
   ],
+  "l": {
+   "fr": "canal du Yucatán",
+   "en": "Yucatán Channel",
+   "de": "Yucatánstraße",
+   "es": "Canal de Yucatán",
+   "it": "canale dello Yucatán",
+   "pt": "Canal do Iucatão"
+  },
   "xy": [
    -85.75,
    21.75
@@ -415,6 +637,14 @@
    "canale Sopravento",
    "Canal de Barlavento"
   ],
+  "l": {
+   "fr": "passage du Vent",
+   "en": "Windward Passage",
+   "de": "Windward-Passage",
+   "es": "Paso de los Vientos",
+   "it": "canale Sopravento",
+   "pt": "Canal de Barlavento"
+  },
   "xy": [
    -74,
    20
@@ -430,6 +660,14 @@
    "Canale della Mona",
    "Canal de Mona"
   ],
+  "l": {
+   "fr": "canal de la Mona",
+   "en": "Mona Passage",
+   "de": "Mona-Passage",
+   "es": "Canal de la Mona",
+   "it": "Canale della Mona",
+   "pt": "Canal de Mona"
+  },
   "xy": [
    -67.74963,
    18.498
@@ -445,6 +683,14 @@
    "Stretto di Caboto",
    "Estreito de Cabot"
   ],
+  "l": {
+   "fr": "détroit de Cabot",
+   "en": "Cabot Strait",
+   "de": "Cabotstraße",
+   "es": "Estrecho de Cabot",
+   "it": "Stretto di Caboto",
+   "pt": "Estreito de Cabot"
+  },
   "xy": [
    -59.716666666667,
    47.233333333333
@@ -460,6 +706,14 @@
    "Stretto di Juan de Fuca",
    "Estreito de Juan de Fuca"
   ],
+  "l": {
+   "fr": "détroit de Juan de Fuca",
+   "en": "Strait of Juan de Fuca",
+   "de": "Juan-de-Fuca-Straße",
+   "es": "estrecho de Juan de Fuca",
+   "it": "Stretto di Juan de Fuca",
+   "pt": "Estreito de Juan de Fuca"
+  },
   "xy": [
    -124.00265,
    48.33291
@@ -475,6 +729,14 @@
    "Stretto di Georgia",
    "Estreito de Geórgia"
   ],
+  "l": {
+   "fr": "détroit de Géorgie",
+   "en": "Strait of Georgia",
+   "de": "Straße von Georgia",
+   "es": "Estrecho de Georgia",
+   "it": "Stretto di Georgia",
+   "pt": "Estreito de Geórgia"
+  },
   "xy": [
    -122.94472222222,
    48.831388888889
@@ -490,6 +752,14 @@
    "Stretto di Belle Isle",
    "Estreito de Belle Isle"
   ],
+  "l": {
+   "fr": "détroit de Belle Isle",
+   "en": "Strait of Belle Isle",
+   "de": "Belle-Isle-Straße",
+   "es": "Estrecho de Belle Isle",
+   "it": "Stretto di Belle Isle",
+   "pt": "Estreito de Belle Isle"
+  },
   "xy": [
    -56.5,
    51.5
@@ -505,6 +775,14 @@
    "stretto di Danimarca",
    "Estreito da Dinamarca"
   ],
+  "l": {
+   "fr": "détroit de Danemark",
+   "en": "Denmark Strait",
+   "de": "Dänemarkstraße",
+   "es": "Estrecho de Dinamarca",
+   "it": "stretto di Danimarca",
+   "pt": "Estreito da Dinamarca"
+  },
   "xy": [
    -24,
    67
@@ -520,6 +798,14 @@
    "stretto di Davis",
    "Estreito de Davis"
   ],
+  "l": {
+   "fr": "détroit de Davis",
+   "en": "Davis Strait",
+   "de": "Davisstraße",
+   "es": "Estrecho de Davis",
+   "it": "stretto di Davis",
+   "pt": "Estreito de Davis"
+  },
   "xy": [
    -58,
    65
@@ -535,6 +821,14 @@
    "stretto di Hudson",
    "Estreito de Hudson"
   ],
+  "l": {
+   "fr": "détroit d'Hudson",
+   "en": "Hudson Strait",
+   "de": "Hudsonstraße",
+   "es": "Estrecho de Hudson",
+   "it": "stretto di Hudson",
+   "pt": "Estreito de Hudson"
+  },
   "xy": [
    -71.961944444444,
    62.493333333333
@@ -550,6 +844,14 @@
    "Stretti di Tiran",
    "Estreito de Tiran"
   ],
+  "l": {
+   "fr": "détroit de Tiran",
+   "en": "Straits of Tiran",
+   "de": "Straße von Tiran",
+   "es": "estrechos de Tirán",
+   "it": "Stretti di Tiran",
+   "pt": "Estreito de Tiran"
+  },
   "xy": [
    34.465277777778,
    28.003888888889
@@ -565,6 +867,14 @@
    "canale del Mozambico",
    "Canal de Moçambique"
   ],
+  "l": {
+   "fr": "canal du Mozambique",
+   "en": "Mozambique Channel",
+   "de": "Straße von Mosambik",
+   "es": "Canal de Mozambique",
+   "it": "canale del Mozambico",
+   "pt": "Canal de Moçambique"
+  },
   "xy": [
    41,
    -18
@@ -580,6 +890,14 @@
    "Stretto di Palk",
    "Estreito de Palk"
   ],
+  "l": {
+   "fr": "détroit de Palk",
+   "en": "Palk Strait",
+   "de": "Palkstraße",
+   "es": "Estrecho de Palk",
+   "it": "Stretto di Palk",
+   "pt": "Estreito de Palk"
+  },
   "xy": [
    79.5,
    9.8333333333333
@@ -595,6 +913,14 @@
    "Stretto della Sonda",
    "Estreito de Sunda"
   ],
+  "l": {
+   "fr": "détroit de la Sonde",
+   "en": "Sunda Strait",
+   "de": "Sundastraße",
+   "es": "estrecho de la Sonda",
+   "it": "Stretto della Sonda",
+   "pt": "Estreito de Sunda"
+  },
   "xy": [
    105.76972222222,
    -5.9702777777778
@@ -610,6 +936,14 @@
    "Stretto di Lombok",
    "Estreito de Lombok"
   ],
+  "l": {
+   "fr": "détroit de Lombok",
+   "en": "Lombok Strait",
+   "de": "Lombokstraße",
+   "es": "Estrecho de Lombok",
+   "it": "Stretto di Lombok",
+   "pt": "Estreito de Lombok"
+  },
   "xy": [
    115.83333333333,
    -8.5
@@ -625,6 +959,14 @@
    "Stretto di Singapore",
    "Estreito de Singapura"
   ],
+  "l": {
+   "fr": "détroit de Singapour",
+   "en": "Singapore Strait",
+   "de": "Straße von Singapur",
+   "es": "Estrecho de Singapur",
+   "it": "Stretto di Singapore",
+   "pt": "Estreito de Singapura"
+  },
   "xy": [
    103.92,
    1.22
@@ -640,6 +982,14 @@
    "Stretto di Makasar",
    "Estreito de Macáçar"
   ],
+  "l": {
+   "fr": "détroit de Macassar",
+   "en": "Makassar Strait",
+   "de": "Straße von Makassar",
+   "es": "Estrecho de Macasar",
+   "it": "Stretto di Makasar",
+   "pt": "Estreito de Macáçar"
+  },
   "xy": [
    118.16666666667,
    -0.83333333333333
@@ -655,6 +1005,14 @@
    "stretto di Torres",
    "Estreito de Torres"
   ],
+  "l": {
+   "fr": "détroit de Torrès",
+   "en": "Torres Strait",
+   "de": "Torres-Straße",
+   "es": "Estrecho de Torres",
+   "it": "stretto di Torres",
+   "pt": "Estreito de Torres"
+  },
   "xy": [
    142.5,
    -9.8333333333333
@@ -670,6 +1028,14 @@
    "Stretto di Formosa",
    "Estreito de Taiwan"
   ],
+  "l": {
+   "fr": "détroit de Taïwan",
+   "en": "Taiwan Strait",
+   "de": "Formosastraße",
+   "es": "Estrecho de Taiwán",
+   "it": "Stretto di Formosa",
+   "pt": "Estreito de Taiwan"
+  },
   "xy": [
    119.92833333333,
    24.811111111111
@@ -685,6 +1051,14 @@
    "Stretto di Luzon",
    "Estreito de Luzon"
   ],
+  "l": {
+   "fr": "détroit de Luçon",
+   "en": "Luzon Strait",
+   "de": "Luzonstraße",
+   "es": "Estrecho de Luzón",
+   "it": "Stretto di Luzon",
+   "pt": "Estreito de Luzon"
+  },
   "xy": [
    121,
    20
@@ -700,6 +1074,14 @@
    "Stretto di Corea",
    "Estreito da Coreia"
   ],
+  "l": {
+   "fr": "détroit de Corée",
+   "en": "Korea Strait",
+   "de": "Koreastraße",
+   "es": "Estrecho de Corea",
+   "it": "Stretto di Corea",
+   "pt": "Estreito da Coreia"
+  },
   "xy": [
    129.79666666667,
    34.599444444444
@@ -714,6 +1096,13 @@
    "Stretto di Tsushima",
    "Estreito de Tsushima"
   ],
+  "l": {
+   "fr": "détroit de Tsushima",
+   "en": "Tsushima Strait",
+   "es": "Estrecho de Tsushima",
+   "it": "Stretto di Tsushima",
+   "pt": "Estreito de Tsushima"
+  },
   "xy": [
    129.49,
    34.0075
@@ -729,6 +1118,14 @@
    "Stretto di Tsugaru",
    "Estreito de Tsugaru"
   ],
+  "l": {
+   "fr": "détroit de Tsugaru",
+   "en": "Tsugaru Strait",
+   "de": "Tsugaru-Straße",
+   "es": "Estrecho de Tsugaru",
+   "it": "Stretto di Tsugaru",
+   "pt": "Estreito de Tsugaru"
+  },
   "xy": [
    140.33333,
    41.33333
@@ -744,6 +1141,14 @@
    "stretto di La Pérouse",
    "Estreito de La Pérouse"
   ],
+  "l": {
+   "fr": "détroit de La Pérouse",
+   "en": "La Pérouse Strait",
+   "de": "La-Pérouse-Straße",
+   "es": "Estrecho de La Pérouse",
+   "it": "stretto di La Pérouse",
+   "pt": "Estreito de La Pérouse"
+  },
   "xy": [
    142.02666666667,
    45.722222222222
@@ -759,6 +1164,14 @@
    "stretto dei Tartari",
    "Estreito da Tartária"
   ],
+  "l": {
+   "fr": "détroit de Tartarie",
+   "en": "Strait of Tartary",
+   "de": "Tatarensund",
+   "es": "Estrecho de Tartaria",
+   "it": "stretto dei Tartari",
+   "pt": "Estreito da Tartária"
+  },
   "xy": [
    141.61666666667,
    52.183333333333
@@ -774,6 +1187,14 @@
    "stretto di Bass",
    "Estreito de Bass"
   ],
+  "l": {
+   "fr": "détroit de Bass",
+   "en": "Bass Strait",
+   "de": "Bass-Straße",
+   "es": "estrecho de Bass",
+   "it": "stretto di Bass",
+   "pt": "Estreito de Bass"
+  },
   "xy": [
    146,
    -40
@@ -789,6 +1210,14 @@
    "stretto di Cook",
    "Estreito de Cook"
   ],
+  "l": {
+   "fr": "détroit de Cook",
+   "en": "Cook Strait",
+   "de": "Cookstraße",
+   "es": "Estrecho de Cook",
+   "it": "stretto di Cook",
+   "pt": "Estreito de Cook"
+  },
   "xy": [
    174.48305555556,
    -41.229444444444
@@ -804,6 +1233,14 @@
    "Stretto di Lancaster",
    "Estreito de Lancaster"
   ],
+  "l": {
+   "fr": "détroit de Lancaster",
+   "en": "Lancaster Sound",
+   "de": "Lancastersund",
+   "es": "Estrecho de Lancaster",
+   "it": "Stretto di Lancaster",
+   "pt": "Estreito de Lancaster"
+  },
   "xy": [
    -84,
    74.21666666666667
@@ -818,6 +1255,14 @@
    "canale di Suez",
    "Canal de Suez"
   ],
+  "l": {
+   "fr": "canal de Suez",
+   "en": "Suez Canal",
+   "de": "Suezkanal",
+   "es": "canal de Suez",
+   "it": "canale di Suez",
+   "pt": "Canal de Suez"
+  },
   "xy": [
    32.344166666667,
    30.705
@@ -833,6 +1278,14 @@
    "canale di Panama",
    "Canal do Panamá"
   ],
+  "l": {
+   "fr": "canal de Panama",
+   "en": "Panama Canal",
+   "de": "Panamakanal",
+   "es": "Canal de Panamá",
+   "it": "canale di Panama",
+   "pt": "Canal do Panamá"
+  },
   "xy": [
    -79.75,
    9.12
@@ -847,6 +1300,14 @@
    "Canal de Kiel",
    "Canale di Kiel"
   ],
+  "l": {
+   "fr": "canal de Kiel",
+   "en": "Kiel Canal",
+   "de": "Nord-Ostsee-Kanal",
+   "es": "Canal de Kiel",
+   "it": "Canale di Kiel",
+   "pt": "Canal de Kiel"
+  },
   "xy": [
    9.1333333333333,
    53.883333333333
@@ -861,6 +1322,14 @@
    "Canal de Corinto",
    "Canale di Corinto"
   ],
+  "l": {
+   "fr": "canal de Corinthe",
+   "en": "Corinth Canal",
+   "de": "Kanal von Korinth",
+   "es": "Canal de Corinto",
+   "it": "Canale di Corinto",
+   "pt": "Canal de Corinto"
+  },
   "xy": [
    22.994623,
    37.927031

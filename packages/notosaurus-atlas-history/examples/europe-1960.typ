@@ -1,5 +1,5 @@
 // Europe in 1960: NATO and the Warsaw Pact
-#import "@preview/notosaurus-atlas-history:0.21.0": map
+#import "@preview/notosaurus-atlas-history:0.22.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1960, frame: "Europe", groups: (

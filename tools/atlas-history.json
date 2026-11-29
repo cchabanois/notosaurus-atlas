@@ -4,6 +4,14 @@
   "n": [
    "Ur"
   ],
+  "l": {
+   "fr": "Ur",
+   "en": "Ur",
+   "de": "Ur",
+   "es": "Ur",
+   "it": "Ur",
+   "pt": "Ur"
+  },
   "xy": [
    46.104444,
    30.962222
@@ -15,6 +23,14 @@
    "Uruk",
    "Uruque"
   ],
+  "l": {
+   "fr": "Uruk",
+   "en": "Uruk",
+   "de": "Uruk",
+   "es": "Uruk",
+   "it": "Uruk",
+   "pt": "Uruque"
+  },
   "xy": [
    45.6374,
    31.3259
@@ -29,6 +45,14 @@
    "Babilônia",
    "Babilónia"
   ],
+  "l": {
+   "fr": "Babylone",
+   "en": "Babylon",
+   "de": "Babylon",
+   "es": "Babilonia",
+   "it": "Babilonia",
+   "pt": "Babilónia"
+  },
   "xy": [
    44.42111111111111,
    32.5425
@@ -41,6 +65,14 @@
    "Nineveh",
    "Nínive"
   ],
+  "l": {
+   "fr": "Ninive",
+   "en": "Nineveh",
+   "de": "Ninive",
+   "es": "Nínive",
+   "it": "Ninive",
+   "pt": "Nínive"
+  },
   "xy": [
    43.15,
    36.366667
@@ -54,6 +86,14 @@
    "Menfi",
    "Mênfis"
   ],
+  "l": {
+   "fr": "Memphis",
+   "en": "Memphis",
+   "de": "Memphis",
+   "es": "Menfis",
+   "it": "Menfi",
+   "pt": "Mênfis"
+  },
   "xy": [
    31.250917,
    29.844667
@@ -68,6 +108,14 @@
    "Tebas",
    "Tebe"
   ],
+  "l": {
+   "fr": "Thèbes",
+   "en": "Thebes",
+   "de": "Theben",
+   "es": "Tebas",
+   "it": "Tebe",
+   "pt": "Tebas"
+  },
   "xy": [
    32.610277777777775,
    25.720555555555556
@@ -81,6 +129,14 @@
    "Guiza",
    "Gizé"
   ],
+  "l": {
+   "fr": "Gizeh",
+   "en": "Giza",
+   "de": "Gizeh",
+   "es": "Guiza",
+   "it": "Giza",
+   "pt": "Gizé"
+  },
   "xy": [
    31.2118,
    29.987
@@ -94,6 +150,14 @@
    "Jericó",
    "Gerico"
   ],
+  "l": {
+   "fr": "Jéricho",
+   "en": "Jericho",
+   "de": "Jericho",
+   "es": "Jericó",
+   "it": "Gerico",
+   "pt": "Jericó"
+  },
   "xy": [
    35.463055555556,
    31.856111111111
@@ -106,6 +170,14 @@
    "Biblos",
    "Biblo"
   ],
+  "l": {
+   "fr": "Byblos",
+   "en": "Byblos",
+   "de": "Byblos",
+   "es": "Biblos",
+   "it": "Biblo",
+   "pt": "Biblos"
+  },
   "xy": [
    35.65,
    34.116666666667
@@ -119,6 +191,14 @@
    "Tyros",
    "Tiro"
   ],
+  "l": {
+   "fr": "Tyr",
+   "en": "Tyre",
+   "de": "Tyros",
+   "es": "Tiro",
+   "it": "Tiro",
+   "pt": "Tiro"
+  },
   "xy": [
    35.2,
    33.266666666667
@@ -132,6 +212,14 @@
    "Sidone",
    "Sídon"
   ],
+  "l": {
+   "fr": "Sidon",
+   "en": "Sidon",
+   "de": "Sidon",
+   "es": "Sidón",
+   "it": "Sidone",
+   "pt": "Sídon"
+  },
   "xy": [
    35.37583333333333,
    33.56055555555555
@@ -144,6 +232,14 @@
    "Persepolis",
    "Persepoli"
   ],
+  "l": {
+   "fr": "Persépolis",
+   "en": "Persepolis",
+   "de": "Persepolis",
+   "es": "Persépolis",
+   "it": "Persepoli",
+   "pt": "Persépolis"
+  },
   "xy": [
    52.89,
    29.935
@@ -158,6 +254,14 @@
    "Troya",
    "Troia"
   ],
+  "l": {
+   "fr": "Troie",
+   "en": "Troy",
+   "de": "Troja",
+   "es": "Troya",
+   "it": "Troia",
+   "pt": "Troia"
+  },
   "xy": [
    26.238888888889,
    39.9575
@@ -172,6 +276,14 @@
    "Atenas",
    "Atene"
   ],
+  "l": {
+   "fr": "Athènes",
+   "en": "Athens",
+   "de": "Athen",
+   "es": "Atenas",
+   "it": "Atene",
+   "pt": "Atenas"
+  },
   "xy": [
    23.728055555555557,
    37.98416666666667
@@ -184,6 +296,14 @@
    "Sparta",
    "Esparta"
   ],
+  "l": {
+   "fr": "Sparte",
+   "en": "Sparta",
+   "de": "Sparta",
+   "es": "Esparta",
+   "it": "Sparta",
+   "pt": "Esparta"
+  },
   "xy": [
    22.423611111111,
    37.081944444444
@@ -197,6 +317,14 @@
    "Olimpia",
    "Olímpia"
   ],
+  "l": {
+   "fr": "Olympie",
+   "en": "Olympia",
+   "de": "Olympia",
+   "es": "Olimpia",
+   "it": "Olimpia",
+   "pt": "Olímpia"
+  },
   "xy": [
    21.63,
    37.638333333333335
@@ -210,6 +338,14 @@
    "Delfos",
    "Delfi"
   ],
+  "l": {
+   "fr": "Delphes",
+   "en": "Delphi",
+   "de": "Delphi",
+   "es": "Delfos",
+   "it": "Delfi",
+   "pt": "Delfos"
+  },
   "xy": [
    22.5,
    38.483333333333
@@ -222,6 +358,14 @@
    "Maratón",
    "Maratona"
   ],
+  "l": {
+   "fr": "Marathon",
+   "en": "Marathon",
+   "de": "Marathon",
+   "es": "Maratón",
+   "it": "Maratona",
+   "pt": "Maratona"
+  },
   "xy": [
    23.961944444444445,
    38.153333333333336
@@ -235,6 +379,14 @@
    "Alejandría",
    "Alessandria d'Egitto"
   ],
+  "l": {
+   "fr": "Alexandrie",
+   "en": "Alexandria",
+   "de": "Alexandria",
+   "es": "Alejandría",
+   "it": "Alessandria d'Egitto",
+   "pt": "Alexandria"
+  },
   "xy": [
    29.8925,
    31.1975
@@ -248,6 +400,14 @@
    "Cartago",
    "Cartagine"
   ],
+  "l": {
+   "fr": "Carthage",
+   "en": "Carthage",
+   "de": "Karthago",
+   "es": "Cartago",
+   "it": "Cartagine",
+   "pt": "Cartago"
+  },
   "xy": [
    10.323461,
    36.852558
@@ -263,6 +423,14 @@
    "Pompei",
    "Pompeia"
   ],
+  "l": {
+   "fr": "Pompéi",
+   "en": "Pompeii",
+   "de": "Pompeji",
+   "es": "Pompeya",
+   "it": "Pompei",
+   "pt": "Pompeia"
+  },
   "xy": [
    14.489722222222222,
    40.75055555555556
@@ -276,6 +444,14 @@
    "Ostia Antica",
    "Óstia"
   ],
+  "l": {
+   "fr": "Ostie",
+   "en": "Ostia",
+   "de": "Ostia Antica",
+   "es": "Ostia",
+   "it": "Ostia",
+   "pt": "Óstia"
+  },
   "xy": [
    12.2875,
    41.75416666666667
@@ -288,6 +464,14 @@
    "Alesia",
    "Alésia"
   ],
+  "l": {
+   "fr": "site archéologique d'Alésia",
+   "en": "Alesia",
+   "de": "Alesia",
+   "es": "Alesia",
+   "it": "Alesia",
+   "pt": "Alésia"
+  },
   "xy": [
    4.500555555555556,
    47.53916666666667
@@ -302,6 +486,14 @@
    "Lutezia",
    "Lutécia"
   ],
+  "l": {
+   "fr": "Lutèce",
+   "en": "Lutetia",
+   "de": "Lutetia",
+   "es": "Lutecia",
+   "it": "Lutezia",
+   "pt": "Lutécia"
+  },
   "xy": [
    2.3475,
    48.85472222222222
@@ -312,6 +504,14 @@
   "n": [
    "Lugdunum"
   ],
+  "l": {
+   "fr": "Lugdunum",
+   "en": "Lugdunum",
+   "de": "Lugdunum",
+   "es": "Lugdunum",
+   "it": "Lugdunum",
+   "pt": "Lugdunum"
+  },
   "xy": [
    4.8194444444444,
    45.759722222222
@@ -323,6 +523,13 @@
    "Massalia",
    "Massália (Grécia Antiga)"
   ],
+  "l": {
+   "fr": "Massalia",
+   "en": "Massalia",
+   "es": "Massalia",
+   "it": "Massalia",
+   "pt": "Massália (Grécia Antiga)"
+  },
   "xy": [
    5.369889,
    43.296346
@@ -333,6 +540,14 @@
   "n": [
    "Bibracte"
   ],
+  "l": {
+   "fr": "Bibracte",
+   "en": "Bibracte",
+   "de": "Bibracte",
+   "es": "Bibracte",
+   "it": "Bibracte",
+   "pt": "Bibracte"
+  },
   "xy": [
    4.0375,
    46.923055555556
@@ -344,6 +559,10 @@
    "Gergovie",
    "Gergovia"
   ],
+  "l": {
+   "fr": "Gergovie",
+   "en": "Gergovia"
+  },
   "xy": [
    3.125,
    45.708333333333336
@@ -359,6 +578,14 @@
    "Antiochia di Siria",
    "Antioquia"
   ],
+  "l": {
+   "fr": "Antioche",
+   "en": "Antioch",
+   "de": "Antiochia am Orontes",
+   "es": "Antioquía del Orontes",
+   "it": "Antiochia di Siria",
+   "pt": "Antioquia"
+  },
   "xy": [
    36.181666666666665,
    36.20472222222222
@@ -376,6 +603,13 @@
    "Corinth",
    "Korinth"
   ],
+  "l": {
+   "fr": "Corinthe antique",
+   "en": "Ancient Corinth",
+   "de": "Antikes Korinth",
+   "es": "Antigua Corinto",
+   "it": "Corinto"
+  },
   "xy": [
    22.878741,
    37.905785
@@ -389,6 +623,14 @@
    "Constantinopla",
    "Costantinopoli"
   ],
+  "l": {
+   "fr": "Constantinople",
+   "en": "Constantinople",
+   "de": "Konstantinopel",
+   "es": "Constantinopla",
+   "it": "Costantinopoli",
+   "pt": "Constantinopla"
+  },
   "xy": [
    28.976018,
    41.01224
@@ -404,6 +646,14 @@
    "Bisanzio",
    "Bizâncio"
   ],
+  "l": {
+   "fr": "Byzance",
+   "en": "Byzantium",
+   "de": "Byzantion",
+   "es": "Bizancio",
+   "it": "Bisanzio",
+   "pt": "Bizâncio"
+  },
   "xy": [
    28.98363888888889,
    41.013416666666664
@@ -417,6 +667,14 @@
    "Seleukia-Ktesiphon",
    "Ctesifonte"
   ],
+  "l": {
+   "fr": "Ctésiphon",
+   "en": "Ctesiphon",
+   "de": "Seleukia-Ktesiphon",
+   "es": "Ctesifonte",
+   "it": "Ctesifonte",
+   "pt": "Ctesifonte"
+  },
   "xy": [
    44.580833,
    33.093611
@@ -429,6 +687,14 @@
    "Chang’an",
    "Changan"
   ],
+  "l": {
+   "fr": "Chang'an",
+   "en": "Chang'an",
+   "de": "Chang’an",
+   "es": "Chang'an",
+   "it": "Chang'an",
+   "pt": "Changan"
+  },
   "xy": [
    108.85833333333333,
    34.30833333333333
@@ -439,6 +705,14 @@
   "n": [
    "Luoyang"
   ],
+  "l": {
+   "fr": "Luoyang",
+   "en": "Luoyang",
+   "de": "Luoyang",
+   "es": "Luoyang",
+   "it": "Luoyang",
+   "pt": "Luoyang"
+  },
   "xy": [
    112.42447,
    34.65867
@@ -449,6 +723,13 @@
   "n": [
    "Pataliputra"
   ],
+  "l": {
+   "fr": "Pataliputra",
+   "en": "Pataliputra",
+   "de": "Pataliputra",
+   "es": "Pataliputra",
+   "it": "Pataliputra"
+  },
   "xy": [
    85.144,
    25.611
@@ -463,6 +744,14 @@
    "Éfeso",
    "Efeso"
   ],
+  "l": {
+   "fr": "Éphèse",
+   "en": "Ephesus",
+   "de": "Ephesos",
+   "es": "Éfeso",
+   "it": "Efeso",
+   "pt": "Éfeso"
+  },
   "xy": [
    27.33939,
    37.94058
@@ -473,6 +762,14 @@
   "n": [
    "Dunhuang"
   ],
+  "l": {
+   "fr": "Dunhuang",
+   "en": "Dunhuang",
+   "de": "Dunhuang",
+   "es": "Dunhuang",
+   "it": "Dunhuang",
+   "pt": "Dunhuang"
+  },
   "xy": [
    94.66388888888889,
    40.14111111111111
@@ -485,6 +782,14 @@
    "Nazaret",
    "Nazaré"
   ],
+  "l": {
+   "fr": "Nazareth",
+   "en": "Nazareth",
+   "de": "Nazareth",
+   "es": "Nazaret",
+   "it": "Nazareth",
+   "pt": "Nazaré"
+  },
   "xy": [
    35.29785,
    32.702102777778
@@ -499,6 +804,14 @@
    "Betlemme",
    "Belém"
   ],
+  "l": {
+   "fr": "Bethléem",
+   "en": "Bethlehem",
+   "de": "Bethlehem",
+   "es": "Belén",
+   "it": "Betlemme",
+   "pt": "Belém"
+  },
   "xy": [
    35.206111111111,
    31.704444444444
@@ -511,6 +824,14 @@
    "Tarsus",
    "Tarso"
   ],
+  "l": {
+   "fr": "Tarse",
+   "en": "Tarsus",
+   "de": "Tarsus",
+   "es": "Tarso",
+   "it": "Tarso",
+   "pt": "Tarso"
+  },
   "xy": [
    34.9,
    36.916666666667
@@ -524,6 +845,14 @@
    "Filipos",
    "Filippi"
   ],
+  "l": {
+   "fr": "Philippes",
+   "en": "Philippi",
+   "de": "Philippi",
+   "es": "Filipos",
+   "it": "Filippi",
+   "pt": "Filipos"
+  },
   "xy": [
    24.284576,
    41.012072
@@ -537,6 +866,14 @@
    "Aquisgrán",
    "Aquisgrana"
   ],
+  "l": {
+   "fr": "Aix-la-Chapelle",
+   "en": "Aachen",
+   "de": "Aachen",
+   "es": "Aquisgrán",
+   "it": "Aquisgrana",
+   "pt": "Aachen"
+  },
   "xy": [
    6.083788,
    50.776207
@@ -549,6 +886,14 @@
    "Ravenna",
    "Ravena"
   ],
+  "l": {
+   "fr": "Ravenne",
+   "en": "Ravenna",
+   "de": "Ravenna",
+   "es": "Ravena",
+   "it": "Ravenna",
+   "pt": "Ravena"
+  },
   "xy": [
    12.201666666666666,
    44.416111111111114
@@ -562,6 +907,14 @@
    "Cordova",
    "Córdova"
   ],
+  "l": {
+   "fr": "Cordoue",
+   "en": "Córdoba",
+   "de": "Córdoba",
+   "es": "Córdoba",
+   "it": "Cordova",
+   "pt": "Córdova"
+  },
   "xy": [
    -4.78,
    37.89
@@ -573,6 +926,14 @@
    "Tolède",
    "Toledo"
   ],
+  "l": {
+   "fr": "Tolède",
+   "en": "Toledo",
+   "de": "Toledo",
+   "es": "Toledo",
+   "it": "Toledo",
+   "pt": "Toledo"
+  },
   "xy": [
    -4.0333333333333,
    39.866666666667
@@ -584,6 +945,14 @@
    "Grenade",
    "Granada"
   ],
+  "l": {
+   "fr": "Grenade",
+   "en": "Granada",
+   "de": "Granada",
+   "es": "Granada",
+   "it": "Granada",
+   "pt": "Granada"
+  },
   "xy": [
    -3.6,
    37.175
@@ -596,6 +965,14 @@
    "Keruán",
    "Qayrawan"
   ],
+  "l": {
+   "fr": "Kairouan",
+   "en": "Kairouan",
+   "de": "Kairouan",
+   "es": "Keruán",
+   "it": "Qayrawan",
+   "pt": "Kairouan"
+  },
   "xy": [
    10.1,
    35.68333333333333
@@ -607,6 +984,14 @@
    "Fès",
    "Fez"
   ],
+  "l": {
+   "fr": "Fès",
+   "en": "Fez",
+   "de": "Fès",
+   "es": "Fez",
+   "it": "Fès",
+   "pt": "Fez"
+  },
   "xy": [
    -5.003333333333333,
    34.04333333333334
@@ -622,6 +1007,14 @@
    "Venezia",
    "Veneza"
   ],
+  "l": {
+   "fr": "Venise",
+   "en": "Venice",
+   "de": "Venedig",
+   "es": "Venecia",
+   "it": "Venezia",
+   "pt": "Veneza"
+  },
   "xy": [
    12.331944444444,
    45.439722222222
@@ -637,6 +1030,14 @@
    "Genova",
    "Gênova"
   ],
+  "l": {
+   "fr": "Gênes",
+   "en": "Genoa",
+   "de": "Genua",
+   "es": "Génova",
+   "it": "Genova",
+   "pt": "Génova"
+  },
   "xy": [
    8.93388888888889,
    44.407222222222224
@@ -648,6 +1049,14 @@
    "Pise",
    "Pisa"
   ],
+  "l": {
+   "fr": "Pise",
+   "en": "Pisa",
+   "de": "Pisa",
+   "es": "Pisa",
+   "it": "Pisa",
+   "pt": "Pisa"
+  },
   "xy": [
    10.4,
    43.716666666667
@@ -662,6 +1071,14 @@
    "Firenze",
    "Florença"
   ],
+  "l": {
+   "fr": "Florence",
+   "en": "Florence",
+   "de": "Florenz",
+   "es": "Florencia",
+   "it": "Firenze",
+   "pt": "Florença"
+  },
   "xy": [
    11.254166666667,
    43.771388888889
@@ -674,6 +1091,14 @@
    "Brügge",
    "Brujas"
   ],
+  "l": {
+   "fr": "Bruges",
+   "en": "Bruges",
+   "de": "Brügge",
+   "es": "Brujas",
+   "it": "Bruges",
+   "pt": "Bruges"
+  },
   "xy": [
    3.2241666666666666,
    51.208888888888886
@@ -687,6 +1112,14 @@
    "Gent",
    "Gante"
   ],
+  "l": {
+   "fr": "Gand",
+   "en": "Ghent",
+   "de": "Gent",
+   "es": "Gante",
+   "it": "Gand",
+   "pt": "Gante"
+  },
   "xy": [
    3.725277777777778,
    51.05361111111111
@@ -698,6 +1131,14 @@
    "Lübeck",
    "Lubecca"
   ],
+  "l": {
+   "fr": "Lübeck",
+   "en": "Lübeck",
+   "de": "Lübeck",
+   "es": "Lübeck",
+   "it": "Lubecca",
+   "pt": "Lübeck"
+  },
   "xy": [
    10.686388888889,
    53.869722222222
@@ -712,6 +1153,14 @@
    "Nóvgorod",
    "Velikij Novgorod"
   ],
+  "l": {
+   "fr": "Novgorod",
+   "en": "Veliky Novgorod",
+   "de": "Weliki Nowgorod",
+   "es": "Nóvgorod",
+   "it": "Velikij Novgorod",
+   "pt": "Veliky Novgorod"
+  },
   "xy": [
    31.27579,
    58.52099
@@ -722,6 +1171,14 @@
   "n": [
    "Reims"
   ],
+  "l": {
+   "fr": "Reims",
+   "en": "Reims",
+   "de": "Reims",
+   "es": "Reims",
+   "it": "Reims",
+   "pt": "Reims"
+  },
   "xy": [
    4.0286111111111,
    49.265277777778
@@ -732,6 +1189,14 @@
   "n": [
    "Chartres"
   ],
+  "l": {
+   "fr": "Chartres",
+   "en": "Chartres",
+   "de": "Chartres",
+   "es": "Chartres",
+   "it": "Chartres",
+   "pt": "Chartres"
+  },
   "xy": [
    1.4883333333333,
    48.446666666667
@@ -742,6 +1207,14 @@
   "n": [
    "Cluny"
   ],
+  "l": {
+   "fr": "Cluny",
+   "en": "Cluny",
+   "de": "Cluny",
+   "es": "Cluny",
+   "it": "Cluny",
+   "pt": "Cluny"
+  },
   "xy": [
    4.6591666666667,
    46.434444444444
@@ -755,6 +1228,14 @@
    "Avignone",
    "Avinhão"
   ],
+  "l": {
+   "fr": "Avignon",
+   "en": "Avignon",
+   "de": "Avignon",
+   "es": "Aviñón",
+   "it": "Avignone",
+   "pt": "Avinhão"
+  },
   "xy": [
    4.8083333333333,
    43.948611111111
@@ -765,6 +1246,14 @@
   "n": [
    "Poitiers"
   ],
+  "l": {
+   "fr": "Poitiers",
+   "en": "Poitiers",
+   "de": "Poitiers",
+   "es": "Poitiers",
+   "it": "Poitiers",
+   "pt": "Poitiers"
+  },
   "xy": [
    0.33527777777778,
    46.581111111111
@@ -775,6 +1264,14 @@
   "n": [
    "Tours"
   ],
+  "l": {
+   "fr": "Tours",
+   "en": "Tours",
+   "de": "Tours",
+   "es": "Tours",
+   "it": "Tours",
+   "pt": "Tours"
+  },
   "xy": [
    0.68833333333333,
    47.392777777778
@@ -787,6 +1284,14 @@
    "Orleans",
    "Orleães"
   ],
+  "l": {
+   "fr": "Orléans",
+   "en": "Orléans",
+   "de": "Orléans",
+   "es": "Orleans",
+   "it": "Orléans",
+   "pt": "Orleães"
+  },
   "xy": [
    1.9041666666667,
    47.902222222222
@@ -797,6 +1302,14 @@
   "n": [
    "Bouvines"
   ],
+  "l": {
+   "fr": "Bouvines",
+   "en": "Bouvines",
+   "de": "Bouvines",
+   "es": "Bouvines",
+   "it": "Bouvines",
+   "pt": "Bouvines"
+  },
   "xy": [
    3.1863888888889,
    50.578888888889
@@ -807,6 +1320,14 @@
   "n": [
    "Crécy-en-Ponthieu"
   ],
+  "l": {
+   "fr": "Crécy-en-Ponthieu",
+   "en": "Crécy-en-Ponthieu",
+   "de": "Crécy-en-Ponthieu",
+   "es": "Crécy-en-Ponthieu",
+   "it": "Crécy-en-Ponthieu",
+   "pt": "Crécy-en-Ponthieu"
+  },
   "xy": [
    1.8830555555556,
    50.252222222222
@@ -817,6 +1338,14 @@
   "n": [
    "Azincourt"
   ],
+  "l": {
+   "fr": "Azincourt",
+   "en": "Azincourt",
+   "de": "Azincourt",
+   "es": "Azincourt",
+   "it": "Azincourt",
+   "pt": "Azincourt"
+  },
   "xy": [
    2.1280555555556,
    50.463055555556
@@ -829,6 +1358,14 @@
    "Ruan",
    "Ruão"
   ],
+  "l": {
+   "fr": "Rouen",
+   "en": "Rouen",
+   "de": "Rouen",
+   "es": "Ruan",
+   "it": "Rouen",
+   "pt": "Ruão"
+  },
   "xy": [
    1.1025,
    49.443055555556
@@ -839,6 +1376,14 @@
   "n": [
    "Troyes"
   ],
+  "l": {
+   "fr": "Troyes",
+   "en": "Troyes",
+   "de": "Troyes",
+   "es": "Troyes",
+   "it": "Troyes",
+   "pt": "Troyes"
+  },
   "xy": [
    4.0780555555556,
    48.298888888889
@@ -849,6 +1394,14 @@
   "n": [
    "Saint-Denis"
   ],
+  "l": {
+   "fr": "Saint-Denis",
+   "en": "Saint-Denis",
+   "de": "Saint-Denis",
+   "es": "Saint-Denis",
+   "it": "Saint-Denis",
+   "pt": "Saint-Denis"
+  },
   "xy": [
    2.353888888888889,
    48.93555555555555
@@ -860,6 +1413,14 @@
    "Carcassonne",
    "Carcasona"
   ],
+  "l": {
+   "fr": "Carcassonne",
+   "en": "Carcassonne",
+   "de": "Carcassonne",
+   "es": "Carcasona",
+   "it": "Carcassonne",
+   "pt": "Carcassonne"
+  },
   "xy": [
    2.3513888888889,
    43.215833333333
@@ -870,6 +1431,14 @@
   "n": [
    "Aigues-Mortes"
   ],
+  "l": {
+   "fr": "Aigues-Mortes",
+   "en": "Aigues-Mortes",
+   "de": "Aigues-Mortes",
+   "es": "Aigues-Mortes",
+   "it": "Aigues-Mortes",
+   "pt": "Aigues-Mortes"
+  },
   "xy": [
    4.1925,
    43.566666666667
@@ -881,6 +1450,14 @@
    "Canterbury",
    "Cantuária"
   ],
+  "l": {
+   "fr": "Canterbury",
+   "en": "Canterbury",
+   "de": "Canterbury",
+   "es": "Canterbury",
+   "it": "Canterbury",
+   "pt": "Cantuária"
+  },
   "xy": [
    1.0775,
    51.278333333333
@@ -891,6 +1468,14 @@
   "n": [
    "Hastings"
   ],
+  "l": {
+   "fr": "Hastings",
+   "en": "Hastings",
+   "de": "Hastings",
+   "es": "Hastings",
+   "it": "Hastings",
+   "pt": "Hastings"
+  },
   "xy": [
    0.5833333333333334,
    50.855
@@ -903,6 +1488,12 @@
    "Santiago de Compostela",
    "Santiago di Compostela"
   ],
+  "l": {
+   "fr": "Saint-Jacques-de-Compostelle",
+   "en": "Santiago de Compostela",
+   "es": "Santiago de Compostela",
+   "it": "Santiago di Compostela"
+  },
   "xy": [
    -8.5333333333333,
    42.883333333333
@@ -917,6 +1508,14 @@
    "Timbuctù",
    "Tombuctu"
   ],
+  "l": {
+   "fr": "Tombouctou",
+   "en": "Timbuktu",
+   "de": "Timbuktu",
+   "es": "Tombuctú",
+   "it": "Timbuctù",
+   "pt": "Tombuctu"
+  },
   "xy": [
    -2.9994438888889,
    16.773333055556
@@ -930,6 +1529,14 @@
    "Samarqand",
    "Samarcanda"
   ],
+  "l": {
+   "fr": "Samarcande",
+   "en": "Samarkand",
+   "de": "Samarqand",
+   "es": "Samarcanda",
+   "it": "Samarcanda",
+   "pt": "Samarcanda"
+  },
   "xy": [
    66.97583333333333,
    39.65472222222222
@@ -945,6 +1552,14 @@
    "La Mecca",
    "Meca"
   ],
+  "l": {
+   "fr": "La Mecque",
+   "en": "Mecca",
+   "de": "Mekka",
+   "es": "La Meca",
+   "it": "La Mecca",
+   "pt": "Meca"
+  },
   "xy": [
    39.826111111111,
    21.4225
@@ -955,6 +1570,14 @@
   "n": [
    "Palos de la Frontera"
   ],
+  "l": {
+   "fr": "Palos de la Frontera",
+   "en": "Palos de la Frontera",
+   "de": "Palos de la Frontera",
+   "es": "Palos de la Frontera",
+   "it": "Palos de la Frontera",
+   "pt": "Palos de la Frontera"
+  },
   "xy": [
    -6.8932258,
    37.2277697
@@ -968,6 +1591,14 @@
    "Cadice",
    "Cádis"
   ],
+  "l": {
+   "fr": "Cadix",
+   "en": "Cádiz",
+   "de": "Cádiz",
+   "es": "Cádiz",
+   "it": "Cadice",
+   "pt": "Cádis"
+  },
   "xy": [
    -6.2975,
    36.535
@@ -980,6 +1611,14 @@
    "Kozhikode",
    "Calecute"
   ],
+  "l": {
+   "fr": "Calicut",
+   "en": "Kozhikode",
+   "de": "Kozhikode",
+   "es": "Kozhikode",
+   "it": "Kozhikode",
+   "pt": "Calecute"
+  },
   "xy": [
    75.78027777777778,
    11.247777777777777
@@ -990,6 +1629,14 @@
   "n": [
    "Goa"
   ],
+  "l": {
+   "fr": "Goa",
+   "en": "Goa",
+   "de": "Goa",
+   "es": "Goa",
+   "it": "Goa",
+   "pt": "Goa"
+  },
   "xy": [
    74.04333333333334,
    15.401944444444444
@@ -1002,6 +1649,14 @@
    "Malakka",
    "Malaca"
   ],
+  "l": {
+   "fr": "Malacca",
+   "en": "Malacca",
+   "de": "Malakka",
+   "es": "Malaca",
+   "it": "Malacca",
+   "pt": "Malaca"
+  },
   "xy": [
    102.25111111111,
    2.1888888888889
@@ -1013,6 +1668,14 @@
    "Cuzco",
    "Cusco"
   ],
+  "l": {
+   "fr": "Cuzco",
+   "en": "Cusco",
+   "de": "Cusco",
+   "es": "Cusco",
+   "it": "Cusco",
+   "pt": "Cusco"
+  },
   "xy": [
    -71.9786111111111,
    -13.516944444444444
@@ -1025,6 +1688,14 @@
    "Tenochtitlan",
    "Tenochtitlán"
   ],
+  "l": {
+   "fr": "Mexico-Tenochtitlan",
+   "en": "Tenochtitlan",
+   "de": "Tenochtitlan",
+   "es": "Tenochtitlán",
+   "it": "Tenochtitlán",
+   "pt": "Tenochtitlán"
+  },
   "xy": [
    -99.13138889,
    19.435
@@ -1037,6 +1708,14 @@
    "Santo Domingo",
    "São Domingos"
   ],
+  "l": {
+   "fr": "Saint-Domingue",
+   "en": "Santo Domingo",
+   "de": "Santo Domingo",
+   "es": "Santo Domingo",
+   "it": "Santo Domingo",
+   "pt": "São Domingos"
+  },
   "xy": [
    -69.93611111111112,
    18.4625
@@ -1049,6 +1728,14 @@
    "Lutherstadt Wittenberg",
    "Wittenberg"
   ],
+  "l": {
+   "fr": "Wittemberg",
+   "en": "Lutherstadt Wittenberg",
+   "de": "Lutherstadt Wittenberg",
+   "es": "Wittenberg",
+   "it": "Wittenberg",
+   "pt": "Wittenberg"
+  },
   "xy": [
    12.6484,
    51.8671
@@ -1059,6 +1746,14 @@
   "n": [
    "Worms"
   ],
+  "l": {
+   "fr": "Worms",
+   "en": "Worms",
+   "de": "Worms",
+   "es": "Worms",
+   "it": "Worms",
+   "pt": "Worms"
+  },
   "xy": [
    8.3620898,
    49.6302618
@@ -1072,6 +1767,14 @@
    "Augsburgo",
    "Augusta"
   ],
+  "l": {
+   "fr": "Augsbourg",
+   "en": "Augsburg",
+   "de": "Augsburg",
+   "es": "Augsburgo",
+   "it": "Augusta",
+   "pt": "Augsburgo"
+  },
   "xy": [
    10.897777777777778,
    48.36888888888889
@@ -1087,6 +1790,14 @@
    "Ginevra",
    "Genebra"
   ],
+  "l": {
+   "fr": "Genève",
+   "en": "Geneva",
+   "de": "Genf",
+   "es": "Ginebra",
+   "it": "Ginevra",
+   "pt": "Genebra"
+  },
   "xy": [
    6.15,
    46.2
@@ -1099,6 +1810,14 @@
    "Trento",
    "Trient"
   ],
+  "l": {
+   "fr": "Trente",
+   "en": "Trento",
+   "de": "Trient",
+   "es": "Trento",
+   "it": "Trento",
+   "pt": "Trento"
+  },
   "xy": [
    11.11666667,
    46.06666667
@@ -1110,6 +1829,14 @@
    "La Rochelle",
    "La Rochela"
   ],
+  "l": {
+   "fr": "La Rochelle",
+   "en": "La Rochelle",
+   "de": "La Rochelle",
+   "es": "La Rochela",
+   "it": "La Rochelle",
+   "pt": "La Rochelle"
+  },
   "xy": [
    -1.1513888888889,
    46.159444444444
@@ -1122,6 +1849,14 @@
    "Versalles",
    "Versalhes"
   ],
+  "l": {
+   "fr": "Versailles",
+   "en": "Versailles",
+   "de": "Versailles",
+   "es": "Versalles",
+   "it": "Versailles",
+   "pt": "Versalhes"
+  },
   "xy": [
    2.135,
    48.805
@@ -1132,6 +1867,14 @@
   "n": [
    "Saint-Malo"
   ],
+  "l": {
+   "fr": "Saint-Malo",
+   "en": "Saint-Malo",
+   "de": "Saint-Malo",
+   "es": "Saint-Malo",
+   "it": "Saint-Malo",
+   "pt": "Saint-Malo"
+  },
   "xy": [
    -2.026111111111111,
    48.64944444444444
@@ -1144,6 +1887,14 @@
    "Quebec City",
    "Quebec"
   ],
+  "l": {
+   "fr": "Québec",
+   "en": "Quebec City",
+   "de": "Québec",
+   "es": "Quebec",
+   "it": "Québec",
+   "pt": "Quebec"
+  },
   "xy": [
    -71.224167,
    46.816111
@@ -1159,6 +1910,14 @@
    "Anversa",
    "Antuérpia"
   ],
+  "l": {
+   "fr": "Anvers",
+   "en": "Antwerp",
+   "de": "Antwerpen",
+   "es": "Amberes",
+   "it": "Anversa",
+   "pt": "Antuérpia"
+  },
   "xy": [
    4.3997222222222225,
    51.221111111111114
@@ -1169,6 +1928,14 @@
   "n": [
    "Edo"
   ],
+  "l": {
+   "fr": "Edo",
+   "en": "Edo",
+   "de": "Edo",
+   "es": "Edo",
+   "it": "Edo",
+   "pt": "Edo"
+  },
   "xy": [
    139.77444444444444,
    35.68388888888889
@@ -1179,6 +1946,14 @@
   "n": [
    "Valmy"
   ],
+  "l": {
+   "fr": "Valmy",
+   "en": "Valmy",
+   "de": "Valmy",
+   "es": "Valmy",
+   "it": "Valmy",
+   "pt": "Valmy"
+  },
   "xy": [
    4.7736111111111,
    49.084444444444
@@ -1189,6 +1964,14 @@
   "n": [
    "Varennes-en-Argonne"
   ],
+  "l": {
+   "fr": "Varennes-en-Argonne",
+   "en": "Varennes-en-Argonne",
+   "de": "Varennes-en-Argonne",
+   "es": "Varennes-en-Argonne",
+   "it": "Varennes-en-Argonne",
+   "pt": "Varennes-en-Argonne"
+  },
   "xy": [
    5.0358333333333,
    49.228055555556
@@ -1200,6 +1983,14 @@
    "Austerlitz",
    "Slavkov u Brna"
   ],
+  "l": {
+   "fr": "Austerlitz",
+   "en": "Slavkov u Brna",
+   "de": "Slavkov u Brna",
+   "es": "Slavkov u Brna",
+   "it": "Slavkov u Brna",
+   "pt": "Austerlitz"
+  },
   "xy": [
    16.876504369244,
    49.153275386094
@@ -1210,6 +2001,14 @@
   "n": [
    "Waterloo"
   ],
+  "l": {
+   "fr": "Waterloo",
+   "en": "Waterloo",
+   "de": "Waterloo",
+   "es": "Waterloo",
+   "it": "Waterloo",
+   "pt": "Waterloo"
+  },
   "xy": [
    4.3833333333333,
    50.716666666667
@@ -1221,6 +2020,14 @@
    "Sedan",
    "Sedán"
   ],
+  "l": {
+   "fr": "Sedan",
+   "en": "Sedan",
+   "de": "Sedan",
+   "es": "Sedán",
+   "it": "Sedan",
+   "pt": "Sedan"
+  },
   "xy": [
    4.9402777777778,
    49.701944444444
@@ -1232,6 +2039,14 @@
    "Verdun",
    "Verdún"
   ],
+  "l": {
+   "fr": "Verdun",
+   "en": "Verdun",
+   "de": "Verdun",
+   "es": "Verdún",
+   "it": "Verdun",
+   "pt": "Verdun"
+  },
   "xy": [
    5.3827777777778,
    49.159722222222
@@ -1242,6 +2057,14 @@
   "n": [
    "Sarajevo"
   ],
+  "l": {
+   "fr": "Sarajevo",
+   "en": "Sarajevo",
+   "de": "Sarajevo",
+   "es": "Sarajevo",
+   "it": "Sarajevo",
+   "pt": "Sarajevo"
+  },
   "xy": [
    18.413055555555555,
    43.85638888888889
@@ -1252,6 +2075,14 @@
   "n": [
    "Hiroshima"
   ],
+  "l": {
+   "fr": "Hiroshima",
+   "en": "Hiroshima",
+   "de": "Hiroshima",
+   "es": "Hiroshima",
+   "it": "Hiroshima",
+   "pt": "Hiroshima"
+  },
   "xy": [
    132.45194444444445,
    34.39138888888889
@@ -1262,6 +2093,14 @@
   "n": [
    "Nagasaki"
   ],
+  "l": {
+   "fr": "Nagasaki",
+   "en": "Nagasaki",
+   "de": "Nagasaki",
+   "es": "Nagasaki",
+   "it": "Nagasaki",
+   "pt": "Nagasaki"
+  },
   "xy": [
    129.87963888888888,
    32.74952777777778
@@ -1272,6 +2111,14 @@
   "n": [
    "Oradour-sur-Glane"
   ],
+  "l": {
+   "fr": "Oradour-sur-Glane",
+   "en": "Oradour-sur-Glane",
+   "de": "Oradour-sur-Glane",
+   "es": "Oradour-sur-Glane",
+   "it": "Oradour-sur-Glane",
+   "pt": "Oradour-sur-Glane"
+  },
   "xy": [
    1.0316666666667,
    45.931944444444
@@ -1282,6 +2129,14 @@
   "n": [
    "Vichy"
   ],
+  "l": {
+   "fr": "Vichy",
+   "en": "Vichy",
+   "de": "Vichy",
+   "es": "Vichy",
+   "it": "Vichy",
+   "pt": "Vichy"
+  },
   "xy": [
    3.4258333333333,
    46.126944444444
@@ -1294,6 +2149,14 @@
    "Jalta",
    "Ialta"
   ],
+  "l": {
+   "fr": "Yalta",
+   "en": "Yalta",
+   "de": "Jalta",
+   "es": "Yalta",
+   "it": "Jalta",
+   "pt": "Ialta"
+  },
   "xy": [
    34.155277777778,
    44.499444444444
@@ -1307,6 +2170,7 @@
    "Dien Bien Phu",
    "Ðiện Biên Phủ"
   ],
+  "l": {},
   "xy": [
    103.03083333333333,
    21.4025
@@ -1321,6 +2185,14 @@
    "Norimberga",
    "Nuremberga"
   ],
+  "l": {
+   "fr": "Nuremberg",
+   "en": "Nuremberg",
+   "de": "Nürnberg",
+   "es": "Núremberg",
+   "it": "Norimberga",
+   "pt": "Nuremberga"
+  },
   "xy": [
    11.0775,
    49.45388888888889
@@ -1331,6 +2203,14 @@
   "n": [
    "Potsdam"
   ],
+  "l": {
+   "fr": "Potsdam",
+   "en": "Potsdam",
+   "de": "Potsdam",
+   "es": "Potsdam",
+   "it": "Potsdam",
+   "pt": "Potsdam"
+  },
   "xy": [
    13.0591397,
    52.4009309
@@ -1341,6 +2221,14 @@
   "n": [
    "Gettysburg"
   ],
+  "l": {
+   "fr": "Gettysburg",
+   "en": "Gettysburg",
+   "de": "Gettysburg",
+   "es": "Gettysburg",
+   "it": "Gettysburg",
+   "pt": "Gettysburg"
+  },
   "xy": [
    -77.2322,
    39.8283
@@ -1357,6 +2245,14 @@
    "Birkenau",
    "Oświęcim"
   ],
+  "l": {
+   "fr": "Auschwitz",
+   "en": "Auschwitz",
+   "de": "KZ Auschwitz",
+   "es": "Campo de concentración de Auschwitz",
+   "it": "campo di concentramento di Auschwitz",
+   "pt": "Auschwitz"
+  },
   "xy": [
    19.178333333333335,
    50.035833333333336
@@ -1372,6 +2268,14 @@
    "Campo di sterminio di Treblinka",
    "Treblinka"
   ],
+  "l": {
+   "fr": "Camp d'extermination de Treblinka",
+   "en": "Treblinka extermination camp",
+   "de": "Vernichtungslager Treblinka",
+   "es": "Campo de exterminio de Treblinka",
+   "it": "Campo di sterminio di Treblinka",
+   "pt": "Treblinka"
+  },
   "xy": [
    22.053055555555556,
    52.63111111111111
@@ -1388,6 +2292,14 @@
    "Sobibor",
    "Sobibór"
   ],
+  "l": {
+   "fr": "camp d'extermination de Sobibor",
+   "en": "Sobibór Extermination Camp",
+   "de": "Vernichtungslager Sobibor",
+   "es": "Campo de exterminio de Sobibor",
+   "it": "Campo di sterminio di Sobibór",
+   "pt": "Sobibor"
+  },
   "xy": [
    23.594136,
    51.446992
@@ -1404,6 +2316,14 @@
    "Bełżec",
    "Belzec"
   ],
+  "l": {
+   "fr": "camp d'extermination de Belzec",
+   "en": "Belzec extermination camp",
+   "de": "Vernichtungslager Belzec",
+   "es": "Campo de exterminio de Bełżec",
+   "it": "campo di sterminio di Bełżec",
+   "pt": "Bełżec"
+  },
   "xy": [
    23.4575,
    50.371667
@@ -1421,6 +2341,14 @@
    "Chełmno",
    "Kulmhof"
   ],
+  "l": {
+   "fr": "camp d'extermination de Chełmno",
+   "en": "Chełmno extermination camp",
+   "de": "Vernichtungslager Kulmhof",
+   "es": "Chelmno",
+   "it": "campo di sterminio di Chełmno",
+   "pt": "Campo de extermínio de Chełmno"
+  },
   "xy": [
    18.723055555555554,
    52.15416666666667
@@ -1436,6 +2364,14 @@
    "campo di concentramento di Majdanek",
    "Lublin-Majdanek"
   ],
+  "l": {
+   "fr": "camp d'extermination de Majdanek",
+   "en": "Lublin-Majdanek concentration camp",
+   "de": "KZ Majdanek",
+   "es": "Majdanek",
+   "it": "campo di concentramento di Majdanek",
+   "pt": "Majdanek"
+  },
   "xy": [
    22.59861111111111,
    51.22277777777778
@@ -1452,6 +2388,14 @@
    "Campo de deportação de Drancy",
    "Drancy"
   ],
+  "l": {
+   "fr": "camp de Drancy",
+   "en": "Drancy concentration camp",
+   "de": "Sammellager Drancy",
+   "es": "Campo de internamiento de Drancy",
+   "it": "campo di internamento di Drancy",
+   "pt": "Campo de deportação de Drancy"
+  },
   "xy": [
    2.445278,
    48.925833
@@ -1468,6 +2412,14 @@
    "Campo de concentração de Dachau",
    "Dachau"
   ],
+  "l": {
+   "fr": "camp de concentration de Dachau",
+   "en": "Dachau concentration camp",
+   "de": "KZ Dachau",
+   "es": "Campo de concentración de Dachau",
+   "it": "campo di concentramento di Dachau",
+   "pt": "Campo de concentração de Dachau"
+  },
   "xy": [
    11.4683,
    48.2699
@@ -1482,6 +2434,14 @@
    "Campo de concentración de Buchenwald",
    "campo di concentramento di Buchenwald"
   ],
+  "l": {
+   "fr": "Buchenwald",
+   "en": "Buchenwald concentration camp",
+   "de": "KZ Buchenwald",
+   "es": "Campo de concentración de Buchenwald",
+   "it": "campo di concentramento di Buchenwald",
+   "pt": "Buchenwald"
+  },
   "xy": [
    11.248999,
    51.021198
@@ -1495,6 +2455,14 @@
    "KZ Bergen-Belsen",
    "campo di concentramento di Bergen-Belsen"
   ],
+  "l": {
+   "fr": "Bergen-Belsen",
+   "en": "Bergen-Belsen concentration camp",
+   "de": "KZ Bergen-Belsen",
+   "es": "Bergen-Belsen",
+   "it": "campo di concentramento di Bergen-Belsen",
+   "pt": "Bergen-Belsen"
+  },
   "xy": [
    9.907099,
    52.758899
@@ -1511,6 +2479,14 @@
    "Campo de concentração de Ravensbrück",
    "Ravensbruck"
   ],
+  "l": {
+   "fr": "Ravensbrück",
+   "en": "Ravensbrück concentration camp",
+   "de": "KZ Ravensbrück",
+   "es": "Campo de concentración de Ravensbrück",
+   "it": "campo di concentramento di Ravensbrück",
+   "pt": "Campo de concentração de Ravensbrück"
+  },
   "xy": [
    13.168809,
    53.189875
@@ -1526,6 +2502,14 @@
    "campo di concentramento di Mauthausen",
    "Mauthausen-Gusen"
   ],
+  "l": {
+   "fr": "Mauthausen",
+   "en": "Mauthausen concentration camp",
+   "de": "KZ Mauthausen",
+   "es": "Campo de concentración de Mauthausen-Gusen",
+   "it": "campo di concentramento di Mauthausen",
+   "pt": "Mauthausen"
+  },
   "xy": [
    14.500430555555555,
    48.25751944444445
@@ -1543,6 +2527,14 @@
    "Struthof",
    "camp du Struthof"
   ],
+  "l": {
+   "fr": "camp de concentration de Natzweiler-Struthof",
+   "en": "Natzweiler-Struthof concentration camp",
+   "de": "KZ Natzweiler-Struthof",
+   "es": "Campo de concentración de Struthof-Natzweiler",
+   "it": "campo di concentramento di Natzweiler",
+   "pt": "Natzweiler-Struthof"
+  },
   "xy": [
    7.2546,
    48.455

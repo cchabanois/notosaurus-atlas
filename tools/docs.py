@@ -29,7 +29,8 @@ PPI = 200  # an 8 cm map some 630 pixels wide: sharp on a README, light enough t
 # The gallery's order (the simplest first); an example not listed comes after, by name
 ORDER = (
     "france", "france-regions", "us-regions", "italy-reliefs-waters", "deutschland", "european-union",
-    "megacities", "vasco-da-gama", "oil-flows", "arctic", "france-overseas",
+    "two-languages", "megacities", "france-ports-industry", "vasco-da-gama", "oil-flows", "arctic",
+    "france-overseas",
     "europe-1815", "africa-1900", "europe-1914", "germany-1946", "europe-1960",
 )  # fmt: skip
 

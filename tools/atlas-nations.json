@@ -1,64 +1,63 @@
 {
- "ATG:Antigua": [
-  "Antigua"
- ],
- "ATG:Barbuda": [
-  "Barbuda"
- ],
- "BEL:Brussels Capital Region": [
-  "Brussels Capital Region"
- ],
- "BEL:Flemish Region": [
-  "Région flamande",
-  "Flemish Region",
-  "Flämische Region",
-  "Región Flamenca",
-  "Regione Fiamminga"
- ],
- "BEL:Walloon Region": [
-  "Walloon Region"
- ],
- "GBR:England": [
-  "Angleterre",
-  "England",
-  "Inglaterra",
-  "Inghilterra"
- ],
- "GBR:Northern Ireland": [
-  "Irlande du Nord",
-  "Northern Ireland",
-  "Nordirland",
-  "Irlanda del Norte",
-  "Irlanda del Nord",
-  "Irlanda do Norte"
- ],
- "GBR:Scotland": [
-  "Écosse",
-  "Scotland",
-  "Schottland",
-  "Escocia",
-  "Scozia",
-  "Escócia"
- ],
- "GBR:Wales": [
-  "pays de Galles",
-  "Wales",
-  "Gales",
-  "Galles",
-  "País de Gales"
- ],
- "SRB:Serbia": [
-  "Serbia"
- ],
- "SRB:Vojvodina": [
-  "Voïvodine",
-  "Vojvodina",
-  "Voivodina"
- ],
- "TZA:Tanzania": [
-  "Tanzania"
- ],
- "TZA:Zanzibar": [
-  "Zanzibar"
- ]
+ "ATG:Antigua": {},
+ "ATG:Barbuda": {
+  "fr": "Barbuda",
+  "en": "Barbuda",
+  "de": "Barbuda",
+  "es": "Barbuda",
+  "it": "Barbuda",
+  "pt": "Barbuda"
+ },
+ "BEL:Brussels Capital Region": {},
+ "BEL:Flemish Region": {
+  "fr": "Région flamande",
+  "en": "Flemish Region",
+  "de": "Flämische Region",
+  "es": "Región Flamenca",
+  "it": "Regione Fiamminga"
+ },
+ "BEL:Walloon Region": {},
+ "GBR:England": {
+  "fr": "Angleterre",
+  "en": "England",
+  "de": "England",
+  "es": "Inglaterra",
+  "it": "Inghilterra",
+  "pt": "Inglaterra"
+ },
+ "GBR:Northern Ireland": {
+  "fr": "Irlande du Nord",
+  "en": "Northern Ireland",
+  "de": "Nordirland",
+  "es": "Irlanda del Norte",
+  "it": "Irlanda del Nord",
+  "pt": "Irlanda do Norte"
+ },
+ "GBR:Scotland": {
+  "fr": "Écosse",
+  "en": "Scotland",
+  "de": "Schottland",
+  "es": "Escocia",
+  "it": "Scozia",
+  "pt": "Escócia"
+ },
+ "GBR:Wales": {
+  "fr": "pays de Galles",
+  "en": "Wales",
+  "de": "Wales",
+  "es": "Gales",
+  "it": "Galles",
+  "pt": "País de Gales"
+ },
+ "SRB:Serbia": {},
+ "SRB:Vojvodina": {
+  "fr": "Voïvodine",
+  "en": "Vojvodina",
+  "de": "Vojvodina",
+  "es": "Voivodina",
+  "it": "Voivodina",
+  "pt": "Voivodina"
+ },
+ "TZA:Tanzania": {},
+ "TZA:Zanzibar": {}
 }

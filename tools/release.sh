@@ -3,7 +3,8 @@
 # sources' folder, --refresh-history), tested, then tagged v<version> (the packages' typst.toml,
 # one version for both) and attached to that GitHub release, their sha256 in the notes, with the
 # manual (docs/manual.typ) compiled on them. Run from
-# a clean checkout of main, gh signed in. Notosaurus then takes them with its tools/atlas_fetch.py.
+# a clean checkout of main, gh signed in. The sources are kept in the machine's sources folder
+# (tools/atlas.py: downloaded once per machine), unless a folder is given. Notosaurus then takes them with its tools/atlas_fetch.py.
 #
 #   tools/release.sh [folder] [--refresh-history]
 #   tools/release.sh --upload <folder>   # archives built already (in <folder>), uploaded as they are
