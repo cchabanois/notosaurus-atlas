@@ -118,7 +118,7 @@
   if i == none {
     let said = what-is(name, "city", history: history)
     if said != none { panic("no city called \"" + name + "\" in the atlas: " + said) }
-    panic("no city called \"" + name + "\" in the atlas (a country's capital, its largest cities, the places of history lessons): leave it out")
+    panic("no city called \"" + name + "\" in the atlas (a country's capital, its regions' capitals, its largest cities, the places of history lessons): leave it out")
   }
   atlas.cities.at(i)
 }
@@ -837,6 +837,21 @@
   out
 }
 
+// The atlas's populations of cities, by their names (as `cities` takes them: "Tripoli, Libya"
+// for one of several), for `values`: each its urban area's, in millions, rounded to a tenth
+// (0.1 at least). Natural Earth's POP_MAX (populated places, 5.1.2): for the some 500 largest
+// urban areas, the UN's World Urbanization Prospects (2007 revision) estimate as Natural Earth
+// took it in 2010; for the others, LandScan's of the same years. Circa 2010, then: write
+// another source's numbers when the map needs today's.
+#let population(..names) = {
+  if names.named().len() > 0 { panic("population takes cities' names: population(\"Tokyo\", \"Delhi\")") }
+  names.pos().map(name => {
+    if type(name) != str { panic("population takes cities' names, not " + repr(name)) }
+    let c = find-city(name, ())
+    (name, calc.max(0.1, calc.round(c.p / 1000000, digits: 1)))
+  }).to-dict()
+}
+
 // countries: shown white and framed (names or codes); cities: a red dot each; regions: of
 // the countries shown, coloured, their country's others outlined; rivers: blue lines;
 // reliefs (mountains, deserts, plains, peninsulas, islands) and waters (oceans, seas, gulfs,
@@ -921,17 +936,16 @@
   let about = shown + grouped.filter(code => code not in shown)
   about += zone-sets.map(z => z.countries).join(default: ()).filter(code => code not in about).dedup()
   // Values: a city's circle, its area as its value (proportional circles: the largest cities'
-  // population); the cities valued are shown. "population": each city's of the atlas, in
-  // millions (Natural Earth's, its urban area's), when the description gives none
-  let values = if values == "population" {
-    let found = cities.map(name => (name, find-city(name, shown + sets.map(g => g.countries).join(default: ()), history: history)))
-    found.map(((name, c)) => (name, calc.max(0.1, calc.round(c.p / 1000000, digits: 1)))).to-dict()
-  } else { values }
+  // population, given with their source); the cities valued are shown. The atlas's own
+  // populations are population()'s, asked by name: never taken for numbers of the map's own
+  if values == "population" {
+    panic("values: \"population\" is no more: values are numbers with their source, (\"Tokyo\": 37.4, \"Delhi\": 32.9), or the atlas's own, population(\"Tokyo\", \"Delhi\") (Natural Earth's urban areas, circa 2010)")
+  }
   if values != (:) and value-unit == none {
     panic("values need their unit, as the legend writes it (unit: \"millions d'habitants\")")
   }
   if type(values) != dictionary {
-    panic("values is a dictionary, a city's name and its value: (\"Tokyo\": 37.4, \"Delhi\": 32.9), or \"population\"")
+    panic("values is a dictionary, a city's name and its value: (\"Tokyo\": 37.4, \"Delhi\": 32.9), or population(\"Tokyo\", \"Delhi\")")
   }
   for (name, v) in values {
     if type(v) not in (int, float) or v <= 0 { panic("a value is a number above 0: \"" + name + "\": " + repr(v)) }

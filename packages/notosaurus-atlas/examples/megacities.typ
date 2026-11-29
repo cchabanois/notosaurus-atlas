@@ -1,9 +1,10 @@
-// Values: the largest cities, sized by their population
-#import "@preview/notosaurus-atlas:0.20.0": map
+// Values: the largest cities of the Americas in 2018, sized by their population (UN figures)
+#import "@preview/notosaurus-atlas:0.21.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
+// Urban agglomerations in 2018, in millions: UN DESA, World Urbanization Prospects: The 2018 Revision
 #map(
-  cities: ("Tokyo", "Delhi", "Shanghai", "São Paulo", "Mexico City", "Cairo", "Mumbai", "New York", "Lagos", "Paris"),
-  values: "population",
+  values: ("São Paulo": 21.7, "Mexico City": 21.6, "New York": 18.8, "Buenos Aires": 15.0,
+    "Rio de Janeiro": 13.3, "Los Angeles": 12.5, "Bogotá": 10.6, "Lima": 10.4),
   unit: "million people",
 )

@@ -36,7 +36,7 @@ def preamble(package: str) -> str:
     return (
         '#set text(font: "DejaVu Sans")\n'
         "#set page(width: auto, height: auto, margin: 6pt)\n"
-        f'#import "@preview/{package}:{VERSION}": map\n'
+        f'#import "@preview/{package}:{VERSION}": map, population\n'
     )
 
 
