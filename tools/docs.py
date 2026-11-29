@@ -1,0 +1,224 @@
+"""The packages' documentation: their examples' images and the documentation site.
+
+Each package's examples are packages/<name>/examples/<example>.typ, a document each as its
+reader writes it (`#import "@preview/<name>:<version>": map`), its first line a comment saying
+what it shows. They are compiled as the tests compile maps (tests/atlas_typst.py: the
+checkout's packages, the data of dist/'s archives, Typst's own fonts and DejaVu Sans only).
+
+  python tools/docs.py images         # each example's PNG beside it (the READMEs show them)
+  python tools/docs.py site <folder>  # the site GitHub Pages serves: index, gallery
+
+The images are made here, never by hand: run `images` again after a change to an example or to
+a lib.typ, and commit them. The site's images are made again each time it is built."""
+
+import html
+import shutil
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+from atlas_typst import FOLDERS, PAST, PRESENT, VERSION, compile_document, packages  # noqa: E402
+
+REPOSITORY = "https://github.com/cchabanois/notosaurus-atlas"
+PPI = 200  # an 8 cm map some 630 pixels wide: sharp on a README, light enough to commit
+
+
+# The gallery's order (the simplest first); an example not listed comes after, by name
+ORDER = (
+    "france", "france-regions", "us-regions", "italy-reliefs-waters", "deutschland", "european-union",
+    "megacities", "vasco-da-gama", "oil-flows", "arctic", "france-overseas",
+    "europe-1815", "africa-1900", "europe-1914", "germany-1946", "europe-1960",
+)  # fmt: skip
+
+
+def examples(package: str | None = None) -> list[Path]:
+    """The examples, the present's first, each package's in the gallery's order."""
+    names = (package,) if package else (PRESENT, PAST)
+    rank = lambda p: (ORDER.index(p.stem) if p.stem in ORDER else len(ORDER), p.stem)  # noqa: E731
+    return [p for name in names for p in sorted((FOLDERS[name] / "examples").glob("*.typ"), key=rank)]
+
+
+def title(example: Path) -> str:
+    """What an example shows: its first line's comment."""
+    first = example.read_text(encoding="utf-8").splitlines()[0]
+    if not first.startswith("// "):
+        raise ValueError(f"{example.name}: its first line is a comment saying what it shows")
+    return first.removeprefix("// ")
+
+
+def render(example: Path) -> bytes:
+    png = compile_document(example, format="png", ppi=PPI)
+    if isinstance(png, list):
+        raise ValueError(f"{example.name}: one page, not {len(png)}")
+    return png
+
+
+def render_all(found: list[Path]) -> list[bytes]:
+    packages()  # (unpacked once, before the threads)
+    with ThreadPoolExecutor() as pool:
+        return list(pool.map(render, found))
+
+
+def images() -> None:
+    found = examples()
+    for example, png in zip(found, render_all(found), strict=True):
+        example.with_suffix(".png").write_bytes(png)
+        print(example.relative_to(ROOT).with_suffix(".png"))
+    for png in (p for name in (PRESENT, PAST) for p in (FOLDERS[name] / "examples").glob("*.png")):
+        if not png.with_suffix(".typ").is_file():
+            png.unlink()
+            print(f"{png.relative_to(ROOT)}: removed (no example)")
+
+
+PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="home" href="index.html">notosaurus-atlas</a>
+<nav><a href="index.html">Home</a><a href="gallery.html">Gallery</a>{manual}<a href="{repository}">GitHub</a></nav>
+</header>
+<main>
+{body}
+</main>
+<footer>notosaurus-atlas {version}: code under the MIT License; data from Natural Earth (public domain),
+Unicode CLDR (Unicode License v3), Wikidata (CC0), OpenHistoricalMap (CC0) and historical-basemaps
+(GPL-3.0): <a href="{repository}#licences">licences</a>.</footer>
+<script>
+for (const button of document.querySelectorAll("button.copy")) {{
+  button.addEventListener("click", async () => {{
+    const code = button.parentElement.querySelector("code").textContent;
+    try {{
+      await navigator.clipboard.writeText(code);
+      button.textContent = "Copied";
+    }} catch {{
+      button.textContent = "Select and copy";
+    }}
+    setTimeout(() => (button.textContent = "Copy"), 1500);
+  }});
+}}
+</script>
+</body>
+</html>
+"""
+
+INDEX = """<h1>notosaurus-atlas</h1>
+<p class="lead">A ready-made school atlas for <a href="https://typst.app">Typst</a>: one function,
+<code>map()</code>, draws a geographic map from names only. You never give an outline, a coordinate
+or a position: the atlas has the places, the map frames them, colours them, places their names
+and draws its legend.</p>
+<div class="cards">
+<a class="card" href="gallery.html#{first}"><img src="images/{first}.png" alt="{first_title}"></a>
+<a class="card" href="gallery.html#{second}"><img src="images/{second}.png" alt="{second_title}"></a>
+<a class="card" href="gallery.html#{third}"><img src="images/{third}.png" alt="{third_title}"></a>
+</div>
+<h2>Two packages</h2>
+<ul>
+<li><a href="{repository}/tree/main/packages/notosaurus-atlas"><strong>notosaurus-atlas</strong></a>:
+today's world. Countries, cities, regions, rivers, reliefs and waters by their names in English,
+French, German, Spanish, Italian or Portuguese; groups with a legend, values, sea routes, flows,
+polar views, insets for far lands.</li>
+<li><a href="{repository}/tree/main/packages/notosaurus-atlas-history"><strong>notosaurus-atlas-history</strong></a>:
+the same map with the borders of a past year, 1815 to 1991.</li>
+</ul>
+<h2>Install</h2>
+<p>The packages are not on Typst Universe: download both archives of the
+<a href="{repository}/releases/latest">latest release</a> and unpack each as a local package, in
+<code>{{data-dir}}/typst/packages/preview/&lt;name&gt;/{version}/</code> (on Linux
+<code>~/.local/share/typst/packages/preview/</code>; see
+<a href="https://github.com/typst/packages#local-packages">Typst's local packages</a> for other
+systems). notosaurus-atlas-history imports notosaurus-atlas, so both go there.</p>
+<pre><code>mkdir -p ~/.local/share/typst/packages/preview/notosaurus-atlas/{version} \\
+         ~/.local/share/typst/packages/preview/notosaurus-atlas-history/{version}
+tar -xzf notosaurus-atlas-{version}.tar.gz \\
+    -C ~/.local/share/typst/packages/preview/notosaurus-atlas/{version}
+tar -xzf notosaurus-atlas-history-{version}.tar.gz \\
+    -C ~/.local/share/typst/packages/preview/notosaurus-atlas-history/{version}</code></pre>
+<h2>Start</h2>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>{start}</code></pre></div>
+<p>Then see the <a href="gallery.html">gallery</a>{manual_line}, and each package's README:
+<a href="{repository}/tree/main/packages/notosaurus-atlas#readme">notosaurus-atlas</a>,
+<a href="{repository}/tree/main/packages/notosaurus-atlas-history#readme">notosaurus-atlas-history</a>.</p>
+<p>Made for <a href="https://github.com/cchabanois/notosaurus">Notosaurus</a>, which turns a lesson
+into flashcards: its AI writes a figure's names, this atlas draws the map. It works in any Typst
+document.</p>
+"""
+
+
+def site(folder: Path, manual: Path | None = None) -> None:
+    """The documentation site in `folder` (made anew): index.html, gallery.html, style.css,
+    images/ (every example's), manual.pdf when given."""
+    if folder.exists():
+        shutil.rmtree(folder)
+    (folder / "images").mkdir(parents=True)
+    shutil.copy(ROOT / "docs" / "style.css", folder / "style.css")
+    found = examples()
+    for example, png in zip(found, render_all(found), strict=True):
+        (folder / "images" / f"{example.stem}.png").write_bytes(png)
+    if manual:
+        shutil.copy(manual, folder / "manual.pdf")
+    nav = '<a href="manual.pdf">Manual (PDF)</a>' if manual else ""
+
+    def page(name: str, heading: str, body: str) -> None:
+        text = PAGE.format(title=heading, manual=nav, repository=REPOSITORY, body=body, version=VERSION)
+        (folder / name).write_text(text, encoding="utf-8")
+
+    def code(text: str) -> str:
+        button = '<button class="copy" type="button">Copy</button>'
+        return f'<div class="code">{button}<pre><code>{html.escape(text)}</code></pre></div>'
+
+    first, second, third = (p for p in found if p.stem in ("france", "vasco-da-gama", "europe-1914"))
+    start = (FOLDERS[PRESENT] / "examples" / "france.typ").read_text(encoding="utf-8")
+    page(
+        "index.html",
+        "notosaurus-atlas",
+        INDEX.format(
+            repository=REPOSITORY,
+            version=VERSION,
+            first=first.stem,
+            first_title=html.escape(title(first)),
+            second=second.stem,
+            second_title=html.escape(title(second)),
+            third=third.stem,
+            third_title=html.escape(title(third)),
+            start=html.escape(start),
+            manual_line=', the <a href="manual.pdf">manual</a> (PDF)' if manual else "",
+        ),
+    )
+    sections = []
+    for name, heading in ((PRESENT, "Today's world: notosaurus-atlas"), (PAST, "Past years: notosaurus-atlas-history")):
+        items = []
+        for example in examples(name):
+            source = example.read_text(encoding="utf-8")
+            items.append(
+                f'<section class="example" id="{example.stem}">\n'
+                f'<h3><a href="#{example.stem}">{html.escape(title(example))}</a></h3>\n'
+                f'<img src="images/{example.stem}.png" alt="{html.escape(title(example))}" loading="lazy">\n'
+                f"{code(source)}\n</section>"
+            )
+        sections.append(f"<h2>{heading}</h2>\n" + "\n".join(items))
+    intro = (
+        "<h1>Gallery</h1>\n<p>Each map with the whole document that draws it, compiled from the "
+        f'<a href="{REPOSITORY}/tree/main/packages">packages\' examples</a> each time this site is built.</p>'
+    )
+    page("gallery.html", "Gallery · notosaurus-atlas", intro + "\n" + "\n".join(sections))
+
+
+def main(argv: list[str]) -> None:
+    if argv[:1] == ["images"] and len(argv) == 1:
+        images()
+    elif argv[:1] == ["site"] and len(argv) in (2, 3):
+        site(Path(argv[1]), Path(argv[2]) if len(argv) == 3 else None)
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

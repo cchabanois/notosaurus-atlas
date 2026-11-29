@@ -1,30 +1,146 @@
 # notosaurus-atlas-history
 
-The borders of a past year for [notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas)'s map: from the
-Congress of Vienna to the end of the Cold War (1815 to 1991), in eleven layers, each standing for
-the years around it (1914's from 1914 to 1918, 1960's from 1949 to 1974…). Its `map` is
-notosaurus-atlas's, the same in every way, with `year` drawing the states of then: their borders,
-their names, the colonies with their empire.
+School maps of a past year for Typst: the map of
+[notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas),
+with the borders of any year from 1815 to 1991.
+
+Its `map` is notosaurus-atlas's, the same in every way. `year` draws the states of that year:
+their borders, their names, and the colonies with their empire. Made for
+[Notosaurus](https://github.com/cchabanois/notosaurus), it works in any Typst document. The
+[gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html) shows every example with its
+code.
+
+## Examples
+
+Two alliances in 1914:
+
+![Europe in 1914: the Triple Entente and the Triple Alliance](examples/europe-1914.png)
+
+```typ
+#import "@preview/notosaurus-atlas-history:0.20.0": map
+#set page(width: auto, height: auto, margin: 6pt)
+
+#map(year: 1914, groups: (
+  (name: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
+  (name: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
+))
+```
+
+An empire and every land it ruled, framed on a continent:
+
+![Africa in 1900: the colonial empires](examples/africa-1900.png)
+
+```typ
+#map(year: 1900, frame: "Africa", groups: (
+  (name: "British Empire", empire: "United Kingdom"),
+  (name: "French Empire", empire: "France"),
+  (name: "German Empire", empire: "Germany"),
+  (name: "Portuguese Empire", empire: "Portugal"),
+  (name: "Congo Free State", countries: ("Congo Free State",)),
+  (name: "Italian Empire", empire: "Italy"),
+  (name: "Spanish Empire", empire: "Spain"),
+))
+```
+
+States by their names at the time:
+
+![Germany in 1946: the four occupation zones](examples/germany-1946.png)
+
+```typ
+#map(year: 1946, groups: (
+  (name: "American zone", countries: ("American occupation zone in Germany",)),
+  (name: "British zone", countries: ("British occupation zone in Germany",)),
+  (name: "French zone", countries: ("French occupation zone in Germany",)),
+  (name: "Soviet zone", countries: ("Soviet occupation zone of Germany",)),
+), cities: ("Berlin", "Hamburg", "Munich", "Frankfurt"))
+```
+
+The Cold War's blocs:
+
+![Europe in 1960: NATO and the Warsaw Pact](examples/europe-1960.png)
+
+```typ
+#map(year: 1960, frame: "Europe", groups: (
+  (name: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "Belgium",
+    "Netherlands", "Luxembourg", "Norway", "Denmark", "Iceland", "Portugal", "Italy", "Greece",
+    "Turkey", "West Germany")),
+  (name: "Warsaw Pact", countries: ("Soviet Union", "Poland", "East Germany", "Czechoslovakia",
+    "Hungary", "Romania", "Bulgaria", "Albania")),
+))
+```
+
+After the Congress of Vienna:
+
+![Europe in 1815: the Holy Alliance](examples/europe-1815.png)
+
+```typ
+#map(year: 1815, groups: (
+  (name: "Holy Alliance", countries: ("Russia", "Austria", "Prussia")),
+), cities: ("Vienna", "Paris", "London"))
+```
+
+## Quick start
+
+The package is not on Typst Universe yet. Download both archives,
+`notosaurus-atlas-history-0.20.0.tar.gz` and `notosaurus-atlas-0.20.0.tar.gz`, from the
+[releases](https://github.com/cchabanois/notosaurus-atlas/releases). This package imports
+notosaurus-atlas at the same version, so unpack each as a local package in
+`{data-dir}/typst/packages/preview/<name>/0.20.0/`. On Linux, `{data-dir}` is `~/.local/share`.
+[Typst's local packages](https://github.com/typst/packages#local-packages) gives it for other
+systems. Then:
 
 ```typ
 #import "@preview/notosaurus-atlas-history:0.20.0": map
 
-#map(year: 1914, groups: (
-  (name: "Triple Entente", countries: ("France", "Royaume-Uni", "Russie")),
-  (name: "Triple Alliance", countries: ("Allemagne", "Autriche-Hongrie", "Italie")),
-))
-#map(year: 1960, countries: ("RDA", "RFA"), cities: ("Berlin",))
+#map(year: 1938, countries: ("Czechoslovakia",), cities: ("Prague",))
 ```
 
-It imports notosaurus-atlas at the same version.
+## The years
 
-## Licence
+`year` takes any year from 1815 to 1991. The atlas has eleven layers of borders. Each was taken
+on one day of its year and stands for the years around it:
 
-`MIT AND GPL-3.0-only`. The code (`lib.typ`) is under the MIT License (`LICENSE`). The borders
-(`borders/`) come from OpenHistoricalMap (CC0), the land it leaves to no state from André
-Ourednik's [historical-basemaps](https://github.com/aourednik/historical-basemaps), under the GNU
-General Public License v3 (`LICENSE-historical-basemaps`), the states' names from Wikidata (CC0).
-The borders are derived from GPL-3.0 data, so they are under the GPL-3.0 too, and **a map drawn
-of a past year reproduces them**. `NOTICE` says which file is under what.
+| Layer | Stands for | What it shows |
+| --- | --- | --- |
+| 1815 | 1815–1858 | the Congress of Vienna's Europe |
+| 1866 | 1859–1870 | Italy made, Germany not yet |
+| 1880 | 1871–1884 | after Germany's unity, before Africa's partition |
+| 1900 | 1885–1913 | Africa partitioned |
+| 1914 | 1914–1918 | the First World War's Europe |
+| 1925 | 1919–1937 | between the wars |
+| 1938 | 1938 | after the Anschluss, before Munich |
+| 1942 | 1939–1944 | Europe under Germany, Asia under Japan |
+| 1946 | 1945–1948 | Germany's four zones |
+| 1960 | 1949–1974 | the Cold War, Africa's independence |
+| 1985 | 1975–1991 | the Cold War's last years |
+
+From 1992 on, `year` draws today's countries. A year before 1815 stops the map with a message
+listing the years the atlas has.
+
+A state is named as it was then, in any of the six languages (`"Austria-Hungary"`,
+`"Autriche-Hongrie"`), or by the usual name of today's country on its land when that is the
+state's own (`"Russia"` for the Russian Empire). If today's country was then another state's
+land, the error names the states that were there. A map of a past year takes no `regions`: the
+atlas's regions are today's. A group's `empire: "France"` holds the state and every land it ruled that year: its
+colonies and protectorates. Every other parameter is notosaurus-atlas's: see its
+[README](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas#readme).
+
+## Data and licences
+
+The package is under `MIT AND GPL-3.0-only`:
+
+- The code (`lib.typ`) is under the MIT License (`LICENSE`).
+- The borders (`borders/`) come from [OpenHistoricalMap](https://www.openhistoricalmap.org/)
+  (CC0).
+- The land OpenHistoricalMap leaves to no state (Africa's and Asia's states before their
+  colonisation, among others) comes from André Ourednik's
+  [historical-basemaps](https://github.com/aourednik/historical-basemaps), under the GNU General
+  Public License v3 (`LICENSE-historical-basemaps`).
+- The borders are cut to the land of [Natural Earth](https://www.naturalearthdata.com/) (public
+  domain).
+- The states' names come from [Wikidata](https://www.wikidata.org/) (CC0).
+
+The borders are derived from GPL-3.0 data, so they are under the GPL-3.0 too. **A map drawn of a
+past year reproduces them.** `NOTICE` says which file is under what.
 
 Source, build and tests: https://github.com/cchabanois/notosaurus-atlas

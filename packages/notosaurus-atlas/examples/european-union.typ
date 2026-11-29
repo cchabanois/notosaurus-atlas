@@ -1,0 +1,13 @@
+// Groups with a legend: the European Union's founders and its other members
+#import "@preview/notosaurus-atlas:0.20.0": map
+#set page(width: auto, height: auto, margin: 6pt)
+
+#map(
+  groups: (
+    (name: "Founders (1957)", countries: ("France", "Germany", "Italy", "Belgium", "Netherlands", "Luxembourg")),
+    (name: "Joined later", countries: ("Spain", "Portugal", "Ireland", "Denmark", "Greece", "Austria",
+      "Sweden", "Finland", "Poland", "Czechia", "Slovakia", "Hungary", "Slovenia", "Croatia",
+      "Romania", "Bulgaria", "Estonia", "Latvia", "Lithuania", "Cyprus", "Malta")),
+  ),
+  cities: ("Brussels", "Strasbourg"),
+)
