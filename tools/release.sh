@@ -1,7 +1,8 @@
 #!/bin/sh
 # A release of the atlas: its two archives built (tools/atlas.py, its arguments given to it: a
 # sources' folder, --refresh-history), tested, then tagged v<version> (the packages' typst.toml,
-# one version for both) and attached to that GitHub release, their sha256 in the notes. Run from
+# one version for both) and attached to that GitHub release, their sha256 in the notes, with the
+# manual (docs/manual.typ) compiled on them. Run from
 # a clean checkout of main, gh signed in. Notosaurus then takes them with its tools/atlas_fetch.py.
 #
 #   tools/release.sh [folder] [--refresh-history]
@@ -34,11 +35,13 @@ for archive in "$present" "$past"; do
   fi
 done
 ATLAS_DIST=$dist "$python" -m pytest -n auto -q
+manual=$dist/notosaurus-atlas-manual-$version.pdf
+ATLAS_DIST=$dist "$python" tools/docs.py manual "$manual"
 sums=$(cd "$dist" && sha256sum "notosaurus-atlas-$version.tar.gz" "notosaurus-atlas-history-$version.tar.gz")
 git tag -a "$tag" -m "notosaurus-atlas $version"
 git push origin "$tag"
-gh release create "$tag" "$present" "$past" --verify-tag --title "notosaurus-atlas $version" \
-  --notes "The Typst packages notosaurus-atlas $version (today's maps, MIT AND Unicode-3.0) and notosaurus-atlas-history $version (maps of a past year, MIT AND GPL-3.0-only): unpack each in a packages folder as preview/<name>/$version/.
+gh release create "$tag" "$present" "$past" "$manual" --verify-tag --title "notosaurus-atlas $version" \
+  --notes "The Typst packages notosaurus-atlas $version (today's maps, MIT AND Unicode-3.0) and notosaurus-atlas-history $version (maps of a past year, MIT AND GPL-3.0-only): unpack each in a packages folder as preview/<name>/$version/. The manual: notosaurus-atlas-manual-$version.pdf.
 
 sha256:
 \`\`\`

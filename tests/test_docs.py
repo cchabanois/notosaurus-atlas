@@ -6,7 +6,7 @@ import re
 import sys
 
 import pytest
-from atlas_typst import PAST, PRESENT, ROOT, VERSION, archive
+from atlas_typst import PAST, PRESENT, ROOT, VERSION, Refused, archive, compile_svg
 from PIL import Image
 
 sys.path.insert(0, str(ROOT / "tools"))
@@ -57,3 +57,25 @@ def test_the_readmes_show_their_examples():
         readme = (ROOT / "packages" / name / "README.md").read_text(encoding="utf-8")
         for path in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", readme):
             assert (ROOT / "packages" / name / path).is_file(), f"{name}'s README: {path}"
+
+
+MANUAL = (ROOT / "docs" / "manual.typ").read_text(encoding="utf-8")
+REFUSALS = re.findall(r"#refusal\(`([^`]+)`, `([^`]+)`(, past: true)?\)", MANUAL)
+
+
+def test_the_manual_is_compiled(tmp_path):
+    """The manual compiles, every map in it drawn (a refusal fails), and imports the packages
+    at their version."""
+    imports = re.findall(r'#import "@preview/([a-z-]+):([0-9.]+)"', MANUAL.split("\n= ")[0])
+    assert imports == [(PRESENT, VERSION), (PAST, VERSION)]
+    docs.manual(tmp_path / "manual.pdf")
+    assert (tmp_path / "manual.pdf").read_bytes().startswith(b"%PDF")
+
+
+def test_the_manual_quotes_the_refusals_as_the_map_says_them():
+    """Each refusal the manual shows is the map's own message for its code."""
+    assert len(REFUSALS) >= 10
+    for code, message, past in REFUSALS:
+        with pytest.raises(Refused) as refused:
+            compile_svg(code, past=bool(past))
+        assert message in str(refused.value), code

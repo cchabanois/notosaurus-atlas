@@ -74,6 +74,9 @@ The packages are not on Typst Universe yet.
 - Each package's README: [notosaurus-atlas](packages/notosaurus-atlas/README.md) (every
   parameter in a table), [notosaurus-atlas-history](packages/notosaurus-atlas-history/README.md)
   (the years it has).
+- The [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) (PDF, from `docs/manual.typ`): every parameter taught with a map drawn
+  for each, the data, the refusals, performance, licences. Each release has it attached from
+  0.21.0 on.
 - The [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html): every example
   with its code, on the documentation site (GitHub Pages).
 - The function's comments (`packages/notosaurus-atlas/lib.typ`, `one-map` and `map`), and
@@ -97,8 +100,8 @@ The packages are not on Typst Universe yet.
   `tools/atlas_cache.py` keeps its steps.
 - `tools/atlas-*.json`: what Wikidata gave (places of history, straits, regions', nations' and
   past states' names), committed so that the same atlas is built whatever day it is made.
-- `tools/docs.py`: the examples' images (`images`) and the documentation site (`site`), its
-  style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to
+- `tools/docs.py`: the examples' images (`images`), the manual (`manual`, from
+  `docs/manual.typ`) and the documentation site (`site`), its style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to
   GitHub Pages from main.
 - `tests/`: the build tool's cache, each package's map on built archives' data, the examples
   (`test_docs.py`).
@@ -133,6 +136,7 @@ the images again and commit them.
 
 ```sh
 .venv/bin/python tools/docs.py images           # each example's PNG beside it
+.venv/bin/python tools/docs.py manual manual.pdf  # the manual
 .venv/bin/python tools/docs.py site _site       # the documentation site, as Pages serves it
 ```
 
@@ -140,14 +144,14 @@ the images again and commit them.
 
 A full build needs the network for long (Overpass) and some 12 minutes, so releases are made
 locally, not in CI: raise `version` in both `typst.toml` (and the version the history's `lib.typ`
-imports, the examples' and the READMEs' imports), commit, then
+imports, the examples', the manual's and the READMEs' imports), commit, then
 
 ```sh
 tools/release.sh [sources folder]
 ```
 
-builds both archives, runs the tests on them, tags `v<version>` and creates the GitHub release
-with both attached (their sha256 in the notes). When the new data changes how an example draws, the
+builds both archives, runs the tests on them, compiles the manual, tags `v<version>` and creates
+the GitHub release with the three attached (the archives' sha256 in the notes). When the new data changes how an example draws, the
 tests say its image is outdated: build first (`tools/atlas.py`), make the images
 (`tools/docs.py images`), commit them, then `tools/release.sh --upload dist`. Notosaurus then pins them with its
 `tools/atlas_fetch.py <version>`. Never rebuild a released version under the same name:
