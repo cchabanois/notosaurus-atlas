@@ -904,6 +904,26 @@ def test_the_atlas_populations_asked_by_name():
         compile_svg('#population("Atlantis")')
 
 
+@pytest.mark.parametrize(
+    ("name", "home", "code", "two"), [("Hyderabad", "Pakistan", "PAK", "PK"), ("Valencia", "Spain", "ESP", "ES")]
+)
+def test_population_and_the_map_take_the_same_city(name, home, code, two):
+    """A name cities of several countries share: population() knew no map's countries and
+    took the most populated (India's Hyderabad, 6.4 million), the map then drawing its own
+    country's (Pakistan's) with India's number. population() refuses it, saying "Name, CC";
+    so written, the map draws the very city whose number it is."""
+    with pytest.raises(Refused, match=rf'several cities called "{name}".*"{name}, {two}"'):
+        compile_svg(f'#population("{name}")')
+    atlas = json.loads((atlas_folder() / "atlas.json").read_text(encoding="utf-8"))
+    city = next(c for c in atlas["cities"] if name.lower() in c["k"] and c["c"] == code)
+    value = max(0.1, round(city["p"] / 1_000_000, 1))
+    qualified = f"{name}, {two}"
+    drawn = f'#map(countries: ("{home}",), values: population("{qualified}"), unit: "millions")'
+    assert compile_svg(drawn) == compile_svg(
+        f'#map(countries: ("{home}",), values: ("{qualified}": {value}), unit: "millions")'
+    )
+
+
 def _dashed_length(svg: str) -> float:
     """How long the dashed lines are (a zone's outline), along their segments."""
     total = 0.0

@@ -1,10 +1,10 @@
 // The manual of notosaurus-atlas and notosaurus-atlas-history: every map in it drawn as it is
 // read, by the code beside it (tools/docs.py manual; tests/test_docs.py checks each refusal it
 // quotes against Typst's own message)
-#import "@preview/notosaurus-atlas:0.22.0": map, population, atlas-icon, map-icons
-#import "@preview/notosaurus-atlas-history:0.22.0" as history
+#import "@preview/notosaurus-atlas:0.22.1": map, population, atlas-icon, map-icons
+#import "@preview/notosaurus-atlas-history:0.22.1" as history
 
-#let version = "0.22.0"
+#let version = "0.22.1"
 #let accent = rgb("#0b6aa8")
 
 #set document(title: "notosaurus-atlas: the manual", author: "Chabanois Cédric")
@@ -122,9 +122,9 @@ give it for other systems.
 
 ```sh
 dir=~/.local/share/typst/packages/preview
-mkdir -p $dir/notosaurus-atlas/0.22.0 $dir/notosaurus-atlas-history/0.22.0
-tar -xzf notosaurus-atlas-0.22.0.tar.gz -C $dir/notosaurus-atlas/0.22.0
-tar -xzf notosaurus-atlas-history-0.22.0.tar.gz -C $dir/notosaurus-atlas-history/0.22.0
+mkdir -p $dir/notosaurus-atlas/0.22.1 $dir/notosaurus-atlas-history/0.22.1
+tar -xzf notosaurus-atlas-0.22.1.tar.gz -C $dir/notosaurus-atlas/0.22.1
+tar -xzf notosaurus-atlas-history-0.22.1.tar.gz -C $dir/notosaurus-atlas-history/0.22.1
 ```
 
 Then import one of them, not both:
@@ -135,8 +135,8 @@ Then import one of them, not both:
   import. Its licence is the GPL-3.0's for the borders of past years (@licences).
 
 ```typ
-#import "@preview/notosaurus-atlas:0.22.0": map           // today's world
-#import "@preview/notosaurus-atlas-history:0.22.0": map   // today's world and past years
+#import "@preview/notosaurus-atlas:0.22.1": map           // today's world
+#import "@preview/notosaurus-atlas-history:0.22.1": map   // today's world and past years
 ```
 
 Both packages also export `population` (@values).
@@ -381,7 +381,9 @@ name, as a dictionary for `values`: `population("Tokyo", "Delhi")`. They are eac
 area in millions, rounded to a tenth, from Natural Earth's populated places (5.1.2, `POP_MAX`),
 and they date from *circa 2010*. For the 500 or so largest urban areas they are the UN's
 _World Urbanization Prospects_ (2007 revision) estimates, taken by Natural Earth in 2010; for
-the others they are derived from LandScan. Write a newer source's numbers when the map needs
+the others they are derived from LandScan. A name cities of several countries share (Hyderabad, Valencia, London) is refused by
+`population()`, which knows no map's countries: write the one meant with its country,
+`population("Hyderabad, PK")`, and the map draws that very city. Write a newer source's numbers when the map needs
 today's. In French, German, Spanish, Italian and Portuguese (`#set text(lang: …)`), the legend
 writes a decimal comma.
 
@@ -607,7 +609,7 @@ come under it.
 #block(fill: rgb("#eef5fb"), stroke: 0.6pt + accent, radius: 3pt, inset: 9pt, width: 100%, {
   set par(justify: false)
   [*Import notosaurus-atlas-history* for maps of past years:
-  `#import "@preview/notosaurus-atlas-history:0.22.0": map`. Its `map` replaces notosaurus-atlas's
+  `#import "@preview/notosaurus-atlas-history:0.22.1": map`. Its `map` replaces notosaurus-atlas's
   (import one or the other, not both): it takes `year`, and draws today's world as well. *Its
   borders of past years are under the GPL-3.0* (derived from historical-basemaps, @licences): a
   map drawn of a past year reproduces them.]
@@ -750,6 +752,8 @@ A parameter given wrong:
 #refusal(`#map(cities: ("Paris", "Lyon"), values: ("Paris": 12, "Lyon": 2))`, `values need their unit, as the legend writes it (unit: "millions d'habitants")`)
 
 #refusal(`#map(cities: ("Tokyo",), values: "population", unit: "millions")`, `values: "population" is no more: values are numbers with their source, ("Tokyo": 37.4, "Delhi": 32.9), or the atlas's own, population("Tokyo", "Delhi") (Natural Earth's urban areas, circa 2010)`)
+
+#refusal(`#map(countries: ("Pakistan",), values: population("Hyderabad"), unit: "millions")`, `several cities called "Hyderabad" in the atlas: population needs the one meant, "Hyderabad, IN" or "Hyderabad, PK" (written so in values, the map draws that one)`)
 
 #refusal(`#map(routes: ((name: "R", places: ("Madrid", "Lisbon")),))`, `"Madrid" is not by the sea: a sea route passes ports, capes, canals, seas and straits, countries or islands by the sea`)
 

@@ -19,7 +19,7 @@ Two alliances in 1914:
 ![Europe in 1914: the Triple Entente and the Triple Alliance](examples/europe-1914.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.22.0": map
+#import "@preview/notosaurus-atlas-history:0.22.1": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1914, groups: (
@@ -84,15 +84,15 @@ After the Congress of Vienna:
 ## Quick start
 
 The package is not on Typst Universe yet. Download both archives,
-`notosaurus-atlas-history-0.22.0.tar.gz` and `notosaurus-atlas-0.22.0.tar.gz`, from the
+`notosaurus-atlas-history-0.22.1.tar.gz` and `notosaurus-atlas-0.22.1.tar.gz`, from the
 [releases](https://github.com/cchabanois/notosaurus-atlas/releases). This package imports
 notosaurus-atlas at the same version, so unpack each as a local package in
-`{data-dir}/typst/packages/preview/<name>/0.22.0/`. On Linux, `{data-dir}` is `~/.local/share`.
+`{data-dir}/typst/packages/preview/<name>/0.22.1/`. On Linux, `{data-dir}` is `~/.local/share`.
 [Typst's local packages](https://github.com/typst/packages#local-packages) gives it for other
 systems. Then:
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.22.0": map
+#import "@preview/notosaurus-atlas-history:0.22.1": map
 
 #map(year: 1938, countries: ("Czechoslovakia",), cities: ("Prague",))
 ```

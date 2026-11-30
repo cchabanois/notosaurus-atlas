@@ -63,6 +63,7 @@ Needs shapely (requirements.txt): regions simplified together, their borders sha
 
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import math
@@ -70,6 +71,7 @@ import os
 import re
 import sys
 import tarfile
+import threading
 import time
 import tomllib
 import unicodedata
@@ -576,14 +578,34 @@ def fetch(name: str, folder: Path | None = None, url: str | None = None) -> byte
     if folder and (folder / name).is_file():
         return (folder / name).read_bytes()
     request = urllib.request.Request(url or SOURCE + name, headers={"User-Agent": "notosaurus-atlas (tools/atlas.py)"})
-    for wait in (10, 30, 60, 0):  # Wikipedia's and Wikidata's APIs ask to wait when asked too often (429)
+    return asked(request, timeout=120, waits=(10, 30, 60))
+
+
+# What a server answers when it cannot answer now: asked again a little later (Wikipedia's and
+# Wikidata's APIs say 429 when asked too often, Overpass 429 or 504 when its queue is full)
+RETRIED = {408, 429, 500, 502, 503, 504}
+
+
+def asked(request: urllib.request.Request, timeout: float, waits: tuple[float, ...], check=None) -> bytes:
+    """A request's answer, asked again after each of `waits` (seconds) when the network fails
+    (no connection, a timeout, an answer cut short), when the server is busy or failing
+    (RETRIED), or when `check` refuses the answer (raising ValueError): the last failure raised
+    after the last wait. Another HTTP error (404) at once."""
+    for wait in (*waits, None):
         try:
-            with urllib.request.urlopen(request, timeout=120) as response:
-                return response.read()
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                raw = response.read()
+            if check is not None:
+                check(raw)
+            return raw
         except urllib.error.HTTPError as e:
-            if e.code != 429 or not wait:
+            if e.code not in RETRIED or wait is None:
                 raise
-            time.sleep(wait)
+        except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError):
+            if wait is None:
+                raise
+        print(f"{request.full_url[:80]}: failed, asked again in {wait} s", file=sys.stderr)
+        time.sleep(wait)
     raise AssertionError("unreachable")
 
 
@@ -638,7 +660,7 @@ def kept_places(listed: list, file: Path, prefix: str, folder: Path | None, refr
         if not new and list(before) == titles:
             if unlabelled:
                 kept = [{"title": t, "n": before[t]["n"], "l": before[t]["l"], "xy": before[t]["xy"]} for t in titles]
-                file.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                written(file, (json.dumps(kept, ensure_ascii=False, indent=1) + "\n").encode())
             return [{"n": before[t]["n"], "l": before[t].get("l", {}), "xy": tuple(before[t]["xy"])} for t in titles]
         found = dict(zip([t for t, _ in new], wikidata_places(new, prefix + "-new", None) if new else [], strict=True))
         places = [
@@ -648,7 +670,7 @@ def kept_places(listed: list, file: Path, prefix: str, folder: Path | None, refr
     else:
         places = wikidata_places(listed, prefix, folder)
     kept = [{"title": t, "n": p["n"], "l": p["l"], "xy": list(p["xy"])} for t, p in zip(titles, places, strict=True)]
-    file.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    written(file, (json.dumps(kept, ensure_ascii=False, indent=1) + "\n").encode())
     return places
 
 
@@ -699,6 +721,17 @@ def wikidata_places(listed: list, prefix: str, folder: Path | None = None, missi
     return places
 
 
+def written(path: Path, data: bytes) -> None:
+    """A file written whole or not at all: aside (a name of this process's and thread's own),
+    then renamed over it (a build stopped halfway, or two threads writing it, leave no half file)."""
+    aside = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.part")
+    try:
+        aside.write_bytes(data)
+        aside.replace(path)
+    finally:
+        aside.unlink(missing_ok=True)
+
+
 def sources_folder() -> Path:
     """Where the sources are kept by default: the machine's cache, outside git."""
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "notosaurus-atlas-sources"
@@ -727,9 +760,7 @@ class Sources:
         raw = ask()
         if path:
             path.parent.mkdir(parents=True, exist_ok=True)
-            aside = path.with_name(f".{path.name}.{os.getpid()}.part")
-            aside.write_bytes(raw)
-            aside.replace(path)
+            written(path, raw)
         return raw
 
 
@@ -738,22 +769,33 @@ def overpass_query(query: str) -> str:
     return f'[out:json][timeout:900][date:"{OHM_DATE}"];{query}'
 
 
+class OverpassError(ValueError):
+    """An Overpass answer that is not the whole answer: its "remark" says what stopped it
+    (a runtime error, a timeout, out of memory), its elements cut short."""
+
+
+def overpass_checked(raw: bytes) -> dict:
+    """An Overpass answer read, refused (OverpassError) unless whole: JSON, its elements there,
+    no remark (Overpass answers 200 with a remark when a query stops halfway)."""
+    try:
+        data = json.loads(raw)
+    except ValueError as e:
+        raise OverpassError(f"Overpass's answer is not JSON (cut short?): {e}") from e
+    if not isinstance(data, dict) or "elements" not in data:
+        raise OverpassError("Overpass's answer has no elements")
+    if data.get("remark"):
+        raise OverpassError(f"Overpass's answer is not whole: {data['remark']}")
+    return data
+
+
 def overpass(query: str) -> bytes:
     """What OpenHistoricalMap's Overpass answers `query` (overpass_query's), its bytes: a layer's
-    states are some 150 MB (kept by Sources)."""
+    states are some 150 MB (kept by Sources). An answer not whole (overpass_checked) asked again,
+    then refused: never kept."""
     request = urllib.request.Request(
         OHM, data=urllib.parse.urlencode({"data": query}).encode(), headers={"User-Agent": "notosaurus-atlas"}
     )
-    for wait in (30, 60, 120, 0):  # (busy: 429, or 504 when its queue is full)
-        try:
-            with urllib.request.urlopen(request, timeout=1200) as response:
-                raw = response.read()
-            break
-        except urllib.error.HTTPError as e:
-            if e.code not in (429, 504) or not wait:
-                raise
-            time.sleep(wait)
-    return raw
+    return asked(request, timeout=1200, waits=(30, 60, 120), check=overpass_checked)
 
 
 def on(tags: dict, day: str) -> bool:
@@ -876,7 +918,7 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
                 articles[title] = labels(named.get(of.get(target, ""), {})) or [title]
             languages[title] = wikidata_languages(named.get(of.get(target, ""), {}))
     found = {"items": items, "articles": articles, "languages": languages}
-    BORDERS_FILE.write_text(json.dumps(found, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    written(BORDERS_FILE, (json.dumps(found, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode())
     return found
 
 
@@ -1659,10 +1701,8 @@ def region_names(codes: list[str], refresh: bool = False) -> dict[str, dict[str,
         for code in batch:
             kept[code] = {lang: found[code][lang] for lang in CLDR_LANGUAGES if lang in found[code]}
     kept = {c: kept[c] for c in codes}
-    REGIONS_FILE.write_text(
-        json.dumps(kept, ensure_ascii=False, separators=(",", ":"))[1:-1].replace('},"', '},\n"').join("{}") + "\n",
-        encoding="utf-8",
-    )
+    text = json.dumps(kept, ensure_ascii=False, separators=(",", ":"))[1:-1].replace('},"', '},\n"').join("{}")
+    written(REGIONS_FILE, (text + "\n").encode())
     return kept
 
 
@@ -1713,9 +1753,7 @@ def nation_names(nations: dict, refresh: bool = False) -> dict[str, dict[str, st
             for b in download(f"wikidata-nation-{code}-{fold(name)}.json", None, url)["results"]["bindings"]:
                 found.setdefault(b["l"]["xml:lang"], b["l"]["value"])
             kept[key] = {lang: found[lang] for lang in CLDR_LANGUAGES if lang in found}
-    NATIONS_FILE.write_text(
-        json.dumps(dict(sorted(kept.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
+    written(NATIONS_FILE, (json.dumps(dict(sorted(kept.items())), ensure_ascii=False, indent=1) + "\n").encode())
     return kept
 
 
@@ -2639,13 +2677,15 @@ def build(
         else downloaded (or asked: Overpass's `query`), once, then kept."""
         pin = f"{OHM} {overpass_query(query)}" if query is not None else url or SOURCE + name
         path = sources.path(name, pin)
+        # (an Overpass answer kept, by a build before this check or by hand: refused unless whole)
+        read = overpass_checked if query is not None else json.loads
         if not (path and path.is_file()):
             ask = (lambda: overpass(overpass_query(query))) if query is not None else lambda: fetch(name, None, url)
             raw = sources.get(name, pin, ask)
             if not (path and path.is_file()):
-                return cache.source(name, lambda: json.loads(raw), hashlib.sha256(raw).hexdigest())
+                return cache.source(name, lambda: read(raw), hashlib.sha256(raw).hexdigest())
         assert path is not None
-        return cache.source(name, lambda: json.loads(path.read_bytes()), cache.file_key(path))
+        return cache.source(name, lambda: read(path.read_bytes()), cache.file_key(path))
 
     files = (COUNTRIES, PLACES, RIVERS, RIVERS_EUROPE, RELIEFS, WATERS, LAKES, REGIONS, CAPES)
     with ThreadPoolExecutor() as pool:  # all at once
