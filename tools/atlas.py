@@ -86,6 +86,7 @@ from pathlib import Path
 import shapely
 import shapely.affinity
 from atlas_cache import Cache, Node
+from atlas_sources import Release
 from shapely.geometry import shape
 from shapely.ops import polygonize, polylabel
 
@@ -745,28 +746,44 @@ def sources_folder() -> Path:
 class Sources:
     """Where the sources' raw bytes are kept: a folder given (each by its name), the machine's
     sources folder (`keyed`: each under a key of what pins it, so that a pinned source is
-    downloaded once), or none (each downloaded every time)."""
+    downloaded once), or none (each downloaded every time). Keyed, a source not kept is looked
+    for in the repository's release `sources` (tools/atlas_sources.py) before its server is
+    asked; `used`: each source a build read, kept or not, by its file (key/name) and pin."""
 
-    def __init__(self, folder: Path | None, keyed: bool = False) -> None:
-        self.folder, self.keyed = folder, keyed
+    def __init__(self, folder: Path | None, keyed: bool = False, release: Release | None = None) -> None:
+        self.folder, self.keyed, self.release = folder, keyed, release
+        self.used: dict[str, str] = {}
 
     def path(self, name: str, pin: str) -> Path | None:
         if self.folder is None:
             return None
         if not self.keyed:
             return self.folder / name
-        return self.folder / hashlib.sha256(pin.encode()).hexdigest()[:16] / name
+        key = hashlib.sha256(pin.encode()).hexdigest()[:16]
+        self.used[f"{key}/{name}"] = pin
+        return self.folder / key / name
 
     def get(self, name: str, pin: str, ask: Callable[[], bytes]) -> bytes:
-        """A source's bytes: kept, else asked (downloaded) then kept, written aside then renamed."""
+        """A source's bytes: kept, else the sources' release's, else asked (downloaded) then
+        kept, written aside then renamed."""
         path = self.path(name, pin)
         if path and path.is_file():
             return path.read_bytes()
+        if path and self.release is not None:
+            raw = self.release.get(name, pin)
+            if raw is not None:
+                return raw
         raw = ask()
         if path:
             path.parent.mkdir(parents=True, exist_ok=True)
             written(path, raw)
         return raw
+
+    def write_used(self, path: Path) -> None:
+        """The sources a build read, for tools/atlas_sources.py publish: keyed only."""
+        if self.keyed:
+            used = [{"file": f, "pin": p} for f, p in sorted(self.used.items())]
+            path.write_text(json.dumps(used, indent=1) + "\n", encoding="utf-8")
 
 
 def overpass_query(query: str) -> str:
@@ -2738,10 +2755,14 @@ def _outlines(data, outlines: bool = False) -> str:
 
 def sources_for(given: Path | None, bypass: bool = False) -> Sources:
     """Where a build keeps its sources: the folder given (by name), else none when `bypass`,
-    else the machine's sources folder (keyed by what pins each)."""
+    else the machine's sources folder (keyed by what pins each), a source not kept looked for
+    in the sources' release first."""
     if given is not None:
         return Sources(given)
-    return Sources(None) if bypass else Sources(sources_folder(), keyed=True)
+    if bypass:
+        return Sources(None)
+    folder = sources_folder()
+    return Sources(folder, keyed=True, release=Release(folder, lambda url: fetch("", None, url)))
 
 
 def cache_folder() -> Path:
@@ -2896,6 +2917,8 @@ def build(
             f"({', '.join(sizes)})",
         )
     print(f"Steps made: {', '.join(cache.made) or 'none'}; kept: {len(cache.kept)}")
+    # (what it read, for the sources' release: tools/atlas_sources.py publish)
+    sources.write_used(TARGET / "sources.json")
 
 
 if __name__ == "__main__":

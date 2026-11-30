@@ -12,8 +12,10 @@
 #   tools/release.sh [--rc <n>] [--dry-run] [folder] [--refresh-history]
 #   tools/release.sh [--rc <n>] [--dry-run] --upload <folder>   # archives built already, in <folder>
 #
-# --rc <n>: a pre-release, v<version>-rc.<n>, of the checkout's branch as origin has it (the data
-# of a pull request: CI draws with it); --dry-run: everything but what GitHub is told, said.
+# --rc <n>: a pre-release, v<version>-rc.<n>, of the checkout's branch as origin has it (data to
+# try in Notosaurus before the release); --dry-run: everything but what GitHub is told, said.
+# The sources the build read and the release `sources` lacks are added to it first
+# (tools/atlas_sources.py publish): every release made again from them.
 set -eu
 cd "$(dirname "$0")/.."
 python=${PYTHON:-python3}
@@ -86,6 +88,11 @@ sha256:
 \`\`\`
 $sums
 \`\`\`"
+# The sources it was made from kept on GitHub first (tools/atlas_sources.py; built here only:
+# --upload's were read on the machine that built them, published there)
+if [ -z "$upload" ]; then
+  "$python" tools/atlas_sources.py publish --dist "$dist" ${dry:+--dry-run}
+fi
 # A draft first, at the commit checked: nothing public, no tag yet
 github release create "$tag" "$present" "$past" "$manual" --draft --target "$sha" --title "$title" \
   --notes "$notes" ${rc:+--prerelease}

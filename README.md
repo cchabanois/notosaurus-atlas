@@ -123,7 +123,13 @@ The sources are Natural Earth 5.1.2, Unicode CLDR 46, OpenHistoricalMap (through
 `$XDG_CACHE_HOME/notosaurus-atlas-sources` (else `~/.cache/notosaurus-atlas-sources`), under a
 key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):
 a pin raised downloads it anew. A folder given keeps them instead, each by its name;
-`--no-sources-cache` keeps none. Downloads are written aside then renamed, so a build stopped
+`--no-sources-cache` keeps none. A source the machine doesn't keep is taken from the release
+[`sources`](https://github.com/cchabanois/notosaurus-atlas/releases/tag/sources) before its
+server is asked: one archive per source and pin (`natural-earth-5.1.2-…`, `ohm-2026-11-01-…`),
+`index.json` each file's archive and sha256, a file unlike it refused. So the atlas is made again
+any day, on any machine, without OpenHistoricalMap's Overpass. `python tools/atlas_sources.py
+publish` adds what a build read (`dist/sources.json`) and the release lacks, in new archives,
+never replacing one; `tools/release.sh` runs it before each release. Downloads are written aside then renamed, so a build stopped
 midway leaves no half file; a download that fails is asked again a few times, and an Overpass
 answer cut short (its `remark`) is refused, never kept. `tools/release.sh` builds with the
 machine's folder too: it checks that the archives' own files are the checkout's
@@ -143,8 +149,9 @@ gh release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --di
 
 The tests draw maps with the checkout's packages on the data of `dist/`'s archives (the
 packages' version if built, else the newest; `ATLAS_DIST=<folder>` another), as Notosaurus draws
-them. CI does the same with the archives of the packages' version, its newest pre-release
-(`v<version>-rc.<n>`) before the final one, else the latest release's (`tools/release_data.sh`).
+them. CI builds that data itself (`tools/atlas.py`, both packages) from the release `sources`,
+its steps kept between runs: a change of the data is tried in its own pull request, no
+pre-release first. The site draws with the newest release's (`tools/release_data.sh`).
 
 The examples (`packages/<name>/examples/*.typ`) are drawn by the tests too, each against the
 image beside it: after a change to an example or to a `lib.typ` that changes how it draws, make
