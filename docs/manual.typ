@@ -791,18 +791,20 @@ is said at once.
 
 = Performance <performance>
 
-The atlas is some 3 MB of data in each package, but a map reads only what it needs, and Typst
-keeps each file it has read for the rest of the document:
+The atlas is some 2.3 MB of data in notosaurus-atlas (7 MB unpacked) and 1.6 MB in
+notosaurus-atlas-history (4.7 MB), its outlines stored by delta (a ring's first point, then each
+point's difference to the one before: a third lighter, read back as its file is read). A map
+reads only what it needs, and Typst keeps each file it has read for the rest of the document:
 
-- `atlas.json` (the countries, cities, lakes and parts of the world, 1 MB) on every map;
-- `rivers.json`, `reliefs.json`, `waters.json` (some 0.4 to 0.9 MB each) only when the map asks for
+- `atlas.json` (the countries, cities, lakes and parts of the world, 1.1 MB) on every map;
+- `rivers.json`, `reliefs.json`, `waters.json` (some 0.4 to 0.6 MB each) only when the map asks for
   a river, a relief or a water, or frames on a relief or a sea;
 - `ways.json` (the sea ways, 1 MB) for routes and flows, and for placing the names of several
   countries;
-- `regions/<code>.json` (a country's regions, up to 150 kB) only for the countries a region is
+- `regions/<code>.json` (a country's regions, up to 100 kB) only for the countries a region is
   looked for in: each country's regions are a file of their own;
 - `coarse.json` (lighter outlines) for a frame wider than 120° of longitude;
-- with notosaurus-atlas-history, `borders/<year>.json` (some 0.7 MB a layer) for the year's layer
+- with notosaurus-atlas-history, `borders/<year>.json` (some 0.35 MB a layer) for the year's layer
   only.
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
