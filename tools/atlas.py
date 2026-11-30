@@ -2441,10 +2441,27 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
             out.append([*a, *seen] if seen else None)
         return out
 
-    def by(area) -> list[int]:
-        """The nodes within SEA_PORT of an area (a country, an island)."""
+    coastline = wrapped.boundary
+
+    def by(area) -> tuple[list[int], list | None]:
+        """The nodes within SEA_PORT of an area (a country, an island), no port; none there (an
+        island in the open sea, the nodes a few degrees off: Guam, Réunion), a port off its
+        coast, as a city's, and the nodes seen from there. An area with no coast (Switzerland):
+        neither."""
         near = shapely.dwithin(area, node_points, SEA_PORT)
-        return [int(i) for i in np.flatnonzero(near)]
+        found = [int(i) for i in np.flatnonzero(near)]
+        if found:
+            return found, None
+        points = [(x, y) for g in parts(area) if g.geom_type == "Polygon" for x, y in g.exterior.coords[:-1]]
+        # (its points on the coast, or at sea: an island too small to be in the seaways' way)
+        at = shapely.points(points) if points else np.array([])
+        on_coast = shapely.dwithin(at, coastline, 0.02) | ~shapely.contains(wrapped, at) if points else []
+        coast = [q for q, c in zip(points, on_coast, strict=True) if c]
+        # (a few points round it, its sides: the port the one seeing the most)
+        seen = [p for p in ports(coast[:: max(1, len(coast) // 8)]) if p]
+        if not seen:
+            return [], None
+        return sorted({j for p in seen for j in p[2:]}), max(seen, key=len)
 
     # Countries: where a route or a flow from them is drawn from (their largest part's
     # inmost point), the nodes off their coast
@@ -2453,7 +2470,10 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
         shapes = [shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in r])) for r in c["r"]]
         largest = max((g for s in shapes for g in parts(s) if g.geom_type == "Polygon"), key=lambda g: g.area)
         inmost = polylabel(largest, tolerance=0.05)
-        countries[code] = {"at": [round(inmost.x * SCALE), round(inmost.y * SCALE)], "s": by(shapely.union_all(shapes))}
+        seen, way_in = by(shapely.union_all(shapes))
+        countries[code] = {"at": [round(inmost.x * SCALE), round(inmost.y * SCALE)], "s": seen}
+        if way_in:  # (an island in the open sea: routes go to it)
+            countries[code]["p"] = way_in
     cities = ports([(c["x"] / SCALE, c["y"] / SCALE) for c in world["cities"]])
 
     waters_nodes = []
@@ -2467,7 +2487,7 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
             d = np.hypot(_east(nodes_xy[:, 0] - x) * math.cos(math.radians(y)), nodes_xy[:, 1] - y)
             inside = [int(np.argmin(d))] if d.min() <= (SEA_PORT if w["r"] else SEA_PASSAGE) else []
         waters_nodes.append(inside)
-    reliefs_nodes = [by(area_of_rings(r["r"])) if r["c"] == "land" else [] for r in relief]
+    reliefs_nodes = [by(area_of_rings(r["r"]))[0] if r["c"] == "land" else [] for r in relief]
     capes = []
     cape_features = [f for f in points["features"] if f["properties"]["featurecla"] == "cape"]
     for f, at in zip(cape_features, ports([tuple(f["geometry"]["coordinates"]) for f in cape_features]), strict=True):

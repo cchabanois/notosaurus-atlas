@@ -364,6 +364,36 @@ def test_a_sea_route_goes_by_sea(route, check):
     assert check(way)
 
 
+def test_an_island_in_the_open_sea_is_a_sea_routes_place():
+    """Guam, Réunion, Madeira, the Azores: their nodes were those within a degree of them, and
+    the open sea's are further: refused, "not by the sea". Every land no other touches (an
+    island) has the nodes seen from off its coast; Magellan's route passes Guam."""
+    import shapely
+
+    folder, _ = _atlas_folder()
+    countries = read_data(folder / "atlas.json")["countries"]
+    ways = read_data(folder / "ways.json")["countries"]
+    areas = {
+        code: shapely.union_all(
+            [shapely.make_valid(shapely.Polygon([(x / 100, y / 100) for x, y in r])) for r in c["r"] if len(r) >= 3]
+        )
+        for code, c in countries.items()
+    }
+    # (an island: each piece of land it is on no larger than itself; Baikonur, within Kazakhstan's,
+    # none)
+    pieces = list(shapely.union_all(list(areas.values())).geoms)
+    tree = shapely.STRtree(pieces)
+    islands = [
+        code
+        for code, area in areas.items()
+        if all(pieces[j].within(area.buffer(0.05)) for j in tree.query(area, predicate="intersects"))
+    ]
+    assert {"GUM", "REU", "PMD", "PAZ", "MUS", "CPV", "MDV"} <= set(islands)
+    assert [code for code in islands if not ways[code]["s"]] == []
+    (way,) = _ways('(name: "Magellan", places: ("Séville", "Rio de Janeiro", "Guam", "Cebu"))')
+    assert min(abs((x - 144.8 + 180) % 360 - 180) + abs(y - 13.4) for x, y in way) < 3  # (unwrapped)
+
+
 def test_a_land_route_goes_from_place_to_place():
     """A route by land: straight from each place to the next, in their order."""
     (way,) = _ways('(name: "Soie", places: ("Xian", "Samarcande", "Bagdad"), by: "land")')
@@ -515,6 +545,20 @@ def _labels(svg: str) -> list[tuple[float, float, float, float]]:
         r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffffb2"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg
     )
     return [(float(x), float(y), float(w), float(h)) for x, y, h, w in found]
+
+
+@pytest.mark.parametrize("part", ["Europe de l’Est", "Asie du Sud-Est", "Afrique de l'Ouest"])
+def test_a_map_framed_on_a_part_of_the_world(part):
+    """`frame` takes a part of the world, as its refusal said ("Europe de l'Est" was refused):
+    its countries framed, a sprawling one (Russia) on its part near the others; `names: true`
+    with no country asked names the countries within the frame where their name fits (a map
+    framed alone named none)."""
+    framed = compile_svg(f'#map(frame: "{part}", names: true)')
+    assert len(_labels(framed)) >= 2
+    assert _labels(compile_svg(f'#map(frame: "{part}", names: false)')) == []
+    assert framed != compile_svg(
+        f'#map(frame: "{"Afrique" if "Afrique" in part else "Asie" if "Asie" in part else "Europe"}", names: true)'
+    )
 
 
 def test_names_never_cut_by_the_frame():
@@ -802,6 +846,19 @@ def test_a_country_with_its_far_parts_draws_them_in_insets():
     # (a land near its country, Jersey by the United Kingdom: no inset)
     near = compile_svg('#map(countries: ("Royaume-Uni", "Jersey"), labels: false)')
     assert near == compile_svg('#map(countries: ("Royaume-Uni", "Jersey"), labels: false, insets: false)')
+
+
+def test_a_far_part_a_city_is_in_drawn_in_its_inset():
+    """France with Cayenne and Fort-de-France: the map stretched across the Atlantic to them,
+    France a speck. A city asked in a far part of a country shown: that part in an inset, the
+    city in it; a city on the country's own land: no inset."""
+    insets = compile_svg('#map(countries: ("France",), cities: ("Paris", "Cayenne", "Fort-de-France"), labels: false)')
+    one = compile_svg(
+        '#map(countries: ("France",), cities: ("Paris", "Cayenne", "Fort-de-France"), labels: false, insets: false)'
+    )
+    assert _height(insets) > _height(one) * 1.2
+    near = compile_svg('#map(countries: ("France",), cities: ("Paris", "Lyon"), labels: false)')
+    assert near == compile_svg('#map(countries: ("France",), cities: ("Paris", "Lyon"), labels: false, insets: false)')
 
 
 def test_a_part_of_the_world_is_its_countries():

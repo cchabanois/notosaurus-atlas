@@ -182,7 +182,7 @@ Every parameter is optional; a map needs at least one place to show.
 | `icons`, `icon` | `(icon: "harbor", at: "Rouen", label: …)`; `auto` (the map's own 45) or your function | icons at places, in the legend |
 | `frame` | a continent, a part of the world, a country, a region, a sea | the map cut to it |
 | `pole` | `"north"` or `"south"` | a map centred on the pole |
-| `names` | `auto`, `true`, `false` | the countries' names: `auto` when two or more are shown; `true` also names the grouped ones |
+| `names` | `auto`, `true`, `false` | the countries' names: `auto` when two or more are shown; `true` also names the grouped ones, or with no country asked, grouped or in a zone those within the frame where their name fits |
 | `labels` | `true`, `false` | every name on the map, or none |
 | `insets` | `auto`, `false` | far lands in insets, or where they lie |
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |

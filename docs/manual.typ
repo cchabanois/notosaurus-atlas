@@ -536,7 +536,9 @@ function drawing them: `auto` (the default) for the map's own, or one of yours, 
 == Frame <frame>
 
 #parameter("frame") cuts the map to a place, whatever else it draws: a continent or a part of one,
-a country, a region of a country shown, a sea. Several names frame the map on them all.
+a country, a region of a country shown, a sea. A part of the world (`"Eastern Europe"`) frames
+it on its countries, one far larger than the others (Russia) on its part near them. Several names
+frame the map on them all.
 
 #example(```typ
 #map(
@@ -567,7 +569,8 @@ The polar circle is dashed.
 
 A country asked with its far parts or lands (its overseas départements, its archipelagos across
 the sea) gets its map, with each far one in an inset under it, named, at its own scale, its
-cities in it. #parameter("insets") is `auto` (the default); `insets: false` draws them where they
+cities in it. A city asked in a far part of a country shown (Cayenne with France) brings that
+part's inset too. #parameter("insets") is `auto` (the default); `insets: false` draws them where they
 lie, on one map. A map with routes, flows, groups, zones, values, points, lines, icons, a frame,
 a year or a pole is always one map.
 
@@ -588,8 +591,9 @@ when its name fits on its land at the map's scale. A name fits when, on one line
 within the country's main part's box and its corners and the middles of its sides fall on its
 land as drawn; a country too small for its name at that scale is left unnamed (on a world map,
 Niue, the Vatican, Luxembourg: the largest countries alone are named). `true` names every
-country, and the countries of the groups and zones too, as if listed by itself; `false` names
-none.
+country, and the countries of the groups and zones too, as if listed by itself; with no country
+asked, grouped or in a zone (a map framed on a part of the world, a past year's map), it names the countries or states
+within the frame, each where its name fits, as a part of the world's; `false` names none.
 
 A map of more than 60 places to name (cities, regions, waters, countries) is crowded: there, a
 name that would need a line to its place is left out, the others kept readable.

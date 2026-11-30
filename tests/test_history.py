@@ -220,6 +220,21 @@ def test_grouped_countries_named_short_on_two_lines_if_need_be():
     assert all(x + w < width - 20 for x, _, w, _ in labels)
 
 
+def test_a_past_map_framed_alone_names_its_states_with_a_capital():
+    """Europe in 1866 with `names: true` and a frame: no state named (only the countries asked
+    were); now those within the frame where their name fits. A past state's name as Wikidata's
+    French writes it ("royaume de Saxe") starts with a capital on the map: as written with
+    one."""
+    assert len(_labels(compile_svg('#map(year: 1866, frame: "Europe", names: true)'))) >= 2
+
+    def widths(written: str) -> list[float]:
+        svg = compile_svg(f'#set text(lang: "fr")\n#map(year: 1866, countries: ({written}))')
+        return sorted(w for _, _, w, _ in _labels(svg))
+
+    # (written in English: labelled with Wikidata's French, "royaume de Saxe")
+    assert widths('"Kingdom of Saxony", "Kingdom of Bavaria"') == widths('"Royaume de Saxe", "Royaume de Bavière"')
+
+
 @pytest.mark.parametrize(
     ("body", "said"),
     [
