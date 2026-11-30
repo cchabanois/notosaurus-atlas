@@ -991,7 +991,7 @@ def test_a_part_of_the_world_shown_names_each_of_its_countries():
     """A part of the world in countries (the Maghreb) with another country: each of its
     countries named by its own name, as when listed one by one (the names were paired with
     the countries in order, "Maghreb" written on Morocco and "France" on Algeria)."""
-    svg = lambda countries: compile_svg(f"#map(countries: ({countries}))")  # noqa: E731
+    svg = lambda countries: compile_svg(f"#map(countries: ({countries}), names: true)")  # noqa: E731
     assert svg('"Maghreb", "France"') == svg('"Maroc", "Algérie", "Tunisie", "France"')
 
 
@@ -1327,7 +1327,9 @@ def test_a_part_of_the_world_alone_names_its_countries():
     alone (Europe) is many; it was counted as one name, its countries left unnamed."""
     europe = compile_svg('#map(countries: ("Europe",))')
     assert europe != compile_svg('#map(countries: ("Europe",), names: false)')
-    assert len(_labels(europe)) >= 10
+    # (those whose name fits on their land at this scale: Russia, Ukraine; all with names: true)
+    assert len(_labels(europe)) >= 2 and 'stroke="#5a5a5a"' not in europe
+    assert len(_labels(compile_svg('#map(countries: ("Europe",), names: true)'))) >= 30
     assert compile_svg('#map(countries: ("France",))') == compile_svg('#map(countries: ("France",), names: false)')
 
 
@@ -1435,3 +1437,43 @@ def test_a_rivers_reservoirs_drawn_its_line_never_over_them(key, reservoirs):
     touching = [g for g in lakes if g.distance(line) < 0.05 and g.area * 111**2 * 0.6 > 50]
     assert len(touching) >= reservoirs
     assert line.intersection(shapely.union_all(lakes).buffer(-0.05)).length * 111 < 1  # (km over water)
+
+
+def test_a_world_map_names_the_countries_its_names_fit_quickly_and_apart():
+    """A world map of the five parts of the world (`names: auto`): some 250 countries, most
+    too small for their names at that scale (Niue, Pitcairn), were all named, piled with lines,
+    in 26 s. Named now only those whose name fits on their land, none over another, none with a
+    line, in about the time of the map without names."""
+    import time
+
+    body = '#map(countries: ("Africa", "Americas", "Asia", "Europe", "Oceania"), width: 16cm, height: 9cm{})'
+    started = time.monotonic()
+    compile_svg(body.format(", names: false"))
+    bare = time.monotonic() - started
+    started = time.monotonic()
+    svg = compile_svg(body.format(""))
+    named = time.monotonic() - started
+    labels = _labels(svg)
+    assert 5 <= len(labels) <= 60 and _apart(labels)
+    assert 'stroke="#5a5a5a"' not in svg  # (no line to a name)
+    assert named < 3 * bare + 3, (named, bare)
+
+
+def test_a_country_the_map_names_is_written_in_the_pages_language():
+    """A part of the world's countries were named by the atlas's first name, its official
+    French one, written as it was ("République démocratique du Congo", "États fédérés de
+    Micronésie" on an English map): each now in the page's language, else English, else the
+    first of the six that has one."""
+    found = internals(
+        '#let names(lang) = ("COD", "FSM", "ATF", "CHN").map(c => {\n'
+        "  let item = atlas.countries.at(c)\n"
+        '  label-of(name-in(item, "en"), item, lang) })\n'
+        '#metadata(("en", "fr", "de").map(names)) <found>'
+    )
+    assert found == [
+        ["Congo - Kinshasa", "Micronesia", "French Southern Territories", "China"],  # (CLDR's usual names)
+        ["Congo - Kinshasa", "Micronésie", "Terres australes françaises", "Chine"],
+        ["Kongo-Kinshasa", "Mikronesien", "Französische Süd- und Antarktisgebiete", "China"],
+    ]
+    svg = compile_svg('#map(countries: ("Middle Africa",), names: true)')
+    assert svg == compile_svg('#set text(lang: "en")\n#map(countries: ("Middle Africa",), names: true)')
