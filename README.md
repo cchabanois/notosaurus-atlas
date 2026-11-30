@@ -112,8 +112,11 @@ The packages are not on Typst Universe yet.
 
 ```sh
 python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python tools/atlas.py [sources folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache]
+.venv/bin/python tools/atlas.py [sources folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache] [--present-only]
 ```
+
+`--present-only` builds notosaurus-atlas alone, without asking Overpass for the past's borders (a
+minute, not twelve): to try a change of today's data; a release builds both.
 
 The sources are Natural Earth 5.1.2, Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
 150 MB a year of borders) and historical-basemaps. Each is downloaded once per machine and kept in
