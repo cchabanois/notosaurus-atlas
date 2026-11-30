@@ -582,8 +582,17 @@ a year or a pole is always one map.
 == Names and labels <names>
 
 #parameter("names") says which countries are named on the map. With `auto` (the default), the
-countries asked are named when there are two or more. `true` names them always, and the
-countries of the groups and zones too; `false` names none.
+countries asked are named when there are two or more: each one listed by itself always, on its
+land, else beside it with a line; each one of a part of the world (`"Europe"`, `"Africa"`) only
+when its name fits on its land at the map's scale. A name fits when, on one line or two, it lies
+within the country's main part's box and its corners and the middles of its sides fall on its
+land as drawn; a country too small for its name at that scale is left unnamed (on a world map,
+Niue, the Vatican, Luxembourg: the largest countries alone are named). `true` names every
+country, and the countries of the groups and zones too, as if listed by itself; `false` names
+none.
+
+A map of more than 60 places to name (cities, regions, waters, countries) is crowded: there, a
+name that would need a line to its place is left out, the others kept readable.
 
 #example(```typ
 #map(names: true, groups: (
@@ -704,7 +713,13 @@ routes and flows pass, the past's states):
   six, such as a former or historical name the atlas knows (Königsberg, Leningrad, Bombay,
   Constantinople) or a variant;
 - a city's country after a comma is left off (`"Brest, FR"`: Brest);
-- when the atlas lacks the place's name in the document's language, the name is kept as written.
+- when the atlas lacks the place's name in the document's language, the name is kept as written;
+  a name the map chooses itself (a part of the world's countries, a code) is then written in
+  English, else in the first of French, German, Spanish, Italian and Portuguese the atlas has,
+  else as its source gives it. The atlas has every country's name in all six (CLDR), every
+  relief's, nearly every city's and water's; rivers' names outside Europe and some 230 groups of
+  regions in English only, and some past states in only some of the six: their sources have no
+  more.
 
 #example(```typ
 #set text(lang: "de")
@@ -794,10 +809,10 @@ On a laptop, each example of the gallery compiles in a quarter to three quarters
 A document of many maps reads each file once.
 
 What grows with a map is its names: each is tried in a few dozen places, against the names,
-dots and lines near it (a grid of the page). A map of hundreds of names takes seconds: all of
-France's 101 départements, some 8 seconds; 135 cities of the United States, some 5 seconds;
-305, some 19. A school map names a few dozen places at most; `labels: false` draws the places
-without their names when the map has many.
+dots and lines near it (a grid of the page). All of France's 101 départements take under 2
+seconds; 135 cities of the United States, 2; 305, some 4.5; a world map of the five parts of the
+world with its names, 2 (1.5 without). A school map names a few dozen places at most;
+`labels: false` draws the places without their names when the map has many.
 
 = Data and licences <licences>
 

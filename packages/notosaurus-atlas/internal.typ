@@ -11,8 +11,11 @@
 
 // A name as tools/atlas.py folded it (the same): lower case, its marked letters plain, its
 // hyphens, apostrophes and dots spaces, its spaces single
+// (the letters' table by itself: a function that names `atlas` carries the whole atlas with it,
+// hashed at each call; this one only its few hundred letters)
+#let letters = atlas.letters
 #let fold(name) = {
-  let plain = lower(name).clusters().map(c => atlas.letters.at(c, default: c)).join(default: "")
+  let plain = lower(name).clusters().map(c => letters.at(c, default: c)).join(default: "")
   plain.replace(regex("[-'’.]"), " ").replace(regex("\s+"), " ").trim()
 }
 
@@ -108,12 +111,24 @@
 // languages; none: as written): a name the place has in another of them, or a code, written
 // in `lang`; a name in `lang` already, or one in none of them (a former name: Königsberg,
 // Bombay; a variant), as written; the country after a comma left off ("Brest, FR": Brest)
+// A place's name in a language: that language's, else English's, else the first of French,
+// German, Spanish, Italian and Portuguese that has one, else its source's own (the fallback a
+// map writes when the atlas lacks the place's name in the page's language)
+#let name-in(item, lang) = {
+  if type(item) != dictionary or "n" not in item or item.n.len() == 0 { return none }
+  if "ln" not in item { return item.n.first() }
+  for l in (lang, "en", "fr", "de", "es", "it", "pt") {
+    let j = languages.position(m => m == l)
+    if j != none and item.ln.at(j) >= 0 { return item.n.at(item.ln.at(j)) }
+  }
+  item.n.first()
+}
 #let label-of(written, item, lang) = {
   if lang == none or type(written) != str { return written }
   let bare = qualified(written).at(0)
   let i = languages.position(l => l == lang)
   if item == none or type(item) != dictionary or "n" not in item { return bare }
-  let fallback = if is-code(bare) { item.n.first() } else { bare }
+  let fallback = if is-code(bare) { name-in(item, lang) } else { bare }
   if "ln" not in item { return fallback }
   let target = item.ln.at(i)
   if target < 0 { return fallback }
@@ -327,7 +342,9 @@
 // groups (a région); `level` which of the two it is
 #let region-of(name, shown) = {
   let key = fold(name)
-  for code in shown.filter(c => "t" not in atlas.countries.at(c, default: (:))) {
+  // (a loop, not a filter: a function naming `atlas`, made at each call, is hashed with it)
+  for code in shown {
+    if "t" in atlas.countries.at(code, default: (:)) { continue }
     let file = json("regions/" + code + ".json")
     for level in ("groups", "units") {
       for (i, r) in file.at(level).enumerate() {
@@ -376,7 +393,7 @@
     // (a part of the world: its countries, today's; each once)
     let wanted = listed("countries").map(n => {
       let part = if year == none and country-code(n, all: all) == none { area-codes(n) } else { none }
-      if part == none { ((n, find-country(n, all: all, year: year, history: history)),) } else { part.map(c => (all.at(c).n.first(), c)) }
+      if part == none { ((n, find-country(n, all: all, year: year, history: history)),) } else { part.map(c => (name-in(all.at(c), "en"), c)) }
     }).join(default: ())
     let wanted = wanted.enumerate().filter(((i, (_, c))) => wanted.slice(0, i).all(((_, d)) => d != c)).map(((_, w)) => w)
     let codes = wanted.map(((_, c)) => c)
@@ -775,7 +792,7 @@
       let part = if all == none and names.len() == 1 and type(names.first()) == str and area-codes(names.first()) != none and find-place(names.first(), shown, ways, waters-all, reliefs-all, history: history) == none { area-codes(names.first()) } else { none }
       if part != none {
         if name == none { name = names.first() }
-        names = part.map(c => atlas.countries.at(c).n.first())
+        names = part.map(c => name-in(atlas.countries.at(c), "en"))
       }
       if names.len() > 1 and name == none {
         panic("a flow's " + end + " is several places (" + names.map(repr).join(", ") + "): name the region they make, " + end + "-name: \"…\", written on the map")
@@ -1655,22 +1672,26 @@
   // `names: true`, the grouped ones too): on their land, else beside it with a line
   let to-name = if names == false { () } else {
     // (a part of the world: each of its countries by its own name)
+    // (each with whether it was asked by itself: a country listed alone, or every one with
+    // `names: true`, named even too small for its name, beside it with a line; one of a part
+    // of the world only where its name fits on its land)
     let listed = countries.zip(shown-by).map(((n, codes)) => if codes.len() == 1 { ((n, codes.first()),) } else {
-      codes.map(c => (all.at(c).n.first(), c))
-    }).join(default: ())
+      // (by its English name: written in the page's language, label-of)
+      codes.map(c => (name-in(all.at(c), "en"), c, names == true))
+    }).join(default: ()).map(t => if t.len() == 2 { (..t, true) } else { t })
     if names == true {
       // (the shorter of the description's name and the atlas's: "France", not a past year's
       // official "Troisième République française"; "Tchéquie", not "République tchèque")
       listed += sets.map(g => g.countries.zip(g.names).filter(((c, _)) => c not in g.ruled and c not in shown)
-        .map(((c, n)) => ((n, all.at(c).n.first(default: n)).sorted(key: m => m.len()).first(), c))).join(default: ())
-      listed += zone-sets.map(z => z.countries).join(default: ()).filter(c => c not in shown).map(c => (all.at(c).n.first(), c))
+        .map(((c, n)) => ((n, all.at(c).n.first(default: n)).sorted(key: m => m.len()).first(), c, true))).join(default: ())
+      listed += zone-sets.map(z => z.countries).join(default: ()).filter(c => c not in shown).map(c => (if past { all.at(c).n.first() } else { name-in(all.at(c), "en") }, c, true))
     }
     // (`auto`: the countries asked, two or more, a part of the world counting its own)
-    if names == auto and shown-by.join(default: ()).dedup().len() < 2 { () } else { listed.dedup(key: ((_, c)) => c) }
+    if names == auto and shown-by.join(default: ()).dedup().len() < 2 { () } else { listed.dedup(key: ((_, c, _)) => c) }
   }
   if to-name.len() > 0 {
     let inmost = if past { none } else { json("ways.json").countries }
-    for (name, code) in to-name {
+    for (name, code, asked) in to-name {
       let c = all.at(code)
       let name = label-of(name, c, lang)
       let at = if past { c.at } else if inmost != none and code in inmost { inmost.at(code).at } else {
@@ -1701,11 +1722,20 @@
           align(center, words.slice(0, cut).join(" ") + linebreak() + words.slice(cut).join(" "))
         }))
       }
+      // A country not asked by itself (one of a part of the world): named only where its name
+      // fits, on one line or two, within its main part's box at the map's scale (Niue,
+      // Pitcairn, the Vatican on a world map: none), then on its land (the placing's probes,
+      // its outline as drawn)
+      if not asked and pole == none {
+        let (pw, ph) = ((c.f.at(2) - c.f.at(0)) * k * unit, (c.f.at(3) - c.f.at(1)) * unit)
+        bodies = bodies.filter(body => { let m = measure(body); m.width <= pw and m.height <= ph })
+      }
       for body in bodies {
         wanted.push((at: page(at), dot: false, optional: true, country: code, within: if pole == none { (..tl, ..br) } else { none },
-          land: if pole == none { c.r } else { none }, body: body))
+          land: if pole == none { if asked { c.r } else { outline(code) } } else { none }, body: body,
+          chosen: not asked))
       }
-      wanted.push((at: page(at), dot: false, country: code, far: true, body: text(7pt, fill: luma(55), name)))
+      if asked { wanted.push((at: page(at), dot: false, country: code, far: true, body: text(7pt, fill: luma(55), name))) }
     }
   }
   let placed = ()
@@ -1760,6 +1790,10 @@
   let stroke-grid = gridded(strokes)
   let taken-grid = (:)
   let countries-named = ()
+  // A map of many names (more than `label-cap` places to name): a name that needs a line to
+  // its place (none clear beside it) left out, the map's other names readable
+  let label-cap = 60
+  let crowded = (wanted.filter(w => "country" not in w).len() + wanted.filter(w => "country" in w).map(w => w.country).dedup().len()) > label-cap
   if labels {
     for (i, want) in wanted.enumerate() {
       // (a country named already, at a larger size or on its land)
@@ -1806,7 +1840,8 @@
       // Every map: none of those clear (names of places close together, a dot on the frame's
       // edge), further off in eight directions, a little further each time, a thin line then
       // leading to the place
-      for f in (1.6, 2.5, 3.6) {
+      // (a country's name the map chose, one of a part of the world: on its land or not at all)
+      for f in if want.at("chosen", default: false) { () } else { (1.6, 2.5, 3.6) } {
         for (ex, ey) in ((1, 0), (-1, 0), (0, -1), (0, 1), (1, -1), (-1, -1), (1, 1), (-1, 1)) {
           tries.push((x + ex * (f * lh + lw / 2) - lw / 2, y + ey * f * lh - lh / 2))
         }
@@ -1868,6 +1903,8 @@
       let k = range(tries.len()).find(clear)
       // A name that may be left out (a country's): only where it is clear
       if k == none and want.at("optional", default: false) { continue }
+      // (a crowded map: a name its line would lead to, left out)
+      if crowded and (k == none or k >= near) { continue }
       if want.at("country", default: none) != none { countries-named.push(want.country) }
       // Never cut by the frame: moved in
       let within((ax, ay)) = (calc.max(1pt, calc.min(ax, bw - 1pt - lw)), calc.max(1pt, calc.min(ay, bh - 1pt - lh)))
