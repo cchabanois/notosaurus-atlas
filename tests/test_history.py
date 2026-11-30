@@ -7,7 +7,7 @@ import json
 import re
 
 import pytest
-from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, internals, to_png
+from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, internals, read_data, to_png
 from atlas_typst import compile_svg as _compile
 from PIL import Image
 from test_map import _apart, _labels
@@ -166,7 +166,7 @@ def test_the_past_states_names_kept_as_listed():
 
 def _past_states(year: int) -> dict:
     """A year's states as the atlas ships them (borders/<year>.json in its archive)."""
-    return json.loads((atlas_folder(PAST) / "borders" / f"{year}.json").read_text(encoding="utf-8"))["countries"]
+    return read_data(atlas_folder(PAST) / "borders" / f"{year}.json")["countries"]
 
 
 def _holding(states: dict, lon: float, lat: float) -> list[str]:
@@ -267,7 +267,7 @@ def test_an_empire_with_a_land_of_no_name():
 def test_an_empire_holds_its_dominions():
     """The British Empire of 1914 holds its dominions: Australia (a "country" in OpenHistoricalMap,
     no colony_of) was grey on every map of the empires of 1914."""
-    states = json.loads((atlas_folder(PAST) / "borders" / "1914.json").read_text(encoding="utf-8"))["countries"]
+    states = read_data(atlas_folder(PAST) / "borders" / "1914.json")["countries"]
     britain = next(code for code, s in states.items() if "United Kingdom of Great Britain and Ireland" in s["n"])
     for dominion in ("Australia", "Canada", "Dominion of New Zealand"):
         code = next(code for code, s in states.items() if dominion in s["n"])
@@ -295,9 +295,9 @@ def test_wide_maps_of_the_past_read_coarse_outlines():
     """Each past year's coarse outlines in a file of their own (read only by a wide map), fewer
     points than its fine ones."""
     folder = atlas_folder(PAST)
-    for year, _, _ in json.loads((folder / "history.json").read_text(encoding="utf-8"))["years"]:
-        fine = json.loads((folder / "borders" / f"{year}.json").read_text(encoding="utf-8"))["countries"]
-        coarse = json.loads((folder / "borders" / f"{year}-coarse.json").read_text(encoding="utf-8"))
+    for year, _, _ in read_data(folder / "history.json")["years"]:
+        fine = read_data(folder / "borders" / f"{year}.json")["countries"]
+        coarse = read_data(folder / "borders" / f"{year}-coarse.json")
         count = lambda rings: sum(len(r) for r in rings)  # noqa: E731
         assert sum(count(r) for r in coarse.values()) * 2 < sum(count(fine[c]["r"]) for c in coarse), year
 

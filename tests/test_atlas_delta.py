@@ -1,0 +1,58 @@
+"""Outlines stored by delta (tools/atlas.py's delta, encoded; lib.typ's unring): a ring or a
+line flat, its first point, then each point's difference to the one before; read back, the
+same points, the same maps."""
+
+import json
+import sys
+from pathlib import Path
+
+from atlas_typst import PAST, atlas_folder, internals
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import atlas
+
+
+def test_a_ring_stored_by_delta_and_read_back():
+    ring = [[948, 4281], [945, 4266], [953, 4255], [-17900, -50]]
+    assert atlas.delta(ring) == [948, 4281, -3, -15, 8, -11, -18853, -4305]
+    assert atlas.undelta(atlas.delta(ring)) == ring
+    assert atlas.delta([]) == [] and atlas.undelta([]) == []
+
+
+def test_a_build_writes_every_outline_by_delta_and_nothing_else():
+    """The places' rings ("r", at any depth: a layer's states, a country's regions) and lines
+    ("l"), and a file of rings by code (coarse.json); every other value as it was."""
+    ring = [[1, 2], [3, 5], [2, 2]]
+    data = {
+        "scale": 100,
+        "countries": {"FRA": {"n": ["France"], "b": [1, 2, 3, 5], "r": [ring], "at": [[2, 3]]}},
+        "lakes": [{"r": [ring, ring]}],
+        "units": [{"l": [ring], "k": ["x"]}],
+    }
+    shipped = json.loads(atlas._outlines(data))
+    assert shipped["countries"]["FRA"]["r"] == [[1, 2, 2, 3, -1, -3]]
+    assert shipped["countries"]["FRA"]["b"] == [1, 2, 3, 5] and shipped["countries"]["FRA"]["at"] == [[2, 3]]
+    assert shipped["lakes"][0]["r"] == [[1, 2, 2, 3, -1, -3]] * 2 and shipped["units"][0]["l"] == [[1, 2, 2, 3, -1, -3]]
+    assert json.loads(atlas._outlines({"FRA": [ring]}, outlines=True)) == {"FRA": [[1, 2, 2, 3, -1, -3]]}
+
+
+def test_the_packages_ship_their_outlines_by_delta():
+    """The data as shipped (both packages): flat rings, a third lighter (the nested points
+    were 8.6 MB in the present's files, 5.6 by delta)."""
+    present, past = atlas_folder(), atlas_folder(PAST)
+    france = json.loads((present / "atlas.json").read_text(encoding="utf-8"))["countries"]["FRA"]["r"][0]
+    assert all(isinstance(v, int) for v in france)
+    river = json.loads((present / "rivers.json").read_text(encoding="utf-8"))[0]["l"][0]
+    assert all(isinstance(v, int) for v in river)
+    layer = json.loads((past / "borders" / "1914.json").read_text(encoding="utf-8"))["countries"]
+    assert all(isinstance(v, int) for v in next(iter(layer.values()))["r"][0])
+
+
+def test_lib_reads_a_ring_back_as_the_build_wrote_it():
+    ring = [[948, 4281], [945, 4266], [953, 4255], [-17900, -50]]
+    flat = ", ".join(map(str, atlas.delta(ring)))
+    assert internals(f"#metadata(unring(({flat},))) <found>") == ring
+    # (the atlas's own: France as a map draws it, its first point the one stored first)
+    first = internals('#metadata(atlas.countries.at("FRA").r.first().first()) <found>')
+    stored = json.loads((atlas_folder() / "atlas.json").read_text(encoding="utf-8"))["countries"]["FRA"]["r"][0][:2]
+    assert first == stored

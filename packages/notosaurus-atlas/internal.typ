@@ -7,7 +7,45 @@
 // routes and flows asked (else the rivers, reliefs and waters); what is around drawn grey,
 // cut to it.
 
-#let atlas = json("atlas.json")
+// Every outline is stored by delta (tools/atlas.py's delta: a ring or a line flat, its first
+// point, then each point's difference to the one before): read back once, as its file is read
+// (each function below called again with the same file: Typst's memo, no second reading)
+#let unring(flat) = {
+  let (x, y) = (0, 0)
+  let out = ()
+  for p in flat.chunks(2) {
+    x += p.at(0)
+    y += p.at(1)
+    out.push((x, y))
+  }
+  out
+}
+// A place with its rings ("r") and lines ("l") read back
+#let unpack(item) = {
+  if "r" in item { item.r = item.r.map(unring) }
+  if "l" in item { item.l = item.l.map(unring) }
+  item
+}
+// A file of places (rivers.json, reliefs.json, waters.json), read back
+#let places-file(name) = json(name).map(unpack)
+// A country's regions (regions/<code>.json), read back
+#let regions-file(code) = {
+  let file = json("regions/" + code + ".json")
+  file.units = file.units.map(unpack)
+  file.groups = file.groups.map(unpack)
+  file
+}
+// Outlines by code (coarse.json, a past layer's coarse), read back
+#let unpacked-outlines(data) = data.pairs().map(((code, rings)) => (code, rings.map(unring))).to-dict()
+// A layer's states or today's countries, by code, read back
+#let unpacked-states(data) = data.pairs().map(((code, state)) => (code, unpack(state))).to-dict()
+
+#let atlas = {
+  let data = json("atlas.json")
+  data.countries = unpacked-states(data.countries)
+  // (the lakes, a thousand, read back only those a map's frame meets: lib.typ's drawing)
+  data
+}
 
 // A name as tools/atlas.py folded it (the same): lower case, its marked letters plain, its
 // hyphens, apostrophes and dots spaces, its spaces single
@@ -44,14 +82,14 @@
     let spans = history.years.map(((_, from, to)) => str(from) + "–" + str(to)).join(", ")
     panic("no borders of " + str(year) + " in the atlas: it has those of " + spans + " and today's (from " + str(today-from) + "); no year for another time")
   }
-  (history.layer)(found.first()).countries
+  unpacked-states((history.layer)(found.first()).countries)
 }
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or
 // those of the layer a year draws; read only by a map that draws them
 #let coarse-outlines(year, history) = {
-  if year == none or year >= today-from { return json("coarse.json") }
+  if year == none or year >= today-from { return unpacked-outlines(json("coarse.json")) }
   let found = history.years.find(((_, from, to)) => year >= from and year <= to)
-  (history.coarse)(found.first())
+  unpacked-outlines((history.coarse)(found.first()))
 }
 
 // A part of the world (East Asia, Latin America, the Maghreb: tools/atlas.py's AREAS): its
@@ -345,7 +383,7 @@
   // (a loop, not a filter: a function naming `atlas`, made at each call, is hashed with it)
   for code in shown {
     if "t" in atlas.countries.at(code, default: (:)) { continue }
-    let file = json("regions/" + code + ".json")
+    let file = regions-file(code)
     for level in ("groups", "units") {
       for (i, r) in file.at(level).enumerate() {
         if key in r.k { return (code: code, level: level, index: i) }
@@ -1135,7 +1173,7 @@
   let (trips, arrows) = ((), ())
   if moving {
     let ways = json("ways.json")
-    let (waters-all, reliefs-all) = (json("waters.json"), json("reliefs.json"))
+    let (waters-all, reliefs-all) = (places-file("waters.json"), places-file("reliefs.json"))
     // (a past year's states the places they pass, by their names then)
     let then = if past { all } else { none }
     if routes.len() > 0 { trips = read-routes(routes, about, ways, waters-all, reliefs-all, all: then, history: history) }
@@ -1159,22 +1197,22 @@
   let group-areas = sets.enumerate().map(((i, g)) => g.regions.map(name => (name: name, at: find-region(name, about, history: history), group: i))).join(default: ())
   let zone-areas = zone-sets.map(z => z.regions.map(name => (name: name, at: find-region(name, about, history: history)))) 
   let zone-towns = zone-sets.map(z => z.places.map(name => find-city(name, about, history: history, among: among)))
-  let region(a) = json("regions/" + a.at.code + ".json").at(a.at.level).at(a.at.index)
+  let region(a) = regions-file(a.at.code).at(a.at.level).at(a.at.index)
   let near = if about.len() == 0 { none } else {
     let bs = about.map(code => all.at(code).b)
     (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
      calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
   }
   let lines = if rivers.len() == 0 { () } else {
-    let all = json("rivers.json")
+    let all = places-file("rivers.json")
     rivers.map(name => (name: name, item: find-in(all, name, "river", near, history: history)))
   }
   let lands = if reliefs.len() == 0 { () } else {
-    let all = json("reliefs.json")
+    let all = places-file("reliefs.json")
     reliefs.map(name => (name: name, item: find-in(all, name, "relief", near, history: history)))
   }
   let seas = if waters.len() == 0 { () } else {
-    let all = json("waters.json")
+    let all = places-file("waters.json")
     waters.map(name => (name: name, item: find-in(all, name, "water", near, history: history)))
   }
   let s = atlas.scale
@@ -1250,7 +1288,7 @@
   let framed = frame != none
   if framed {
     let asked = if type(frame) == str { (frame,) } else { frame }
-    let (reliefs-all, waters-all) = (json("reliefs.json"), json("waters.json"))
+    let (reliefs-all, waters-all) = (places-file("reliefs.json"), places-file("waters.json"))
     boxes = asked.map(name => {
       let key = fold(name)
       let code = country-code(name, all: all)
@@ -1956,7 +1994,7 @@
     // A past year: today's land under its states, grey, unoutlined (a land its sources leave
     // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
     if past {
-      let today = if coarse { json("coarse.json") } else { (:) }
+      let today = if coarse { unpacked-outlines(json("coarse.json")) } else { (:) }
       for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
         for points in today.at(code, default: c.r) { ring(points, luma(228), none, b: c.b) }
       }
@@ -1975,7 +2013,7 @@
     }
     // The regions asked coloured, their level's others outlined (a région among the régions)
     for (code, level) in (areas + group-areas).map(a => (a.at.code, a.at.level)).dedup() {
-      let file = json("regions/" + code + ".json")
+      let file = regions-file(code)
       let picked = areas.filter(a => a.at.code == code and a.at.level == level).map(a => a.at.index)
       let in-group = group-areas.filter(a => a.at.code == code and a.at.level == level)
       for (i, r) in file.at(level).enumerate() {
@@ -2070,7 +2108,7 @@
     }
     for lake in atlas.lakes {
       if near-frame(lake.b) {
-        for points in lake.r { ring(points, water, 0.3pt + luma(160)) }
+        for points in lake.r.map(unring) { ring(points, water, 0.3pt + luma(160)) }
       }
     }
     for w in seas.filter(w => w.item.lake) {

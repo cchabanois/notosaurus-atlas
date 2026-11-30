@@ -8,7 +8,7 @@ import json
 import re
 
 import pytest
-from atlas_typst import ROOT, VERSION, Refused, atlas_folder, compile_svg, internals, to_png
+from atlas_typst import ROOT, VERSION, Refused, atlas_folder, compile_svg, internals, read_data, to_png
 
 
 def test_a_map_finds_its_places_by_any_name():
@@ -305,7 +305,7 @@ def _land():
     import atlas
 
     folder, _ = _atlas_folder()
-    countries = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))["countries"]
+    countries = read_data(folder / "atlas.json")["countries"]
     land = shapely.union_all(
         [
             shapely.make_valid(shapely.Polygon([(x / 100, y / 100) for x, y in r]))
@@ -351,9 +351,7 @@ def test_a_sea_route_goes_by_sea(route, check):
     land = _land()
     (way,) = _ways(route)
     folder, _ = _atlas_folder()
-    cities = {
-        (c["x"] / 100, c["y"] / 100) for c in json.loads((folder / "atlas.json").read_text(encoding="utf-8"))["cities"]
-    }
+    cities = {(c["x"] / 100, c["y"] / 100) for c in read_data(folder / "atlas.json")["cities"]}
     # (a port's way in, a canal's from end to end: over land)
     seen = lambda p: (round((p[0] + 180) % 360 - 180, 2), p[1])  # noqa: E731  (across the 180th meridian)
     legs = [
@@ -435,7 +433,7 @@ def test_a_route_or_flow_wrongly_written_said(asked, said):
 def _point(name: str) -> tuple[float, float]:
     """A city's point in the atlas, in degrees (the first of that name)."""
     folder, _ = _atlas_folder()
-    for c in json.loads((folder / "atlas.json").read_text(encoding="utf-8"))["cities"]:
+    for c in read_data(folder / "atlas.json")["cities"]:
         if name in c["n"]:
             return c["x"] / 100, c["y"] / 100
     raise KeyError(name)
@@ -476,7 +474,7 @@ def test_a_flow_from_a_region_named_tinted_and_from_its_nearest_place():
     flow = '(from: ("Mexique", "Brésil", "Colombie"), from-name: "Amérique latine", to: "États-Unis")'
     ((start, end),) = _query("read-flows", (flow,), "(r.from.at, r.to.at)")
     folder, _ = _atlas_folder()
-    ways = json.loads((folder / "ways.json").read_text(encoding="utf-8"))
+    ways = read_data(folder / "ways.json")
     assert start == ways["countries"]["MEX"]["at"] and end == ways["countries"]["USA"]["at"]
     # A region's name that is a city's too (Kuwait) is the country
     gulf = '(from: "Inde", to: ("Arabie saoudite", "Koweït"), to-name: "Golfe")'
@@ -563,7 +561,7 @@ def test_a_canal_is_a_water_drawn_where_it_is():
     """A canal the atlas knows (a sea route's, ways.json) is a water too, by any of its names:
     "canal de Suez" in `waters` stopped the figure ("no water called"), the AI then leaving it out."""
     folder, _ = _atlas_folder()
-    canals = json.loads((folder / "ways.json").read_text(encoding="utf-8"))["canals"]
+    canals = read_data(folder / "ways.json")["canals"]
     for canal in canals:
         maps = {compile_svg(f'#map(waters: ("{n}",), labels: false)') for n in canal["n"]}
         assert len(maps) == 1, canal["n"]
@@ -591,8 +589,8 @@ def test_every_water_has_its_sea_ways():
     """ways.json's waters are waters.json's, in its order: a passage added (a point) has the
     nodes a sea route passing it goes by (test_a_sea_route_goes_by_sea: through Hormuz)."""
     folder, _ = _atlas_folder()
-    waters = json.loads((folder / "waters.json").read_text(encoding="utf-8"))
-    ways = json.loads((folder / "ways.json").read_text(encoding="utf-8"))
+    waters = read_data(folder / "waters.json")
+    ways = read_data(folder / "ways.json")
     assert len(ways["waters"]) == len(waters)
 
 
@@ -891,7 +889,7 @@ def test_population_and_the_map_take_the_same_city(name, home, code, two):
     so written, the map draws the very city whose number it is."""
     with pytest.raises(Refused, match=rf'several cities called "{name}".*"{name}, {two}"'):
         compile_svg(f'#population("{name}")')
-    atlas = json.loads((atlas_folder() / "atlas.json").read_text(encoding="utf-8"))
+    atlas = read_data(atlas_folder() / "atlas.json")
     city = next(c for c in atlas["cities"] if name.lower() in c["k"] and c["c"] == code)
     value = max(0.1, round(city["p"] / 1_000_000, 1))
     qualified = f"{name}, {two}"
@@ -1013,7 +1011,7 @@ def test_a_small_land_has_its_real_outline(land):
     own size (La Réunion was a heptagon, Bermuda and Saint Helena triangles: the countries'
     1:50m outline simplified at their scale)."""
     folder, _ = _atlas_folder()
-    countries = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))["countries"]
+    countries = read_data(folder / "atlas.json")["countries"]
     code = next(code for code, c in countries.items() if land.lower() in (n.lower() for n in c["n"]))
     assert max(len(r) for r in countries[code]["r"]) >= 14, countries[code]["r"]
 
@@ -1051,7 +1049,7 @@ def test_more_places_of_history_lessons(place):
 def _city_degrees(name: str) -> tuple[float, float]:
     """A city of the atlas, (latitude, longitude) in degrees, as the atlas keeps it."""
     folder, _ = _atlas_folder()
-    atlas = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))
+    atlas = read_data(folder / "atlas.json")
     city = next(c for c in atlas["cities"] if name in c["n"])
     return city["y"] / atlas["scale"], city["x"] / atlas["scale"]
 
@@ -1143,8 +1141,8 @@ def test_wide_maps_read_coarse_outlines():
     """The atlas ships each country's coarse outline in a file of its own (read only by a
     wide map), fewer points than the fine ones (the past's: test_history)."""
     folder, _ = _atlas_folder()
-    fine = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))["countries"]
-    coarse = json.loads((folder / "coarse.json").read_text(encoding="utf-8"))
+    fine = read_data(folder / "atlas.json")["countries"]
+    coarse = read_data(folder / "coarse.json")
     assert len(coarse) > 150
     count = lambda rings: sum(len(r) for r in rings)  # noqa: E731
     assert sum(count(r) for r in coarse.values()) * 3 < sum(count(fine[c]["r"]) for c in coarse)
@@ -1181,8 +1179,8 @@ def test_the_present_package_holds_no_past():
     names (a name refused on today's map said a state of the past only by the history's map)."""
     folder = atlas_folder()
     assert not (folder / "borders").exists() and not (folder / "history.json").exists()
-    assert "years" not in json.loads((folder / "atlas.json").read_text(encoding="utf-8"))
-    assert set(json.loads((folder / "names.json").read_text(encoding="utf-8"))) == {"regions"}
+    assert "years" not in read_data(folder / "atlas.json")
+    assert set(read_data(folder / "names.json")) == {"regions"}
     with pytest.raises(Refused) as refused:
         compile_svg('#map(countries: ("Prusse",))')
     assert "state of the past" not in str(refused.value)
@@ -1257,7 +1255,7 @@ def test_the_maps_own_icons():
     """`icon: auto` (the default): each of the map's icons (Maki's) drawn by any word naming it;
     an unknown word refused, saying the words there are (not a silent dot); a function of the
     document's still draws them."""
-    words = json.loads((atlas_folder() / "icons.json").read_text(encoding="utf-8"))["words"]
+    words = read_data(atlas_folder() / "icons.json")["words"]
     icons = ", ".join(f'(icon: "{w}", at: "Paris")' for w in sorted(words))
     assert compile_svg(f'#map(countries: ("France",), icons: ({icons},))').startswith("<svg")
     harbor = compile_svg('#map(countries: ("France",), icons: ((icon: "harbor", at: "Marseille", label: "Port"),))')
@@ -1387,8 +1385,8 @@ def _rivers_and_lakes():
     import shapely
 
     folder = atlas_folder()
-    atlas = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))
-    rivers = json.loads((folder / "rivers.json").read_text(encoding="utf-8"))
+    atlas = read_data(folder / "atlas.json")
+    rivers = read_data(folder / "rivers.json")
     s = atlas["scale"]
     lakes = [
         shapely.make_valid(shapely.Polygon([(x / s, y / s) for x, y in ring]))

@@ -2695,6 +2695,47 @@ def _text(data) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
+def delta(points: list) -> list[int]:
+    """A ring or a line as a package stores it: flat, its first point, then each point's
+    difference to the one before ([948, 4281, -3, -15, …]: a third lighter than the points
+    themselves, gzip's a third too); lib.typ's unring reads it back."""
+    out: list[int] = []
+    x0 = y0 = 0
+    for x, y in points:
+        out += [x - x0, y - y0]
+        x0, y0 = x, y
+    return out
+
+
+def undelta(flat: list[int]) -> list[list[int]]:
+    """A ring or a line stored by delta, its points again (lib.typ's unring)."""
+    out: list[list[int]] = []
+    x = y = 0
+    for i in range(0, len(flat), 2):
+        x, y = x + flat[i], y + flat[i + 1]
+        out.append([x, y])
+    return out
+
+
+def encoded(data, outlines: bool = False):
+    """A data file as a package ships it: every place's rings ("r") and lines ("l") stored by
+    delta, at any depth; `outlines`: a file of rings by code (coarse.json, borders' coarse)."""
+    if outlines:
+        return {code: [delta(ring) for ring in rings] for code, rings in data.items()}
+    if isinstance(data, dict):
+        return {
+            k: [delta(p) for p in v] if k in ("r", "l") and isinstance(v, list) else encoded(v) for k, v in data.items()
+        }
+    if isinstance(data, list):
+        return [encoded(v) for v in data]
+    return data
+
+
+def _outlines(data, outlines: bool = False) -> str:
+    """A data file with outlines (atlas.json, rivers, reliefs, waters, regions, borders), as shipped."""
+    return _text(encoded(data, outlines))
+
+
 def sources_for(given: Path | None, bypass: bool = False) -> Sources:
     """Where a build keeps its sources: the folder given (by name), else none when `bypass`,
     else the machine's sources folder (keyed by what pins each)."""
@@ -2822,16 +2863,24 @@ def build(
     world_data = whole.get()
     names = cache.step(_names, all_regions, whole, *states.values()).get()
     present = shipped(PRESENT)
-    present |= {"atlas.json": _text({k: v for k, v in world_data.items() if k != "years"})}
-    present |= {name: _text(step.get()) for name, step in made.items() if name != "atlas.json"}
-    present |= {f"regions/{code}.json": _text(data) for code, data in sorted(all_regions.get().items())}
+    # (every outline stored by delta: encoded; ways.json's nodes are no line, names.json none)
+    present |= {"atlas.json": _outlines({k: v for k, v in world_data.items() if k != "years"})}
+    present |= {
+        name: (_text if name == "ways.json" else _outlines)(step.get())
+        for name, step in made.items()
+        if name != "atlas.json"
+    }
+    present |= {f"regions/{code}.json": _outlines(data) for code, data in sorted(all_regions.get().items())}
     # Each country's outline for a wide frame (a world map drawn as fast as a country's)
-    present["coarse.json"] = _text(coarsen(world_data["countries"]))
+    present["coarse.json"] = _outlines(coarsen(world_data["countries"]), outlines=True)
     present["names.json"] = _text({"regions": names["regions"]})
     past = shipped(PAST)
     past["history.json"] = _text({"years": world_data["years"], "states": names["states"]})
-    past |= {f"borders/{year}.json": _text(step.get()) for year, step in states.items()}
-    past |= {f"borders/{year}-coarse.json": _text(coarsen(step.get()["countries"])) for year, step in states.items()}
+    past |= {f"borders/{year}.json": _outlines(step.get()) for year, step in states.items()}
+    past |= {
+        f"borders/{year}-coarse.json": _outlines(coarsen(step.get()["countries"]), outlines=True)
+        for year, step in states.items()
+    }
     TARGET.mkdir(exist_ok=True)
     for name, contents in ((PRESENT, present), (PAST, past))[: 1 if present_only else 2]:
         for old in TARGET.glob(f"{name}-[0-9]*.tar.gz"):

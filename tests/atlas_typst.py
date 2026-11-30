@@ -190,3 +190,36 @@ def internals(body: str, past: bool = False):
     finally:
         path.unlink()
     return json.loads(found)
+
+
+def _points(flat: list) -> list:
+    """A ring or a line as shipped (tools/atlas.py's delta), its points again; one of an atlas
+    of before the delta (0.23.0's rc.1 and older: its points already), as it is."""
+    if flat and isinstance(flat[0], list):
+        return flat
+    out, x, y = [], 0, 0
+    for i in range(0, len(flat), 2):
+        x, y = x + flat[i], y + flat[i + 1]
+        out.append([x, y])
+    return out
+
+
+def _unpacked(data, outlines: bool = False):
+    if outlines:
+        return {code: [_points(r) for r in rings] for code, rings in data.items()}
+    if isinstance(data, dict):
+        return {
+            k: [_points(p) for p in v] if k in ("r", "l") and isinstance(v, list) else _unpacked(v)
+            for k, v in data.items()
+        }
+    if isinstance(data, list):
+        return [_unpacked(v) for v in data]
+    return data
+
+
+def read_data(path: Path):
+    """A package's data file, its outlines read back as points (as lib.typ reads them)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if path.name in ("ways.json", "names.json", "history.json", "icons.json"):
+        return data
+    return _unpacked(data, outlines=path.name.endswith("coarse.json"))
