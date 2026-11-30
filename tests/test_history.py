@@ -2,12 +2,14 @@
 map given the borders of then; the past's states, their names and refusals, empires and colonies
 (atlas_typst: how a map is drawn here)."""
 
+import io
 import json
 import re
 
 import pytest
-from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, packages
+from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, internals, to_png
 from atlas_typst import compile_svg as _compile
+from PIL import Image
 from test_map import _apart, _labels
 
 
@@ -18,15 +20,7 @@ def compile_svg(body: str) -> str:
 
 def _atlas_value(tmp_path, expression: str):
     """What the atlas's map function computes, read back (a Typst value, as JSON)."""
-    import typst
-
-    version = VERSION
-    page = tmp_path / "query.typ"
-    page.write_text(
-        f'#import "@preview/notosaurus-atlas-history:{version}": *\n#metadata({expression}) <value>\n', encoding="utf-8"
-    )
-    found = typst.query(str(page), "<value>", field="value", one=True, format="json", package_path=str(packages()))
-    return json.loads(found)
+    return internals(f"#metadata({expression}) <found>", past=True)
 
 
 def test_a_past_years_states_with_their_borders_then():
@@ -210,7 +204,8 @@ def test_grouped_countries_named_short_on_two_lines_if_need_be():
     """A past year's alliances, their states named (`names: true`): each by the shorter of
     the description's name and the atlas's ("France", not "Troisième République française",
     once stacked with the other long official names over central Europe); a name too long for
-    its land on one line on two ("Empire / russe"); none over another."""
+    its land on one line on two; none over another; a state the frame cuts (the Russian
+    Empire) named on its part within it."""
     svg = compile_svg(
         '#map(year: 1914, names: true, groups: ((name: "Triple-Entente", countries: ("France", "Royaume-Uni",'
         ' "Empire russe")), (name: "Triple-Alliance", countries: ("Empire allemand", "Autriche-Hongrie", "Italie"))))',
@@ -219,8 +214,10 @@ def test_grouped_countries_named_short_on_two_lines_if_need_be():
     assert len(labels) == 6
     assert _apart(labels)
     assert max(w for _, _, w, _ in labels) < 80  # "Royaume-Uni de Grande-Bretagne et d'Irlande": 162
-    heights = sorted(h for _, _, _, h in labels)
-    assert heights[-1] > 2 * heights[0]  # "Empire russe" on two lines, on Russia
+    # (the Russian Empire, framed on its part near the others: named on that part, within the
+    # map, not at the frame's edge where its place out of the frame was)
+    width = float(re.search(r'width="([\d.]+)pt"', svg).group(1))
+    assert all(x + w < width - 20 for x, _, w, _ in labels)
 
 
 @pytest.mark.parametrize(
@@ -327,3 +324,36 @@ def test_the_two_packages_at_one_version():
 
     atlas.check_packages()
     assert atlas.VERSION == VERSION
+
+
+def _red_dot(png: bytes) -> tuple[int, int]:
+    """Where the map's one red dot is, in pixels (its middle)."""
+    image = Image.open(io.BytesIO(png)).convert("RGB")
+    red = [(x, y) for x in range(image.width) for y in range(image.height) if image.getpixel((x, y)) == (214, 47, 47)]
+    return sum(x for x, _ in red) // len(red), sum(y for _, y in red) // len(red)
+
+
+def test_a_land_no_state_holds_is_drawn_as_land():
+    """Africa in 1900: Liberia and Barotziland grey as the other states not asked; the Gold
+    Coast's inland, which the year's sources leave to no state, grey too (today's land under
+    the states), not the sea's colour it had (a hole in Africa)."""
+    body = '#map(year: 1900, frame: "Africa", labels: false'
+    plain = Image.open(io.BytesIO(to_png(compile_svg(body + ")")))).convert("RGB")
+    for name, at in {
+        "Monrovia": (6.5, -9.8),
+        "Mongu": (-15.25, 23.13),
+        "Kumasi": (6.69, -1.62),
+        "Tamale": (9.4, -0.85),
+    }.items():
+        x, y = _red_dot(to_png(compile_svg(body + f', points: ((name: "{name}", at: {at}),))')))
+        assert plain.getpixel((x, y)) == (228, 228, 228), name
+
+
+@pytest.mark.parametrize("year", [1815, 1866, 1880, 1900, 1914, 1925, 1938, 1942, 1946, 1960, 1985])
+def test_no_state_white_unless_asked(year):
+    """Every layer's states: white only when asked (countries), every other grey."""
+    for frame in ("Africa", "Europe"):
+        svg = compile_svg(f'#map(year: {year}, frame: "{frame}", labels: false)')
+        assert svg.count('fill="#ffffff"') == 1, frame  # (the page's, under the map)
+    shown = compile_svg(f'#map(year: {year}, countries: ("France",), labels: false)')
+    assert shown.count('fill="#ffffff"') > 1

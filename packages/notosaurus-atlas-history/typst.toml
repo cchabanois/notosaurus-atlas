@@ -1,11 +1,16 @@
 [package]
 name = "notosaurus-atlas-history"
-version = "0.22.1"
+version = "0.23.0"
 entrypoint = "lib.typ"
 authors = ["Chabanois Cédric"]
 license = "MIT AND GPL-3.0-only"
 description = "School maps of a past year, 1815 to 1991: notosaurus-atlas's map with the borders of then."
 repository = "https://github.com/cchabanois/notosaurus-atlas"
+keywords = ["map", "atlas", "history", "historical map", "borders", "school", "cartography"]
+categories = ["visualization"]
+disciplines = ["history", "geography", "education"]
+# (the least Typst that draws every example: 0.14.0; 0.13.1 refuses a `default:` it lacks)
+compiler = "0.14.0"
 homepage = "https://cchabanois.github.io/notosaurus-atlas/"
 # The documentation's examples and their images: shown by the README, never imported
 exclude = ["examples/"]

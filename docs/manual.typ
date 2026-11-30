@@ -1,10 +1,10 @@
 // The manual of notosaurus-atlas and notosaurus-atlas-history: every map in it drawn as it is
 // read, by the code beside it (tools/docs.py manual; tests/test_docs.py checks each refusal it
 // quotes against Typst's own message)
-#import "@preview/notosaurus-atlas:0.22.1": map, population, atlas-icon, map-icons
-#import "@preview/notosaurus-atlas-history:0.22.1" as history
+#import "@preview/notosaurus-atlas:0.23.0": map, population, atlas-icon, map-icons
+#import "@preview/notosaurus-atlas-history:0.23.0" as history
 
-#let version = "0.22.1"
+#let version = "0.23.0"
 #let accent = rgb("#0b6aa8")
 
 #set document(title: "notosaurus-atlas: the manual", author: "Chabanois Cédric")
@@ -122,9 +122,9 @@ give it for other systems.
 
 ```sh
 dir=~/.local/share/typst/packages/preview
-mkdir -p $dir/notosaurus-atlas/0.22.1 $dir/notosaurus-atlas-history/0.22.1
-tar -xzf notosaurus-atlas-0.22.1.tar.gz -C $dir/notosaurus-atlas/0.22.1
-tar -xzf notosaurus-atlas-history-0.22.1.tar.gz -C $dir/notosaurus-atlas-history/0.22.1
+mkdir -p $dir/notosaurus-atlas/0.23.0 $dir/notosaurus-atlas-history/0.23.0
+tar -xzf notosaurus-atlas-0.23.0.tar.gz -C $dir/notosaurus-atlas/0.23.0
+tar -xzf notosaurus-atlas-history-0.23.0.tar.gz -C $dir/notosaurus-atlas-history/0.23.0
 ```
 
 Then import one of them, not both:
@@ -135,8 +135,8 @@ Then import one of them, not both:
   import. Its licence is the GPL-3.0's for the borders of past years (@licences).
 
 ```typ
-#import "@preview/notosaurus-atlas:0.22.1": map           // today's world
-#import "@preview/notosaurus-atlas-history:0.22.1": map   // today's world and past years
+#import "@preview/notosaurus-atlas:0.23.0": map           // today's world
+#import "@preview/notosaurus-atlas-history:0.23.0": map   // today's world and past years
 ```
 
 Both packages also export `population` (@values).
@@ -283,7 +283,8 @@ a region of that country (@performance).
 mountains, deserts, plains, peninsulas and islands; #parameter("waters") tints oceans, seas,
 gulfs, bays, straits, canals and lakes. A relief or a water too small to see is ringed instead.
 When a name is shared, the one on the countries shown is taken, the largest first. A water in
-several parts (an ocean's north and south) is drawn whole.
+several parts (an ocean's north and south) is drawn whole. Each takes one name alone as
+`countries` does: `rivers: "Loire"`.
 
 #example(```typ
 #map(
@@ -384,8 +385,11 @@ _World Urbanization Prospects_ (2007 revision) estimates, taken by Natural Earth
 the others they are derived from LandScan. A name cities of several countries share (Hyderabad, Valencia, London) is refused by
 `population()`, which knows no map's countries: write the one meant with its country,
 `population("Hyderabad, PK")`, and the map draws that very city. Write a newer source's numbers when the map needs
-today's. In French, German, Spanish, Italian and Portuguese (`#set text(lang: …)`), the legend
-writes a decimal comma.
+today's. In every language that writes a decimal comma (`#set text(lang: …)`: French, German, Spanish,
+Italian, Portuguese, Dutch, Polish, Russian, the Nordic languages and some forty more), the
+legend writes one; a point otherwise. The language decides, not the region: Mexico's Spanish
+gets a comma too. A value under another name of a city in `cities` ("Séville" for "Seville")
+is that city's: one dot, one circle.
 
 #example(```typ
 #set text(lang: "fr")
@@ -609,7 +613,7 @@ come under it.
 #block(fill: rgb("#eef5fb"), stroke: 0.6pt + accent, radius: 3pt, inset: 9pt, width: 100%, {
   set par(justify: false)
   [*Import notosaurus-atlas-history* for maps of past years:
-  `#import "@preview/notosaurus-atlas-history:0.22.1": map`. Its `map` replaces notosaurus-atlas's
+  `#import "@preview/notosaurus-atlas-history:0.23.0": map`. Its `map` replaces notosaurus-atlas's
   (import one or the other, not both): it takes `year`, and draws today's world as well. *Its
   borders of past years are under the GPL-3.0* (derived from historical-basemaps, @licences): a
   map drawn of a past year reproduces them.]
@@ -617,7 +621,9 @@ come under it.
 
 notosaurus-atlas-history's `map` is notosaurus-atlas's, with #parameter("year") drawing the states
 of that year: their borders, their names, the colonies with their empire. Everything else is the
-same.
+same. A year is a whole number (`year: 1914`); `"1914"` is refused, said. Under the year's
+states, today's land is drawn grey: a land the sources leave to no state (the Gold Coast's
+inland in 1900) reads as land, never as the sea.
 
 #example(```typ
 #map(
@@ -785,6 +791,12 @@ keeps each file it has read for the rest of the document:
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
 A document of many maps reads each file once.
 
+What grows with a map is its names: each is tried in a few dozen places, against the names,
+dots and lines near it (a grid of the page). A map of hundreds of names takes seconds: all of
+France's 101 départements, some 8 seconds; 135 cities of the United States, some 5 seconds;
+305, some 19. A school map names a few dozen places at most; `labels: false` draws the places
+without their names when the map has many.
+
 = Data and licences <licences>
 
 #table(
@@ -799,7 +811,7 @@ A document of many maps reads each file once.
   [#link("https://www.openhistoricalmap.org/")[OpenHistoricalMap]], [past borders (history)], [CC0],
   [#link("https://github.com/aourednik/historical-basemaps")[historical-basemaps]],
   [the land OpenHistoricalMap leaves to no state (history)], [GPL-3.0],
-  [the packages' `lib.typ`, the build tool], [the code], [MIT],
+  [the packages' `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
 )
 
 notosaurus-atlas is under `MIT AND Unicode-3.0`. notosaurus-atlas-history is under

@@ -1,31 +1,68 @@
 #!/bin/sh
 # A release of the atlas: its two archives built (tools/atlas.py, its arguments given to it: a
-# sources' folder, --refresh-history), tested, then tagged v<version> (the packages' typst.toml,
-# one version for both) and attached to that GitHub release, their sha256 in the notes, with the
-# manual (docs/manual.typ) compiled on them. Run from
-# a clean checkout of main, gh signed in. The sources are kept in the machine's sources folder
-# (tools/atlas.py: downloaded once per machine), unless a folder is given. Notosaurus then takes them with its tools/atlas_fetch.py.
+# sources' folder, --refresh-history), checked (the archives' own files the checkout's), tested,
+# the manual (docs/manual.typ) compiled on them; then a draft GitHub release at the checkout's
+# commit, the archives and the manual attached, downloaded back and their sha256 compared, and
+# only then published: the tag v<version> (the packages' typst.toml, one version for both) is
+# made by that publication, never pushed before a whole release. Run from a clean checkout of
+# main as origin has it, gh signed in. The sources are kept in the machine's sources folder
+# (tools/atlas.py: downloaded once per machine), unless a folder is given. Notosaurus then takes
+# them with its tools/atlas_fetch.py.
 #
-#   tools/release.sh [folder] [--refresh-history]
-#   tools/release.sh --upload <folder>   # archives built already (in <folder>), uploaded as they are
+#   tools/release.sh [--rc <n>] [--dry-run] [folder] [--refresh-history]
+#   tools/release.sh [--rc <n>] [--dry-run] --upload <folder>   # archives built already, in <folder>
+#
+# --rc <n>: a pre-release, v<version>-rc.<n>, of the checkout's branch as origin has it (the data
+# of a pull request: CI draws with it); --dry-run: everything but what GitHub is told, said.
 set -eu
 cd "$(dirname "$0")/.."
 python=${PYTHON:-python3}
+rc= dry= upload=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --rc) rc=$2; shift 2 ;;
+    --dry-run) dry=1; shift ;;
+    --upload) upload=$2; shift 2 ;;
+    *) break ;;
+  esac
+done
 version=$("$python" -c 'import tomllib; print(tomllib.load(open("packages/notosaurus-atlas/typst.toml", "rb"))["package"]["version"])')
-tag=v$version
-if [ -n "$(git status --porcelain)" ]; then
-  echo "The checkout has changes: commit them first." >&2
+tag=v$version${rc:+-rc.$rc}
+github() {  # what GitHub is told: said only, with --dry-run
+  if [ -n "$dry" ]; then echo "(dry run) gh $*"; else gh "$@"; fi
+}
+clean() {
+  if [ -n "$(git status --porcelain)" ]; then
+    echo "The checkout has changes$1: commit them first." >&2
+    git status --short >&2
+    exit 1
+  fi
+}
+clean ""
+# (the commit released is the one origin has: main's, or a pre-release's branch's)
+branch=$(git rev-parse --abbrev-ref HEAD)
+if [ -z "$rc" ] && [ "$branch" != main ]; then
+  echo "A release is made from main, not $branch (a pre-release: --rc <n>)." >&2
   exit 1
 fi
-if gh release view "$tag" >/dev/null 2>&1; then
-  echo "$tag is released already: raise the packages' version (their typst.toml)." >&2
+git fetch --quiet origin "$branch"
+sha=$(git rev-parse HEAD)
+if [ "$sha" != "$(git rev-parse "origin/$branch")" ]; then
+  echo "HEAD ($sha) is not origin/$branch: pull or push first." >&2
   exit 1
 fi
-if [ "${1:-}" = "--upload" ]; then
-  dist=$2
+if gh release view "$tag" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+  echo "$tag is released already (or tagged): raise the packages' version (their typst.toml)." >&2
+  exit 1
+fi
+if [ -n "$upload" ]; then
+  dist=$upload
 else
   "$python" tools/atlas.py "$@"
   dist=dist
+  # (a build may write the lists it keeps, tools/atlas-*.json: those committed first, the
+  # release's commit holding what made it)
+  clean " the build made"
 fi
 present=$dist/notosaurus-atlas-$version.tar.gz
 past=$dist/notosaurus-atlas-history-$version.tar.gz
@@ -35,16 +72,32 @@ for archive in "$present" "$past"; do
     exit 1
   fi
 done
+# The archives' own files (lib.typ, internal.typ, typst.toml, the licences…) the checkout's:
+# never an archive of another commit uploaded as this one's
+"$python" tools/release_check.py "$present" "$past"
 ATLAS_DIST=$dist "$python" -m pytest -n auto -q
 manual=$dist/notosaurus-atlas-manual-$version.pdf
 ATLAS_DIST=$dist "$python" tools/docs.py manual "$manual"
-sums=$(cd "$dist" && sha256sum "notosaurus-atlas-$version.tar.gz" "notosaurus-atlas-history-$version.tar.gz")
-git tag -a "$tag" -m "notosaurus-atlas $version"
-git push origin "$tag"
-gh release create "$tag" "$present" "$past" "$manual" --verify-tag --title "notosaurus-atlas $version" \
-  --notes "The Typst packages notosaurus-atlas $version (today's maps, MIT AND Unicode-3.0) and notosaurus-atlas-history $version (maps of a past year, MIT AND GPL-3.0-only): unpack each in a packages folder as preview/<name>/$version/. The manual: notosaurus-atlas-manual-$version.pdf.
+sums=$(cd "$dist" && sha256sum "notosaurus-atlas-$version.tar.gz" "notosaurus-atlas-history-$version.tar.gz" "notosaurus-atlas-manual-$version.pdf")
+title="notosaurus-atlas $version${rc:+ (release candidate $rc)}"
+notes="The Typst packages notosaurus-atlas $version (today's maps) and notosaurus-atlas-history $version (maps of a past year): unpack each in a packages folder as preview/<name>/$version/. The manual: notosaurus-atlas-manual-$version.pdf.
 
 sha256:
 \`\`\`
 $sums
 \`\`\`"
+# A draft first, at the commit checked: nothing public, no tag yet
+github release create "$tag" "$present" "$past" "$manual" --draft --target "$sha" --title "$title" \
+  --notes "$notes" ${rc:+--prerelease}
+# Its assets downloaded back, each the one built
+if [ -z "$dry" ]; then
+  back=$(mktemp -d)
+  gh release download "$tag" --dir "$back" --pattern 'notosaurus-atlas-*'
+  (cd "$back" && printf '%s\n' "$sums" | sha256sum --check --strict) || {
+    echo "The draft $tag's assets are not the ones built: left as a draft, nothing published." >&2
+    exit 1
+  }
+fi
+# Published: the tag made now, at that commit
+github release edit "$tag" --draft=false
+echo "Released $tag at $sha."

@@ -19,7 +19,7 @@ Two alliances in 1914:
 ![Europe in 1914: the Triple Entente and the Triple Alliance](examples/europe-1914.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.22.1": map
+#import "@preview/notosaurus-atlas-history:0.23.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1914, groups: (
@@ -84,15 +84,15 @@ After the Congress of Vienna:
 ## Quick start
 
 The package is not on Typst Universe yet. Download both archives,
-`notosaurus-atlas-history-0.22.1.tar.gz` and `notosaurus-atlas-0.22.1.tar.gz`, from the
+`notosaurus-atlas-history-0.23.0.tar.gz` and `notosaurus-atlas-0.23.0.tar.gz`, from the
 [releases](https://github.com/cchabanois/notosaurus-atlas/releases). This package imports
 notosaurus-atlas at the same version, so unpack each as a local package in
-`{data-dir}/typst/packages/preview/<name>/0.22.1/`. On Linux, `{data-dir}` is `~/.local/share`.
+`{data-dir}/typst/packages/preview/<name>/0.23.0/`. On Linux, `{data-dir}` is `~/.local/share`.
 [Typst's local packages](https://github.com/typst/packages#local-packages) gives it for other
 systems. Then:
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.22.1": map
+#import "@preview/notosaurus-atlas-history:0.23.0": map
 
 #map(year: 1938, countries: ("Czechoslovakia",), cities: ("Prague",))
 ```
@@ -132,7 +132,7 @@ English document, "Österreich-Ungarn" in a German one). Every other parameter i
 
 The package is under `MIT AND GPL-3.0-only`:
 
-- The code (`lib.typ`) is under the MIT License (`LICENSE`).
+- The code (`lib.typ`, `internal.typ`) is under the MIT License (`LICENSE`).
 - The borders (`borders/`) come from [OpenHistoricalMap](https://www.openhistoricalmap.org/)
   (CC0).
 - The land OpenHistoricalMap leaves to no state (Africa's and Asia's states before their

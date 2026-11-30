@@ -1,5 +1,5 @@
 // France: its largest cities and four rivers
-#import "@preview/notosaurus-atlas:0.22.1": map
+#import "@preview/notosaurus-atlas:0.23.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(

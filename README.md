@@ -50,7 +50,7 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 [Typst's packages](https://github.com/typst/packages#local-packages) for other systems):
 
 ```typ
-#import "@preview/notosaurus-atlas:0.22.1": map
+#import "@preview/notosaurus-atlas:0.23.0": map
 
 #set page(width: auto, height: auto, margin: 6pt)
 #map(countries: ("France",), cities: ("Paris", "Lyon", "Marseille"), rivers: ("Loire", "Seine"))
@@ -58,7 +58,7 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 ```
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.22.1": map
+#import "@preview/notosaurus-atlas-history:0.23.0": map
 
 #map(
   year: 1914,
@@ -81,21 +81,21 @@ The packages are not on Typst Universe yet.
   0.22.0 on.
 - The [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html): every example
   with its code, on the documentation site (GitHub Pages).
-- The function's comments (`packages/notosaurus-atlas/lib.typ`, `one-map` and `map`), and
+- The function's comments (`packages/notosaurus-atlas/internal.typ`, `one-map` and `map`), and
   Notosaurus's rule for its AI
   ([`typst_rules/map.md`](https://github.com/cchabanois/notosaurus/blob/main/core/notosaurus_core/typst_rules/map.md)),
   which says when to use each parameter.
 
 ## Layout
 
-- `packages/notosaurus-atlas/`: the present's own files, shipped as they are: `lib.typ` (the
-  `map` function, its entrypoint), `typst.toml`, `NOTICE` (which file is under what),
+- `packages/notosaurus-atlas/`: the present's own files, shipped as they are: `lib.typ` (its entrypoint:
+  it exports `map`, `population`, `atlas-icon` and `map-icons` only), `internal.typ` (the rest), `typst.toml`, `NOTICE` (which file is under what),
   `LICENSE-CLDR`, `README.md`; `examples/` (the README's examples and their images, never
   shipped: `exclude` in `typst.toml`).
-- `packages/notosaurus-atlas-history/`: the past's: `lib.typ` (the present's `map` given the
-  borders of then, its `borders`), `typst.toml`, `NOTICE`, `LICENSE-historical-basemaps`, `README.md`,
+- `packages/notosaurus-atlas-history/`: the past's: `lib.typ` (its entrypoint, the same
+  exports), `internal.typ` (the present's `map` given the borders of then, its `borders`), `typst.toml`, `NOTICE`, `LICENSE-historical-basemaps`, `README.md`,
   `examples/`.
-- Both typst.toml at one version, the history's `lib.typ` importing the present's at it
+- Both typst.toml at one version, the history's `internal.typ` importing the present's at it
   (tools/atlas.py checks it).
 - `tools/atlas.py`: builds the data and writes `dist/notosaurus-atlas-<version>.tar.gz` and
   `dist/notosaurus-atlas-history-<version>.tar.gz` (its docstring: every source, every step);
@@ -121,7 +121,12 @@ The sources are Natural Earth 5.1.2, Unicode CLDR 46, OpenHistoricalMap (through
 key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):
 a pin raised downloads it anew. A folder given keeps them instead, each by its name;
 `--no-sources-cache` keeps none. Downloads are written aside then renamed, so a build stopped
-midway leaves no half file. `tools/release.sh` builds with the machine's folder too.
+midway leaves no half file; a download that fails is asked again a few times, and an Overpass
+answer cut short (its `remark`) is refused, never kept. `tools/release.sh` builds with the
+machine's folder too: it checks that the archives' own files are the checkout's
+(`tools/release_check.py`), makes a draft release at the commit origin has, downloads its
+assets back to compare their sha256, and only then publishes it (the tag made then);
+`--rc <n>` makes a pre-release, `--dry-run` says what it would tell GitHub.
 Each step's result is kept in `~/.cache/notosaurus-atlas`, so a build redoes only what changed
 and writes the archives a whole build would, byte for byte. A whole build takes some 12 minutes;
 a `lib.typ` alone changed, a few seconds. Wikidata is asked only with `--refresh-history`.
