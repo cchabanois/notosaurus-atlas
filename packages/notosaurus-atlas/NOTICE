@@ -3,7 +3,7 @@ notosaurus-atlas: which file is under what.
 - lib.typ and internal.typ (the map function): MIT License, its text in LICENSE.
 - The data (the .json files), made by tools/atlas.py (https://github.com/cchabanois/notosaurus-atlas):
   - from Natural Earth (https://www.naturalearthdata.com/), public domain: 1:50m countries and
-    lakes; 1:10m populated places, rivers, geographic regions and points (capes), marine areas
+    lakes; 1:10m lakes (of 100 km² or more: the reservoirs), populated places, rivers, geographic regions and points (capes), marine areas
     and first-level divisions; simplified, the sea ways (ways.json) computed from them. In every
     .json file.
   - from Unicode CLDR 46 (https://cldr.unicode.org/), under the Unicode License v3 (its

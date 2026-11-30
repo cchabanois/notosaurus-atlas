@@ -107,6 +107,11 @@ RIVERS_EUROPE = "ne_10m_rivers_europe.geojson"  # Europe's smaller ones (the Sa�
 RELIEFS = "ne_10m_geography_regions_polys.geojson"  # mountains, deserts, plains, peninsulas…
 WATERS = "ne_10m_geography_marine_polys.geojson"  # oceans, seas, gulfs, straits: French and English names
 LAKES = "ne_50m_lakes.geojson"
+# The reservoirs and lakes the 1:50m leaves out (the Volga's, the Tagus's): a river's Lake
+# Centerline drawn where no lake is, so a lake it crosses is drawn, or its line runs on
+LAKES_10M = "ne_10m_lakes.geojson"
+LAKE_LEAST = 100  # km²: a 1:10m lake this large or more drawn too (smaller: its river's line goes on)
+LAKE_SAME = 0.5  # a 1:10m lake this much within the 1:50m ones is one of them
 REGIONS = "ne_10m_admin_1_states_provinces.geojson"  # each country's first-level divisions
 LANGUAGES = ("FR", "EN", "DE", "ES", "IT", "PT")  # the page's languages
 # Countries' usual names (Unicode CLDR: "Chine", "Stati Uniti", "Vietnã"; Natural Earth's are
@@ -1523,16 +1528,61 @@ def named(all_names: list[str], extra: dict) -> dict:
     return {"n": all_names, "k": sorted({fold(n) for n in all_names})} | extra
 
 
-def rivers(main_rivers: dict, europe: dict) -> list:
+def km2(geometry) -> float:
+    """A shape's area in square kilometres (its degrees at its latitude)."""
+    return geometry.area * 111.32**2 * math.cos(math.radians(geometry.centroid.y))
+
+
+def drawn_lakes(lakes: dict, lakes_10m: dict) -> dict:
+    """The lakes every map draws (atlas.json's, waters.json's): the 1:50m ones, then the 1:10m
+    ones of LAKE_LEAST km² or more that are none of them (the reservoirs of the Volga, the
+    Dnieper, the Tagus): a river's line stops at a lake drawn, never at one left out."""
+    known = [shapely.make_valid(shape(f["geometry"])) for f in lakes["features"] if f["geometry"]]
+    tree = shapely.STRtree(known)
+    out = list(lakes["features"])
+    for feature in lakes_10m["features"]:
+        if not feature["geometry"]:
+            continue
+        lake = shapely.make_valid(shape(feature["geometry"]))
+        if km2(lake) < LAKE_LEAST:
+            continue
+        within = sum(lake.intersection(known[i]).area for i in tree.query(lake))
+        if within < LAKE_SAME * lake.area:
+            out.append(feature)
+    return {"features": out}
+
+
+def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
+    """The rivers, by name: Natural Earth's River lines, and its Lake Centerlines (a river
+    through a lake) where no lake is drawn (`lakes`, drawn_lakes'): a reservoir the map draws
+    the line stops at, one it doesn't the line crosses: never a hole in the river."""
     aliases = {fold(part): i for i, (found, _) in enumerate(RIVER_NAMES) for part in found}
+    # (each lake as it is drawn, simplified: the line stops at the shore the map draws, never
+    # short of it in a narrow arm the drawing leaves out)
+    drawn = [lake_rings({"features": [f]}) for f in (lakes or {"features": []})["features"] if f["geometry"]]
+    water = shapely.union_all(
+        [
+            shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in ring]))
+            for rings in drawn
+            for lake in rings
+            for ring in lake.get("r", [])
+        ]
+    )
+    shapely.prepare(water)
     groups: dict = defaultdict(list)
     for feature in main_rivers["features"] + europe["features"]:
         p = feature["properties"]
         own = (p.get("name") or "").strip()
-        if not own or p.get("featurecla") != "River" or not feature["geometry"]:
+        kind = p.get("featurecla")
+        if not own or kind not in ("River", "Lake Centerline") or not feature["geometry"]:
             continue
+        line = shape(feature["geometry"])
+        if kind == "Lake Centerline":
+            line = line.difference(water) if water.intersects(line) else line
+            if line.is_empty:
+                continue
         key = aliases.get(fold(own), fold(own))
-        groups[key].append((names(p, own, p.get("name_en") or ""), shape(feature["geometry"]), in_languages(p)))
+        groups[key].append((names(p, own, p.get("name_en") or ""), line, in_languages(p)))
     out = []
     for key, found in groups.items():
         # Its parts near each other: one river each (the Colorado of the United States, Argentina's)
@@ -2659,7 +2709,11 @@ def cache_folder() -> Path:
 
 
 def build(
-    folder: Path | None = None, refresh_history: bool = False, kept: Path | None = None, sources: Sources | None = None
+    folder: Path | None = None,
+    refresh_history: bool = False,
+    kept: Path | None = None,
+    sources: Sources | None = None,
+    present_only: bool = False,
 ) -> None:
     """The atlas's two archives, its steps read from `kept` when their code and data are the
     same (none: every step made), its sources kept by `sources` (else in `folder`, by name)."""
@@ -2689,9 +2743,12 @@ def build(
         assert path is not None
         return cache.source(name, lambda: read(path.read_bytes()), cache.file_key(path))
 
-    files = (COUNTRIES, PLACES, RIVERS, RIVERS_EUROPE, RELIEFS, WATERS, LAKES, REGIONS, CAPES)
+    files = (COUNTRIES, PLACES, RIVERS, RIVERS_EUROPE, RELIEFS, WATERS, LAKES, LAKES_10M, REGIONS, CAPES)
     with ThreadPoolExecutor() as pool:  # all at once
-        countries, places, main_rivers, europe, relief, marine, lakes, admin1, capes = pool.map(source, files)
+        countries, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes = pool.map(
+            source, files
+        )
+    lakes = cache.step(drawn_lakes, lakes_50m, lakes_10m)
     usual = cache.value("usual", usual_names(sources))
     world = cache.step(
         _world, countries, places, usual, cache.value("history", history(folder, refresh_history)), lakes
@@ -2704,31 +2761,6 @@ def build(
     # The borders of past years: OHM's states of each layer's day (two layers asked at once:
     # Overpass serves two queries at a time), historical-basemaps' nearest layer for the land
     # OHM leaves to none
-    ever_query = 'rel["boundary"="administrative"]["admin_level"="2"];out tags;'
-    ever = source("ohm-states.json", query=ever_query)
-    asked = cache.step(_asked_states, ever)
-
-    def layer(year: int) -> Node:
-        name = f"ohm-{year}.json"
-        return source(name, query=f"rel(id:{asked.get()[year]});out geom;")
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
-    nearest = {year: min(BORDERS_YEARS, key=lambda y: (abs(y - year), y)) for year in LAYERS}
-    basemaps = sorted(set(nearest.values()))
-    with ThreadPoolExecutor() as pool:
-        extra = dict(
-            zip(
-                basemaps,
-                pool.map(
-                    lambda y: source(f"world_{y}.geojson", f"{BORDERS_SOURCE}geojson/world_{y}.geojson"), basemaps
-                ),
-                strict=True,
-            )
-        )
-    ids = cache.step(_state_items, ever, *ohm.values())
-    titles = cache.step(_state_articles, *(extra[y] for y in basemaps))
-    named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
     nations = cache.step(_nations, countries, world)
     all_reliefs = cache.step(reliefs, relief)
     all_waters = cache.step(waters, marine, lakes, cache.value("passages", passages(folder, refresh_history)))
@@ -2742,15 +2774,47 @@ def build(
     all_regions = cache.step(
         regions, admin1, cache.value("region names", region_names(codes.get(), refresh_history)), own_nations
     )
-    states = {
-        year: cache.step(
-            _past_states, ohm[year], extra[nearest[year]], named, nations, year=year, name=f"states {year}"
-        )
-        for year in LAYERS
-    }
+
+    def past_layers() -> dict:
+        """Each layer's states (OHM's, historical-basemaps' for the land it leaves to none)."""
+        ever_query = 'rel["boundary"="administrative"]["admin_level"="2"];out tags;'
+        ever = source("ohm-states.json", query=ever_query)
+        asked = cache.step(_asked_states, ever)
+
+        def layer(year: int) -> Node:
+            name = f"ohm-{year}.json"
+            return source(name, query=f"rel(id:{asked.get()[year]});out geom;")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
+        nearest = {year: min(BORDERS_YEARS, key=lambda y: (abs(y - year), y)) for year in LAYERS}
+        basemaps = sorted(set(nearest.values()))
+        with ThreadPoolExecutor() as pool:
+            extra = dict(
+                zip(
+                    basemaps,
+                    pool.map(
+                        lambda y: source(f"world_{y}.geojson", f"{BORDERS_SOURCE}geojson/world_{y}.geojson"), basemaps
+                    ),
+                    strict=True,
+                )
+            )
+        ids = cache.step(_state_items, ever, *ohm.values())
+        titles = cache.step(_state_articles, *(extra[y] for y in basemaps))
+        named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
+        return {
+            year: cache.step(
+                _past_states, ohm[year], extra[nearest[year]], named, nations, year=year, name=f"states {year}"
+            )
+            for year in LAYERS
+        }
+
+    # (today's package alone, `present_only`: no past, nothing asked of Overpass; a release
+    # builds both)
+    states = {} if present_only else past_layers()
     made = {
         "atlas.json": whole,
-        "rivers.json": cache.step(rivers, main_rivers, europe),
+        "rivers.json": cache.step(rivers, main_rivers, europe, lakes),
         "reliefs.json": all_reliefs,
         "waters.json": all_waters,
         "ways.json": cache.step(seaways, whole, all_waters, all_reliefs, capes),
@@ -2769,7 +2833,7 @@ def build(
     past |= {f"borders/{year}.json": _text(step.get()) for year, step in states.items()}
     past |= {f"borders/{year}-coarse.json": _text(coarsen(step.get()["countries"])) for year, step in states.items()}
     TARGET.mkdir(exist_ok=True)
-    for name, contents in ((PRESENT, present), (PAST, past)):
+    for name, contents in ((PRESENT, present), (PAST, past))[: 1 if present_only else 2]:
         for old in TARGET.glob(f"{name}-[0-9]*.tar.gz"):
             old.unlink()
         archive = TARGET / f"{name}-{VERSION}.tar.gz"
@@ -2786,7 +2850,7 @@ def build(
 
 
 if __name__ == "__main__":
-    flags = {"--refresh-history", "--no-cache", "--no-sources-cache"}
+    flags = {"--refresh-history", "--no-cache", "--no-sources-cache", "--present-only"}
     arguments = [a for a in sys.argv[1:] if a not in flags and not a.startswith("--cache=")]
     chosen = [a.removeprefix("--cache=") for a in sys.argv[1:] if a.startswith("--cache=")]
     started = time.monotonic()
@@ -2796,5 +2860,6 @@ if __name__ == "__main__":
         "--refresh-history" in sys.argv[1:],
         None if "--no-cache" in sys.argv[1:] else Path(chosen[-1]) if chosen else cache_folder(),
         sources_for(given, "--no-sources-cache" in sys.argv[1:]),
+        "--present-only" in sys.argv[1:],
     )
     print(f"{time.monotonic() - started:.0f} s")

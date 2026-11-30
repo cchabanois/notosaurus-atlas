@@ -1371,3 +1371,67 @@ def test_a_package_exports_only_what_a_document_uses():
             f'#import "@preview/{package}:{VERSION}" as m\n#metadata(dictionary(m).keys().sorted()) <found>'
         )
         assert names == ["atlas-icon", "map", "map-icons", "population"], package
+
+
+# The rivers whose course Natural Earth itself leaves cut (no Lake Centerline across the gap,
+# no lake there): their pieces kept as it gives them
+SOURCE_GAPS = {
+    "Irrawaddy Delta", "Snake", "Columbia", "Tocantins", "Waal", "Drave", "Glomma", "Gange", "Wind", "Kura",
+    "Malagarasi", "Kokemaen", "Mologa", "Hvítá", "Ahtavan", "Kokemäenjoki",
+}  # fmt: skip
+
+
+def _rivers_and_lakes():
+    import shapely
+
+    folder = atlas_folder()
+    atlas = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))
+    rivers = json.loads((folder / "rivers.json").read_text(encoding="utf-8"))
+    s = atlas["scale"]
+    lakes = [
+        shapely.make_valid(shapely.Polygon([(x / s, y / s) for x, y in ring]))
+        for lake in atlas["lakes"]
+        for ring in lake["r"]
+        if len(ring) >= 3
+    ]
+    lines = {
+        i: shapely.MultiLineString([[(x / s, y / s) for x, y in line] for line in r["l"] if len(line) >= 2])
+        for i, r in enumerate(rivers)
+    }
+    return rivers, lines, lakes
+
+
+def _pieces(line, lakes, tree) -> int:
+    """How many pieces a river's course is in, its lakes with it (each 0.05° around)."""
+    import shapely
+
+    near = [lakes[i] for i in tree.query(line.buffer(0.05))]
+    whole = shapely.union_all([line.buffer(0.05), *(lake.buffer(0.05) for lake in near)])
+    return len([g for g in shapely.get_parts(whole) if g.intersects(line)])
+
+
+def test_a_river_has_no_hole_where_it_crosses_a_lake():
+    """Natural Earth draws a river through a lake as a Lake Centerline, the atlas kept only its
+    River lines: where the lake isn't drawn (the 1:50m lakes lack the reservoirs), a hole (the
+    Volga in eight pieces, 900 km missing; the Tagus at Valdecañas and Entrepeñas). The 1:10m
+    lakes of 100 km² or more drawn too, the centerline kept where no lake is drawn: every river
+    one piece, its lakes with it, but those Natural Earth gives cut."""
+    import shapely
+
+    rivers, lines, lakes = _rivers_and_lakes()
+    tree = shapely.STRtree(lakes)
+    cut = {rivers[i]["n"][0] for i, line in lines.items() if _pieces(line, lakes, tree) > 1}
+    assert cut <= SOURCE_GAPS, sorted(cut - SOURCE_GAPS)
+
+
+@pytest.mark.parametrize(("key", "reservoirs"), [("volga", 9), ("tajo", 1), ("dnepr", 5), ("don", 1), ("kama", 4)])
+def test_a_rivers_reservoirs_drawn_its_line_never_over_them(key, reservoirs):
+    """The Volga with its reservoirs drawn (Rybinsk, Kuybyshev, Volgograd…), the Tagus with
+    Valdecañas: the river's line stops at their shores, never drawn over the water."""
+    import shapely
+
+    rivers, lines, lakes = _rivers_and_lakes()
+    (line,) = [lines[i] for i, r in enumerate(rivers) if key in r["k"]][:1]
+    touching = [g for g in lakes if g.distance(line) < 0.05 and g.area * 111**2 * 0.6 > 50]
+    assert len(touching) >= reservoirs
+    assert line.intersection(shapely.union_all(lakes).buffer(-0.05)).length * 111 < 1  # (km over water)
