@@ -91,8 +91,8 @@ PAGE = """<!doctype html>
 {body}
 </main>
 <footer>notosaurus-atlas {version}: code under the MIT License; data from Natural Earth (public domain),
-Unicode CLDR (Unicode License v3), Wikidata (CC0), OpenHistoricalMap (CC0) and historical-basemaps
-(GPL-3.0): <a href="{repository}#licences">licences</a>.</footer>
+Unicode CLDR (Unicode License v3), Wikidata (CC0) and OpenHistoricalMap (CC0):
+<a href="{repository}#licences">licences</a>.</footer>
 <script>
 for (const button of document.querySelectorAll("button.copy")) {{
   button.addEventListener("click", async () => {{

@@ -130,20 +130,18 @@ English document, "Österreich-Ungarn" in a German one). Every other parameter i
 
 ## Data and licences
 
-The package is under `MIT AND GPL-3.0-only`:
+The package is under `MIT AND CC0-1.0`:
 
 - The code (`lib.typ`, `internal.typ`) is under the MIT License (`LICENSE`).
 - The borders (`borders/`) come from [OpenHistoricalMap](https://www.openhistoricalmap.org/)
   (CC0).
 - The states OpenHistoricalMap lacks are made of today's countries and first-level divisions of
-  Natural Earth, named by Wikidata: no year's borders owe anything to André Ourednik's
-  [historical-basemaps](https://github.com/aourednik/historical-basemaps) any more. Its licence
-  (`LICENSE-historical-basemaps`, GPL-3.0) and the package's stay until a release built without it.
+  Natural Earth, named by Wikidata.
 - The borders are cut to the land of [Natural Earth](https://www.naturalearthdata.com/) (public
   domain).
 - The states' names come from [Wikidata](https://www.wikidata.org/) (CC0).
 
-The borders are derived from GPL-3.0 data, so they are under the GPL-3.0 too. **A map drawn of a
-past year reproduces them.** `NOTICE` says which file is under what.
+`NOTICE` says which file is under what. Versions up to 0.23.0 were under `MIT AND GPL-3.0-only`,
+their borders derived in part from André Ourednik's historical-basemaps (GPL-3.0); they stay so.
 
 Source, build and tests: https://github.com/cchabanois/notosaurus-atlas

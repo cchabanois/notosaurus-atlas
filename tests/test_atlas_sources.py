@@ -225,13 +225,17 @@ def test_every_source_a_build_reads_has_its_archive():
         atlas.SOURCE + "ne_50m_lakes.geojson": ("natural-earth", "5.1.2"),
         atlas.CLDR.format("fr"): ("cldr", "46.0.0"),
         f"{atlas.OHM} {atlas.overpass_query('rel(id:1);out geom;')}": ("ohm", atlas.OHM_DATE[:10]),
-        f"{atlas.BORDERS_SOURCE}geojson/world_1914.geojson": ("historical-basemaps", atlas.BORDERS_COMMIT[:7]),
         icons.SOURCE + "icons/harbor.svg": ("maki", icons.MAKI.removeprefix("v")),
     }
     for pin, said in pins.items():
         assert atlas_sources.family(pin) == said
     with pytest.raises(ValueError, match="no source of the atlas"):
         atlas_sources.family("https://example.org/other.json")
+    # (historical-basemaps, GPL-3.0, read by no build any more: its pin is another source's)
+    with pytest.raises(ValueError, match="no source of the atlas"):
+        atlas_sources.family(
+            "https://raw.githubusercontent.com/aourednik/historical-basemaps/4b5039e/geojson/world_1914.geojson"
+        )
 
 
 def test_a_build_says_what_it_read_and_publish_adds_what_the_release_lacks(tmp_path):

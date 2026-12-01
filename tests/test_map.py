@@ -1223,7 +1223,7 @@ def test_a_copy_round_the_world_left_out_when_it_misses_the_frame():
 
 @pytest.mark.parametrize("year", [1815, 1914, 1991])
 def test_a_past_year_is_the_history_packages(year):
-    """The past's borders are another package's (notosaurus-atlas-history, GPL-3.0 data): this
+    """The past's borders are another package's (notosaurus-atlas-history, its data apart): this
     one's map refuses a past year, saying which package's map draws it; never today's borders
     drawn for then. A year of today's borders (from 1992) is today's map."""
     with pytest.raises(Refused, match=rf"a map of {year} needs the borders of then.*notosaurus-atlas-history"):
