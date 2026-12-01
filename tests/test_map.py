@@ -1496,8 +1496,20 @@ def test_a_rivers_reservoirs_drawn_its_line_never_over_them(key, reservoirs):
 
 def test_a_river_found_by_its_name_in_every_language():
     """Natural Earth names most rivers in English alone: "Douro", "Dniestr", "Irtych" were
-    refused ("no river called…"). Found now by Wikidata's names, in the page's language."""
-    for river in ("Douro", "Dniestr", "Irtych", "Petchora", "Toungouska Inférieure"):
+    refused ("no river called…"). Found now by Wikidata's names, in the page's language; those
+    Natural Earth writes with accents ("Purús"), in their country's language ("Esil": the
+    Ishim), cut in pieces (the Brahmaputra) or sharing their name (the Congo) too."""
+    for river in (
+        "Douro",
+        "Dniestr",
+        "Irtych",
+        "Petchora",
+        "Toungouska Inférieure",
+        "Brahmapoutre",
+        "Purus",
+        "Iana",
+        "Ichim",
+    ):
         compile_svg(f'#map(rivers: ("{river}",))')
 
 
