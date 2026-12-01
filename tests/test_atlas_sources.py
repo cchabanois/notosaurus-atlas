@@ -136,3 +136,123 @@ def test_a_file_written_whole_or_not_at_all(monkeypatch, tmp_path):
         atlas.written(path, b"after")
     monkeypatch.undo()
     assert path.read_bytes() == b"before" and [p.name for p in tmp_path.iterdir()] == ["kept.json"]
+
+
+# The release `sources` (tools/atlas_sources.py): a build finds there what it doesn't keep
+
+import atlas_sources  # noqa: E402
+
+NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/x.geojson"
+
+
+def _release(tmp_path, files: dict[str, tuple[str, bytes]]):
+    """A release made of `files` (name: (pin, bytes)), kept by a machine, archived as
+    publish archives them; its downloads, by URL."""
+    kept = tmp_path / "kept"
+    entries = []
+    for name, (pin, raw) in files.items():
+        path = kept / atlas_sources.key(pin) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        entries.append({"file": f"{atlas_sources.key(pin)}/{name}", "pin": pin})
+    out = tmp_path / "out"
+    out.mkdir()
+    title, held = atlas_sources.archive(entries, kept, out)
+    served = {"r/index.json": json.dumps({"files": held}).encode(), f"r/{title}": (out / title).read_bytes()}
+    asked = []
+
+    def download(url: str) -> bytes:
+        asked.append(url)
+        if url not in served:
+            raise urllib.error.HTTPError(url, 404, "Not Found", Message(), io.BytesIO())
+        return served[url]
+
+    return title, held, served, download, asked
+
+
+def test_a_source_not_kept_is_the_releases_not_its_servers(tmp_path):
+    """A machine (the CI's) without a source: the release's archive unpacked, every file of it
+    kept, its server never asked; asked again, kept."""
+    title, _, _, download, asked = _release(
+        tmp_path, {"x.geojson": (NE, b"x"), "y.geojson": (NE.replace("x.", "y."), b"y")}
+    )
+    folder = tmp_path / "machine"
+    sources = atlas.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
+
+    def server():
+        raise AssertionError("asked of its server")
+
+    assert sources.get("x.geojson", NE, server) == b"x"
+    assert sources.get("y.geojson", NE.replace("x.", "y."), server) == b"y"
+    assert asked == ["r/index.json", f"r/{title}"]  # (one archive for both)
+    assert title.startswith("natural-earth-5.1.2-") and title.endswith(".tar.xz")
+
+
+def test_a_file_unlike_the_releases_index_refused(tmp_path):
+    _, held, served, download, _ = _release(tmp_path, {"x.geojson": (NE, b"x")})
+    for entry in held.values():
+        entry["sha256"] = "0" * 64
+    served["r/index.json"] = json.dumps({"files": held}).encode()
+    folder = tmp_path / "machine"
+    sources = atlas.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
+    with pytest.raises(ValueError, match="not the one the index holds"):
+        sources.get("x.geojson", NE, lambda: b"x")
+
+
+def test_a_source_the_release_lacks_asked_of_its_server(tmp_path):
+    """Not in the release (a pin changed since it was published), or the release out of
+    reach: its server asked, as ever."""
+    _, _, _, download, _ = _release(tmp_path, {"x.geojson": (NE, b"x")})
+    other = NE.replace("v5.1.2", "v5.2.0")
+    folder = tmp_path / "machine"
+    sources = atlas.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
+    assert sources.get("x.geojson", other, lambda: b"new") == b"new"
+
+    def unreachable(url: str) -> bytes:
+        raise urllib.error.URLError("offline")
+
+    elsewhere = tmp_path / "elsewhere"
+    sources = atlas.Sources(elsewhere, keyed=True, release=atlas_sources.Release(elsewhere, unreachable, "r/"))
+    assert sources.get("x.geojson", NE, lambda: b"server") == b"server"
+
+
+def test_every_source_a_build_reads_has_its_archive():
+    """Each pin the builds use (tools/atlas.py, tools/icons.py) names its source and version:
+    an archive of its own; a pin of another source refused, never archived nameless."""
+    import icons
+
+    pins = {
+        atlas.SOURCE + "ne_50m_lakes.geojson": ("natural-earth", "5.1.2"),
+        atlas.CLDR.format("fr"): ("cldr", "46.0.0"),
+        f"{atlas.OHM} {atlas.overpass_query('rel(id:1);out geom;')}": ("ohm", atlas.OHM_DATE[:10]),
+        f"{atlas.BORDERS_SOURCE}geojson/world_1914.geojson": ("historical-basemaps", atlas.BORDERS_COMMIT[:7]),
+        icons.SOURCE + "icons/harbor.svg": ("maki", icons.MAKI.removeprefix("v")),
+    }
+    for pin, said in pins.items():
+        assert atlas_sources.family(pin) == said
+    with pytest.raises(ValueError, match="no source of the atlas"):
+        atlas_sources.family("https://example.org/other.json")
+
+
+def test_a_build_says_what_it_read_and_publish_adds_what_the_release_lacks(tmp_path):
+    """A build writes the sources it read (dist/sources.json); publish archives only those the
+    release lacks, one archive per source and pin, never an archive replaced (--dry-run here:
+    GitHub told nothing)."""
+    _, _, _, download, _ = _release(tmp_path, {"x.geojson": (NE, b"x")})
+    folder = tmp_path / "kept"
+    sources = atlas.Sources(folder, keyed=True)
+    cldr = atlas.CLDR.format("fr")
+    sources.get("x.geojson", NE, lambda: b"x")
+    sources.get("cldr-fr.json", cldr, lambda: b"{}")
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    sources.write_used(dist / "sources.json")
+    assert {e["pin"] for e in json.loads((dist / "sources.json").read_text())} == {NE, cldr}
+    made = atlas_sources.publish(
+        dist,
+        folder,
+        "o/r",
+        True,
+        lambda url: download(url.replace("https://github.com/o/r/releases/download/sources/", "r/")),
+    )
+    assert [p.name.split("-")[0] for p in made] == ["cldr"]

@@ -6,6 +6,10 @@ shipped with the package as it asks nothing but is kept with the work); run agai
 the list (then commit what it wrote).
 
   .venv/bin/python tools/icons.py [folder]   # folder: where Maki's SVGs are, else downloaded
+
+Without a folder, Maki's files are kept as tools/atlas.py keeps its sources (the machine's
+sources folder, the release `sources` first: tools/atlas_sources.py), what it read written to
+dist/sources-icons.json for tools/atlas_sources.py publish.
 """
 
 import json
@@ -71,9 +75,7 @@ ICONS = {
 }
 
 
-def fetch(name: str, folder: Path | None) -> bytes:
-    if folder and (folder / name).is_file():
-        return (folder / name).read_bytes()
+def download(name: str) -> bytes:
     request = urllib.request.Request(SOURCE + name, headers={"User-Agent": "notosaurus-atlas (tools/icons.py)"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
@@ -93,9 +95,18 @@ def outline(svg: bytes) -> str:
 
 
 def main(folder: Path | None = None) -> None:
+    sys.path.insert(0, str(ROOT / "tools"))
+    import atlas
+
+    sources = atlas.sources_for(folder)
+
+    def fetch(name: str) -> bytes:
+        # (kept by the name Maki gives it, its folder's: icons/<icon>.svg)
+        return sources.get(name.replace("/", "-") if sources.keyed else name, SOURCE + name, lambda: download(name))
+
     with ThreadPoolExecutor() as pool:
-        svgs = dict(zip(ICONS, pool.map(lambda n: fetch(f"icons/{n}.svg", folder), ICONS), strict=True))
-        licence = fetch("LICENSE.txt", folder)
+        svgs = dict(zip(ICONS, pool.map(lambda n: fetch(f"icons/{n}.svg"), ICONS), strict=True))
+        licence = fetch("LICENSE.txt")
     words: dict[str, str] = {}
     for name, said in ICONS.items():
         for word in said:
@@ -106,6 +117,8 @@ def main(folder: Path | None = None) -> None:
     (PACKAGE / "icons.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
     (PACKAGE / "LICENSE-Maki").write_bytes(licence)
     print(f"{len(ICONS)} icons, {len(words)} words: {PACKAGE.relative_to(ROOT)}/icons.json")
+    (ROOT / "dist").mkdir(exist_ok=True)
+    sources.write_used(ROOT / "dist" / "sources-icons.json")
 
 
 if __name__ == "__main__":
