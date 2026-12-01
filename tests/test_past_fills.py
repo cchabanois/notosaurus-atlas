@@ -1,6 +1,6 @@
-"""tools/atlas-past-fills.json: from 1900 on, the land OpenHistoricalMap leaves to no state is
-filled from it, never from historical-basemaps: each state OHM lacks made of today's countries
-and divisions (Natural Earth's), or that land joined to OHM's state that held it."""
+"""tools/atlas-past-fills.json: the land OpenHistoricalMap leaves to no state is filled from it:
+each state OHM lacks made of today's countries and divisions (Natural Earth's), or that land
+joined to OHM's state that held it. historical-basemaps (GPL-3.0) is read by no build any more."""
 
 import sys
 from pathlib import Path
@@ -14,11 +14,23 @@ import atlas
 FILLS = atlas.past_fills()
 
 
-def test_no_layer_reads_historical_basemaps():
-    """Every layer is filled from the file, from FILLED_FROM (the first) on: historical-basemaps
-    is read for none (atlas.build's past_layers reads it only before FILLED_FROM)."""
-    assert min(atlas.LAYERS) == atlas.FILLED_FROM  # (every layer: historical-basemaps read for none)
+def test_every_layer_filled_from_the_file():
     assert sorted(map(int, FILLS)) == sorted(atlas.LAYERS)
+
+
+def test_the_history_package_free_of_historical_basemaps():
+    """historical-basemaps (GPL-3.0) is read by no build: the history package is MIT for its
+    code, CC0 and public domain for its data, and ships no GPL licence; the build reads no file
+    of it (its pin refused: tests/test_atlas_sources.py)."""
+    import tomllib
+
+    package = atlas.PACKAGES[atlas.PAST]
+    manifest = tomllib.loads((package / "typst.toml").read_text(encoding="utf-8"))
+    assert manifest["package"]["license"] == "MIT AND CC0-1.0"
+    assert not (package / "LICENSE-historical-basemaps").exists()
+    assert all("historical-basemaps" not in name for name in atlas.SHIPPED[atlas.PAST])
+    source = (Path(atlas.__file__)).read_text(encoding="utf-8")
+    assert "aourednik" not in source
 
 
 @pytest.mark.parametrize("year", sorted(FILLS))
@@ -66,7 +78,7 @@ def test_a_fill_takes_only_the_land_left_to_none():
         {"join": "Held", "land": ["BBB"], "source": "a test"},
     ]
     named = {"items": {}, "articles": {}}
-    found = atlas.past_states(1946, ohm, {"features": []}, named, {}, [(["Somewhere"], country)], fills, pieces)
+    found = atlas.past_states(1946, ohm, named, {}, [(["Somewhere"], country)], fills, pieces)
     filled, held = _drawn(found, "Filled"), _drawn(found, "Held")
     assert filled.area == pytest.approx(4, rel=0.02)  # (1 to 3: not OHM's quarter)
     assert filled.bounds[0] == pytest.approx(1, abs=0.02)
@@ -81,7 +93,6 @@ def test_a_fill_on_land_ohm_holds_says_so():
         atlas.past_states(
             1946,
             ohm,
-            {"features": []},
             {"items": {}, "articles": {}},
             {},
             [(["Here"], shapely.box(0, 0, 2, 2))],

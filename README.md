@@ -12,8 +12,7 @@ It comes as two packages, built together from this repository at one version:
 - [**notosaurus-atlas**](packages/notosaurus-atlas/README.md): today's world. Licence
   `MIT AND Unicode-3.0 AND CC0-1.0`.
 - [**notosaurus-atlas-history**](packages/notosaurus-atlas-history/README.md): the same map with
-  the borders of a past year, 1815 to 1991. Licence `MIT AND GPL-3.0-only` (its borders are
-  derived from GPL-3.0 data).
+  the borders of a past year, 1815 to 1991. Licence `MIT AND CC0-1.0`.
 
 What the map draws:
 
@@ -93,7 +92,7 @@ The packages are not on Typst Universe yet.
   `LICENSE-CLDR`, `README.md`; `examples/` (the README's examples and their images, never
   shipped: `exclude` in `typst.toml`).
 - `packages/notosaurus-atlas-history/`: the past's: `lib.typ` (its entrypoint, the same
-  exports), `internal.typ` (the present's `map` given the borders of then, its `borders`), `typst.toml`, `NOTICE`, `LICENSE-historical-basemaps`, `README.md`,
+  exports), `internal.typ` (the present's `map` given the borders of then, its `borders`), `typst.toml`, `NOTICE`, `README.md`,
   `examples/`.
 - Both typst.toml at one version, the history's `internal.typ` importing the present's at it
   (tools/atlas.py checks it).
@@ -119,7 +118,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 minute, not twelve): to try a change of today's data; a release builds both.
 
 The sources are Natural Earth 5.1.2 (its world rivers and its European, North American and Australian ones), Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
-150 MB a year of borders) and historical-basemaps. Each is downloaded once per machine and kept in
+150 MB a year of borders). Each is downloaded once per machine and kept in
 `$XDG_CACHE_HOME/notosaurus-atlas-sources` (else `~/.cache/notosaurus-atlas-sources`), under a
 key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):
 a pin raised downloads it anew. A folder given keeps them instead, each by its name;
@@ -203,11 +202,9 @@ the same name: Notosaurus unpacks archives once, into a cache named after them.
   - [OpenHistoricalMap](https://www.openhistoricalmap.org/) (past borders, in
     notosaurus-atlas-history): CC0.
   - The states OpenHistoricalMap lacks (in notosaurus-atlas-history) are made of Natural Earth's
-    countries and divisions (`tools/atlas-past-fills.json`), named by Wikidata. No year's borders
-    owe anything to [historical-basemaps](https://github.com/aourednik/historical-basemaps) by
-    André Ourednik any more; its licence, GPL-3.0
-    ([LICENSE-historical-basemaps](packages/notosaurus-atlas-history/LICENSE-historical-basemaps)),
-    and the package's stay until a release built without it.
+    countries and divisions (`tools/atlas-past-fills.json`), named by Wikidata.
+    Versions of notosaurus-atlas-history up to 0.23.0 were under `MIT AND GPL-3.0-only`, their
+    borders derived in part from André Ourednik's historical-basemaps (GPL-3.0); they stay so.
 
   Each package's `NOTICE` says which of its files comes from where.
 - `tests/fonts/DejaVuSans.ttf`: DejaVu fonts licence ([its text](tests/fonts/DejaVuSans-LICENSE.txt)).

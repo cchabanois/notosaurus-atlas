@@ -105,7 +105,7 @@ It comes as two packages, built together at one version:
 - *notosaurus-atlas* draws today's world. Its licence is `MIT AND Unicode-3.0`.
 - *notosaurus-atlas-history* draws the same map with the borders of a past year, from 1815 to
   1991 (@past). Its `map` is notosaurus-atlas's, given those borders; it imports notosaurus-atlas
-  at the same version. Its licence is `MIT AND GPL-3.0-only` (@licences).
+  at the same version. Its licence is `MIT AND CC0-1.0` (@licences).
 
 The atlas was made for #link("https://github.com/cchabanois/notosaurus")[Notosaurus], which turns
 a lesson into flashcards: its AI writes a figure's names, and this atlas draws the map. That is
@@ -132,7 +132,7 @@ Then import one of them, not both:
 - For maps of today's world only, import *notosaurus-atlas*.
 - For maps of past years, import *notosaurus-atlas-history*. Its `map` replaces the atlas's and
   draws today's world too (without `year`, or with a year from 1992 on): a document needs no other
-  import. Its licence is the GPL-3.0's for the borders of past years (@licences).
+  import. Its borders are CC0 and public domain, its code MIT (@licences).
 
 ```typ
 #import "@preview/notosaurus-atlas:0.23.0": map           // today's world
@@ -636,9 +636,7 @@ come under it.
   set par(justify: false)
   [*Import notosaurus-atlas-history* for maps of past years:
   `#import "@preview/notosaurus-atlas-history:0.23.0": map`. Its `map` replaces notosaurus-atlas's
-  (import one or the other, not both): it takes `year`, and draws today's world as well. Its
-  borders owe nothing to historical-basemaps any more (@licences); the package stays under the
-  GPL-3.0 until a release built without it.]
+  (import one or the other, not both): it takes `year`, and draws today's world as well.]
 })
 
 notosaurus-atlas-history's `map` is notosaurus-atlas's, with #parameter("year") drawing the states
@@ -846,11 +844,11 @@ world with its names, 2 (1.5 without). A school map names a few dozen places at 
 )
 
 notosaurus-atlas is under `MIT AND Unicode-3.0`. notosaurus-atlas-history is under
-`MIT AND GPL-3.0-only` until a release built without historical-basemaps (André Ourednik's, GNU
-General Public License v3): its borders owe nothing to it any more, the states OpenHistoricalMap
-lacks being made of Natural Earth's countries and divisions. Each package's `NOTICE` says which of its files is under what, and the
-licences' texts ship with them. Versions up to 0.19.0 were released under the GNU Affero General
-Public License v3.0 or later.
+`MIT AND CC0-1.0`: the states OpenHistoricalMap lacks are made of Natural Earth's countries and
+divisions. Each package's `NOTICE` says which of its files is under what, and the licences' texts
+ship with them. Versions up to 0.19.0 were released under the GNU Affero General Public License
+v3.0 or later; notosaurus-atlas-history up to 0.23.0 under `MIT AND GPL-3.0-only`, its borders
+derived in part from André Ourednik's historical-basemaps (GPL-3.0).
 
 = All the parameters <summary>
 

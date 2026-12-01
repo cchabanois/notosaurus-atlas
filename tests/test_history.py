@@ -97,7 +97,8 @@ def test_a_land_a_state_ruled_far_from_its_own_is_its(tmp_path, year, land, rule
     them as part of France or Portugal, and « Algérie » was no state of 1960. A state's land
     far from its own, on another of today's countries, is a land it ruled named as that
     country (Korea, two countries today: « Corée »). Egypt, which OHM lacks in 1914, and
-    Senegal in 1880 (« Senegal (FR) ») from historical-basemaps, with their ruler; French
+    Senegal in 1880 (« Sénégal », French Senegal), from tools/atlas-past-fills.json, with their
+    ruler; French
     Indochina, which says nowhere whose it was, France's (RULED)."""
     expression = (
         f"{{ let all = year-borders({year}, past-borders); let at(n) = find-country(n, all: all, year: {year}); "

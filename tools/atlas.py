@@ -17,7 +17,7 @@ ports, the capes and the canals routes and flows pass).
 
   python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache]
 
-The sources' raw bytes (Natural Earth's, CLDR's, historical-basemaps', OpenHistoricalMap's
+The sources' raw bytes (Natural Earth's, CLDR's, OpenHistoricalMap's
 Overpass answers: some 150 MB a layer) are kept in `folder` when one is given, each by its
 name; else in the machine's own sources folder ($XDG_CACHE_HOME, else ~/.cache, then
 notosaurus-atlas-sources), each under a key of what pins it (its URL at a fixed version or
@@ -45,9 +45,9 @@ their own in atlas.json ("t", "o" their country); the world's parts (UN M49) gro
 the same for the past's states (a state of the past: the history's map says so).
 
 notosaurus-atlas-history: borders/<year>.json, the states of each of LAYERS' days from
-OpenHistoricalMap (CC0), as its database stood on OHM_DATE; the land it leaves to no state
-filled by historical-basemaps' (GPL-3.0, its licence shipped: the history package's data is
-GPL-3.0 too); history.json the layers' years; their names from Wikidata (kept in
+OpenHistoricalMap (CC0), as its database stood on OHM_DATE; the states it lacks made of Natural
+Earth's countries and divisions (FILLS_FILE); history.json the layers' years; their names from
+Wikidata (kept in
 tools/atlas-borders.json, asked again with --refresh-history). OHM's answers are kept in
 `folder`, when given (some 150 MB a layer).
 
@@ -252,25 +252,19 @@ OLD_NAMES = {
 }
 # The borders of past years (a map's `year`): OpenHistoricalMap's states (CC0) as they were on
 # each layer's day, as its database stood on OHM_DATE (the same atlas whatever day it is made).
-# The land it leaves to no state filled by historical-basemaps' states (André Ourednik,
-# GPL-3.0, at a fixed commit, its licence shipped): Africa's and Asia's states before their
-# colonisation, a state OHM lacks (Egypt in 1914, two of Germany's zones). Their names from
-# Wikidata (CC0), kept in BORDERS_FILE
+# The land it leaves to no state: FILLS_FILE's. Their names from Wikidata (CC0), kept in
+# BORDERS_FILE
 OHM = "https://overpass-api.openhistoricalmap.org/api/interpreter"
 OHM_DATE = "2026-11-01T00:00:00Z"
-BORDERS_COMMIT = "4b5039e50d8d2464b065bd76ad6086cd4597108d"
-BORDERS_SOURCE = f"https://raw.githubusercontent.com/aourednik/historical-basemaps/{BORDERS_COMMIT}/"
-BORDERS_YEARS = (1815, 1880, 1900, 1914, 1920, 1930, 1938, 1945, 1960, 1994)  # its layers, the nearest one read
 BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for the states, kept
-# From FILLED_FROM on, the land OHM leaves to no state is filled from FILLS_FILE, never from
-# historical-basemaps: each state OHM lacks, by its Wikidata item (its names, CC0), made of
+# Each layer's land OHM leaves to no state is filled from FILLS_FILE: each state OHM lacks, by
+# its Wikidata item (its names, CC0), made of
 # today's countries (Natural Earth's ADM0_A3) or first-level divisions (their ISO 3166-2 codes),
 # public domain, and kept to the land OHM leaves to none (OHM's borders never moved); its
 # ruler, an EMPIRES name, when it was a colony; or that land joined to OHM's state that held it
 # (`join`: its Wikidata item or English name, the Ottoman Empire's Libya); `within`, a box of a
 # division's (west, south, east, north); `source`, what its borders and date were checked against
 FILLS_FILE = ROOT / "tools" / "atlas-past-fills.json"
-FILLED_FROM = 1815
 # Each layer: the day its borders are taken on, and the years it stands for; another year has none
 LAYERS = {
     1815: ("1815-07-01", 1815, 1858),  # the Congress of Vienna's Europe
@@ -286,8 +280,8 @@ LAYERS = {
     1985: ("1985-07-01", 1975, 1991),
 }
 # The states that ruled others, each by the names a colony's sources give it (OHM's
-# colony_of, Wikidata's "part of" and "country", historical-basemaps' SUBJECTO or brackets:
-# "Algeria (FR)"), the first word of a colony's name ("British Raj") last of each
+# colony_of, Wikidata's "part of" and "country", FILLS_FILE's ruler), the first word of a
+# colony's name ("British Raj") last of each
 EMPIRES = (
     (
         "United Kingdom of Great Britain and Ireland",
@@ -297,7 +291,6 @@ EMPIRES = (
         "Great Britain",
         "GB",
         "UK",
-        "UK Lybia",
         "British",
     ),
     (
@@ -316,7 +309,6 @@ EMPIRES = (
         "French Union",
         "Overseas France",
         "FR",
-        "Frech Lybia",
         "French",
     ),
     ("German Empire", "German Reich", "Germany", "Nazi Germany", "Weimar Republic", "German colonial empire", "German"),
@@ -359,16 +351,6 @@ RULED = {
 }
 # OHM's states Wikidata has no item for, by OHM's English name: ALSO gives them their short names
 OHM_ONLY = ("North Vietnam", "Empire of Japan", "Japan")
-# historical-basemaps' names that are not Wikipedia's articles (where their names come from)
-ARTICLES = {
-    "Germany (Soviet)": "Soviet occupation zone in Germany",
-    "Germany (USA)": "American occupation zone in Germany",
-    "Germany (UK)": "British occupation zone in Germany",
-    "Germany (France)": "French occupation zone in Germany",
-    "Arabia (Nejd)": "Emirate of Nejd and Hasa",
-    "Abyssinia": "Ethiopian Empire",
-    "Persia": "Qajar Iran",
-}
 # Wikidata's items OHM gives a past state that stand for another one before a year: the
 # names of the article given instead (China's republic before 1949 given Taiwan's)
 ITEMS = {"Q865": (1949, "Republic of China (1912–1949)")}
@@ -855,11 +837,6 @@ def bare(name: str) -> str:
     return re.sub(r"\s*\(\d{4}\s*[-–]\s*(\d{4})?\)$", "", name)
 
 
-def bare_hb(name: str) -> str:
-    """A name of historical-basemaps without its ruler in brackets: « Senegal (FR) »."""
-    return re.sub(r"\s*\([^()]*\)$", "", name)
-
-
 def english(tags: dict) -> str:
     return bare(tags.get("name:en") or tags.get("name") or "")
 
@@ -885,8 +862,8 @@ def ohm_shapes(data: dict) -> list[tuple[dict, object]]:
 def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: set[str]) -> dict:
     """The states' Wikidata items (by their Q-ids: their names in the page's languages,
     English, and the English names of what Wikidata says they were part of and the country
-    they were in) and historical-basemaps' states' names (by their Wikipedia article), as
-    BORDERS_FILE keeps them; the missing ones asked (all of them when `refresh`), then kept."""
+    they were in) and ITEMS' names (by their Wikipedia article), as BORDERS_FILE keeps them;
+    the missing ones asked (all of them when `refresh`), then kept."""
     kept = {} if refresh or not BORDERS_FILE.is_file() else json.loads(BORDERS_FILE.read_text(encoding="utf-8"))
     items, articles = kept.get("items", {}), kept.get("articles", {})
     # (each one's name in each of the page's languages: an item's "l", an article's "languages";
@@ -944,7 +921,7 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
             "part": [n for n in map(in_english, claimed(entity, "P361")) if n],
             "country": [n for n in map(in_english, claimed(entity, "P17")) if n and q not in claimed(entity, "P17")],
         }
-    # historical-basemaps' states: each article's item, past its redirect (Wikipedia's API)
+    # ITEMS' articles: each one's item, past its redirect (Wikipedia's API)
     asked_titles = sorted(t for t in titles if t not in articles or t not in languages)
     for start in range(0, len(asked_titles), 45):
         batch = asked_titles[start : start + 45]
@@ -983,12 +960,11 @@ def name_state(state: dict, year: int, named: dict, today: dict) -> dict:
     tags = state.get("tags", {})
     until, instead = ITEMS.get(tags.get("wikidata", ""), (0, ""))
     item = named["items"].get(tags.get("wikidata", ""), {}) if year >= until else {}
-    name = state.get("name", "")
-    title = instead if year < until else ARTICLES.get(name, bare_hb(name))
+    title = instead if year < until else ""
     own = str(item.get("en") or title or english(tags))
     said = item.get("n", []) if item else named["articles"].get(title, [])
     given = [bare(tags.get(f"name:{lang.lower()}", "")) for lang in LANGUAGES]
-    given += [english(tags), bare(tags.get("name", "")), name]
+    given += [english(tags), bare(tags.get("name", ""))]
     also = ALSO.get(own, "").split("|")
     now = today.get(tags.get("wikidata", "-"), []) if year >= until else []  # (not Taiwan's for China's of 1942)
     all_names = [*said, *given, *also, *today.get(fold(own), []), *now]
@@ -998,22 +974,17 @@ def name_state(state: dict, year: int, named: dict, today: dict) -> dict:
     state["l"] = [item.get("l", {}) if item else named.get("languages", {}).get(title, {}), ohm]
     whole = [empire_of(n) for n in (own, english(tags)) if n and n in {m for e in EMPIRES for m in e[:-1]}]
     state["is"] = whole[0] if whole else None
-    if tags:
-        # who it belonged to: OHM's colony_of (unless it says it was a country, no colony: Kenya
-        # in 1985), Wikidata's "part of", its name, Wikidata's "country" (never a state's of its
-        # own: Wikidata's are often today's)
-        sovereign = bool({tags.get("place"), tags.get("border_type")} & SOVEREIGN)
-        free = tags.get("place") == "country" and tags.get("border_type") in (None, *SOVEREIGN)
-        state["said"] = [RULED.get(english(tags), ""), "" if free else tags.get("colony_of", "")]
-        state["said"] += [] if sovereign else item.get("part", [])
-        state["said"] += [own, english(tags), *([] if sovereign else item.get("country", []))]
-        empire, until = DOMINIONS.get(tags.get("wikidata", ""), ("", 0))
-        if year <= until:
-            state["said"].insert(0, empire)
-    else:
-        bracket = re.search(r"\(([^()]+)\)$", state.get("name", ""))
-        subject = state.get("subject", "")
-        state["said"] = [subject if subject != state.get("name") else "", bracket.group(1) if bracket else ""]
+    # who it belonged to: OHM's colony_of (unless it says it was a country, no colony: Kenya
+    # in 1985), Wikidata's "part of", its name, Wikidata's "country" (never a state's of its
+    # own: Wikidata's are often today's)
+    sovereign = bool({tags.get("place"), tags.get("border_type")} & SOVEREIGN)
+    free = tags.get("place") == "country" and tags.get("border_type") in (None, *SOVEREIGN)
+    state["said"] = [RULED.get(english(tags), ""), "" if free else tags.get("colony_of", "")]
+    state["said"] += [] if sovereign else item.get("part", [])
+    state["said"] += [own, english(tags), *([] if sovereign else item.get("country", []))]
+    empire, until = DOMINIONS.get(tags.get("wikidata", ""), ("", 0))
+    if year <= until:
+        state["said"].insert(0, empire)
     return state
 
 
@@ -1030,7 +1001,6 @@ def ruled_by(state: dict, present: set) -> int | None:
 def past_states(
     year: int,
     data: dict,
-    extra: dict,
     named: dict,
     today: dict,
     nations: list,
@@ -1042,10 +1012,9 @@ def past_states(
     Wikidata item), a smaller one taken from a larger one it lies in (Manchukuo from China,
     a colony from the federation it was part of), cut to the land; a state's land far from its
     own on another of today's countries (a tenth of it at least), a land it ruled named as that country (Algeria,
-    France's departments; Angola, Portugal's province); the land left to none, a state of
-    historical-basemaps (`extra`) lying in it at least by half (joined to OHM's state of the
-    same name: its part OHM lacks), or from FILLED_FROM on the states of FILLS_FILE (`fills`,
-    made of `fill_land`: today's countries and divisions by their codes); the rest drawn, nameless.
+    France's departments; Angola, Portugal's province); the land left to none, the states of
+    FILLS_FILE (`fills`, made of `fill_land`: today's countries and divisions by their codes),
+    or joined to OHM's that held it; the rest drawn, nameless.
     `nations`: today's countries' names and land (Natural Earth's)."""
     day = LAYERS[year][0]
     by_key: dict[str, list] = defaultdict(list)
@@ -1127,41 +1096,8 @@ def past_states(
                 land_names = [] if taken or more else [*whole[0].split("|"), *names_now] if whole else names_now
                 states.append({"key": f"{state['key']}-{n}", "n": land_names, "shape": piece, "of": i, "said": []})
                 state["shape"] = shapely.make_valid(state["shape"].difference(piece))
-    # the land left to none: historical-basemaps' states
-    known = {fold(n): i for i, s in enumerate(states) if "tags" in s for n in s["n"]}
+    # the land left to none: FILLS_FILE's states, or OHM's they were part of
     left = land.difference(shapely.union_all([s["shape"] for s in states]))
-    filled = []
-    for i, feature in enumerate(extra["features"]):
-        name = (feature["properties"]["NAME"] or "").strip()
-        if not name:
-            continue
-        whole = shapely.make_valid(shape(feature["geometry"]))
-        within = shapely.make_valid(whole.intersection(left))
-        if within.area < max(whole.area / 2, SMALLEST):
-            continue
-        left = left.difference(within)
-        title = ARTICLES.get(name, bare_hb(name))
-        same = next((known[fold(n)] for n in [name, *named["articles"].get(title, [])] if fold(n) in known), None)
-        if same is not None:  # (OHM's France lacking a part of France)
-            states[same]["shape"] = shapely.make_valid(states[same]["shape"].union(within))
-            continue
-        # named as a country of today, that country's land within it too, taken from OHM's state
-        # it lies in (Egypt, the Ottoman Empire's vassal in OHM's 1880, its own state then)
-        country = next((n for n, (now, _) in enumerate(nations) if fold(bare_hb(name)) in {fold(m) for m in now}), None)
-        if country is not None:
-            more = shapely.make_valid(whole.intersection(nations[country][1]).difference(within))
-            if more.area >= SMALLEST:
-                for other in states:
-                    if other["shape"].intersects(more):
-                        other["shape"] = shapely.make_valid(other["shape"].difference(more))
-                within = shapely.make_valid(within.union(more))
-        state = {"key": f"hb-{i}", "name": name, "subject": feature["properties"].get("SUBJECTO") or ""}
-        states.append(name_state(state | {"shape": within}, year, named, today))
-        known |= {fold(n): len(states) - 1 for n in states[-1]["n"]}  # (its parts, two states of it)
-        filled.append(name)
-    if filled:
-        said = ", ".join(sorted(filled))
-        print(f"  {year}: {len(filled)} states of historical-basemaps on the land OHM leaves: {said}")
     # the states OHM lacks, from FILLS_FILE, and the land it left out of its own states: each
     # only on the land it leaves to none
     empty = []
@@ -1195,13 +1131,9 @@ def past_states(
     if empty:
         raise ValueError(f"{year}: no land OHM leaves to none for {', '.join(empty)} ({FILLS_FILE.name}): OHM has it?")
     # (what is still left to none, by today's country: a gap to fill, or land no state held)
-    if year >= FILLED_FROM:
-        gaps = sorted(
-            ((left.intersection(nation).area, names[0]) for names, nation in nations if names),
-            reverse=True,
-        )
-        said = [f"{name} {area:.1f}" for area, name in gaps if area >= 0.5]
-        print(f"  {year}: land left to none (square degrees): {', '.join(said) or 'none'}")
+    gaps = sorted(((left.intersection(nation).area, names[0]) for names, nation in nations if names), reverse=True)
+    said = [f"{name} {area:.1f}" for area, name in gaps if area >= 0.5]
+    print(f"  {year}: land left to none (square degrees): {', '.join(said) or 'none'}")
     # a state that is most of a country of today, and that country most of it, named as it too
     # (« Hongrie » the kingdom of Hungary of 1942, « Éthiopie » the Ethiopian Empire), unless
     # another state goes by that name
@@ -3031,11 +2963,11 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
 
 # What each archive ships beside its data: its lib.typ, its README.md, its LICENSE (the repository's: MIT), its
 # NOTICE (which file is under what), the licences' texts its data's sources ask to go with them
-# (LICENSE-CLDR: CLDR_LICENCE's; LICENSE-historical-basemaps: BORDERS_SOURCE's LICENSE), committed
+# (LICENSE-CLDR: CLDR_LICENCE's), committed
 # in its folder
 SHIPPED = {
     PRESENT: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-CLDR", "icons.json", "LICENSE-Maki"),
-    PAST: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-historical-basemaps"),
+    PAST: ("lib.typ", "internal.typ", "README.md", "NOTICE"),
 }
 
 
@@ -3161,14 +3093,9 @@ def _state_items(ever: dict, fills: dict, *layers: dict) -> set[str]:
     return found | {fill["item"] for listed in fills.values() for fill in listed if "item" in fill}
 
 
-def _state_articles(*extras: dict) -> set[str]:
-    """The Wikipedia articles of historical-basemaps' states (and ITEMS')."""
-    return {article for until, article in ITEMS.values()} | {
-        ARTICLES.get(n, bare_hb(n))
-        for data in extras
-        for f in data["features"]
-        if (n := (f["properties"]["NAME"] or "").strip())
-    }
+def _state_articles() -> set[str]:
+    """The Wikipedia articles ITEMS gives a state instead of its item's."""
+    return {article for until, article in ITEMS.values()}
 
 
 def _nations(countries: dict, world: dict) -> tuple[dict, list]:
@@ -3188,19 +3115,17 @@ def _nations(countries: dict, world: dict) -> tuple[dict, list]:
     return today, nations
 
 
-def _past_states(
-    data: dict, extra: dict, named: dict, nations: tuple[dict, list], pieces: dict, fills: list, year: int
-) -> dict:
+def _past_states(data: dict, named: dict, nations: tuple[dict, list], pieces: dict, fills: list, year: int) -> dict:
     today, lands = nations
-    return past_states(year, data, extra, named, today, lands, fills, pieces)
+    return past_states(year, data, named, today, lands, fills, pieces)
 
 
 def past_fills() -> dict[str, list]:
-    """FILLS_FILE: each year's states OHM lacks (its layers from FILLED_FROM on)."""
+    """FILLS_FILE: each layer's states OHM lacks."""
     fills = json.loads(FILLS_FILE.read_text(encoding="utf-8"))
     for year in fills:
-        if int(year) not in LAYERS or int(year) < FILLED_FROM:
-            raise ValueError(f"{FILLS_FILE.name}: {year} is no layer filled from it (LAYERS, FILLED_FROM)")
+        if int(year) not in LAYERS:
+            raise ValueError(f"{FILLS_FILE.name}: {year} is no layer (LAYERS)")
     return fills
 
 
@@ -3367,8 +3292,7 @@ def build(
         _whole_world, world, cache.step(_areas, countries, world, usual), found_territories, small, admin1
     )
     # The borders of past years: OHM's states of each layer's day (two layers asked at once:
-    # Overpass serves two queries at a time), historical-basemaps' nearest layer for the land
-    # OHM leaves to none
+    # Overpass serves two queries at a time), FILLS_FILE's for the land OHM leaves to none
     nations = cache.step(_nations, countries, world)
     all_reliefs = cache.step(reliefs, relief)
     all_waters = cache.step(waters, marine, lakes, cache.value("passages", passages(folder, refresh_history)))
@@ -3384,8 +3308,7 @@ def build(
     )
 
     def past_layers() -> dict:
-        """Each layer's states: OHM's, and for the land it leaves to none, historical-basemaps'
-        before FILLED_FROM, FILLS_FILE's from it."""
+        """Each layer's states: OHM's, and FILLS_FILE's for the land it leaves to none."""
         ever_query = 'rel["boundary"="administrative"]["admin_level"="2"];out tags;'
         ever = source("ohm-states.json", query=ever_query)
         asked = cache.step(_asked_states, ever)
@@ -3396,28 +3319,15 @@ def build(
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
-        nearest = {year: min(BORDERS_YEARS, key=lambda y: (abs(y - year), y)) for year in LAYERS if year < FILLED_FROM}
-        basemaps = sorted(set(nearest.values()))
-        with ThreadPoolExecutor() as pool:
-            extra = dict(
-                zip(
-                    basemaps,
-                    pool.map(
-                        lambda y: source(f"world_{y}.geojson", f"{BORDERS_SOURCE}geojson/world_{y}.geojson"), basemaps
-                    ),
-                    strict=True,
-                )
-            )
         fills = cache.value("fills", past_fills())
         pieces = cache.step(_fill_pieces, countries, admin1, fills)
         ids = cache.step(_state_items, ever, fills, *ohm.values())
-        titles = cache.step(_state_articles, *(extra[y] for y in basemaps))
+        titles = cache.step(_state_articles)
         named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
         return {
             year: cache.step(
                 _past_states,
                 ohm[year],
-                extra[nearest[year]] if year in nearest else cache.value("none", {"features": []}),
                 named,
                 nations,
                 pieces,
