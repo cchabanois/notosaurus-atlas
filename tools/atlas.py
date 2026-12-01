@@ -262,7 +262,7 @@ BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for t
 # (`join`: its Wikidata item or English name, the Ottoman Empire's Libya); `within`, a box of a
 # division's (west, south, east, north); `source`, what its borders and date were checked against
 FILLS_FILE = ROOT / "tools" / "atlas-past-fills.json"
-FILLED_FROM = 1900
+FILLED_FROM = 1815
 # Each layer: the day its borders are taken on, and the years it stands for; another year has none
 LAYERS = {
     1815: ("1815-07-01", 1815, 1858),  # the Congress of Vienna's Europe
@@ -350,7 +350,7 @@ RULED = {
     "Philippine Executive Commission": "Japan",
 }
 # OHM's states Wikidata has no item for, by OHM's English name: ALSO gives them their short names
-OHM_ONLY = ("North Vietnam", "Empire of Japan")
+OHM_ONLY = ("North Vietnam", "Empire of Japan", "Japan")
 # historical-basemaps' names that are not Wikipedia's articles (where their names come from)
 ARTICLES = {
     "Germany (Soviet)": "Soviet occupation zone in Germany",
@@ -419,6 +419,7 @@ ALSO = {
     "Federal People's Republic of Yugoslavia": YUGOSLAVIA,
     "Socialist Federal Republic of Yugoslavia": YUGOSLAVIA,
     "Dominion of Newfoundland": "Terre-Neuve|Newfoundland|Neufundland|Terranova|Terra Nova",
+    "French Senegal": "Sénégal|Senegal|Sénégal français|Französisch-Senegal|Senegal francés|Senegal francese",
     "British Raj": "Inde britannique|Empire des Indes|Raj britannique|British India|Britisch-Indien|India británica"
     "|India britannica|Índia Britânica",
     "Union of South Africa": "Union sud-africaine|Union de l'Afrique du Sud|Südafrikanische Union|Unión Sudafricana"
@@ -1155,6 +1156,7 @@ def past_states(
         print(f"  {year}: {len(filled)} states of historical-basemaps on the land OHM leaves: {said}")
     # the states OHM lacks, from FILLS_FILE, and the land it left out of its own states: each
     # only on the land it leaves to none
+    empty = []
     for fill in fills or []:
         land = shapely.union_all([fill_land[code] for code in fill["land"]])
         if "within" in fill:  # (west, south, east, north: a part of a division)
@@ -1164,10 +1166,16 @@ def past_states(
         made = shapely.MultiPolygon([p for g in polygons for p in parts(g)])
         said = fill.get("en") or fill["join"]
         if made.area < SMALLEST:
-            raise ValueError(f"{year}: {said}: no land OHM leaves to none there ({FILLS_FILE.name}): OHM has it?")
+            empty.append(said)
+            continue
         left = shapely.make_valid(left.difference(made))
         if "join" in fill:  # (OHM's state, by its Wikidata item or its English name)
-            ohm = [s for s in states if "tags" in s and fill["join"] in (s["tags"].get("wikidata"), english(s["tags"]))]
+            ohm = [
+                s
+                for s in states
+                if "tags" in s
+                and (fill["join"] in (s["tags"].get("wikidata"), english(s["tags"])) or fill["join"] in s["n"])
+            ]
             if not ohm:
                 raise ValueError(f"{year}: OHM has no state {fill['join']} to join land to ({FILLS_FILE.name})")
             ohm[0]["shape"] = shapely.make_valid(ohm[0]["shape"].union(made))
@@ -1176,6 +1184,8 @@ def past_states(
         if fill.get("ruler"):
             tags |= {"colony_of": fill["ruler"], "place": "territory"}
         states.append(name_state({"key": f"fill-{fill['item']}", "tags": tags, "shape": made}, year, named, today))
+    if empty:
+        raise ValueError(f"{year}: no land OHM leaves to none for {', '.join(empty)} ({FILLS_FILE.name}): OHM has it?")
     # (what is still left to none, by today's country: a gap to fill, or land no state held)
     if year >= FILLED_FROM:
         gaps = sorted(
@@ -3009,10 +3019,10 @@ def _nations(countries: dict, world: dict) -> tuple[dict, list]:
 
 
 def _past_states(
-    data: dict, extra: dict, named: dict, nations: tuple[dict, list], pieces: dict, fills: dict, year: int
+    data: dict, extra: dict, named: dict, nations: tuple[dict, list], pieces: dict, fills: list, year: int
 ) -> dict:
     today, lands = nations
-    return past_states(year, data, extra, named, today, lands, fills.get(str(year), []), pieces)
+    return past_states(year, data, extra, named, today, lands, fills, pieces)
 
 
 def past_fills() -> dict[str, list]:
@@ -3241,7 +3251,7 @@ def build(
                 named,
                 nations,
                 pieces,
-                fills,
+                cache.value(f"fills {year}", fills.get().get(str(year), [])),
                 year=year,
                 name=f"states {year}",
             )
