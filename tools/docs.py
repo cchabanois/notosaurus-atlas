@@ -9,6 +9,10 @@ checkout's packages, the data of dist/'s archives, Typst's own fonts and DejaVu 
   python tools/docs.py manual <pdf>   # the manual (docs/manual.typ), its maps drawn as it compiles
   python tools/docs.py site <folder>  # the site GitHub Pages serves: index, gallery, the manual
 
+The gallery shows today's maps by region of the world: the packages' examples (their region in
+EXAMPLE_REGIONS) and docs/gallery/<region>/<map>.typ, maps of its own (drawn as the site is
+built, never committed as images: they are no package's), then the past's examples.
+
 The images are made here, never by hand: run `images` again after a change to an example or to
 a lib.typ, and commit them. The site's images are made again each time it is built."""
 
@@ -33,6 +37,31 @@ ORDER = (
     "france-overseas",
     "europe-1815", "africa-1900", "europe-1914", "germany-1946", "europe-1960",
 )  # fmt: skip
+
+
+# The gallery's regions, in its order: (folder in docs/gallery, heading)
+REGIONS = (
+    ("world", "The world and its oceans"),
+    ("europe", "Europe"),
+    ("africa", "Africa"),
+    ("asia", "Asia and the Middle East"),
+    ("americas", "The Americas"),
+    ("oceania", "Oceania and the poles"),
+)
+# The region of each of notosaurus-atlas's examples in the gallery
+EXAMPLE_REGIONS = {
+    "france": "europe", "france-regions": "europe", "italy-reliefs-waters": "europe", "deutschland": "europe",
+    "european-union": "europe", "two-languages": "europe", "france-ports-industry": "europe",
+    "france-overseas": "europe", "us-regions": "americas", "megacities": "americas", "vasco-da-gama": "world",
+    "oil-flows": "world", "arctic": "oceania",
+}  # fmt: skip
+GALLERY = ROOT / "docs" / "gallery"
+
+
+def gallery_maps(region: str | None = None) -> list[Path]:
+    """The gallery's own maps (docs/gallery/<region>/), a region's or all, by name."""
+    regions = (region,) if region else tuple(r for r, _ in REGIONS)
+    return [p for r in regions for p in sorted((GALLERY / r).glob("*.typ"))]
 
 
 def examples(package: str | None = None) -> list[Path]:
@@ -154,6 +183,19 @@ document.</p>
 """
 
 
+LIMITS = """
+<h2 id="limits">Known limitations</h2>
+<ul>
+<li>Rivers come from Natural Earth: its world layer and its European, North American and Australian
+ones. Some long rivers elsewhere are in none of them (the Iguazu, the Draa, Siberia's Ket and Om).</li>
+<li>A river's name in a language comes from Natural Earth or Wikidata; where neither has it, the
+map writes its English name.</li>
+<li>Two rivers of one name (the Trinity of Texas and of California): the map takes the largest
+near the countries shown: show the country of the one meant.</li>
+<li>Countries' usual names are Unicode CLDR's: "Congo - Kinshasa" in English.</li>
+</ul>
+"""
+
 MANUAL = ROOT / "docs" / "manual.typ"
 
 
@@ -173,7 +215,7 @@ def site(folder: Path) -> None:
         shutil.rmtree(folder)
     (folder / "images").mkdir(parents=True)
     shutil.copy(ROOT / "docs" / "style.css", folder / "style.css")
-    found = examples()
+    found = examples() + gallery_maps()
     for example, png in zip(found, render_all(found), strict=True):
         (folder / "images" / f"{example.stem}.png").write_bytes(png)
     manual(folder / "manual.pdf")
@@ -205,23 +247,39 @@ def site(folder: Path) -> None:
             manual_line=', the <a href="manual.pdf">manual</a> (PDF)',
         ),
     )
-    sections = []
-    for name, heading in ((PRESENT, "Today's world: notosaurus-atlas"), (PAST, "Past years: notosaurus-atlas-history")):
-        items = []
-        for example in examples(name):
-            source = example.read_text(encoding="utf-8")
-            items.append(
-                f'<section class="example" id="{example.stem}">\n'
-                f'<h3><a href="#{example.stem}">{html.escape(title(example))}</a></h3>\n'
-                f'<img src="images/{example.stem}.png" alt="{html.escape(title(example))}" loading="lazy">\n'
-                f"{code(source)}\n</section>"
-            )
-        sections.append(f"<h2>{heading}</h2>\n" + "\n".join(items))
+
+    def item(example: Path) -> str:
+        source = example.read_text(encoding="utf-8")
+        return (
+            f'<section class="example" id="{example.stem}">\n'
+            f'<h3><a href="#{example.stem}">{html.escape(title(example))}</a></h3>\n'
+            f'<img src="images/{example.stem}.png" alt="{html.escape(title(example))}" loading="lazy">\n'
+            f"{code(source)}\n</section>"
+        )
+
+    # Today's world by region (the examples first, then the gallery's own), the past after
+    regions = [
+        (
+            region,
+            heading,
+            [e for e in examples(PRESENT) if EXAMPLE_REGIONS.get(e.stem) == region] + gallery_maps(region),
+        )
+        for region, heading in REGIONS
+    ]
+    regions.append(("past", "Past years: notosaurus-atlas-history", examples(PAST)))
+    contents = " · ".join(f'<a href="#{region}">{html.escape(heading)}</a>' for region, heading, _ in regions)
+    sections = [
+        f'<h2 id="{region}">{html.escape(heading)}</h2>\n' + "\n".join(item(e) for e in found)
+        for region, heading, found in regions
+    ]
     intro = (
         "<h1>Gallery</h1>\n<p>Each map with the whole document that draws it, compiled from the "
-        f'<a href="{REPOSITORY}/tree/main/packages">packages\' examples</a> each time this site is built.</p>'
+        f'<a href="{REPOSITORY}/tree/main/packages">packages\' examples</a> and the '
+        f'<a href="{REPOSITORY}/tree/main/docs/gallery">gallery\'s maps</a> each time this site is built. '
+        "Most are in English; a few show the labels in the document's language (French, German, "
+        f'Spanish).</p>\n<nav class="regions">{contents}</nav>'
     )
-    page("gallery.html", "Gallery · notosaurus-atlas", intro + "\n" + "\n".join(sections))
+    page("gallery.html", "Gallery · notosaurus-atlas", intro + "\n" + "\n".join(sections) + LIMITS)
 
 
 def main(argv: list[str]) -> None:

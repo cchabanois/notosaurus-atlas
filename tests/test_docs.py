@@ -79,3 +79,27 @@ def test_the_manual_quotes_the_refusals_as_the_map_says_them():
         with pytest.raises(Refused) as refused:
             compile_svg(code, past=bool(past))
         assert message in str(refused.value), code
+
+
+GALLERY = docs.gallery_maps()
+
+
+def test_the_gallery_has_every_region_and_every_example_one():
+    """The gallery by region of the world: each region a map of its own at least; each of
+    notosaurus-atlas's examples in one; no map in a folder that is no region."""
+    assert all(docs.gallery_maps(region) for region, _ in docs.REGIONS)
+    assert {e.stem for e in docs.examples(PRESENT)} == set(docs.EXAMPLE_REGIONS)
+    assert set(docs.EXAMPLE_REGIONS.values()) <= {r for r, _ in docs.REGIONS}
+    folders = {p.parent.name for p in docs.GALLERY.rglob("*.typ")}
+    assert folders <= {r for r, _ in docs.REGIONS}
+    assert not list(docs.GALLERY.rglob("*.png"))  # (drawn as the site is built, never committed)
+
+
+@pytest.mark.parametrize("map_", GALLERY, ids=lambda p: p.stem)
+def test_a_gallery_map_is_drawn(map_):
+    """Every map of the gallery a document as its reader writes it (notosaurus-atlas at the
+    packages' version, its first line what it shows), drawn: a refusal fails."""
+    imports = re.findall(r'#import "@preview/([a-z-]+):([0-9.]+)"', map_.read_text(encoding="utf-8"))
+    assert imports == [(PRESENT, VERSION)]
+    assert docs.title(map_)
+    assert docs.render(map_)

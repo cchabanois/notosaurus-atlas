@@ -117,7 +117,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 `--present-only` builds notosaurus-atlas alone, without asking Overpass for the past's borders (a
 minute, not twelve): to try a change of today's data; a release builds both.
 
-The sources are Natural Earth 5.1.2, Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
+The sources are Natural Earth 5.1.2 (its world rivers and its European, North American and Australian ones), Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
 150 MB a year of borders). Each is downloaded once per machine and kept in
 `$XDG_CACHE_HOME/notosaurus-atlas-sources` (else `~/.cache/notosaurus-atlas-sources`), under a
 key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):
@@ -150,7 +150,8 @@ The tests draw maps with the checkout's packages on the data of `dist/`'s archiv
 packages' version if built, else the newest; `ATLAS_DIST=<folder>` another), as Notosaurus draws
 them. CI builds that data itself (`tools/atlas.py`, both packages) from the release `sources`,
 its steps kept between runs: a change of the data is tried in its own pull request, no
-pre-release first. The site draws with the newest release's (`tools/release_data.sh`).
+pre-release first. The site builds it the same way, its gallery (`docs/gallery/<region>/`, maps of
+its own besides the packages' examples) drawn on it.
 
 The examples (`packages/<name>/examples/*.typ`) are drawn by the tests too, each against the
 image beside it: after a change to an example or to a `lib.typ` that changes how it draws, make

@@ -39,6 +39,18 @@ def test_a_country_by_its_usual_name_in_every_language(code, names):
     assert len(maps) == 1
 
 
+def test_a_country_natural_earth_codes_otherwise_than_iso():
+    """South Sudan: Natural Earth's SDS, ISO's SSD (its towns', Juba's): "SSD" refused, Juba in
+    no country, not in the atlas. Each country found by its ISO code too; its towns its own;
+    Juba its capital (Natural Earth marks none of South Sudan's)."""
+    for code in ("SSD", "ESH", "PSE", "ALA"):
+        compile_svg(f'#map(countries: ("{code}",))')
+    compile_svg('#map(countries: ("SSD",), cities: ("Juba", "Malakal"))')
+    folder, _ = _atlas_folder()
+    (juba,) = [c for c in read_data(folder / "atlas.json")["cities"] if "juba" in c["k"]]
+    assert juba["c"] == "SDS" and juba["cap"]
+
+
 @pytest.mark.parametrize(
     ("today", "former"),
     [
@@ -1435,6 +1447,8 @@ def test_a_package_exports_only_what_a_document_uses():
 SOURCE_GAPS = {
     "Irrawaddy Delta", "Snake", "Columbia", "Tocantins", "Waal", "Drave", "Glomma", "Gange", "Wind", "Kura",
     "Malagarasi", "Kokemaen", "Mologa", "Hvítá", "Ahtavan", "Kokemäenjoki",
+    # (the regional layers': pieces 0.2° to 0.9° apart, the San Juan two rivers of a name)
+    "Nogoa", "Otoskwin", "Ouachita", "Puerco", "Saint-Joseph", "San Juan",
 }  # fmt: skip
 
 
@@ -1501,6 +1515,17 @@ def test_a_flow_from_a_continent_leaves_from_its_side_nearest():
     (at,) = _query("read-flows", ('(from: "Europe", to: "Afrique de l\'Ouest", kind: "A")',), "r.from.at")
     x, y = at[0] / 100, at[1] / 100
     assert x < 15 and y < 50, (x, y)  # (its south-west: Iberia, France)
+
+
+def test_the_rivers_of_natural_earths_regional_layers_drawn_the_dry_ones_dashed():
+    """The Murrumbidgee, Cooper Creek, the Milk: in Natural Earth's Australian and North
+    American layers only, refused. Drawn now; a river that runs only in the rains (Cooper
+    Creek) dashed, a river that always runs not."""
+    svg = compile_svg('#map(countries: ("Australie",), rivers: ("Cooper Creek", "Murrumbidgee"), labels: false)')
+    river = r'<path fill="none" stroke="#3b7dc4" stroke-width="1.1"[^>]*>'
+    strokes = re.findall(river, svg)
+    assert any("stroke-dasharray" in s for s in strokes) and any("stroke-dasharray" not in s for s in strokes)
+    compile_svg('#map(rivers: ("Milk", "Cimarron", "Souris"))')
 
 
 def test_a_river_found_by_its_name_in_every_language():

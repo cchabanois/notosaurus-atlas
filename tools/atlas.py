@@ -105,6 +105,14 @@ COUNTRIES = "ne_50m_admin_0_countries.geojson"  # 1:50m: a country's shape, ligh
 PLACES = "ne_10m_populated_places.geojson"  # 1:10m: the cities, their names in many languages
 RIVERS = "ne_10m_rivers_lake_centerlines.geojson"  # the world's rivers, their names in English only
 RIVERS_EUROPE = "ne_10m_rivers_europe.geojson"  # Europe's smaller ones (the Saône, the Somme), named in many languages
+# North America's and Australia's (the Milk, the Cimarron, the Murrumbidgee, the Darling's
+# tributaries: none in the world's), each river of a name the world's lack; North America's
+# only from REGIONAL_LEAST km long (it has every fork: "Elm Fk. Trinity")
+RIVERS_NORTH_AMERICA = "ne_10m_rivers_north_america.geojson"
+RIVERS_AUSTRALIA = "ne_10m_rivers_australia.geojson"
+REGIONAL_LEAST = 200  # km
+REGIONAL_SAME = 2  # degrees: a regional river this near the world's of its name is that one
+REGIONAL_KINDS = ("River", "River (Intermittent)", "Lake Centerline")
 RELIEFS = "ne_10m_geography_regions_polys.geojson"  # mountains, deserts, plains, peninsulas…
 WATERS = "ne_10m_geography_marine_polys.geojson"  # oceans, seas, gulfs, straits: French and English names
 LAKES = "ne_50m_lakes.geojson"
@@ -1196,7 +1204,12 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         all_names = names(p, p["NAME"])
         out_countries[code] = {
             "n": all_names,
-            "k": sorted({fold(n) for n in all_names} | {code.lower()}),
+            # (its ISO code too where Natural Earth's own differs: South Sudan SDS, SSD)
+            "k": sorted(
+                {fold(n) for n in all_names}
+                | {code.lower()}
+                | ({p["ISO_A3"].lower()} if p.get("ISO_A3") not in (None, "-99") else set())
+            ),
             "b": box(rings),
             "f": box(main(rings)),
             "r": rings,
@@ -1250,9 +1263,13 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         if single and two.isalpha() and not taken[fold(two)] - {code}:
             country["k"] = sorted(set(country["k"]) | {fold(two)})
     by_country: dict[str, list] = {}
+    # (a country Natural Earth codes otherwise than ISO, its towns by ISO's: South Sudan SDS,
+    # Juba's SSD)
+    by_iso = {p.get("ISO_A3"): code for code, p in own_properties.items() if p.get("ISO_A3") not in (None, "-99")}
     for feature in places["features"]:
         p = feature["properties"]
         code = p["ADM0_A3"]
+        code = code if code in codes else by_iso.get(code, code)
         # (a territory too small for the countries' scale, its towns its holder's: Gibraltar,
         # Longyearbyen; chosen among its own, as a country's)
         if code in codes or p.get("SOV_A3") in codes:
@@ -1263,6 +1280,11 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         found.sort(key=lambda p: -(p.get("POP_MAX") or 0))
         # its capital, and its nations' (Edinburgh, Cardiff, Belfast: Natural Earth's "region capital")
         capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
+        # (a country none of whose towns Natural Earth marks its capital, South Sudan: the one it
+        # classes so, Juba)
+        if not any(p.get("ADM0CAP") == 1 for p in found):
+            found = [p | {"ADM0CAP": 1} if p.get("FEATURECLA") == "Admin-0 capital" else p for p in found]
+            capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
         notable = [p for p in found if (p.get("SCALERANK") or 99) <= NOTABLE]
         regional = [p for p in found if p.get("FEATURECLA") in CAPITALS or p.get("CAPIN")]
         large = [p for p in found if (p.get("POP_MAX") or 0) >= LARGE]
@@ -1423,6 +1445,45 @@ RIVER_GAP = 1  # degrees: a river's parts this near each other one river (two Co
 RIVER_PARTS = [
     ("Paraná", (-58.605, -27.315), (-57.6, -21.0), "Paraguay"),
 ]
+
+
+def regional_rivers(europe: dict, north_america: dict, australia: dict, world: dict) -> dict:
+    """Natural Earth's regional rivers the world's layer lacks: Europe's all (as ever), North
+    America's and Australia's each the world's has not, of its name within REGIONAL_SAME of it
+    (its line kept, never drawn twice; another river of the name elsewhere, South Carolina's
+    Cooper, Australia's kept), North America's only from REGIONAL_LEAST km long."""
+    known: dict = defaultdict(list)
+    for f in world["features"]:
+        if f["geometry"]:
+            known[(f["properties"].get("name") or "").strip()].append(shape(f["geometry"]))
+    out = list(europe["features"])
+    for layer, least in ((north_america, REGIONAL_LEAST), (australia, 0)):
+        length: dict = defaultdict(float)
+        kept = []
+        for f in layer["features"]:
+            name = (f["properties"].get("name") or "").strip()
+            if not name or not f["geometry"] or f["properties"].get("featurecla") not in REGIONAL_KINDS:
+                continue
+            g = shape(f["geometry"])
+            if any(g.distance(w) <= REGIONAL_SAME for w in known.get(name, ())):
+                continue
+            length[name] += g.length * 111.32 * math.cos(math.radians(g.centroid.y))
+            kept.append(f)
+        for f in kept:
+            p = f["properties"]
+            if length[(p.get("name") or "").strip()] >= least:
+                # (its names in the languages without their word for river: "Georgina River",
+                # "Río Georgina": Georgina, as Wikidata's, short_river)
+                own = (p.get("name") or "").strip()
+                p = {
+                    k: short_river(v, own) if k.startswith("name_") and isinstance(v, str) and v else v
+                    for k, v in p.items()
+                }
+                # (a river that runs only in the rains, Australia's Cooper Creek: drawn dashed)
+                if p.get("featurecla") == "River (Intermittent)":
+                    p = {**p, "featurecla": "River", "_intermittent": True}
+                out.append({**f, "properties": p})
+    return {"features": out}
 
 
 def river_parts(features: list) -> list:
@@ -1749,7 +1810,9 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
             if line.is_empty and not hidden:
                 continue
         key = aliases.get(fold(own), fold(own))
-        groups[key].append((names(p, own, p.get("name_en") or ""), line, in_languages(p), hidden))
+        groups[key].append(
+            (names(p, own, p.get("name_en") or ""), line, in_languages(p), hidden, bool(p.get("_intermittent")))
+        )
     out = []
     for key, found in groups.items():
         # Its parts near each other: one river each (the Colorado of the United States, Argentina's)
@@ -1764,14 +1827,14 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
                 clusters.remove(c)
             clusters.append([item] + [x for c in near for x in c])
         for cluster in clusters:
-            whole = shapely.line_merge(shapely.union_all([g for _, g, _, _ in cluster if not g.is_empty]))
+            whole = shapely.line_merge(shapely.union_all([g for _, g, _, _, _ in cluster if not g.is_empty]))
             line = whole.simplify(tolerance(whole) / 2)
             lines = one_side([list(g.coords) for g in parts(line) if len(g.coords) >= 2])
             lines = [ints(points) for points in lines]
             if not lines:
                 continue
             by_year: dict = defaultdict(list)
-            for _, _, _, hidden in cluster:
+            for _, _, _, hidden, _ in cluster:
                 for year, g in hidden:
                     by_year[year].append(g)
             under = []
@@ -1782,15 +1845,20 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
                 ]
                 if kept:
                     under.append({"y": year, "l": kept})
-            own = [n for found_names, _, _, _ in cluster for n in found_names]
+            own = [n for found_names, _, _, _, _ in cluster for n in found_names]
             all_names = list(dict.fromkeys(list(RIVER_NAMES[key][1]) + own if isinstance(key, int) else own))
             river = named(
                 all_names,
-                {"b": box(lines), "l": lines, "len": round(line.length * 10)} | ({"h": under} if under else {}),
+                {"b": box(lines), "l": lines, "len": round(line.length * 10)}
+                | ({"h": under} if under else {})
+                # (dry but in the rains, all its lines: drawn dashed)
+                | ({"i": 1} if all(item[4] for item in cluster) else {}),
             )
             curated = RIVER_LANGUAGES.get(RIVER_NAMES[key][0][0], ()) if isinstance(key, int) else ()
             out.append(
-                tagged(river, dict(zip(CLDR_LANGUAGES, curated, strict=False)), *(langs for _, _, langs, _ in cluster))
+                tagged(
+                    river, dict(zip(CLDR_LANGUAGES, curated, strict=False)), *(langs for _, _, langs, _, _ in cluster)
+                )
             )
     return out
 
@@ -3205,10 +3273,10 @@ def build(
         return cache.source(name, lambda: read(path.read_bytes()), cache.file_key(path))
 
     files = (COUNTRIES, PLACES, RIVERS, RIVERS_EUROPE, RELIEFS, WATERS, LAKES, LAKES_10M, REGIONS, CAPES)
+    files += (RIVERS_NORTH_AMERICA, RIVERS_AUSTRALIA)
     with ThreadPoolExecutor() as pool:  # all at once
-        countries, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes = pool.map(
-            source, files
-        )
+        (countries, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes,
+         north_america, australia) = pool.map(source, files)  # fmt: skip
     # (the reservoirs' years: Natural Earth's, else Wikidata's, kept in RESERVOIRS_FILE)
     reservoirs = cache.value(
         "reservoirs", reservoir_facts(reservoir_items(lakes_50m.get(), lakes_10m.get()), refresh_history)
@@ -3274,7 +3342,9 @@ def build(
     # builds both)
     states = {} if present_only else past_layers()
     # (the rivers' names in the page's languages they lack: Wikidata's, kept in RIVERS_FILE)
-    found_rivers = cache.step(rivers, main_rivers, europe, lakes)
+    found_rivers = cache.step(
+        rivers, main_rivers, cache.step(regional_rivers, europe, north_america, australia, main_rivers), lakes
+    )
     named_rivers = cache.step(
         _named_rivers, found_rivers, cache.value("river names", river_labels(found_rivers.get(), refresh_history))
     )
