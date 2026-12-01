@@ -1,9 +1,9 @@
 name: Tests
 
+# Every pull request; not main after a merge: draft-release.yml builds and tests it there, once
+# (its build's steps then kept on main's cache, which every pull request restores)
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
