@@ -1518,6 +1518,7 @@ def test_a_river_found_by_its_name_in_every_language():
         "Purus",
         "Iana",
         "Ichim",
+        "Paraguay",
     ):
         compile_svg(f'#map(rivers: ("{river}",))')
 

@@ -138,6 +138,30 @@ def test_a_river_named_in_the_languages_it_lacks_by_wikidata():
     assert same is other and river["n"] == ["Irtysh"]  # (its input untouched: a step's)
 
 
+def test_a_river_natural_earth_names_after_the_one_it_joins_cut_and_named(monkeypatch):
+    """Natural Earth draws the Paraguay as the Paraná's longest stem, named Paraná, from the Río
+    de la Plata up to the Mato Grosso: "Paraguay" in rivers refused ("a country"). Cut where it
+    joins (RIVER_PARTS), its course upstream named its own; another feature of the name from
+    the same join (the upper Paraná) untouched."""
+    monkeypatch.setattr(atlas, "RIVER_PARTS", [("Main", (2, 0), (2, 3), "Tributary")])
+    stem = {
+        "properties": {"name": "Main", "featurecla": "River"},
+        "geometry": {"type": "MultiLineString", "coordinates": [[(2, 5), (2, 2), (2, 0)], [(2, 0), (2, -5)]]},
+    }
+    other = {
+        "properties": {"name": "Main", "featurecla": "River"},
+        "geometry": {"type": "LineString", "coordinates": [(2, 0), (8, 1)]},
+    }
+    found = {r["n"][0]: r for r in atlas.rivers({"features": [stem, other]}, {"features": []})}
+    assert set(found) == {"Main", "Tributary"}
+    ys = sorted(y / atlas.SCALE for line in found["Tributary"]["l"] for _, y in line)
+    assert ys[0] == 0 and ys[-1] == 5
+    xs = sorted(x / atlas.SCALE for line in found["Main"]["l"] for x, _ in line)
+    assert xs[-1] == 8 and not any(
+        y / atlas.SCALE > 0.01 and x / atlas.SCALE < 2.01 for line in found["Main"]["l"] for x, y in line
+    )
+
+
 def test_a_river_looked_for_without_its_accents():
     """Natural Earth writes "Purús", "Tom’"; Wikidata "Purus River", "Tom": each looked for as
     written and without its accents and apostrophes, with " River" too."""
