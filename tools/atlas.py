@@ -1474,6 +1474,67 @@ RIVER_GAP = 1  # degrees: a river's parts this near each other one river (two Co
 # their names added, as RIVER_NAMES'
 # RIVER_NAMES' rivers in each of the page's languages (fr, en, de, es, it, pt; "" none known),
 # by Natural Earth's first name of them: the name a map writes in its page's language
+# A river Natural Earth names after the one it flows into, its course drawn on with it as the
+# longest stem (the Paraguay as the Paraná's, from Corrientes up to the Mato Grosso): (Natural
+# Earth's name, the point where it joins, a point on it upstream, its own name). Its course
+# from there cut and named its own (river_parts)
+RIVER_PARTS = [
+    ("Paraná", (-58.605, -27.315), (-57.6, -21.0), "Paraguay"),
+]
+
+
+def river_parts(features: list) -> list:
+    """Natural Earth's river features, a river named after the one it flows into (RIVER_PARTS)
+    cut where it joins, its course upstream named its own (its languages' names: river_labels')."""
+    out = []
+    for feature in features:
+        p = feature["properties"]
+        rules = [r for r in RIVER_PARTS if (p.get("name") or "").strip() == r[0]]
+        if not rules or not feature["geometry"] or p.get("featurecla") != "River":
+            out.append(feature)
+            continue
+        lines = list(parts(shape(feature["geometry"])))
+        for _, join, on, own in rules:
+            cut = []
+            for line in lines:
+                coords = list(line.coords)
+                # (cut at its point nearest the join, when the join is on it)
+                i = min(range(len(coords)), key=lambda j: math.dist(coords[j], join))
+                if math.dist(coords[i], join) <= 0.05 and 0 < i < len(coords) - 1:
+                    cut += [shapely.LineString(coords[: i + 1]), shapely.LineString(coords[i:])]
+                else:
+                    cut.append(line)
+            lines = cut
+            # (its course: the pieces upstream of the join, the one through `on` and those
+            # joined to it, none past the join)
+            tributary = [min(lines, key=lambda g: g.distance(shapely.Point(on)))]
+            # (a feature of that name elsewhere, the upper Paraná from the same join: none of it)
+            if tributary[0].distance(shapely.Point(on)) > 0.5:
+                continue
+            grown = True
+            while grown:
+                grown = False
+                for g in lines:
+                    if g not in tributary and any(
+                        g.distance(t) < 1e-6 and shapely.Point(join).distance(g.intersection(t)) > 1e-3
+                        for t in tributary
+                    ):
+                        tributary.append(g)
+                        grown = True
+            rest = [g for g in lines if g not in tributary]
+            out.append(
+                {
+                    **feature,
+                    "properties": {"name": own, "name_en": own, "featurecla": "River"},
+                    "geometry": shapely.geometry.mapping(shapely.MultiLineString(tributary)),
+                }
+            )
+            lines = rest
+        if lines:
+            out.append({**feature, "geometry": shapely.geometry.mapping(shapely.MultiLineString(lines))})
+    return out
+
+
 RIVER_LANGUAGES = {
     "Rhine": ("Rhin", "Rhine", "Rhein", "Rin", "Reno", "Reno"),
     "Danube": ("Danube", "Danube", "Donau", "Danubio", "Danubio", "Danúbio"),
@@ -1731,7 +1792,7 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
         if lake.get("y") and lake.get("r")
     ]
     groups: dict = defaultdict(list)
-    for feature in main_rivers["features"] + europe["features"]:
+    for feature in river_parts(main_rivers["features"]) + europe["features"]:
         p = feature["properties"]
         own = (p.get("name") or "").strip()
         kind = p.get("featurecla")
