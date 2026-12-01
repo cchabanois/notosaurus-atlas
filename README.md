@@ -118,7 +118,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 `--present-only` builds notosaurus-atlas alone, without asking Overpass for the past's borders (a
 minute, not twelve): to try a change of today's data; a release builds both.
 
-The sources are Natural Earth 5.1.2, Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
+The sources are Natural Earth 5.1.2 (its world rivers and its European, North American and Australian ones), Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
 150 MB a year of borders) and historical-basemaps. Each is downloaded once per machine and kept in
 `$XDG_CACHE_HOME/notosaurus-atlas-sources` (else `~/.cache/notosaurus-atlas-sources`), under a
 key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):

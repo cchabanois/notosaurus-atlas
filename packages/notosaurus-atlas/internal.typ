@@ -2159,7 +2159,9 @@
       for run in all-runs {
         let kept = thinned(run)
         if kept.len() >= 2 {
-          place(curve(stroke: (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round"),
+          // (a river that runs only in the rains, Australia's Cooper Creek: dashed)
+          place(curve(stroke: (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round",
+              dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }),
             curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
         }
       }

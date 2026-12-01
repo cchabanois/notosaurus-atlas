@@ -181,3 +181,42 @@ def test_a_river_among_several_of_its_name_the_best_known():
     assert atlas.chosen_river(["Q3503", "Q1"], points, {"Q3503": 2, "Q1": 1}, line) == "Q1"  # (neither known by far)
     points["Q4"] = [(19.2, -2.8)]
     assert atlas.chosen_river(["Q1", "Q4"], points, {}, line) is None  # (neither by far: none)
+
+
+def _river_line(name: str, kind: str, *points, **names) -> dict:
+    return {
+        "properties": {"name": name, "featurecla": kind, **{f"name_{k}": v for k, v in names.items()}},
+        "geometry": {"type": "LineString", "coordinates": points},
+    }
+
+
+def test_the_regional_rivers_the_worlds_layer_lacks():
+    """Natural Earth's world layer lacks the Milk, the Murrumbidgee, Cooper Creek: its North
+    American and Australian layers have them. Each river the world's has not near it of its
+    name taken (another of the name elsewhere, South Carolina's Cooper, kept apart), North
+    America's only from REGIONAL_LEAST km; one dry but in the rains flagged (drawn dashed),
+    its names without their word for river ("Georgina River": Georgina)."""
+    world = {"features": [_river_line("Same", "River", (0, 0), (5, 0))]}
+    north_america = {
+        "features": [
+            _river_line("Same", "River", (0, 0.5), (5, 0.5)),  # (the world's: left out)
+            _river_line("Long", "River", (0, 40), (4, 40)),
+            _river_line("Fork", "River", (10, 40), (10.5, 40)),  # (some 40 km: left out)
+        ]
+    }
+    australia = {
+        "features": [
+            _river_line("Same", "River (Intermittent)", (140, -27), (142, -26), en="Same Creek"),
+            _river_line(
+                "Georgina", "River (Intermittent)", (138, -23), (139, -21), en="Georgina River", es="Río Georgina"
+            ),
+        ]
+    }
+    found = atlas.regional_rivers({"features": []}, north_america, australia, world)["features"]
+    names = [f["properties"]["name"] for f in found]
+    assert names == ["Long", "Same", "Georgina"]
+    georgina = found[2]["properties"]
+    assert georgina["featurecla"] == "River" and georgina["_intermittent"]
+    assert georgina["name_en"] == "Georgina" and georgina["name_es"] == "Georgina"
+    (river,) = [r for r in atlas.rivers({"features": []}, {"features": found[2:]}) if r["n"][0] == "Georgina"]
+    assert river["i"] == 1

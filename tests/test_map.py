@@ -1435,6 +1435,8 @@ def test_a_package_exports_only_what_a_document_uses():
 SOURCE_GAPS = {
     "Irrawaddy Delta", "Snake", "Columbia", "Tocantins", "Waal", "Drave", "Glomma", "Gange", "Wind", "Kura",
     "Malagarasi", "Kokemaen", "Mologa", "Hvítá", "Ahtavan", "Kokemäenjoki",
+    # (the regional layers': pieces 0.2° to 0.9° apart, the San Juan two rivers of a name)
+    "Nogoa", "Otoskwin", "Ouachita", "Puerco", "Saint-Joseph", "San Juan",
 }  # fmt: skip
 
 
@@ -1501,6 +1503,17 @@ def test_a_flow_from_a_continent_leaves_from_its_side_nearest():
     (at,) = _query("read-flows", ('(from: "Europe", to: "Afrique de l\'Ouest", kind: "A")',), "r.from.at")
     x, y = at[0] / 100, at[1] / 100
     assert x < 15 and y < 50, (x, y)  # (its south-west: Iberia, France)
+
+
+def test_the_rivers_of_natural_earths_regional_layers_drawn_the_dry_ones_dashed():
+    """The Murrumbidgee, Cooper Creek, the Milk: in Natural Earth's Australian and North
+    American layers only, refused. Drawn now; a river that runs only in the rains (Cooper
+    Creek) dashed, a river that always runs not."""
+    svg = compile_svg('#map(countries: ("Australie",), rivers: ("Cooper Creek", "Murrumbidgee"), labels: false)')
+    river = r'<path fill="none" stroke="#3b7dc4" stroke-width="1.1"[^>]*>'
+    strokes = re.findall(river, svg)
+    assert any("stroke-dasharray" in s for s in strokes) and any("stroke-dasharray" not in s for s in strokes)
+    compile_svg('#map(rivers: ("Milk", "Cimarron", "Souris"))')
 
 
 def test_a_river_found_by_its_name_in_every_language():
