@@ -1626,6 +1626,148 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
     return out
 
 
+RIVERS_FILE = ROOT / "tools" / "atlas-rivers.json"  # what Wikidata gave for the rivers, kept
+# Wikidata's watercourses (a river, a stream, a canal…: watercourse and its subclasses)
+WATERCOURSE = "Q355304"
+RIVER_NEAR = 1  # degrees: a Wikidata watercourse's point this near a river's box is that river's
+# A river's name as Wikidata labels it with a word for river ("fleuve Columbia", "Rio Ob", "Río
+# Irtich", "Columbia River" copied into German): the word left off on the map, unless the
+# river's English name has it ("Rio Grande"), its whole label a key still
+RIVER_WORDS = ("fleuve", "rivière", "riviere", "río", "rio", "fiume", "fluss", "river")
+
+
+def river_key(river: dict) -> str:
+    """A river's key in RIVERS_FILE: its English name and its box's middle, in degrees."""
+    english = river["n"][river["ln"][1]] if river.get("ln") and river["ln"][1] >= 0 else river["n"][0]
+    x0, y0, x1, y1 = river["b"]
+    return f"{english} {round((x0 + x1) / 2 / SCALE)} {round((y0 + y1) / 2 / SCALE)}"
+
+
+def short_river(label: str, english: str) -> str:
+    """A river's label without its word for river ("fleuve Columbia": "Columbia"), unless its
+    English name has that word ("Rio Grande"), nor what Wikidata tells it apart by ("Lurio
+    (Fluss)": "Lurio")."""
+    label = re.sub(r"\s*\([^)]*\)$", "", label).strip()
+    words = set(fold(english).split())
+    for word in RIVER_WORDS:
+        if word in words:
+            continue
+        folded = fold(label)
+        if folded.startswith(word + " ") and len(label) > len(word) + 1:
+            label = label[len(word) + 1 :].strip()
+        elif folded.endswith(" " + word):
+            label = label[: -len(word) - 1].strip()
+    return label[:1].upper() + label[1:] if label else label
+
+
+def river_labels(rivers_found: list, refresh: bool = False) -> dict[str, dict]:
+    """Each river's Wikidata item and labels in the page's languages (CC0), by river_key, as
+    RIVERS_FILE keeps them; the rivers it lacks asked (all with `refresh`), then kept. A river
+    is the watercourse its English name (or with " River") labels or aliases whose point
+    (P625) lies within RIVER_NEAR of its box, the only one so, else the nearest to its line
+    by far; none found: kept as none, never asked again."""
+    kept = {} if refresh or not RIVERS_FILE.is_file() else json.loads(RIVERS_FILE.read_text(encoding="utf-8"))
+    keys = {river_key(r): r for r in rivers_found}
+    missing = [k for k in keys if k not in kept]
+
+    def sparql(query: str) -> list:
+        request = urllib.request.Request(
+            WIKIDATA_SPARQL,
+            data=urllib.parse.urlencode({"query": query, "format": "json"}).encode(),
+            headers={"User-Agent": "notosaurus-atlas (tools/atlas.py)"},
+        )
+        return json.loads(asked_bytes(request))["results"]["bindings"]
+
+    def asked_bytes(request) -> bytes:
+        return asked(request, timeout=300, waits=(10, 30, 60))
+
+    english = {k: k.rsplit(" ", 2)[0] for k in missing}
+    variants: dict = defaultdict(set)
+    for name in english.values():
+        for v in (name, f"{name} River"):
+            variants[v].add(name)
+    labels_asked = sorted(variants)
+    items: dict = defaultdict(set)
+    points: dict = defaultdict(set)
+    for start in range(0, len(labels_asked), 120):
+        batch = labels_asked[start : start + 120]
+        query = (
+            "SELECT ?i ?s ?c WHERE { VALUES ?s {"
+            + " ".join(json.dumps(n) + "@en" for n in batch)
+            + "} { ?i rdfs:label ?s } UNION { ?i skos:altLabel ?s } "
+            + f"?i wdt:P31/wdt:P279* wd:{WATERCOURSE}. OPTIONAL {{ ?i wdt:P625 ?c }} }}"
+        )
+        for b in sparql(query):
+            item = b["i"]["value"].rsplit("/", 1)[1]
+            for name in variants[b["s"]["value"]]:
+                items[name].add(item)
+            found = re.match(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)", b.get("c", {}).get("value", ""))
+            if found:
+                points[item].add((float(found[1]), float(found[2])))
+    chosen = {}
+    for k in missing:
+        river = keys[k]
+        x0, y0, x1, y1 = (v / SCALE for v in river["b"])
+        near = [
+            i
+            for i in items.get(english[k], ())
+            if any(
+                x0 - RIVER_NEAR <= x <= x1 + RIVER_NEAR and y0 - RIVER_NEAR <= y <= y1 + RIVER_NEAR
+                for x, y in points[i]
+            )
+        ]
+        if len(near) > 1:
+            # (several: the nearest to its line, by far)
+            line = shapely.MultiLineString(
+                [[(x / SCALE, y / SCALE) for x, y in part] for part in river["l"] if len(part) >= 2]
+            )
+            far = sorted((min(line.distance(shapely.Point(p)) for p in points[i]), i) for i in near)
+            near = [far[0][1]] if far[0][0] < 0.5 and far[1][0] > 2 * far[0][0] else []
+        chosen[k] = near[0] if len(near) == 1 else None
+    wanted = sorted({i for i in chosen.values() if i})
+    found_labels: dict = defaultdict(dict)
+    for start in range(0, len(wanted), 300):
+        query = (
+            "SELECT ?i ?l WHERE { VALUES ?i {"
+            + " ".join(f"wd:{i}" for i in wanted[start : start + 300])
+            + '} ?i rdfs:label ?l. FILTER(LANG(?l) IN ("fr","en","de","es","it","pt")) }'
+        )
+        for b in sparql(query):
+            found_labels[b["i"]["value"].rsplit("/", 1)[1]][b["l"]["xml:lang"]] = b["l"]["value"]
+    for k, item in chosen.items():
+        kept[k] = (
+            {
+                "q": item,
+                **{lang: found_labels[item][lang] for lang in CLDR_LANGUAGES if lang in found_labels.get(item, {})},
+            }
+            if item
+            else {"q": None}
+        )
+    kept = {k: kept[k] for k in sorted(keys)}
+    text = json.dumps(kept, ensure_ascii=False, separators=(",", ":"))[1:-1].replace('},"', '},\n"').join("{}")
+    written(RIVERS_FILE, (text + "\n").encode())
+    return kept
+
+
+def _named_rivers(rivers_found: list, labels: dict) -> list:
+    """The rivers with their names in the page's languages they lack, Wikidata's (river_labels'),
+    its word for river left off ("Irtych", "Douro", "Dniestr"); its whole labels keys too."""
+    out = []
+    for river in rivers_found:
+        entry = labels.get(river_key(river), {})
+        if not entry.get("q"):
+            out.append(river)
+            continue
+        river = {**river, "n": list(river["n"]), "k": list(river["k"])}
+        english = river["n"][river["ln"][1]] if river.get("ln") and river["ln"][1] >= 0 else river["n"][0]
+        own = {lang: river["n"][j] for lang, j in zip(CLDR_LANGUAGES, river.get("ln", ()), strict=False) if j >= 0}
+        theirs = {lang: short_river(entry[lang], english) for lang in CLDR_LANGUAGES if entry.get(lang)}
+        river = tagged(river, own, theirs)
+        river["k"] = sorted(set(river["k"]) | {fold(entry[lang]) for lang in CLDR_LANGUAGES if entry.get(lang)})
+        out.append(river)
+    return out
+
+
 def reliefs(regions: dict) -> list:
     added = {fold(part): more for found, more in RELIEF_NAMES for part in found}
     out = []
@@ -2894,9 +3036,14 @@ def build(
     # (today's package alone, `present_only`: no past, nothing asked of Overpass; a release
     # builds both)
     states = {} if present_only else past_layers()
+    # (the rivers' names in the page's languages they lack: Wikidata's, kept in RIVERS_FILE)
+    found_rivers = cache.step(rivers, main_rivers, europe, lakes)
+    named_rivers = cache.step(
+        _named_rivers, found_rivers, cache.value("river names", river_labels(found_rivers.get(), refresh_history))
+    )
     made = {
         "atlas.json": whole,
-        "rivers.json": cache.step(rivers, main_rivers, europe, lakes),
+        "rivers.json": named_rivers,
         "reliefs.json": all_reliefs,
         "waters.json": all_waters,
         "ways.json": cache.step(seaways, whole, all_waters, all_reliefs, capes),
