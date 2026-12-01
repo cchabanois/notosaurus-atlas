@@ -636,8 +636,8 @@ come under it.
   [*Import notosaurus-atlas-history* for maps of past years:
   `#import "@preview/notosaurus-atlas-history:0.23.0": map`. Its `map` replaces notosaurus-atlas's
   (import one or the other, not both): it takes `year`, and draws today's world as well. *Its
-  borders of past years are under the GPL-3.0* (derived from historical-basemaps, @licences): a
-  map drawn of a past year reproduces them.]
+  borders of 1815, 1866 and 1880 are under the GPL-3.0* (derived from historical-basemaps,
+  @licences): a map drawn of those years reproduces them; from 1900 on, they owe nothing to it.]
 })
 
 notosaurus-atlas-history's `map` is notosaurus-atlas's, with #parameter("year") drawing the states
@@ -839,14 +839,18 @@ world with its names, 2 (1.5 without). A school map names a few dozen places at 
   [places of history, straits, canals, the names of regions, nations and past states], [CC0],
   [#link("https://www.openhistoricalmap.org/")[OpenHistoricalMap]], [past borders (history)], [CC0],
   [#link("https://github.com/aourednik/historical-basemaps")[historical-basemaps]],
-  [the land OpenHistoricalMap leaves to no state (history)], [GPL-3.0],
+  [the land OpenHistoricalMap leaves to no state in 1815, 1866 and 1880 (history)], [GPL-3.0],
+  [#link("https://www.naturalearthdata.com/")[Natural Earth]],
+  [the states OpenHistoricalMap lacks from 1900 on (history), made of today's countries and divisions],
+  [public domain],
   [the packages' `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
 )
 
 notosaurus-atlas is under `MIT AND Unicode-3.0`. notosaurus-atlas-history is under
-`MIT AND GPL-3.0-only`: its borders are derived from historical-basemaps by André Ourednik, under
-the GNU General Public License v3, so they are under the GPL-3.0 too, and *a map drawn of a past
-year reproduces them*. Each package's `NOTICE` says which of its files is under what, and the
+`MIT AND GPL-3.0-only`: its borders of 1815, 1866 and 1880 are derived from historical-basemaps by
+André Ourednik, under the GNU General Public License v3, so they are under the GPL-3.0 too, and *a
+map drawn of those years reproduces them*. From 1900 on, the states OpenHistoricalMap lacks are made
+of Natural Earth's countries and divisions, and owe nothing to historical-basemaps. Each package's `NOTICE` says which of its files is under what, and the
 licences' texts ship with them. Versions up to 0.19.0 were released under the GNU Affero General
 Public License v3.0 or later.
 

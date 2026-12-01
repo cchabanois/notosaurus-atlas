@@ -1,0 +1,621 @@
+{
+ "1900": [
+  {
+   "item": "Q127861",
+   "en": "Khedivate of Egypt",
+   "land": [
+    "EGY"
+   ],
+   "ruler": "United Kingdom",
+   "source": "Khedivate of Egypt: under British occupation from 1882"
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "LBY",
+    "IRQ",
+    "JOR",
+    "SYR"
+   ],
+   "source": "Ottoman Tripolitania; the Syrian Desert, Ottoman"
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "SA-04",
+    "SA-02",
+    "SA-03",
+    "SA-07",
+    "SA-14"
+   ],
+   "source": "Eastern Arabia (al-Hasa, Ottoman 1871–1913), Hejaz Vilayet, Asir"
+  },
+  {
+   "item": "Q5362837",
+   "en": "Emirate of Jabal Shammar",
+   "land": [
+    "SA-06",
+    "SA-01",
+    "SA-05",
+    "SA-12",
+    "SA-08"
+   ],
+   "source": "Emirate of Jabal Shammar: the Rashidis ruled Nejd 1891–1902"
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "YE-HU",
+    "YE-SD",
+    "YE-SN",
+    "YE-SA",
+    "YE-HJ",
+    "YE-AM",
+    "YE-TA",
+    "YE-IB",
+    "YE-DH",
+    "YE-BA",
+    "YE-JA",
+    "YE-MA",
+    "YE-MW",
+    "YE-RA",
+    "YE-DA"
+   ],
+   "source": "Yemen Vilayet"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OMN"
+   ],
+   "source": "Muscat and Oman (Dhofar its since 1829)"
+  },
+  {
+   "item": "Q1132786",
+   "en": "Wadai Sultanate",
+   "land": [
+    "TD-OD",
+    "TD-WF",
+    "TD-SI",
+    "TD-BA",
+    "TD-SA"
+   ],
+   "source": "Wadai Sultanate: independent until 1909"
+  },
+  {
+   "join": "Q265319",
+   "land": [
+    "TD-CB",
+    "TD-MC",
+    "TD-GR",
+    "CAF"
+   ],
+   "source": "Baguirmi, French protectorate 1897; Ubangi"
+  },
+  {
+   "join": "Q210682",
+   "land": [
+    "NE-7",
+    "NE-4",
+    "NE-3",
+    "NE-6",
+    "NE-5",
+    "NE-2",
+    "ML-7",
+    "ML-6"
+   ],
+   "source": "French Sudan and the Zinder territory (Damagaram taken 1899); Gao 1899"
+  },
+  {
+   "join": "Indochinese Union",
+   "land": [
+    "LAO",
+    "KHM",
+    "VNM"
+   ],
+   "source": "Laos (1893) and Cambodia in French Indochina"
+  },
+  {
+   "join": "Q1155700",
+   "land": [
+    "MY-03",
+    "MY-11",
+    "MY-02"
+   ],
+   "source": "Kelantan, Terengganu, Kedah: Siam's tributaries until 1909"
+  },
+  {
+   "join": "Q503623",
+   "land": [
+    "GHA"
+   ],
+   "source": "Ashanti (protectorate 1896) and the Northern Territories, British"
+  },
+  {
+   "join": "Q131429368",
+   "land": [
+    "MA-14"
+   ],
+   "source": "Alawi Sultanate of Morocco"
+  },
+  {
+   "join": "Q8733",
+   "land": [
+    "CHN"
+   ],
+   "source": "Qing China"
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "RU-ARK"
+   ],
+   "within": [
+    40,
+    60,
+    80,
+    78.5
+   ],
+   "source": "Novaya Zemlya, Russian"
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "RU-SA",
+    "KAZ"
+   ],
+   "source": "New Siberian Islands; Mangyshlak, Russian"
+  }
+ ],
+ "1914": [
+  {
+   "item": "Q127861",
+   "en": "Khedivate of Egypt",
+   "land": [
+    "EGY"
+   ],
+   "ruler": "United Kingdom",
+   "source": "Khedivate of Egypt: British protectorate from December 1914"
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "IRQ",
+    "JOR",
+    "SYR"
+   ],
+   "source": "The Syrian Desert, Ottoman"
+  },
+  {
+   "item": "Q96028967",
+   "en": "Emirate of Nejd and Hasa",
+   "land": [
+    "SA-01",
+    "SA-05",
+    "SA-04"
+   ],
+   "source": "Emirate of Nejd and Hasa: Qassim taken 1906, al-Hasa 1913"
+  },
+  {
+   "item": "Q5362837",
+   "en": "Emirate of Jabal Shammar",
+   "land": [
+    "SA-06",
+    "SA-12",
+    "SA-08"
+   ],
+   "source": "Emirate of Jabal Shammar, until 1921"
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "SA-02",
+    "SA-03",
+    "SA-07",
+    "SA-14",
+    "SA-10"
+   ],
+   "source": "Hejaz Vilayet, Asir"
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "YE-HU",
+    "YE-SD",
+    "YE-SN",
+    "YE-SA",
+    "YE-HJ",
+    "YE-AM",
+    "YE-TA",
+    "YE-IB",
+    "YE-DH",
+    "YE-BA",
+    "YE-JA",
+    "YE-MA",
+    "YE-MW",
+    "YE-RA",
+    "YE-DA"
+   ],
+   "source": "Yemen Vilayet"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman: the interior, from 1913"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q907234",
+   "land": [
+    "MA-14",
+    "MA-13",
+    "MA-06",
+    "MA-05",
+    "MA-12"
+   ],
+   "source": "French protectorate in Morocco (1912), its south and Atlas not yet held"
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "RU-ARK"
+   ],
+   "within": [
+    40,
+    60,
+    80,
+    78.5
+   ],
+   "source": "Novaya Zemlya, Russian"
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "RU-SA",
+    "KAZ"
+   ],
+   "source": "New Siberian Islands; Mangyshlak, Russian"
+  }
+ ],
+ "1925": [
+  {
+   "item": "Q956357",
+   "en": "Kingdom of Hejaz",
+   "land": [
+    "SA-02",
+    "SA-03",
+    "SA-07"
+   ],
+   "source": "Kingdom of Hejaz: until its conquest by Nejd, December 1925"
+  },
+  {
+   "item": "Q1756914",
+   "en": "Sultanate of Nejd",
+   "land": [
+    "SA-01",
+    "SA-04",
+    "SA-05",
+    "SA-06",
+    "SA-08",
+    "SA-12",
+    "SA-10",
+    "SA-14",
+    "SA-09"
+   ],
+   "source": "Sultanate of Nejd: Jabal Shammar taken 1921, Asir under it from 1923"
+  },
+  {
+   "item": "Q580188",
+   "en": "Mutawakkilite Kingdom of Yemen",
+   "land": [
+    "YE-HU",
+    "YE-SD",
+    "YE-SN",
+    "YE-SA",
+    "YE-HJ",
+    "YE-AM",
+    "YE-TA",
+    "YE-IB",
+    "YE-DH",
+    "YE-BA",
+    "YE-JA",
+    "YE-MA",
+    "YE-MW",
+    "YE-RA",
+    "YE-DA"
+   ],
+   "source": "Mutawakkilite Kingdom of Yemen, from 1918"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman: the interior (Treaty of Seeb, 1920)"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q271894",
+   "land": [
+    "TCD",
+    "CAF"
+   ],
+   "source": "French Equatorial Africa: Chad and Ubangi-Shari"
+  },
+  {
+   "join": "Q907234",
+   "land": [
+    "MA-14",
+    "MA-13",
+    "MA-06"
+   ],
+   "source": "French protectorate in Morocco"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  }
+ ],
+ "1938": [
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  }
+ ],
+ "1942": [
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  }
+ ],
+ "1946": [
+  {
+   "item": "Q55300",
+   "en": "Soviet occupation zone in Germany",
+   "land": [
+    "DE-BB",
+    "DE-MV",
+    "DE-ST",
+    "DE-SN",
+    "DE-TH"
+   ],
+   "source": "Soviet occupation zone: the five Länder of the later GDR"
+  },
+  {
+   "item": "Q55309",
+   "en": "French occupation zone in Germany",
+   "land": [
+    "DE-RP",
+    "DE-BW",
+    "DE-SL"
+   ],
+   "source": "French occupation zone: Rhineland-Palatinate, the south of Baden and Württemberg, the Saar"
+  },
+  {
+   "item": "Q223",
+   "en": "Greenland",
+   "land": [
+    "GRL"
+   ],
+   "ruler": "Denmark",
+   "source": "Greenland, Danish colony until 1953"
+  },
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  }
+ ],
+ "1960": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, Alaska and Hawaii states from 1959"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "item": "Q1032",
+   "en": "Niger",
+   "land": [
+    "NER"
+   ],
+   "source": "Republic of Niger (independent 3 August 1960)"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OMN"
+   ],
+   "source": "Muscat and Oman: the imamate ended 1959"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1985": [
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ]
+}

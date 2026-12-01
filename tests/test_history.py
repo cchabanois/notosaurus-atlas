@@ -57,6 +57,12 @@ def test_a_past_years_states_with_their_borders_then():
         (1942, ("Allemagne", "régime de Vichy", "Slovaquie", "Hongrie", "Croatie", "Mandchoukouo")),
         (1946, ("zone d'occupation soviétique en Allemagne", "zone d'occupation française en Allemagne", "Autriche")),
         (1960, ("RDA", "RFA", "Algérie", "Angola", "Chine")),
+        # (states OpenHistoricalMap lacks: tools/atlas-past-fills.json)
+        (1900, ("Khedivate of Egypt", "Emirate of Jabal Shammar", "Wadai Sultanate")),
+        (1914, ("Emirate of Nejd and Hasa", "Emirate of Jabal Shammar", "Imamate of Oman")),
+        (1925, ("Kingdom of Hejaz", "Sultanate of Nejd", "Kingdom of Yemen")),
+        (1946, ("Groenland",)),
+        (1960, ("États-Unis", "Porto Rico", "Niger")),
     ],
 )
 def test_the_years_of_history_lessons(year, states):
@@ -77,6 +83,8 @@ def test_the_years_of_history_lessons(year, states):
         (1942, "Taïwan", "Japon"),
         (1942, "Corée", "Japon"),
         (1914, "Égypte", "Royaume-Uni"),
+        (1946, "Groenland", "Danemark"),
+        (1960, "Porto Rico", "États-Unis"),
         (1914, "Indochine française", "France"),
         (1880, "Sénégal", "France"),
     ],
@@ -297,6 +305,8 @@ def test_an_empire_holds_its_dominions():
         ("Empire des Indes", 1925),
         ("Nord-Vietnam", 1960),
         ("Terre-Neuve", 1920),
+        ("zone soviétique", 1946),  # (Wikidata's « Soviet occupation zone of Germany »)
+        ("zone française", 1946),
     ],
 )
 def test_a_past_state_by_the_name_lessons_give_it(name, year):

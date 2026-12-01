@@ -1,5 +1,6 @@
 // The atlas's past: the borders of a past year, 1815 to 1991 (tools/atlas.py: OpenHistoricalMap's
-// states, the land it leaves to none historical-basemaps', their names Wikidata's), and a map
+// states, the land it leaves to none historical-basemaps' before 1900, Natural Earth's from it,
+// their names Wikidata's), and a map
 // that draws them: notosaurus-atlas's own, given them (its `borders`), so that `year` draws the
 // states of then; everything else as notosaurus-atlas draws it. A package reads only its own
 // files: the borders read here, by the functions given.
