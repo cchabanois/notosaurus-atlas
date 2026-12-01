@@ -565,7 +565,8 @@
   }
   let place = ways.countries.at(code)
   let c = atlas.countries.at(code)
-  (kind: "country", name: name, code: code, xy: place.at, port: none, nodes: place.s, rings: c.r, f: c.f, item: c)
+  // (an island in the open sea: a port off its coast, as a city's, the way going to it)
+  (kind: "country", name: name, code: code, xy: place.at, port: place.at("p", default: none), nodes: place.s, rings: c.r, f: c.f, item: c)
 }
 #let relief-place(i, name, ways, reliefs-all) = {
   let r = reliefs-all.at(i)
@@ -1231,32 +1232,32 @@
   // An area far larger than all the others together (Russia beside Europe's countries, in a
   // group or shown: the Russian Empire beside the Congress of Vienna's Europe) framed only on
   // its part nearest them, as large as half of them: the others stay large enough to see
-  if weighed {
-    let union(bs) = (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
-      calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
-    // On one axis: the part of (b0, b1) within d of (r0, r1), or its d nearest them
-    let nearest(b0, b1, r0, r1, d) = if b1 < r0 - d { (calc.max(b0, b1 - d), b1) } else if b0 > r1 + d {
-      (b0, calc.min(b1, b0 + d))
-    } else { (calc.max(b0, r0 - d), calc.min(b1, r1 + d)) }
-    if boxes.len() > 1 {
-      boxes = boxes.enumerate().map(((i, b)) => {
-        let rest = union(boxes.enumerate().filter(((j, _)) => j != i).map(((_, c)) => c))
-        // (shown countries alone: only one spanning a continent, Russia, Canada, China; never
-        // France beside Haiti, nor a country holding the others, the United States and its states)
-        let holds = b.at(0) <= rest.at(0) and b.at(1) <= rest.at(1) and b.at(2) >= rest.at(2) and b.at(3) >= rest.at(3)
-        let sprawling = sets.len() > 0 or (b.at(2) - b.at(0) > 40 * atlas.scale and not holds)
-        // (only one within the others' own size of them: Russia beside Europe's countries,
-        // never Greenland beside Denmark, its part nearest them nothing but sea)
-        let (dx, dy) = (rest.at(2) - rest.at(0), rest.at(3) - rest.at(1))
-        let reaches = touches(b, (rest.at(0) - dx, rest.at(1) - dy, rest.at(2) + dx, rest.at(3) + dy))
-        if sprawling and reaches and size(rest) > 0 and size(b) > 2 * size(rest) and size(union((rest, b))) > 4 * size(rest) {
-          let (x0, x1) = nearest(b.at(0), b.at(2), rest.at(0), rest.at(2), (rest.at(2) - rest.at(0)) / 2)
-          let (y0, y1) = nearest(b.at(1), b.at(3), rest.at(1), rest.at(3), (rest.at(3) - rest.at(1)) / 2)
-          (x0, y0, x1, y1)
-        } else { b }
-      })
-    }
+  let union(bs) = (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
+    calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
+  // On one axis: the part of (b0, b1) within d of (r0, r1), or its d nearest them
+  let nearest(b0, b1, r0, r1, d) = if b1 < r0 - d { (calc.max(b0, b1 - d), b1) } else if b0 > r1 + d {
+    (b0, calc.min(b1, b0 + d))
+  } else { (calc.max(b0, r0 - d), calc.min(b1, r1 + d)) }
+  // (`any`: every area may sprawl, a group's; else only one spanning a continent)
+  let trimmed(boxes, any) = if boxes.len() < 2 { boxes } else {
+    boxes.enumerate().map(((i, b)) => {
+      let rest = union(boxes.enumerate().filter(((j, _)) => j != i).map(((_, c)) => c))
+      // (shown countries alone: only one spanning a continent, Russia, Canada, China; never
+      // France beside Haiti, nor a country holding the others, the United States and its states)
+      let holds = b.at(0) <= rest.at(0) and b.at(1) <= rest.at(1) and b.at(2) >= rest.at(2) and b.at(3) >= rest.at(3)
+      let sprawling = any or (b.at(2) - b.at(0) > 40 * atlas.scale and not holds)
+      // (only one within the others' own size of them: Russia beside Europe's countries,
+      // never Greenland beside Denmark, its part nearest them nothing but sea)
+      let (dx, dy) = (rest.at(2) - rest.at(0), rest.at(3) - rest.at(1))
+      let reaches = touches(b, (rest.at(0) - dx, rest.at(1) - dy, rest.at(2) + dx, rest.at(3) + dy))
+      if sprawling and reaches and size(rest) > 0 and size(b) > 2 * size(rest) and size(union((rest, b))) > 4 * size(rest) {
+        let (x0, x1) = nearest(b.at(0), b.at(2), rest.at(0), rest.at(2), (rest.at(2) - rest.at(0)) / 2)
+        let (y0, y1) = nearest(b.at(1), b.at(3), rest.at(1), rest.at(3), (rest.at(3) - rest.at(1)) / 2)
+        (x0, y0, x1, y1)
+      } else { b }
+    })
   }
+  if weighed { boxes = trimmed(boxes, sets.len() > 0) }
   if sets.len() == 0 { boxes += points }
   // Zones framed whole
   for (z, (zas, zts)) in zone-sets.zip(zone-areas.zip(zone-towns)) {
@@ -1300,6 +1301,10 @@
       let found = reliefs-all.filter(x => key in x.k) + waters-all.filter(x => key in x.k)
       let r = if past or found.len() > 0 { none } else { region-of(name, about) }
       if r != none { return region((at: r)).b }
+      // (a part of the world: its countries, today's, as when shown, Russia cut to its part
+      // nearest the others)
+      let part = if found.len() == 0 { area-codes(name) } else { none }
+      if part != none { return union(trimmed(part.map(c => atlas.countries.at(c).f), false)) }
       if found.len() == 0 {
         panic("no place called \"" + name + "\" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out")
       }
@@ -1723,6 +1728,13 @@
       listed += sets.map(g => g.countries.zip(g.names).filter(((c, _)) => c not in g.ruled and c not in shown)
         .map(((c, n)) => ((n, all.at(c).n.first(default: n)).sorted(key: m => m.len()).first(), c, true))).join(default: ())
       listed += zone-sets.map(z => z.countries).join(default: ()).filter(c => c not in shown).map(c => (if past { all.at(c).n.first() } else { name-in(all.at(c), "en") }, c, true))
+      // (no country asked, grouped or in a zone, a map framed on a part of the world or a past
+      // year's: the states within the frame, each where its name fits, as a part of the world's)
+      if shown.len() == 0 and sets.len() == 0 and zone-sets.len() == 0 {
+        let (y0, y1) = (cy - h / 2, cy + h / 2)
+        listed += all.pairs().filter(((c, x)) => "f" in x and x.n.len() > 0 and x.f.at(0) < right and x.f.at(2) > left and x.f.at(1) < y1 and x.f.at(3) > y0)
+          .map(((c, x)) => (if past { x.n.first() } else { name-in(x, "en") }, c, false))
+      }
     }
     // (`auto`: the countries asked, two or more, a part of the world counting its own)
     if names == auto and shown-by.join(default: ()).dedup().len() < 2 { () } else { listed.dedup(key: ((_, c, _)) => c) }
@@ -1732,6 +1744,9 @@
     for (name, code, asked) in to-name {
       let c = all.at(code)
       let name = label-of(name, c, lang)
+      // (a past state's name, as Wikidata's French writes it, "royaume de Saxe": on the map
+      // with a capital, as every name there)
+      let name = if past and name.len() > 0 { let cs = name.clusters(); upper(cs.first()) + cs.slice(1).join(default: "") } else { name }
       let at = if past { c.at } else if inmost != none and code in inmost { inmost.at(code).at } else {
         ((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)
       }
@@ -2300,16 +2315,25 @@
   // (a region of a country shown stays one, coloured among the others: Hawaii among the states)
   let asked = countries + regions.filter(n => type(n) == str and region-of(n, held) == none and country-code(n) != none and "t" in atlas.countries.at(country-code(n)))
   let far = asked.filter(n => type(n) == str and country-code(n) != none and far-from(country-code(n)))
+  // (and a far part a city asked is in, a degree around it: Cayenne's French Guiana beside
+  // France, never the main map stretched across the ocean to it)
+  let within-of(c, code) = {
+    let b = atlas.countries.at(code).b
+    c.x >= b.at(0) - atlas.scale and c.x <= b.at(2) + atlas.scale and c.y >= b.at(1) - atlas.scale and c.y <= b.at(3) + atlas.scale
+  }
+  let parts = if held.len() == 0 or cities.len() == 0 { () } else { atlas.countries.keys().filter(far-from) }
+  for name in cities.filter(n => type(n) == str) {
+    let i = city-index(name, held)
+    if i == none { continue }
+    let part = parts.find(code => within-of(atlas.cities.at(i), code))
+    if part != none and not far.any(n => country-code(n) == part) { far.push(name-in(atlas.countries.at(part), "en")) }
+  }
   if far.len() == 0 { return whole() }
   // Each city in the inset whose land holds it (a degree around), else the main map's
   let home(name) = {
     let i = city-index(name, held)
     if i == none { return none }
-    let c = atlas.cities.at(i)
-    far.find(n => {
-      let b = atlas.countries.at(country-code(n)).b
-      c.x >= b.at(0) - atlas.scale and c.x <= b.at(2) + atlas.scale and c.y >= b.at(1) - atlas.scale and c.y <= b.at(3) + atlas.scale
-    })
+    far.find(n => within-of(atlas.cities.at(i), country-code(n)))
   }
   let homes = cities.map(home)
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
