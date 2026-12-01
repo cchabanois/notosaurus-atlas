@@ -2121,9 +2121,16 @@
     for l in lands {
       for points in l.item.r { ring(points, tints.at(l.item.c), none) }
     }
+    // (a lake a river drawn ends at, its course cut there: drawn as that river's water, its
+    // outline the river's blue, a reservoir as thin as the river read as its course, not a gap)
+    let river-ends = lines.map(l => l.item.l.map(p => (p.first(), p.last())).join()).join(default: ())
     for lake in atlas.lakes {
       if near-frame(lake.b) {
-        for points in lake.r.map(unring) { ring(points, water, 0.3pt + luma(160)) }
+        let (x0, y0, x1, y1) = lake.b
+        let fed = river-ends.any(((x, y)) => x >= x0 - 5 and x <= x1 + 5 and y >= y0 - 5 and y <= y1 + 5)
+        for points in lake.r.map(unring) {
+          if fed { ring(points, rgb("#b5d2ec"), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round")) } else { ring(points, water, 0.3pt + luma(160)) }
+        }
       }
     }
     for w in seas.filter(w => w.item.lake) {

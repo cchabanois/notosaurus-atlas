@@ -1494,6 +1494,19 @@ def test_a_rivers_reservoirs_drawn_its_line_never_over_them(key, reservoirs):
     assert line.intersection(shapely.union_all(lakes).buffer(-0.05)).length * 111 < 1  # (km over water)
 
 
+def test_a_rivers_reservoirs_drawn_as_its_water():
+    """The Tagus's reservoirs drawn as every lake (pale, outlined grey) on Spain's white: the
+    river's line stopping at their shores read as a gap in it. A lake a river drawn ends at is
+    drawn as that river's water, outlined in its blue as thick as its line; a lake no river
+    drawn reaches as before."""
+    river = 'stroke="#3b7dc4" stroke-width="1.1"'
+    tagus = compile_svg('#map(countries: ("Spain", "Portugal"), rivers: ("Tagus",), labels: false)')
+    rings = re.findall(r'<path fill="#b5d2ec"[^>]*>', tagus)
+    assert rings and all(river in r for r in rings)
+    bare = compile_svg('#map(countries: ("Spain", "Portugal"), labels: false)')
+    assert 'fill="#b5d2ec"' not in bare
+
+
 def test_a_world_map_names_the_countries_its_names_fit_quickly_and_apart():
     """A world map of the five parts of the world (`names: auto`): some 250 countries, most
     too small for their names at that scale (Niue, Pitcairn), were all named, piled with lines,
