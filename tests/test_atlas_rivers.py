@@ -50,3 +50,60 @@ def test_a_large_lake_of_the_finer_scale_drawn_once():
     }
     drawn = atlas.drawn_lakes(coarse, fine)
     assert [f["properties"]["name"] for f in drawn["features"]] == ["Known", "Reservoir"]
+
+
+def _reservoir(x0, y0, x1, y1, name="", year=None, item=None) -> dict:
+    lake = _lake(x0, y0, x1, y1, name)
+    lake["properties"] |= {"featurecla": "Reservoir", "year": year if year is not None else -99}
+    if item:
+        lake["properties"]["wikidataid"] = item
+    return lake
+
+
+def test_a_reservoir_has_its_year_a_natural_lake_none():
+    """A reservoir's year: Natural Earth's; a 1:50m one's, its 1:10m lake's (no year there);
+    else Wikidata's. A lake, a reservoir of no year, one Wikidata calls a natural lake only (a
+    lake a dam raised: Imandra, Manapouri): none, drawn on every map."""
+    coarse = {"features": [_reservoir(10, 10, 11, 11, "Coarse"), _lake(40, 10, 41, 11, "Natural")]}
+    fine = {
+        "features": [
+            _reservoir(10, 10, 11, 11, "Coarse", 1956),
+            _reservoir(20, 10, 21, 11, "Dated", 1937),
+            _reservoir(30, 10, 31, 11, "Wikidata's", item="Q1"),
+            _reservoir(50, 10, 51, 11, "Raised", 1963, item="Q2"),
+            _reservoir(60, 10, 61, 11, "Unknown"),
+        ]
+    }
+    facts = {"Q1": {"t": ["Q131681"], "y": 1970}, "Q2": {"t": ["Q23397"], "y": None}}
+    drawn = atlas.drawn_lakes(coarse, fine, facts)
+    years = {f["properties"]["name"]: f["properties"].get("_year") for f in drawn["features"]}
+    assert years == {
+        "Coarse": 1956,
+        "Natural": None,
+        "Dated": 1937,
+        "Wikidata's": 1970,
+        "Raised": None,
+        "Unknown": None,
+    }
+    assert [r.get("y") for r in atlas.lake_rings(drawn)] == [1956, None, 1937, 1970, None, None]
+    assert atlas.reservoir_items(coarse, fine) == ["Q1", "Q2"]
+
+
+def test_a_rivers_course_through_a_reservoir_kept_with_its_year():
+    """The river stops at a reservoir's shores (the map draws it); its course through it kept
+    with its year ("h"): a past map before it draws the river there, never a hole."""
+    features = [
+        _line("River", (0, 0), (2, 0)),
+        _line("Lake Centerline", (2, 0), (3, 0)),
+        _line("River", (3, 0), (5, 0)),
+    ]
+    drawn = {"features": [{**_lake(2, -0.5, 3, 0.5), "properties": {"name": "", "_year": 1956}}]}
+    (river,) = atlas.rivers({"features": features}, {"features": []}, drawn)
+    assert not any(2.05 < x / atlas.SCALE < 2.95 for line in river["l"] for x, _ in line)
+    ((under),) = river["h"]
+    assert under["y"] == 1956
+    xs = sorted(x / atlas.SCALE for line in under["l"] for x, _ in line)
+    assert xs[0] <= 2.05 and xs[-1] >= 2.95
+    # (a lake of no year: no course kept)
+    (plain,) = atlas.rivers({"features": features}, {"features": []}, {"features": [_lake(2, -0.5, 3, 0.5)]})
+    assert "h" not in plain

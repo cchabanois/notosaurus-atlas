@@ -20,10 +20,12 @@
   }
   out
 }
-// A place with its rings ("r") and lines ("l") read back
+// A place with its rings ("r") and lines ("l") read back; a river's course through its
+// reservoirs ("h": each a year and its lines) too
 #let unpack(item) = {
   if "r" in item { item.r = item.r.map(unring) }
   if "l" in item { item.l = item.l.map(unring) }
+  if "h" in item { item.h = item.h.map(under => (y: under.y, l: under.l.map(unring))) }
   item
 }
 // A file of places (rivers.json, reliefs.json, waters.json), read back
@@ -2124,8 +2126,10 @@
     // (a lake a river drawn ends at, its course cut there: drawn as that river's water, its
     // outline the river's blue, a reservoir as thin as the river read as its course, not a gap)
     let river-ends = lines.map(l => l.item.l.map(p => (p.first(), p.last())).join()).join(default: ())
+    // (a reservoir filled after a past map's year: not there, its river's course drawn instead)
+    let filled(lake) = not past or lake.at("y", default: 0) <= year
     for lake in atlas.lakes {
-      if near-frame(lake.b) {
+      if near-frame(lake.b) and filled(lake) {
         let (x0, y0, x1, y1) = lake.b
         let fed = river-ends.any(((x, y)) => x >= x0 - 5 and x <= x1 + 5 and y >= y0 - 5 and y <= y1 + 5)
         for points in lake.r.map(unring) {
@@ -2137,8 +2141,10 @@
       for points in w.item.r { ring(points, rgb("#b5d2ec"), 0.3pt + luma(160)) }
     }
     for l in lines {
-      let all-runs = if pole != none { l.item.l.map(p => runs(p.map(flat))).join(default: ()) } else {
-        spans.map(d => l.item.l.map(p => runs(moved(p, d)))).join().join(default: ())
+      // (a past map: its course through the reservoirs not filled yet too)
+      let courses = l.item.l + if past { l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ()) } else { () }
+      let all-runs = if pole != none { courses.map(p => runs(p.map(flat))).join(default: ()) } else {
+        spans.map(d => courses.map(p => runs(moved(p, d)))).join().join(default: ())
       }
       for run in all-runs {
         let kept = thinned(run)

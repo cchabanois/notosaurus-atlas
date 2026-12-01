@@ -287,7 +287,10 @@ several parts (an ocean's north and south) is drawn whole. Each takes one name a
 `countries` does: `rivers: "Loire"`. Every map draws the lakes and reservoirs (Natural Earth's 1:50m lakes, and its
 1:10m ones of 100 km² or more: the Volga's, the Tagus's); a river runs into them and out of
 them, its line never broken where it crosses one the map doesn't draw. A lake a river drawn
-crosses is drawn as its water, outlined in its blue: a thin reservoir reads as the river's course.
+crosses is drawn as its water, outlined in its blue: a thin reservoir reads as the river's course. A map of a past
+year draws a reservoir only from the year it was filled (Natural Earth's, else Wikidata's: the
+Volga's, the Dnieper's, Lake Nasser), the river's course before; a lake a dam only raised, or a
+reservoir of no known year, is drawn on every map.
 
 #example(```typ
 #map(
