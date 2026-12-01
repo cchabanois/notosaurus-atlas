@@ -1272,7 +1272,12 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         all_names = names(p, p["NAME"])
         out_countries[code] = {
             "n": all_names,
-            "k": sorted({fold(n) for n in all_names} | {code.lower()}),
+            # (its ISO code too where Natural Earth's own differs: South Sudan SDS, SSD)
+            "k": sorted(
+                {fold(n) for n in all_names}
+                | {code.lower()}
+                | ({p["ISO_A3"].lower()} if p.get("ISO_A3") not in (None, "-99") else set())
+            ),
             "b": box(rings),
             "f": box(main(rings)),
             "r": rings,
@@ -1326,9 +1331,13 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         if single and two.isalpha() and not taken[fold(two)] - {code}:
             country["k"] = sorted(set(country["k"]) | {fold(two)})
     by_country: dict[str, list] = {}
+    # (a country Natural Earth codes otherwise than ISO, its towns by ISO's: South Sudan SDS,
+    # Juba's SSD)
+    by_iso = {p.get("ISO_A3"): code for code, p in own_properties.items() if p.get("ISO_A3") not in (None, "-99")}
     for feature in places["features"]:
         p = feature["properties"]
         code = p["ADM0_A3"]
+        code = code if code in codes else by_iso.get(code, code)
         # (a territory too small for the countries' scale, its towns its holder's: Gibraltar,
         # Longyearbyen; chosen among its own, as a country's)
         if code in codes or p.get("SOV_A3") in codes:
@@ -1339,6 +1348,11 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         found.sort(key=lambda p: -(p.get("POP_MAX") or 0))
         # its capital, and its nations' (Edinburgh, Cardiff, Belfast: Natural Earth's "region capital")
         capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
+        # (a country none of whose towns Natural Earth marks its capital, South Sudan: the one it
+        # classes so, Juba)
+        if not any(p.get("ADM0CAP") == 1 for p in found):
+            found = [p | {"ADM0CAP": 1} if p.get("FEATURECLA") == "Admin-0 capital" else p for p in found]
+            capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
         notable = [p for p in found if (p.get("SCALERANK") or 99) <= NOTABLE]
         regional = [p for p in found if p.get("FEATURECLA") in CAPITALS or p.get("CAPIN")]
         large = [p for p in found if (p.get("POP_MAX") or 0) >= LARGE]

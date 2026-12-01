@@ -39,6 +39,18 @@ def test_a_country_by_its_usual_name_in_every_language(code, names):
     assert len(maps) == 1
 
 
+def test_a_country_natural_earth_codes_otherwise_than_iso():
+    """South Sudan: Natural Earth's SDS, ISO's SSD (its towns', Juba's): "SSD" refused, Juba in
+    no country, not in the atlas. Each country found by its ISO code too; its towns its own;
+    Juba its capital (Natural Earth marks none of South Sudan's)."""
+    for code in ("SSD", "ESH", "PSE", "ALA"):
+        compile_svg(f'#map(countries: ("{code}",))')
+    compile_svg('#map(countries: ("SSD",), cities: ("Juba", "Malakal"))')
+    folder, _ = _atlas_folder()
+    (juba,) = [c for c in read_data(folder / "atlas.json")["cities"] if "juba" in c["k"]]
+    assert juba["c"] == "SDS" and juba["cap"]
+
+
 @pytest.mark.parametrize(
     ("today", "former"),
     [
