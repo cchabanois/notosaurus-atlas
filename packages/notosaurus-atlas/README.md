@@ -199,7 +199,7 @@ The package is under `MIT AND Unicode-3.0 AND CC0-1.0`:
 - The code (`lib.typ`, `internal.typ`) is under the MIT License (`LICENSE`).
 - The countries' outlines, cities, regions, rivers, reliefs and waters come from
   [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain.
-- The places of history lessons, the straits and the names of regions and nations come from
+- The places of history lessons, the straits and the names of regions, nations and rivers come from
   [Wikidata](https://www.wikidata.org/) (CC0).
 - The countries' usual names come from [Unicode CLDR](https://cldr.unicode.org/), under the
   Unicode License v3 (`LICENSE-CLDR`).

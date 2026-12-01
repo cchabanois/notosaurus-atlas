@@ -50,3 +50,32 @@ def test_a_large_lake_of_the_finer_scale_drawn_once():
     }
     drawn = atlas.drawn_lakes(coarse, fine)
     assert [f["properties"]["name"] for f in drawn["features"]] == ["Known", "Reservoir"]
+
+
+def test_a_rivers_wikidata_label_short_on_the_map():
+    """Wikidata labels a river with a word for river, or what tells it apart: on the map its
+    name alone, unless its English name has that word."""
+    assert atlas.short_river("fleuve Columbia", "Columbia") == "Columbia"
+    assert atlas.short_river("Rio Ob", "Ob") == "Ob"
+    assert atlas.short_river("Río Irtich", "Irtysh") == "Irtich"
+    assert atlas.short_river("Columbia River", "Columbia") == "Columbia"
+    assert atlas.short_river("rivière Gila", "Gila") == "Gila"
+    assert atlas.short_river("Lurio (Fluss)", "Lúrio") == "Lurio"
+    assert atlas.short_river("Rio Grande", "Rio Grande") == "Rio Grande"
+
+
+def test_a_river_named_in_the_languages_it_lacks_by_wikidata():
+    """Natural Earth's world rivers have their English name alone (the Irtysh, the Duero): the
+    names of Wikidata's watercourse added for the languages it lacks, its own kept; its whole
+    labels found too; a river Wikidata has no item for as before."""
+    river = {"n": ["Irtysh"], "k": ["irtysh"], "ln": [-1, 0, -1, -1, -1, -1], "b": [6000, 4600, 7400, 6100], "l": []}
+    other = {"n": ["Nowhere"], "k": ["nowhere"], "ln": [-1, 0, -1, -1, -1, -1], "b": [0, 0, 100, 100], "l": []}
+    labels = {
+        atlas.river_key(river): {"q": "Q128102", "fr": "Irtych", "en": "Irtysh", "es": "Río Irtich", "de": "Irtysch"},
+        atlas.river_key(other): {"q": None},
+    }
+    named, same = atlas._named_rivers([river, other], labels)
+    by = {lang: named["n"][j] if j >= 0 else None for lang, j in zip(atlas.CLDR_LANGUAGES, named["ln"], strict=True)}
+    assert by == {"fr": "Irtych", "en": "Irtysh", "de": "Irtysch", "es": "Irtich", "it": None, "pt": None}
+    assert {"irtych", "rio irtich"} <= set(named["k"])
+    assert same is other and river["n"] == ["Irtysh"]  # (its input untouched: a step's)

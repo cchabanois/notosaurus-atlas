@@ -1494,6 +1494,13 @@ def test_a_rivers_reservoirs_drawn_its_line_never_over_them(key, reservoirs):
     assert line.intersection(shapely.union_all(lakes).buffer(-0.05)).length * 111 < 1  # (km over water)
 
 
+def test_a_river_found_by_its_name_in_every_language():
+    """Natural Earth names most rivers in English alone: "Douro", "Dniestr", "Irtych" were
+    refused ("no river called…"). Found now by Wikidata's names, in the page's language."""
+    for river in ("Douro", "Dniestr", "Irtych", "Petchora", "Toungouska Inférieure"):
+        compile_svg(f'#map(rivers: ("{river}",))')
+
+
 def test_a_rivers_reservoirs_drawn_as_its_water():
     """The Tagus's reservoirs drawn as every lake (pale, outlined grey) on Spain's white: the
     river's line stopping at their shores read as a gap in it. A lake a river drawn ends at is
