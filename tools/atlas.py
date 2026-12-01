@@ -113,6 +113,12 @@ LAKES = "ne_50m_lakes.geojson"
 LAKES_10M = "ne_10m_lakes.geojson"
 LAKE_LEAST = 100  # km²: a 1:10m lake this large or more drawn too (smaller: its river's line goes on)
 LAKE_SAME = 0.5  # a 1:10m lake this much within the 1:50m ones is one of them
+RESERVOIRS_FILE = ROOT / "tools" / "atlas-reservoirs.json"  # what Wikidata gave for the reservoirs, kept
+# A reservoir Wikidata calls a lake and nothing made (a natural lake a dam raised: Imandra,
+# Manapouri, Pukaki): never dated, drawn on every map. Natural: lake, group of lakes; made:
+# reservoir, artificial lake, dam, hydroelectric power station
+NATURAL_LAKES = {"Q23397", "Q5398426"}
+MADE_LAKES = {"Q131681", "Q3253281", "Q12323", "Q15911738"}
 REGIONS = "ne_10m_admin_1_states_provinces.geojson"  # each country's first-level divisions
 LANGUAGES = ("FR", "EN", "DE", "ES", "IT", "PT")  # the page's languages
 # Countries' usual names (Unicode CLDR: "Chine", "Stati Uniti", "Vietnã"; Natural Earth's are
@@ -1550,10 +1556,11 @@ def km2(geometry) -> float:
     return geometry.area * 111.32**2 * math.cos(math.radians(geometry.centroid.y))
 
 
-def drawn_lakes(lakes: dict, lakes_10m: dict) -> dict:
+def drawn_lakes(lakes: dict, lakes_10m: dict, reservoirs: dict | None = None) -> dict:
     """The lakes every map draws (atlas.json's, waters.json's): the 1:50m ones, then the 1:10m
     ones of LAKE_LEAST km² or more that are none of them (the reservoirs of the Volga, the
-    Dnieper, the Tagus): a river's line stops at a lake drawn, never at one left out."""
+    Dnieper, the Tagus): a river's line stops at a lake drawn, never at one left out. A
+    reservoir, its year ("_year": reservoir_year's): a past map before it draws its river."""
     known = [shapely.make_valid(shape(f["geometry"])) for f in lakes["features"] if f["geometry"]]
     tree = shapely.STRtree(known)
     out = list(lakes["features"])
@@ -1566,13 +1573,86 @@ def drawn_lakes(lakes: dict, lakes_10m: dict) -> dict:
         within = sum(lake.intersection(known[i]).area for i in tree.query(lake))
         if within < LAKE_SAME * lake.area:
             out.append(feature)
-    return {"features": out}
+    ten = [f for f in lakes_10m["features"] if f["geometry"]]
+    shapes = [shapely.make_valid(shape(f["geometry"])) for f in ten]
+    ten_tree = shapely.STRtree(shapes)
+    dated = []
+    for feature in out:
+        year = reservoir_year(feature, ten, shapes, ten_tree, reservoirs or {}) if feature["geometry"] else None
+        dated.append(feature if year is None else {**feature, "properties": {**feature["properties"], "_year": year}})
+    return {"features": dated}
+
+
+def reservoir_year(feature: dict, ten: list, shapes: list, tree, reservoirs: dict) -> int | None:
+    """The year a reservoir was filled: Natural Earth's (its 1:10m lake's for a 1:50m one, by
+    its Wikidata item or its area), else Wikidata's (inception, service entry); none for a lake,
+    a reservoir of no year, or one Wikidata calls a natural lake only (a lake a dam raised)."""
+    p = feature["properties"]
+    if p.get("featurecla") != "Reservoir":
+        return None
+    item = p.get("wikidataid")
+    facts = reservoirs.get(item or "", {})
+    kinds = set(facts.get("t", ()))
+    if kinds & NATURAL_LAKES and not kinds & MADE_LAKES:
+        return None
+    year = p.get("year") or 0
+    if year <= 0:
+        lake = shapely.make_valid(shape(feature["geometry"]))
+        same = [ten[i] for i in tree.query(lake) if item and ten[i]["properties"].get("wikidataid") == item]
+        same += [ten[i] for i in tree.query(lake) if lake.intersection(shapes[i]).area > LAKE_SAME * lake.area]
+        year = next((y for f in same if (y := f["properties"].get("year") or 0) > 0), 0)
+    if year <= 0:
+        year = facts.get("y") or 0
+    return year if year > 0 else None
+
+
+def reservoir_items(*lakes: dict) -> list[str]:
+    """The Wikidata items of Natural Earth's reservoirs (1:50m and 1:10m)."""
+    return sorted(
+        {
+            f["properties"]["wikidataid"]
+            for found in lakes
+            for f in found["features"]
+            if f["properties"].get("featurecla") == "Reservoir" and f["properties"].get("wikidataid")
+        }
+    )
+
+
+def reservoir_facts(items: list[str], refresh: bool = False) -> dict[str, dict]:
+    """Each reservoir's kinds (its P31 items) and year (inception, else service entry) from
+    Wikidata (CC0), by its item, as RESERVOIRS_FILE keeps them; the items it lacks asked (all
+    with `refresh`), then kept."""
+    kept = {} if refresh or not RESERVOIRS_FILE.is_file() else json.loads(RESERVOIRS_FILE.read_text(encoding="utf-8"))
+    asked = [i for i in items if i not in kept]
+    for start in range(0, len(asked), 200):
+        batch = asked[start : start + 200]
+        query = (
+            "SELECT ?i ?t ?d WHERE { VALUES ?i {"
+            + " ".join(f"wd:{i}" for i in batch)
+            + "} OPTIONAL { ?i wdt:P31 ?t } OPTIONAL { ?i wdt:P571|wdt:P729 ?d } }"
+        )
+        url = WIKIDATA_SPARQL + "?" + urllib.parse.urlencode({"query": query, "format": "json"})
+        found: dict = {i: {"t": set(), "y": None} for i in batch}
+        for b in download(f"wikidata-reservoirs-{start}.json", None, url)["results"]["bindings"]:
+            item = found[b["i"]["value"].rsplit("/", 1)[1]]
+            if "t" in b:
+                item["t"].add(b["t"]["value"].rsplit("/", 1)[1])
+            year = re.match(r"-?\d+", b.get("d", {}).get("value", ""))
+            if year and int(year.group()) > 0:
+                item["y"] = min(item["y"] or 9999, int(year.group()))
+        kept |= {i: {"t": sorted(f["t"]), "y": f["y"]} for i, f in found.items()}
+    kept = {i: kept[i] for i in items}
+    text = json.dumps(kept, separators=(",", ":"))[1:-1].replace('},"', '},\n"').join("{}")
+    written(RESERVOIRS_FILE, (text + "\n").encode())
+    return kept
 
 
 def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
     """The rivers, by name: Natural Earth's River lines, and its Lake Centerlines (a river
     through a lake) where no lake is drawn (`lakes`, drawn_lakes'): a reservoir the map draws
-    the line stops at, one it doesn't the line crosses: never a hole in the river."""
+    the line stops at, one it doesn't the line crosses: never a hole in the river. Its course
+    through a reservoir of a year (drawn_lakes' "_year"), kept ("h": that year, its lines): a
+    past map before it draws the river there, not the reservoir."""
     aliases = {fold(part): i for i, (found, _) in enumerate(RIVER_NAMES) for part in found}
     # (each lake as it is drawn, simplified: the line stops at the shore the map draws, never
     # short of it in a narrow arm the drawing leaves out)
@@ -1586,6 +1666,18 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
         ]
     )
     shapely.prepare(water)
+    # (the reservoirs of a year, each as drawn)
+    dated = [
+        (
+            lake["y"],
+            shapely.union_all(
+                [shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in ring])) for ring in lake["r"]]
+            ),
+        )
+        for rings in drawn
+        for lake in rings
+        if lake.get("y") and lake.get("r")
+    ]
     groups: dict = defaultdict(list)
     for feature in main_rivers["features"] + europe["features"]:
         p = feature["properties"]
@@ -1594,34 +1686,56 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
         if not own or kind not in ("River", "Lake Centerline") or not feature["geometry"]:
             continue
         line = shape(feature["geometry"])
+        hidden: list = []
         if kind == "Lake Centerline":
+            hidden = [(year, line.intersection(lake)) for year, lake in dated if lake.intersects(line)]
+            hidden = [(year, g) for year, g in hidden if not g.is_empty and g.length > 0]
             line = line.difference(water) if water.intersects(line) else line
-            if line.is_empty:
+            if line.is_empty and not hidden:
                 continue
         key = aliases.get(fold(own), fold(own))
-        groups[key].append((names(p, own, p.get("name_en") or ""), line, in_languages(p)))
+        groups[key].append((names(p, own, p.get("name_en") or ""), line, in_languages(p), hidden))
     out = []
     for key, found in groups.items():
         # Its parts near each other: one river each (the Colorado of the United States, Argentina's)
         clusters: list[list] = []
+
+        def course(item) -> object:  # (where it runs: its course through reservoirs too)
+            return shapely.union_all([item[1], *(g for _, g in item[3])])
+
         for item in found:
-            near = [c for c in clusters if any(item[1].distance(other) <= RIVER_GAP for _, other, _ in c)]
+            near = [c for c in clusters if any(course(item).distance(course(other)) <= RIVER_GAP for other in c)]
             for c in near:
                 clusters.remove(c)
             clusters.append([item] + [x for c in near for x in c])
         for cluster in clusters:
-            whole = shapely.line_merge(shapely.union_all([g for _, g, _ in cluster]))
+            whole = shapely.line_merge(shapely.union_all([g for _, g, _, _ in cluster if not g.is_empty]))
             line = whole.simplify(tolerance(whole) / 2)
             lines = one_side([list(g.coords) for g in parts(line) if len(g.coords) >= 2])
             lines = [ints(points) for points in lines]
             if not lines:
                 continue
-            own = [n for found_names, _, _ in cluster for n in found_names]
+            by_year: dict = defaultdict(list)
+            for _, _, _, hidden in cluster:
+                for year, g in hidden:
+                    by_year[year].append(g)
+            under = []
+            for year, found_lines in sorted(by_year.items()):
+                merged = shapely.line_merge(shapely.union_all(found_lines)).simplify(tolerance(whole) / 2)
+                kept = [
+                    ints(points) for points in one_side([list(g.coords) for g in parts(merged) if len(g.coords) >= 2])
+                ]
+                if kept:
+                    under.append({"y": year, "l": kept})
+            own = [n for found_names, _, _, _ in cluster for n in found_names]
             all_names = list(dict.fromkeys(list(RIVER_NAMES[key][1]) + own if isinstance(key, int) else own))
-            river = named(all_names, {"b": box(lines), "l": lines, "len": round(line.length * 10)})
+            river = named(
+                all_names,
+                {"b": box(lines), "l": lines, "len": round(line.length * 10)} | ({"h": under} if under else {}),
+            )
             curated = RIVER_LANGUAGES.get(RIVER_NAMES[key][0][0], ()) if isinstance(key, int) else ()
             out.append(
-                tagged(river, dict(zip(CLDR_LANGUAGES, curated, strict=False)), *(langs for _, _, langs in cluster))
+                tagged(river, dict(zip(CLDR_LANGUAGES, curated, strict=False)), *(langs for _, _, langs, _ in cluster))
             )
     return out
 
@@ -1866,8 +1980,13 @@ def waters(marine: dict, lakes: dict, passages: list | None = None) -> list:
 
 
 def lake_rings(lakes: dict) -> list:
-    """Every map's lakes (Geneva's, the Great Lakes): drawn as water, nothing more."""
-    return [area_of(shape(f["geometry"])) for f in lakes["features"] if f["geometry"]]
+    """Every map's lakes (Geneva's, the Great Lakes): drawn as water, nothing more; a
+    reservoir's year ("y"): a past map before it doesn't draw it."""
+    return [
+        area_of(shape(f["geometry"])) | ({"y": f["properties"]["_year"]} if f["properties"].get("_year") else {})
+        for f in lakes["features"]
+        if f["geometry"]
+    ]
 
 
 REGIONS_FILE = ROOT / "tools" / "atlas-regions.json"  # what Wikidata gave for the regions' codes, kept
@@ -2972,7 +3091,11 @@ def build(
         countries, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes = pool.map(
             source, files
         )
-    lakes = cache.step(drawn_lakes, lakes_50m, lakes_10m)
+    # (the reservoirs' years: Natural Earth's, else Wikidata's, kept in RESERVOIRS_FILE)
+    reservoirs = cache.value(
+        "reservoirs", reservoir_facts(reservoir_items(lakes_50m.get(), lakes_10m.get()), refresh_history)
+    )
+    lakes = cache.step(drawn_lakes, lakes_50m, lakes_10m, reservoirs)
     usual = cache.value("usual", usual_names(sources))
     world = cache.step(
         _world, countries, places, usual, cache.value("history", history(folder, refresh_history)), lakes

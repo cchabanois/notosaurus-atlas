@@ -348,6 +348,22 @@ def _red_dot(png: bytes) -> tuple[int, int]:
     return sum(x for x, _ in red) // len(red), sum(y for _, y in red) // len(red)
 
 
+def test_a_reservoir_filled_after_the_year_not_drawn_its_river_instead():
+    """The Dnieper in 1914 with Kremenchuk's (1959) and Kakhovka's (1956) reservoirs, drawn as
+    every year's lakes: a past map draws a reservoir only from its year on, the river's course
+    through it before (never a hole)."""
+
+    def drawn(year: int) -> tuple[int, float]:
+        svg = compile_svg(f'#map(year: {year}, rivers: ("Dniepr",), cities: ("Kiev", "Odessa"), labels: false)')
+        lakes = len(re.findall(r'<path fill="#b5d2ec"', svg))
+        river = re.findall(r'<path fill="none" stroke="#3b7dc4" stroke-width="1.1"[^>]*d="([^"]*)"', svg)
+        return lakes, sum(len(d) for d in river)
+
+    (before, course_before), (after, course_after) = drawn(1914), drawn(1985)
+    assert after >= before + 2
+    assert course_before > course_after  # (its course through them drawn in 1914)
+
+
 def test_a_land_no_state_holds_is_drawn_as_land():
     """Africa in 1900: Liberia and Barotziland grey as the other states not asked; the Gold
     Coast's inland, which the year's sources leave to no state, grey too (today's land under
