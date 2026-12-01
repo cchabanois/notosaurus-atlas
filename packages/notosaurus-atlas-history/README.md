@@ -135,10 +135,12 @@ The package is under `MIT AND GPL-3.0-only`:
 - The code (`lib.typ`, `internal.typ`) is under the MIT License (`LICENSE`).
 - The borders (`borders/`) come from [OpenHistoricalMap](https://www.openhistoricalmap.org/)
   (CC0).
-- The land OpenHistoricalMap leaves to no state (Africa's and Asia's states before their
-  colonisation, among others) comes from André Ourednik's
+- The land OpenHistoricalMap leaves to no state comes, in 1815, 1866 and 1880 (Africa's and
+  Asia's states before their colonisation, among others), from André Ourednik's
   [historical-basemaps](https://github.com/aourednik/historical-basemaps), under the GNU General
-  Public License v3 (`LICENSE-historical-basemaps`).
+  Public License v3 (`LICENSE-historical-basemaps`): those years' borders are under it too. From
+  1900 on, the states OpenHistoricalMap lacks are made of today's countries and first-level
+  divisions of Natural Earth, named by Wikidata, and owe nothing to historical-basemaps.
 - The borders are cut to the land of [Natural Earth](https://www.naturalearthdata.com/) (public
   domain).
 - The states' names come from [Wikidata](https://www.wikidata.org/) (CC0).

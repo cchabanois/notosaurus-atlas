@@ -254,6 +254,15 @@ BORDERS_COMMIT = "4b5039e50d8d2464b065bd76ad6086cd4597108d"
 BORDERS_SOURCE = f"https://raw.githubusercontent.com/aourednik/historical-basemaps/{BORDERS_COMMIT}/"
 BORDERS_YEARS = (1815, 1880, 1900, 1914, 1920, 1930, 1938, 1945, 1960, 1994)  # its layers, the nearest one read
 BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for the states, kept
+# From FILLED_FROM on, the land OHM leaves to no state is filled from FILLS_FILE, never from
+# historical-basemaps: each state OHM lacks, by its Wikidata item (its names, CC0), made of
+# today's countries (Natural Earth's ADM0_A3) or first-level divisions (their ISO 3166-2 codes),
+# public domain, and kept to the land OHM leaves to none (OHM's borders never moved); its
+# ruler, an EMPIRES name, when it was a colony; or that land joined to OHM's state that held it
+# (`join`: its Wikidata item or English name, the Ottoman Empire's Libya); `within`, a box of a
+# division's (west, south, east, north); `source`, what its borders and date were checked against
+FILLS_FILE = ROOT / "tools" / "atlas-past-fills.json"
+FILLED_FROM = 1900
 # Each layer: the day its borders are taken on, and the years it stands for; another year has none
 LAYERS = {
     1815: ("1815-07-01", 1815, 1858),  # the Congress of Vienna's Europe
@@ -341,7 +350,7 @@ RULED = {
     "Philippine Executive Commission": "Japan",
 }
 # OHM's states Wikidata has no item for, by OHM's English name: ALSO gives them their short names
-OHM_ONLY = ("North Vietnam",)
+OHM_ONLY = ("North Vietnam", "Empire of Japan")
 # historical-basemaps' names that are not Wikipedia's articles (where their names come from)
 ARTICLES = {
     "Germany (Soviet)": "Soviet occupation zone in Germany",
@@ -420,7 +429,7 @@ ALSO = {
     "|Vietnã do Sul|Vietname do Sul",
     "East Germany": "RDA|GDR|DDR|Allemagne de l'Est|Ostdeutschland|Germania Est",
     "West Germany": "RFA|FRG|BRD|Allemagne de l'Ouest|Westdeutschland|Germania Ovest",
-    "Soviet occupation zone in Germany": "zone soviétique|zone d'occupation soviétique|Soviet zone"
+    "Soviet occupation zone of Germany": "zone soviétique|zone d'occupation soviétique|Soviet zone"
     "|Soviet occupation zone|sowjetische Besatzungszone|SBZ|zona soviética|zona sovietica",
     "American occupation zone in Germany": "zone américaine|zone d'occupation américaine|American zone|US zone"
     "|amerikanische Besatzungszone|zona americana|zona estadounidense",
@@ -1009,7 +1018,16 @@ def ruled_by(state: dict, present: set) -> int | None:
     return None
 
 
-def past_states(year: int, data: dict, extra: dict, named: dict, today: dict, nations: list) -> dict:
+def past_states(
+    year: int,
+    data: dict,
+    extra: dict,
+    named: dict,
+    today: dict,
+    nations: list,
+    fills: list | None = None,
+    fill_land: dict | None = None,
+) -> dict:
     """A year's states, as the atlas's countries (their names, keys, frames and rings; "o" the
     state a colony belonged to): OHM's (`data`), one state each (its parts joined by their
     Wikidata item), a smaller one taken from a larger one it lies in (Manchukuo from China,
@@ -1017,8 +1035,9 @@ def past_states(year: int, data: dict, extra: dict, named: dict, today: dict, na
     own on another of today's countries (a tenth of it at least), a land it ruled named as that country (Algeria,
     France's departments; Angola, Portugal's province); the land left to none, a state of
     historical-basemaps (`extra`) lying in it at least by half (joined to OHM's state of the
-    same name: its part OHM lacks); the rest drawn, nameless. `nations`: today's countries'
-    names and land (Natural Earth's)."""
+    same name: its part OHM lacks), or from FILLED_FROM on the states of FILLS_FILE (`fills`,
+    made of `fill_land`: today's countries and divisions by their codes); the rest drawn, nameless.
+    `nations`: today's countries' names and land (Natural Earth's)."""
     day = LAYERS[year][0]
     by_key: dict[str, list] = defaultdict(list)
     for tags, made in ohm_shapes(data):
@@ -1131,7 +1150,40 @@ def past_states(year: int, data: dict, extra: dict, named: dict, today: dict, na
         states.append(name_state(state | {"shape": within}, year, named, today))
         known |= {fold(n): len(states) - 1 for n in states[-1]["n"]}  # (its parts, two states of it)
         filled.append(name)
-    print(f"  {year}: {len(filled)} states of historical-basemaps on the land OHM leaves: {', '.join(sorted(filled))}")
+    if filled:
+        said = ", ".join(sorted(filled))
+        print(f"  {year}: {len(filled)} states of historical-basemaps on the land OHM leaves: {said}")
+    # the states OHM lacks, from FILLS_FILE, and the land it left out of its own states: each
+    # only on the land it leaves to none
+    for fill in fills or []:
+        land = shapely.union_all([fill_land[code] for code in fill["land"]])
+        if "within" in fill:  # (west, south, east, north: a part of a division)
+            land = land.intersection(shapely.box(*fill["within"]))
+        made = shapely.make_valid(land.intersection(left))
+        polygons = [g for g in parts(made) if g.geom_type in ("Polygon", "MultiPolygon")]
+        made = shapely.MultiPolygon([p for g in polygons for p in parts(g)])
+        said = fill.get("en") or fill["join"]
+        if made.area < SMALLEST:
+            raise ValueError(f"{year}: {said}: no land OHM leaves to none there ({FILLS_FILE.name}): OHM has it?")
+        left = shapely.make_valid(left.difference(made))
+        if "join" in fill:  # (OHM's state, by its Wikidata item or its English name)
+            ohm = [s for s in states if "tags" in s and fill["join"] in (s["tags"].get("wikidata"), english(s["tags"]))]
+            if not ohm:
+                raise ValueError(f"{year}: OHM has no state {fill['join']} to join land to ({FILLS_FILE.name})")
+            ohm[0]["shape"] = shapely.make_valid(ohm[0]["shape"].union(made))
+            continue
+        tags = {"wikidata": fill["item"], "name:en": fill["en"], "place": "country"}
+        if fill.get("ruler"):
+            tags |= {"colony_of": fill["ruler"], "place": "territory"}
+        states.append(name_state({"key": f"fill-{fill['item']}", "tags": tags, "shape": made}, year, named, today))
+    # (what is still left to none, by today's country: a gap to fill, or land no state held)
+    if year >= FILLED_FROM:
+        gaps = sorted(
+            ((left.intersection(nation).area, names[0]) for names, nation in nations if names),
+            reverse=True,
+        )
+        said = [f"{name} {area:.1f}" for area, name in gaps if area >= 0.5]
+        print(f"  {year}: land left to none (square degrees): {', '.join(said) or 'none'}")
     # a state that is most of a country of today, and that country most of it, named as it too
     # (« Hongrie » the kingdom of Hungary of 1942, « Éthiopie » the Ethiopian Empire), unless
     # another state goes by that name
@@ -2922,10 +2974,11 @@ def _asked_states(ever: dict) -> dict[int, str]:
     }
 
 
-def _state_items(ever: dict, *layers: dict) -> set[str]:
-    """The Wikidata items of the states the layers draw."""
+def _state_items(ever: dict, fills: dict, *layers: dict) -> set[str]:
+    """The Wikidata items of the states the layers draw, and FILLS_FILE's."""
     drawn = {r["id"] for data in layers for r in data["elements"]}
-    return {r["tags"]["wikidata"] for r in ever["elements"] if r["id"] in drawn and "wikidata" in r["tags"]}
+    found = {r["tags"]["wikidata"] for r in ever["elements"] if r["id"] in drawn and "wikidata" in r["tags"]}
+    return found | {fill["item"] for listed in fills.values() for fill in listed if "item" in fill}
 
 
 def _state_articles(*extras: dict) -> set[str]:
@@ -2955,9 +3008,37 @@ def _nations(countries: dict, world: dict) -> tuple[dict, list]:
     return today, nations
 
 
-def _past_states(data: dict, extra: dict, named: dict, nations: tuple[dict, list], year: int) -> dict:
+def _past_states(
+    data: dict, extra: dict, named: dict, nations: tuple[dict, list], pieces: dict, fills: dict, year: int
+) -> dict:
     today, lands = nations
-    return past_states(year, data, extra, named, today, lands)
+    return past_states(year, data, extra, named, today, lands, fills.get(str(year), []), pieces)
+
+
+def past_fills() -> dict[str, list]:
+    """FILLS_FILE: each year's states OHM lacks (its layers from FILLED_FROM on)."""
+    fills = json.loads(FILLS_FILE.read_text(encoding="utf-8"))
+    for year in fills:
+        if int(year) not in LAYERS or int(year) < FILLED_FROM:
+            raise ValueError(f"{FILLS_FILE.name}: {year} is no layer filled from it (LAYERS, FILLED_FROM)")
+    return fills
+
+
+def _fill_pieces(countries: dict, admin1: dict, fills: dict) -> dict:
+    """The land FILLS_FILE's states are made of, by its codes: today's countries (ADM0_A3) and
+    first-level divisions (ISO 3166-2), Natural Earth's."""
+    wanted = {code for listed in fills.values() for fill in listed for code in fill["land"]}
+    found = {}
+    for f in countries["features"]:
+        if (code := f["properties"]["ADM0_A3"]) in wanted:
+            found[code] = shapely.make_valid(shape(f["geometry"]))
+    for f in admin1["features"]:
+        if (code := f["properties"].get("iso_3166_2")) in wanted:
+            found[code] = shapely.make_valid(shape(f["geometry"]))
+    missing = sorted(wanted - set(found))
+    if missing:
+        raise ValueError(f"{FILLS_FILE.name}: no country nor division of Natural Earth coded {', '.join(missing)}")
+    return found
 
 
 def _own_nations(lands: dict, known: dict) -> dict:
@@ -3123,7 +3204,8 @@ def build(
     )
 
     def past_layers() -> dict:
-        """Each layer's states (OHM's, historical-basemaps' for the land it leaves to none)."""
+        """Each layer's states: OHM's, and for the land it leaves to none, historical-basemaps'
+        before FILLED_FROM, FILLS_FILE's from it."""
         ever_query = 'rel["boundary"="administrative"]["admin_level"="2"];out tags;'
         ever = source("ohm-states.json", query=ever_query)
         asked = cache.step(_asked_states, ever)
@@ -3134,7 +3216,7 @@ def build(
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
-        nearest = {year: min(BORDERS_YEARS, key=lambda y: (abs(y - year), y)) for year in LAYERS}
+        nearest = {year: min(BORDERS_YEARS, key=lambda y: (abs(y - year), y)) for year in LAYERS if year < FILLED_FROM}
         basemaps = sorted(set(nearest.values()))
         with ThreadPoolExecutor() as pool:
             extra = dict(
@@ -3146,12 +3228,22 @@ def build(
                     strict=True,
                 )
             )
-        ids = cache.step(_state_items, ever, *ohm.values())
+        fills = cache.value("fills", past_fills())
+        pieces = cache.step(_fill_pieces, countries, admin1, fills)
+        ids = cache.step(_state_items, ever, fills, *ohm.values())
         titles = cache.step(_state_articles, *(extra[y] for y in basemaps))
         named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
         return {
             year: cache.step(
-                _past_states, ohm[year], extra[nearest[year]], named, nations, year=year, name=f"states {year}"
+                _past_states,
+                ohm[year],
+                extra[nearest[year]] if year in nearest else cache.value("none", {"features": []}),
+                named,
+                nations,
+                pieces,
+                fills,
+                year=year,
+                name=f"states {year}",
             )
             for year in LAYERS
         }

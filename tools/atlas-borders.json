@@ -1,9 +1,5 @@
 {
  "articles": {
-  "Accra": [
-   "Accra",
-   "Acra"
-  ],
   "Afghanistan": [
    "Afghanistan",
    "Afganistán",
@@ -11,12 +7,6 @@
   ],
   "Alawa": [
    "Alawa"
-  ],
-  "Albania": [
-   "Albanie",
-   "Albania",
-   "Albanien",
-   "Albânia"
   ],
   "Algeria": [
    "Algérie",
@@ -48,24 +38,6 @@
    "Samoa Americana",
    "Samoa Americane"
   ],
-  "American occupation zone in Germany": [
-   "zone d'occupation américaine en Allemagne",
-   "American occupation zone in Germany",
-   "Amerikanische Besatzungszone",
-   "Zona de ocupación estadounidense"
-  ],
-  "Andorra": [
-   "Andorre",
-   "Andorra"
-  ],
-  "Anglo-Egyptian Sudan": [
-   "Soudan anglo-égyptien",
-   "Anglo-Egyptian Sudan",
-   "Anglo-Ägyptischer Sudan",
-   "Sudán anglo-egipcio",
-   "Sudan Anglo-Egiziano",
-   "Sudão Anglo-Egípcio"
-  ],
   "Angola": [
    "Angola"
   ],
@@ -91,13 +63,6 @@
   ],
   "Antakarinja": [
    "Antakarinja"
-  ],
-  "Antarctica": [
-   "Antarctique",
-   "Antarctica",
-   "Antarktika",
-   "Antártida",
-   "Antartide"
   ],
   "Antigua and Barbuda": [
    "Antigua-et-Barbuda",
@@ -125,13 +90,6 @@
    "Argentina",
    "Argentinien"
   ],
-  "Armenia": [
-   "Arménie",
-   "Armenia",
-   "Armenien",
-   "Armênia",
-   "Arménia"
-  ],
   "Arrernte": [
    "Arrernte"
   ],
@@ -144,20 +102,8 @@
   "Ato trading confederacy": [
    "Ato trading confederacy"
   ],
-  "Australia": [
-   "Australie",
-   "Australia",
-   "Australien",
-   "Austrália"
-  ],
   "Australian aboriginal hunter-gatherers": [
    "Australian aboriginal hunter-gatherers"
-  ],
-  "Austria": [
-   "Autriche",
-   "Austria",
-   "Österreich",
-   "Áustria"
   ],
   "Austria Hungary": [
    "Autriche-Hongrie",
@@ -175,22 +121,6 @@
    "Impero austriaco",
    "Império Austríaco"
   ],
-  "Austro-Hungarian Empire": [
-   "Autriche-Hongrie",
-   "Austria–Hungary",
-   "Österreich-Ungarn",
-   "Imperio austrohúngaro",
-   "Austria-Ungheria",
-   "Áustria-Hungria"
-  ],
-  "Azerbaijan": [
-   "Azerbaïdjan",
-   "Azerbaijan",
-   "Aserbaidschan",
-   "Azerbaiyán",
-   "Azerbaigian",
-   "Azerbaijão"
-  ],
   "Baden": [
    "pays de Bade",
    "Baden"
@@ -198,17 +128,8 @@
   "Badimaya": [
    "Badimaya"
   ],
-  "Bahamas": [
-   "Bahamas",
-   "The Bahamas"
-  ],
   "Ballardong": [
    "Ballardong"
-  ],
-  "Bangladesh": [
-   "Bangladesh",
-   "Bangladesch",
-   "Bangladés"
   ],
   "Banjima": [
    "Panyjima"
@@ -236,12 +157,6 @@
    "Bavaria",
    "Bayern",
    "Baviera"
-  ],
-  "Belgian Congo": [
-   "Congo belge",
-   "Belgian Congo",
-   "Belgisch-Kongo",
-   "Congo Belga"
   ],
   "Belgium": [
    "Belgique",
@@ -284,14 +199,6 @@
   "Borgu States": [
    "Borgu States"
   ],
-  "Bosnia and Herzegovina": [
-   "Bosnie-Herzégovine",
-   "Bosnia and Herzegovina",
-   "Bosnien und Herzegowina",
-   "Bosnia y Herzegovina",
-   "Bosnia ed Erzegovina",
-   "Bósnia e Herzegovina"
-  ],
   "Bosnia-Herzegovina": [
    "Bosnie-Herzégovine",
    "Bosnia and Herzegovina",
@@ -300,29 +207,10 @@
    "Bosnia ed Erzegovina",
    "Bósnia e Herzegovina"
   ],
-  "Botswana": [
-   "Botswana",
-   "Botsuana"
-  ],
-  "Brazil": [
-   "Brésil",
-   "Brazil",
-   "Brasilien",
-   "Brasil",
-   "Brasile"
-  ],
   "Bremen": [
    "Brême",
    "Bremen",
    "Brema"
-  ],
-  "British East Africa": [
-   "Afrique orientale britannique",
-   "East Africa Protectorate",
-   "Britisch-Ostafrika",
-   "África Oriental británica",
-   "Africa Orientale Britannica",
-   "África Oriental Britânica"
   ],
   "British East India Company": [
    "Compagnie anglaise des Indes orientales",
@@ -340,14 +228,6 @@
    "Guyana britannica",
    "Guiana Britânica"
   ],
-  "British Protectorate": [
-   "protectorat britannique",
-   "British protectorate",
-   "britisches Protektorat",
-   "protectorado británico",
-   "protettorato britannico",
-   "protetorado britânico"
-  ],
   "British Raj": [
    "Raj britannique",
    "British Raj",
@@ -355,21 +235,6 @@
    "Raj británico",
    "Impero anglo-indiano",
    "Raj Britânico"
-  ],
-  "British Somaliland": [
-   "Somalie britannique",
-   "British Somaliland",
-   "Britisch-Somaliland",
-   "Somalilandia británica",
-   "Somalia britannica",
-   "Somalilândia Britânica"
-  ],
-  "British occupation zone in Germany": [
-   "zone d'occupation britannique en Allemagne",
-   "British occupation zone in Germany",
-   "Britische Besatzungszone",
-   "Zona de ocupación británica",
-   "Zona di occupazione britannica"
   ],
   "Brunei": [
    "Brunei",
@@ -394,10 +259,6 @@
   "Bunyoro": [
    "Bunyoro"
   ],
-  "Burkina Faso": [
-   "Burkina Faso",
-   "Burquina Fasso"
-  ],
   "Burma": [
    "Birmanie",
    "Myanmar",
@@ -406,13 +267,6 @@
   ],
   "Burundi": [
    "Burundi"
-  ],
-  "Byelarus": [
-   "Biélorussie",
-   "Belarus",
-   "Bielorrusia",
-   "Bielorussia",
-   "Bielorrússia"
   ],
   "Calabar": [
    "Calabar",
@@ -425,14 +279,6 @@
    "Camboya",
    "Cambogia",
    "Camboja"
-  ],
-  "Cameroon": [
-   "Cameroun",
-   "Cameroon",
-   "Kamerun",
-   "Camerún",
-   "Camerun",
-   "Camarões"
   ],
   "Canada": [
    "Canada",
@@ -448,43 +294,13 @@
    "Colônia do Cabo",
    "Colónia do Cabo"
   ],
-  "Central African Republic": [
-   "République centrafricaine",
-   "Central African Republic",
-   "Zentralafrikanische Republik",
-   "República Centroafricana",
-   "Repubblica Centrafricana",
-   "República Centro-Africana"
-  ],
   "Ceylon": [
    "Sri Lanka"
-  ],
-  "Chad": [
-   "Tchad",
-   "Chad",
-   "Tschad",
-   "Ciad",
-   "Chade"
   ],
   "Chile": [
    "Chili",
    "Chile",
    "Cile"
-  ],
-  "China": [
-   "République populaire de Chine",
-   "People's Republic of China",
-   "Volksrepublik China",
-   "República Popular China",
-   "Cina",
-   "República Popular da China",
-   "China"
-  ],
-  "Chinese Warlords": [
-   "Chinese Warlords"
-  ],
-  "Chinese warlords": [
-   "Chinese warlords"
   ],
   "Cochin China": [
    "Cochinchine",
@@ -508,54 +324,14 @@
    "Cotonú",
    "Cotonu"
   ],
-  "Croatia": [
-   "Croatie",
-   "Croatia",
-   "Kroatien",
-   "Croacia",
-   "Croazia",
-   "Croácia"
-  ],
-  "Cuba": [
-   "Cuba",
-   "Kuba"
-  ],
   "Cuxhaven": [
    "Cuxhaven"
-  ],
-  "Cyprus": [
-   "Chypre",
-   "Cyprus",
-   "Zypern",
-   "Chipre",
-   "Cipro"
-  ],
-  "Cyraneica": [
-   "Cyraneica"
   ],
   "Cyrenaica": [
    "Cyrénaïque",
    "Cyrenaica",
    "Kyrenaika",
    "Cirenaica"
-  ],
-  "Czech Republic": [
-   "Tchéquie",
-   "Czech Republic",
-   "Tschechien",
-   "República Checa",
-   "Repubblica Ceca",
-   "Tchéquia",
-   "Chéquia"
-  ],
-  "Czechoslovakia": [
-   "Tchécoslovaquie",
-   "Czechoslovakia",
-   "Tschechoslowakei",
-   "Checoslovaquia",
-   "Cecoslovacchia",
-   "Tchecoslováquia",
-   "Checoslováquia"
   ],
   "Dahomey": [
    "royaume du Dahomey",
@@ -589,13 +365,6 @@
    "Dinamarca",
    "Danimarca"
   ],
-  "Djibouti": [
-   "Djibouti",
-   "Dschibuti",
-   "Yibuti",
-   "Gibuti",
-   "Djibuti"
-  ],
   "Dominica": [
    "Dominique",
    "Dominica"
@@ -606,14 +375,6 @@
    "Dominikanische Republik",
    "República Dominicana",
    "Repubblica Dominicana"
-  ],
-  "Dominion of Newfoundland": [
-   "dominion de Terre-Neuve",
-   "Dominion of Newfoundland",
-   "Dominion Neufundland",
-   "Dominio de Terranova",
-   "Dominion di Terranova",
-   "Domínio de Terra Nova"
   ],
   "Doolboong/Miriwoong": [
    "Doolboong/Miriwoong"
@@ -628,30 +389,6 @@
   ],
   "Dutch Guiana": [
    "Dutch Guiana"
-  ],
-  "Dutch Guinea": [
-   "Côte-de-l'Or néerlandaise",
-   "Dutch Gold Coast",
-   "Niederländische Besitzungen an der Goldküste",
-   "Costa de Oro neerlandesa",
-   "Costa d'Oro olandese",
-   "Costa do Ouro"
-  ],
-  "East Germany": [
-   "République démocratique allemande",
-   "East Germany",
-   "Deutsche Demokratische Republik",
-   "Alemania Oriental",
-   "Repubblica Democratica Tedesca",
-   "Alemanha Oriental"
-  ],
-  "East Prussia": [
-   "province de Prusse-Orientale",
-   "East Prussia",
-   "Ostpreußen",
-   "Prusia Oriental",
-   "Prussia Orientale",
-   "Prússia Oriental"
   ],
   "Ecuador": [
    "Équateur",
@@ -678,44 +415,6 @@
    "Elettorato d'Assia",
    "Eleitorado de Hesse"
   ],
-  "Emirate of Bin Shal'an": [
-   "Emirate of Bin Shal'an"
-  ],
-  "Emirate of Nejd and Hasa": [
-   "troisième État saoudien",
-   "Third Saudi State",
-   "Tercer Estado Saudita",
-   "Emirato del Najd e di al-Ahsa'",
-   "Emirado do Négede e Hasa"
-  ],
-  "Empire of Japan": [
-   "empire du Japon",
-   "Empire of Japan",
-   "Japanisches Kaiserreich",
-   "Imperio del Japón",
-   "Impero giapponese",
-   "Império do Japão"
-  ],
-  "Equatorial Guinea": [
-   "Guinée équatoriale",
-   "Equatorial Guinea",
-   "Äquatorialguinea",
-   "Guinea Ecuatorial",
-   "Guinea Equatoriale",
-   "Guiné Equatorial"
-  ],
-  "Eritrea": [
-   "Érythrée",
-   "Eritrea",
-   "Eritreia"
-  ],
-  "Estonia": [
-   "Estonie",
-   "Estonia",
-   "Estland",
-   "Estônia",
-   "Estónia"
-  ],
   "Ethiopia": [
    "Éthiopie",
    "Ethiopia",
@@ -724,26 +423,8 @@
    "Etiopia",
    "Etiópia"
   ],
-  "Ethiopian Empire": [
-   "Empire éthiopien",
-   "Ethiopian Empire",
-   "Kaiserreich Abessinien",
-   "Imperio etíope",
-   "Impero d'Etiopia",
-   "Império Etíope"
-  ],
   "Fante": [
    "Fante"
-  ],
-  "Far Eastern SSR": [
-   "Far Eastern SSR"
-  ],
-  "Fezzan": [
-   "Fezzan",
-   "Fessan",
-   "Fezán",
-   "Fezã",
-   "Fezão"
   ],
   "Fiji": [
    "Fidji",
@@ -751,16 +432,6 @@
    "Fidschi",
    "Fiyi",
    "Figi"
-  ],
-  "Finland": [
-   "Finlande",
-   "Finland",
-   "Finnland",
-   "Finlandia",
-   "Finlândia"
-  ],
-  "First Samori Empire": [
-   "First Samori Empire"
   ],
   "Fivizzano": [
    "Fivizzano"
@@ -771,22 +442,6 @@
    "Francia",
    "França"
   ],
-  "French Cameroons": [
-   "Cameroun français",
-   "French Cameroons",
-   "Französisch-Kamerun",
-   "Camerún francés",
-   "Camerun francese",
-   "Camarões francês"
-  ],
-  "French Equatorial Africa": [
-   "Afrique-Équatoriale française",
-   "French Equatorial Africa",
-   "Französisch-Äquatorialafrika",
-   "África Ecuatorial Francesa",
-   "Africa Equatoriale Francese",
-   "África Equatorial Francesa"
-  ],
   "French Guiana": [
    "Guyane",
    "French Guiana",
@@ -795,14 +450,6 @@
    "Guyana francese",
    "Guiana Francesa"
   ],
-  "French Indo-China": [
-   "Indochine française",
-   "French Indochina",
-   "Französisch-Indochina",
-   "Indochina francesa",
-   "Indocina francese",
-   "Indochina Francesa"
-  ],
   "French Indochina": [
    "Indochine française",
    "French Indochina",
@@ -810,28 +457,6 @@
    "Indochina francesa",
    "Indocina francese",
    "Indochina Francesa"
-  ],
-  "French Somaliland": [
-   "Côte française des Somalis",
-   "French Somaliland",
-   "Französische Somaliküste",
-   "Somalia francesa",
-   "Somalia francese",
-   "Somalilândia Francesa"
-  ],
-  "French West Africa": [
-   "Afrique-Occidentale française",
-   "French West Africa",
-   "Französisch-Westafrika",
-   "África Occidental Francesa",
-   "Africa Occidentale Francese",
-   "África Ocidental Francesa"
-  ],
-  "French occupation zone in Germany": [
-   "zone d'occupation française en Allemagne",
-   "French occupation zone in Germany",
-   "Französische Besatzungszone",
-   "Zona de Ocupación Francesa"
   ],
   "Fulani Empire": [
    "Empire de Sokoto",
@@ -872,35 +497,6 @@
    "Gambia",
    "Gâmbia"
   ],
-  "Gambia, The": [
-   "Gambie",
-   "The Gambia",
-   "Gambia",
-   "Gâmbia"
-  ],
-  "Georgia": [
-   "Georgia",
-   "Geórgia"
-  ],
-  "German E. Africa": [
-   "German E. Africa"
-  ],
-  "German Empire": [
-   "Empire allemand",
-   "German Empire",
-   "Deutsches Kaiserreich",
-   "Imperio alemán",
-   "Impero tedesco",
-   "Império Alemão"
-  ],
-  "German South-West Africa": [
-   "Sud-Ouest africain allemand",
-   "German South-West Africa",
-   "Deutsch-Südwestafrika",
-   "África del Sudoeste Alemana",
-   "Africa Tedesca del Sud-Ovest",
-   "Sudoeste Africano Alemão"
-  ],
   "Germany": [
    "Allemagne",
    "Germany",
@@ -908,18 +504,6 @@
    "Alemania",
    "Germania",
    "Alemanha"
-  ],
-  "Ghana": [
-   "Ghana",
-   "Gana"
-  ],
-  "Gilbert and Ellice Islands": [
-   "Îles Gilbert et Ellice",
-   "Gilbert and Ellice Islands",
-   "Gilbert- und Elliceinseln",
-   "Islas Gilbert y Ellice",
-   "Isole Gilbert ed Ellice",
-   "Ilhas Gilbert e Ellice"
   ],
   "Goa": [
    "Goa"
@@ -932,14 +516,6 @@
   ],
   "Goreng": [
    "Goreng"
-  ],
-  "Grand Duchy of Finland": [
-   "grand-duché de Finlande",
-   "Grand Duchy of Finland",
-   "Großfürstentum Finnland",
-   "Gran Ducado de Finlandia",
-   "Granducato di Finlandia",
-   "Grão-Ducado da Finlândia"
   ],
   "Grand Duchy of Hesse": [
    "grand-duché de Hesse",
@@ -979,9 +555,6 @@
    "Guadalupe",
    "Guadalupa"
   ],
-  "Guam": [
-   "Guam"
-  ],
   "Guanches": [
    "Guanches",
    "Guanchen",
@@ -999,17 +572,6 @@
    "Guiana",
    "Guianas"
   ],
-  "Guinea": [
-   "Guinée",
-   "Guinea",
-   "Guiné"
-  ],
-  "Guinea-Bissau": [
-   "Guinée-Bissau",
-   "Guinea-Bissau",
-   "Guinea-Bisáu",
-   "Guiné-Bissau"
-  ],
   "Gunbalang": [
    "Gunbalang"
   ],
@@ -1024,17 +586,6 @@
   ],
   "Gurindji": [
    "Gurindji"
-  ],
-  "Guyana": [
-   "Guyana",
-   "Guiana"
-  ],
-  "Hail": [
-   "grêle",
-   "hail",
-   "Hagel",
-   "granizo",
-   "grandine"
   ],
   "Haiti": [
    "Haïti",
@@ -1057,13 +608,6 @@
    "Harar",
    "Harrar Jugol"
   ],
-  "Hejaz": [
-   "Hedjaz",
-   "Hejaz",
-   "Hedschas",
-   "Hiyaz",
-   "Hegiaz"
-  ],
   "Hohenzollern": [
    "maison de Hohenzollern",
    "House of Hohenzollern",
@@ -1080,14 +624,6 @@
   "Hong Kong": [
    "Hong Kong",
    "Hongkong"
-  ],
-  "Hungary": [
-   "Hongrie",
-   "Hungary",
-   "Ungarn",
-   "Hungría",
-   "Ungheria",
-   "Hungria"
   ],
   "Ibadan": [
    "Ibadan",
@@ -1123,49 +659,6 @@
    "Impero giapponese",
    "Império do Japão"
   ],
-  "India": [
-   "Inde",
-   "India",
-   "Indien",
-   "Índia"
-  ],
-  "Indonesia": [
-   "Indonésie",
-   "Indonesia",
-   "Indonesien",
-   "Indonésia"
-  ],
-  "Iran": [
-   "Iran",
-   "Irán",
-   "Irã",
-   "Irão"
-  ],
-  "Iraq": [
-   "Irak",
-   "Iraq",
-   "Iraque"
-  ],
-  "Ireland": [
-   "Irlande",
-   "Ireland",
-   "Irland",
-   "isla de Irlanda",
-   "Irlanda"
-  ],
-  "Israel": [
-   "Israël",
-   "Israel",
-   "Israele"
-  ],
-  "Italian Somaliland": [
-   "Somalie italienne",
-   "Italian Somaliland",
-   "Italienisch-Somaliland",
-   "Somalia Italiana",
-   "Somalia italiana",
-   "Somália Italiana"
-  ],
   "Italy": [
    "Italie",
    "Italy",
@@ -1190,12 +683,6 @@
   "Jaburrara": [
    "Jaburara"
   ],
-  "Jamaica": [
-   "Jamaïque",
-   "Jamaica",
-   "Jamaika",
-   "Giamaica"
-  ],
   "Jaminjung": [
    "Jamindjung"
   ],
@@ -1218,14 +705,6 @@
   "Jiwarli": [
    "Dyiwali"
   ],
-  "Jordan": [
-   "Jordanie",
-   "Jordan",
-   "Jordanien",
-   "Jordania",
-   "Giordania",
-   "Jordânia"
-  ],
   "Jukun": [
    "Jukun"
   ],
@@ -1246,11 +725,6 @@
   "Kalaamaya": [
    "kalaamaya",
    "Kalaamaya"
-  ],
-  "Kamerun": [
-   "Cameroun allemand",
-   "Kamerun",
-   "Camerun Tedesco"
   ],
   "Kanem-Bornu": [
    "Royaume du Kanem-Bornou",
@@ -1276,23 +750,10 @@
   "Kaytej": [
    "Kaytej"
   ],
-  "Kazakhstan": [
-   "Kazakhstan",
-   "Kasachstan",
-   "Kazajistán",
-   "Kazakistan",
-   "Cazaquistão"
-  ],
   "Kazembe": [
    "Royaume du Kazembe",
    "Kazembe",
    "Reino de Cazembe"
-  ],
-  "Kenya": [
-   "Kenya",
-   "Kenia",
-   "Quênia",
-   "Quénia"
   ],
   "Kija": [
    "Kiya",
@@ -1312,14 +773,6 @@
    "Reino de Hawái",
    "Regno delle Hawaii",
    "Reino do Havaí"
-  ],
-  "Kingdom of Italy": [
-   "royaume d'Italie",
-   "Kingdom of Italy",
-   "Königreich Italien",
-   "Reino de Italia",
-   "Regno d'Italia",
-   "Reino da Itália"
   ],
   "Kingdom of Sardinia": [
    "royaume de Sardaigne",
@@ -1344,9 +797,6 @@
   "Konbudj": [
    "Konbudj"
   ],
-  "Kong": [
-   "Kong"
-  ],
   "Kong Empire": [
    "Empire Kong",
    "Kong Empire",
@@ -1360,22 +810,6 @@
    "Korea",
    "Corea",
    "Coreia"
-  ],
-  "Korea, Democratic People's Republic of": [
-   "Corée du Nord",
-   "North Korea",
-   "Nordkorea",
-   "Corea del Norte",
-   "Corea del Nord",
-   "Coreia do Norte"
-  ],
-  "Korea, Republic of": [
-   "Corée du Sud",
-   "South Korea",
-   "Südkorea",
-   "Corea del Sur",
-   "Corea del Sud",
-   "Coreia do Sul"
   ],
   "Kuba": [
    "Kuba"
@@ -1402,10 +836,6 @@
    "Kurrama people",
    "Kurrama"
   ],
-  "Kuwait": [
-   "Koweït",
-   "Kuwait"
-  ],
   "Kuwarra": [
    "Koara"
   ],
@@ -1415,55 +845,15 @@
   "Kwini": [
    "Kwini"
   ],
-  "Kyrgyzstan": [
-   "Kirghizistan",
-   "Kyrgyzstan",
-   "Kirgisistan",
-   "Kirguistán",
-   "Quirguistão"
-  ],
   "Lagos": [
    "Lagos"
-  ],
-  "Laos": [
-   "Laos"
   ],
   "Larrakia": [
    "Larrakia"
   ],
-  "Latvia": [
-   "Lettonie",
-   "Latvia",
-   "Lettland",
-   "Letonia",
-   "Lettonia",
-   "Letônia",
-   "Letónia"
-  ],
-  "Lebanon": [
-   "Liban",
-   "Lebanon",
-   "Libanon",
-   "Líbano",
-   "Libano"
-  ],
-  "Lesotho": [
-   "Lesotho",
-   "Lesoto"
-  ],
   "Liberia": [
    "Liberia",
    "Libéria"
-  ],
-  "Libya": [
-   "Libye",
-   "Libya",
-   "Libyen",
-   "Libia",
-   "Líbia"
-  ],
-  "Liechtenstein": [
-   "Liechtenstein"
   ],
   "Limilngan": [
    "Puneitja"
@@ -1474,13 +864,6 @@
    "Fürstentum Lippe",
    "Principado de Lippe",
    "Principato di Lippe"
-  ],
-  "Lithuania": [
-   "Lituanie",
-   "Lithuania",
-   "Litauen",
-   "Lituania",
-   "Lituânia"
   ],
   "Lombardy": [
    "Lombardie",
@@ -1515,10 +898,6 @@
    "Lübeck",
    "Lubecca"
   ],
-  "Macedonia": [
-   "Macedonia",
-   "Mazedonien"
-  ],
   "Madagascar": [
    "Madagascar",
    "Madagaskar",
@@ -1527,21 +906,8 @@
   "Malak malak": [
    "Malak malak"
   ],
-  "Malawi": [
-   "Malawi",
-   "Malaui"
-  ],
   "Malaya": [
    "Malaya"
-  ],
-  "Malaysia": [
-   "Malaisie",
-   "Malaysia",
-   "Malasia",
-   "Malásia"
-  ],
-  "Mali": [
-   "Mali"
   ],
   "Malkana": [
    "Malkana"
@@ -1553,21 +919,6 @@
   "Manchu Empire": [
    "empire mandchou",
    "Manchu Empire"
-  ],
-  "Manchuria": [
-   "Mandchourie",
-   "Manchuria",
-   "Mandschurei",
-   "Manciuria",
-   "Manchúria"
-  ],
-  "Mandatory Palestine": [
-   "Palestine mandataire",
-   "Mandatory Palestine",
-   "Völkerbundsmandat für Palästina",
-   "Mandato británico de Palestina",
-   "Palestina mandataria",
-   "Mandato Britânico da Palestina"
   ],
   "Mandjindja": [
    "Mandjindja"
@@ -1622,12 +973,6 @@
   "Maung": [
    "Maung"
   ],
-  "Mauritania": [
-   "Mauritanie",
-   "Mauritania",
-   "Mauretanien",
-   "Mauritânia"
-  ],
   "Maya": [
    "Maya"
   ],
@@ -1658,12 +1003,6 @@
    "Regno del Madagascar",
    "Reino de Madagascar"
   ],
-  "Mesopotamia": [
-   "Mésopotamie",
-   "Mesopotamia",
-   "Mesopotamien",
-   "Mesopotâmia"
-  ],
   "Mexico": [
    "Mexique",
    "Mexico",
@@ -1688,19 +1027,6 @@
    "Modène",
    "Modena",
    "Módena"
-  ],
-  "Moldova": [
-   "Moldavie",
-   "Moldova",
-   "Moldau",
-   "Moldavia",
-   "Moldávia"
-  ],
-  "Mongolia": [
-   "Mongolie",
-   "Mongolia",
-   "Mongolei",
-   "Mongólia"
   ],
   "Montenegro": [
    "Monténégro",
@@ -1736,14 +1062,6 @@
   "Murrinh-patha": [
    "Murrinh-patha"
   ],
-  "Muscat and Oman": [
-   "Mascate et Oman",
-   "Muscat and Oman",
-   "Mascat und Oman",
-   "Sultanato de Mascate y Omán",
-   "Sultanato di Mascate e Oman",
-   "Mascate e Omã"
-  ],
   "Mysore": [
    "Mysore",
    "Mysuru"
@@ -1754,11 +1072,6 @@
   ],
   "Nakako": [
    "Nakako"
-  ],
-  "Namibia": [
-   "Namibie",
-   "Namibia",
-   "Namíbia"
   ],
   "Nana": [
    "Nana"
@@ -1808,37 +1121,12 @@
    "Indie Orientali Olandesi",
    "Índias Orientais Holandesas"
   ],
-  "New Caledonia": [
-   "Nouvelle-Calédonie",
-   "New Caledonia",
-   "Neukaledonien",
-   "Nueva Caledonia",
-   "Nuova Caledonia",
-   "Nova Caledônia",
-   "Nova Caledónia"
-  ],
-  "New Hebrides": [
-   "condominium des Nouvelles-Hébrides",
-   "New Hebrides",
-   "Kondominium Neue Hebriden",
-   "Nuevas Hébridas",
-   "Nuove Ebridi",
-   "Novas Hébridas"
-  ],
   "New South Wales": [
    "Nouvelle-Galles du Sud",
    "New South Wales",
    "Nueva Gales del Sur",
    "Nuovo Galles del Sud",
    "Nova Gales do Sul"
-  ],
-  "New Zealand": [
-   "Nouvelle-Zélande",
-   "New Zealand",
-   "Neuseeland",
-   "Nueva Zelanda",
-   "Nuova Zelanda",
-   "Nova Zelândia"
   ],
   "Ngaanyatjarra": [
    "Ngaanyatjarra"
@@ -1911,14 +1199,6 @@
    "Nicaragua",
    "Nicarágua"
   ],
-  "Niger": [
-   "Niger",
-   "Níger"
-  ],
-  "Nigeria": [
-   "Nigeria",
-   "Nigéria"
-  ],
   "Nimanburu": [
    "Nimanburu"
   ],
@@ -1930,14 +1210,6 @@
    "Ankole",
    "Königreich Ankole"
   ],
-  "Northern Rhodesia": [
-   "Rhodésie du Nord",
-   "Northern Rhodesia",
-   "Nordrhodesien",
-   "Rodesia del Norte",
-   "Rhodesia Settentrionale",
-   "Rodésia do Norte"
-  ],
   "Northern Territory": [
    "Territoire du Nord",
    "Northern Territory",
@@ -1945,13 +1217,6 @@
    "Territorio del Norte",
    "Territorio del Nord",
    "Território do Norte"
-  ],
-  "Norway": [
-   "Norvège",
-   "Norway",
-   "Norwegen",
-   "Noruega",
-   "Norvegia"
   ],
   "Nungali": [
    "Nungali"
@@ -1967,12 +1232,6 @@
   ],
   "Nyangumarda": [
    "Nyangumarta"
-  ],
-  "Nyasaland": [
-   "Nyassaland",
-   "Nyasaland",
-   "Nyasalandia",
-   "Niassalândia"
   ],
   "Nyikina": [
    "Nyigina"
@@ -2009,14 +1268,6 @@
    "Impero ottomano",
    "Império Otomano"
   ],
-  "Ottoman Sultanate": [
-   "Empire ottoman",
-   "Ottoman Empire",
-   "Osmanisches Reich",
-   "Imperio otomano",
-   "Impero ottomano",
-   "Império Otomano"
-  ],
   "Oudh": [
    "État d'Oudh",
    "Oudh State",
@@ -2033,11 +1284,6 @@
    "Oyo",
    "OYO"
   ],
-  "Pakistan": [
-   "Pakistan",
-   "Pakistán",
-   "Paquistão"
-  ],
   "Palatinate": [
    "Palatinat",
    "Palatinate",
@@ -2049,10 +1295,6 @@
   ],
   "Pampas cultures": [
    "Pampas cultures"
-  ],
-  "Panama": [
-   "Panama",
-   "Panamá"
   ],
   "Papal States": [
    "États pontificaux",
@@ -2112,14 +1354,6 @@
    "Pitjantjatjara",
    "Pitjantjatjara people"
   ],
-  "Poland": [
-   "Pologne",
-   "Poland",
-   "Polen",
-   "Polonia",
-   "Polônia",
-   "Polónia"
-  ],
   "Polynesians": [
    "Polynésiens",
    "Polynesians",
@@ -2158,10 +1392,6 @@
    "Prusia",
    "Prússia"
   ],
-  "Puerto Rico": [
-   "Porto Rico",
-   "Puerto Rico"
-  ],
   "Punuba": [
    "Bunuba people"
   ],
@@ -2191,14 +1421,6 @@
    "Rabih az-Zubayr",
    "Rabih al-Zubayr"
   ],
-  "Rapa Nui": [
-   "île de Pâques",
-   "Easter Island",
-   "Osterinsel",
-   "Isla de Pascua",
-   "isola di Pasqua",
-   "Ilha de Páscoa"
-  ],
   "Rattanakosin Kingdom": [
    "royaume de Rattanakosin",
    "Rattanakosin Kingdom",
@@ -2225,16 +1447,6 @@
    "Repubblica di Cracovia",
    "Cidade Livre de Cracóvia"
   ],
-  "Rhodesia": [
-   "Rhodésie",
-   "Rhodesia",
-   "Rhodesien",
-   "Rodesia",
-   "Rodésia"
-  ],
-  "Rio De Oro": [
-   "Rio De Oro"
-  ],
   "Romania": [
    "Roumanie",
    "Romania",
@@ -2242,13 +1454,6 @@
    "Rumania",
    "Romênia",
    "Roménia"
-  ],
-  "Russia": [
-   "Russie",
-   "Russia",
-   "Russland",
-   "Rusia",
-   "Rússia"
   ],
   "Russian Empire": [
    "Empire russe",
@@ -2261,14 +1466,6 @@
   "Rwanda": [
    "Rwanda",
    "Ruanda"
-  ],
-  "Saar Protectorate": [
-   "Sarre",
-   "Saar Protectorate",
-   "Saarprotektorat",
-   "Protectorado del Sarre",
-   "Protettorato della Saar",
-   "Protectorado de Sarre"
   ],
   "Saint Barthelemy": [
    "Saint-Barthélemy",
@@ -2302,33 +1499,12 @@
    "Saint Vincent e Grenadine",
    "São Vicente e Granadinas"
   ],
-  "Saipan": [
-   "Saïpan",
-   "Saipan",
-   "Saipán",
-   "Saipã"
-  ],
-  "Sakhalin": [
-   "Sakhaline",
-   "Sakhalin",
-   "Sachalin",
-   "Sajalín",
-   "Sacalina"
-  ],
   "Samoa": [
    "Samoa"
   ],
   "San Marino": [
    "Saint-Marin",
    "San Marino"
-  ],
-  "Saudi Arabia": [
-   "Arabie saoudite",
-   "Saudi Arabia",
-   "Saudi-Arabien",
-   "Arabia Saudí",
-   "Arabia Saudita",
-   "Arábia Saudita"
   ],
   "Saxony": [
    "Saxe",
@@ -2350,9 +1526,6 @@
    "Ducado de Schleswig",
    "Schleswig"
   ],
-  "Second Samori Empire": [
-   "Second Samori Empire"
-  ],
   "Senegal": [
    "Sénégal",
    "Senegal"
@@ -2371,12 +1544,6 @@
    "Shuar",
    "Shuaras"
   ],
-  "Siam": [
-   "Thaïlande",
-   "Thailand",
-   "Tailandia",
-   "Tailândia"
-  ],
   "Sierra Leone": [
    "Sierra Leone",
    "Sierra Leona",
@@ -2385,22 +1552,6 @@
   "Sikkim": [
    "Sikkim",
    "Siquim"
-  ],
-  "Slovakia": [
-   "Slovaquie",
-   "Slovakia",
-   "Slowakei",
-   "Eslovaquia",
-   "Slovacchia",
-   "Eslováquia"
-  ],
-  "Slovenia": [
-   "Slovénie",
-   "Slovenia",
-   "Slowenien",
-   "Eslovenia",
-   "Eslovênia",
-   "Eslovénia"
   ],
   "Sokoto Caliphate": [
    "Empire de Sokoto",
@@ -2418,14 +1569,6 @@
   "Sotho": [
    "Sotho"
   ],
-  "South Africa": [
-   "Afrique du Sud",
-   "South Africa",
-   "Südafrika",
-   "Sudáfrica",
-   "Sudafrica",
-   "África do Sul"
-  ],
   "South Australia": [
    "Australie-Méridionale",
    "South Australia",
@@ -2433,28 +1576,6 @@
    "Australia Meridional",
    "Australia Meridionale",
    "Austrália Meridional"
-  ],
-  "South Russia": [
-   "South Russia"
-  ],
-  "Southern Cameroon": [
-   "Southern Cameroon"
-  ],
-  "Southern Rhodesia": [
-   "Rhodésie du Sud",
-   "Southern Rhodesia",
-   "Südrhodesien",
-   "Rodesia del Sur",
-   "Rhodesia Meridionale",
-   "Rodésia do Sul"
-  ],
-  "Soviet occupation zone in Germany": [
-   "zone d'occupation soviétique en Allemagne",
-   "Soviet occupation zone of Germany",
-   "Sowjetische Besatzungszone",
-   "Zona de ocupación soviética",
-   "Zona di occupazione sovietica",
-   "Zona de ocupação soviética na Alemanha"
   ],
   "Spain": [
    "Espagne",
@@ -2471,32 +1592,6 @@
    "Guinea Española",
    "Guinea spagnola",
    "Guiné Espanhola"
-  ],
-  "Spanish Morocco": [
-   "protectorat espagnol au Maroc",
-   "Spanish protectorate in Morocco",
-   "Spanisch-Marokko",
-   "Protectorado Español en Marruecos",
-   "Marocco spagnolo",
-   "Marrocos Espanhol"
-  ],
-  "Spanish Sahara": [
-   "Sahara espagnol",
-   "Spanish Sahara",
-   "Spanisch-Sahara",
-   "Sahara español",
-   "Sahara Spagnolo",
-   "Saara Espanhol",
-   "Sara Espanhol"
-  ],
-  "Sri Lanka": [
-   "Sri Lanka"
-  ],
-  "Sudan": [
-   "Soudan",
-   "Sudan",
-   "Sudán",
-   "Sudão"
   ],
   "Sultanate of Damagaram": [
    "Sultanat du Damagaram",
@@ -2518,22 +1613,10 @@
    "Sultanato di Zanzibar",
    "Sultanato de Zanzibar"
   ],
-  "Suriname": [
-   "Suriname",
-   "Surinam"
-  ],
   "Swaziland": [
    "Eswatini",
    "Suazilandia",
    "Essuatíni"
-  ],
-  "Sweden": [
-   "Suède",
-   "Sweden",
-   "Schweden",
-   "Suecia",
-   "Svezia",
-   "Suécia"
   ],
   "Sweden–Norway": [
    "Suède-Norvège",
@@ -2552,40 +1635,13 @@
    "Svizzera",
    "Suíça"
   ],
-  "Syria": [
-   "Syrie",
-   "Syria",
-   "Syrien",
-   "Siria",
-   "Síria"
-  ],
   "Taiwan": [
    "Taïwan",
    "Taiwan",
    "República de China"
   ],
-  "Tajikistan": [
-   "Tadjikistan",
-   "Tajikistan",
-   "Tadschikistan",
-   "Tayikistán",
-   "Tagikistan",
-   "Tajiquistão"
-  ],
-  "Tanzania, United Republic of": [
-   "Tanzanie",
-   "Tanzania",
-   "Tansania",
-   "Tanzânia"
-  ],
   "Teke": [
    "Teke"
-  ],
-  "Thailand": [
-   "Thaïlande",
-   "Thailand",
-   "Tailandia",
-   "Tailândia"
   ],
   "Thalanyji": [
    "Thalandji"
@@ -2603,11 +1659,6 @@
    "Turingia",
    "Turíngia"
   ],
-  "Tibet": [
-   "Tibet",
-   "Tíbet",
-   "Tibete"
-  ],
   "Tjalkanti": [
    "Tjalkanti"
   ],
@@ -2618,21 +1669,8 @@
    "tjupany",
    "Tjupany"
   ],
-  "Togo": [
-   "Togo"
-  ],
-  "Togoland": [
-   "Togoland",
-   "Togo",
-   "Togolândia"
-  ],
   "Tonga": [
    "Tonga"
-  ],
-  "Tonkin": [
-   "Tonkin",
-   "Tonkín",
-   "Tonchino"
   ],
   "Transvaal": [
    "Transvaal"
@@ -2646,12 +1684,6 @@
    "Trinidad",
    "Isla Trinidad",
    "Trindade"
-  ],
-  "Tripolitana": [
-   "Tripolitaine",
-   "Tripolitania",
-   "Tripolitanien",
-   "Tripolitânia"
   ],
   "Tripolitania": [
    "Tripolitaine",
@@ -2677,44 +1709,12 @@
    "Túnis",
    "Tunes"
   ],
-  "Tunisia": [
-   "Tunisie",
-   "Tunisia",
-   "Tunesien",
-   "Túnez",
-   "Tunísia"
-  ],
   "Turan": [
    "Touran",
    "Turan",
    "Turán",
    "Tūrān",
    "Turã"
-  ],
-  "Turkey": [
-   "Turquie",
-   "Turkey",
-   "Türkei",
-   "Turquía",
-   "Turchia",
-   "Turquia"
-  ],
-  "Turkish Cypriot-administered area": [
-   "Turkish Cypriot-administered area"
-  ],
-  "Turkmenistan": [
-   "Turkménistan",
-   "Turkmenistan",
-   "Turkmenistán",
-   "Turquemenistão"
-  ],
-  "Turks and Caicos Islands": [
-   "Îles Turques et Caïques",
-   "Turks and Caicos Islands",
-   "Turks- und Caicosinseln",
-   "Islas Turcas y Caicos",
-   "Turks e Caicos",
-   "Ilhas Turcas e Caicos"
   ],
   "Tuscany": [
    "Toscane",
@@ -2730,24 +1730,6 @@
    "Impero Tu'i Tonga",
    "Império Tu'i Tonga"
   ],
-  "USSR": [
-   "Union soviétique",
-   "Soviet Union",
-   "Sowjetunion",
-   "Unión Soviética",
-   "Unione Sovietica",
-   "União Soviética"
-  ],
-  "Uganda": [
-   "Ouganda",
-   "Uganda"
-  ],
-  "Ukraine": [
-   "Ukraine",
-   "Ucrania",
-   "Ucraina",
-   "Ucrânia"
-  ],
   "Umida": [
    "Umiida"
   ],
@@ -2756,22 +1738,6 @@
   ],
   "Unggumi": [
    "Unggumi"
-  ],
-  "Union of South Africa": [
-   "union d'Afrique du Sud",
-   "Union of South Africa",
-   "Südafrikanische Union",
-   "Unión Sudafricana",
-   "Unione Sudafricana",
-   "União Sul-Africana"
-  ],
-  "United Arab Emirates": [
-   "Émirats arabes unis",
-   "United Arab Emirates",
-   "Vereinigte Arabische Emirate",
-   "Emiratos Árabes Unidos",
-   "Emirati Arabi Uniti",
-   "Emirados Árabes Unidos"
   ],
   "United Kingdom": [
    "Royaume-Uni",
@@ -2822,14 +1788,6 @@
    "Uruguay",
    "Uruguai"
   ],
-  "Uzbekistan": [
-   "Ouzbékistan",
-   "Uzbekistan",
-   "Usbekistan",
-   "Uzbekistán",
-   "Uzbequistão",
-   "Usbequistão"
-  ],
   "Venetia": [
    "Venetia",
    "Veneza"
@@ -2871,11 +1829,6 @@
   "Victoria": [
    "Victoria"
   ],
-  "Vietnam": [
-   "Vietnam",
-   "Vietnã",
-   "Vietname"
-  ],
   "Wadai Empire": [
    "Royaume du Ouaddaï",
    "Ouaddai Empire",
@@ -2891,9 +1844,6 @@
    "nyungar",
    "Noongar",
    "noongar"
-  ],
-  "Walbis Bay": [
-   "Walbis Bay"
   ],
   "Waldeck": [
    "Waldeck"
@@ -2952,14 +1902,6 @@
   "Wawula": [
    "Wawula"
   ],
-  "West Germany": [
-   "Allemagne de l'Ouest",
-   "West Germany",
-   "Bundesrepublik Deutschland bis 1990",
-   "Alemania Occidental",
-   "Germania Ovest",
-   "Alemanha Ocidental"
-  ],
   "Western Australia": [
    "Australie-Occidentale",
    "Western Australia",
@@ -2968,20 +1910,8 @@
    "Australia Occidentale",
    "Austrália Ocidental"
   ],
-  "Western Sahara": [
-   "Sahara occidental",
-   "Western Sahara",
-   "Westsahara",
-   "Sahara Occidental",
-   "Sahara Occidentale",
-   "Saara Ocidental",
-   "Sara Ocidental"
-  ],
   "Wetzlar": [
    "Wetzlar"
-  ],
-  "White Russia": [
-   "White Russia"
   ],
   "Wiilman": [
    "Wiilman"
@@ -3013,10 +1943,6 @@
   ],
   "Xhosa": [
    "Xhosa"
-  ],
-  "Xinjiang": [
-   "Xinjiang",
-   "Sinkiang"
   ],
   "Yaka": [
    "Yaka"
@@ -3056,38 +1982,14 @@
   "Yuat": [
    "Yuat"
   ],
-  "Yugoslavia": [
-   "Yougoslavie",
-   "Yugoslavia",
-   "Jugoslawien",
-   "Jugoslavia",
-   "Iugoslávia",
-   "Jugoslávia"
-  ],
   "Yulparitja": [
    "Nangatara"
-  ],
-  "Zaire": [
-   "Zaïre",
-   "Zaire"
-  ],
-  "Zambia": [
-   "Zambie",
-   "Zambia",
-   "Sambia",
-   "Zâmbia"
   ],
   "Zanzibar": [
    "Zanzibar",
    "Zanzibar Islands",
    "Sansibar",
    "Zanzíbar"
-  ],
-  "Zimbabwe": [
-   "Zimbabwe",
-   "Simbabwe",
-   "Zimbabue",
-   "Zimbábue"
   ],
   "Zulu": [
    "Zulu",
@@ -3956,6 +2858,29 @@
    ],
    "part": []
   },
+  "Q1132786": {
+   "country": [
+    "Chad"
+   ],
+   "en": "Ouaddai Empire",
+   "l": {
+    "de": "Reich Wadai",
+    "en": "Ouaddai Empire",
+    "es": "Imperio uadai",
+    "fr": "Royaume du Ouaddaï",
+    "it": "Sultanato di Ouaddaï",
+    "pt": "Império de Uadai"
+   },
+   "n": [
+    "Royaume du Ouaddaï",
+    "Ouaddai Empire",
+    "Reich Wadai",
+    "Imperio uadai",
+    "Sultanato di Ouaddaï",
+    "Império de Uadai"
+   ],
+   "part": []
+  },
   "Q1134180": {
    "country": [
     "United Kingdom of Great Britain and Ireland"
@@ -4086,6 +3011,31 @@
     "Gana"
    ],
    "part": []
+  },
+  "Q1183": {
+   "country": [
+    "United States"
+   ],
+   "en": "Puerto Rico",
+   "l": {
+    "de": "Puerto Rico",
+    "en": "Puerto Rico",
+    "es": "Puerto Rico",
+    "fr": "Porto Rico",
+    "it": "Porto Rico",
+    "pt": "Porto Rico"
+   },
+   "n": [
+    "Porto Rico",
+    "Puerto Rico"
+   ],
+   "part": [
+    "US Caribbean",
+    "Caribbean Islands",
+    "Greater Antilles",
+    "Latin America",
+    "Caribbean"
+   ]
   },
   "Q11876909": {
    "country": [
@@ -4362,6 +3312,29 @@
     "Alto Senegal y Níger",
     "Alto Senegal e Niger",
     "Alto Senegal e Níger"
+   ],
+   "part": []
+  },
+  "Q127861": {
+   "country": [
+    "Egypt"
+   ],
+   "en": "Khedivate of Egypt",
+   "l": {
+    "de": "Khedivat Ägypten",
+    "en": "Khedivate of Egypt",
+    "es": "Jedivato de Egipto",
+    "fr": "khédivat d'Égypte",
+    "it": "Chedivato d'Egitto",
+    "pt": "Quedivato do Egito"
+   },
+   "n": [
+    "khédivat d'Égypte",
+    "Khedivate of Egypt",
+    "Khedivat Ägypten",
+    "Jedivato de Egipto",
+    "Chedivato d'Egitto",
+    "Quedivato do Egito"
    ],
    "part": []
   },
@@ -6335,6 +5308,27 @@
    ],
    "part": []
   },
+  "Q1756914": {
+   "country": [],
+   "en": "Sultanate of Nejd",
+   "l": {
+    "de": "Sultanat Nadschd",
+    "en": "Sultanate of Nejd",
+    "es": "Sultanato de Néyed",
+    "fr": "Sultanat de Nejd",
+    "it": "Sultanato del Neged",
+    "pt": "Sultanato do Négede"
+   },
+   "n": [
+    "Sultanat de Nejd",
+    "Sultanate of Nejd",
+    "Sultanat Nadschd",
+    "Sultanato de Néyed",
+    "Sultanato del Neged",
+    "Sultanato do Négede"
+   ],
+   "part": []
+  },
   "Q17747179": {
    "country": [],
    "en": "Captaincy-General of the Azores",
@@ -7913,6 +6907,25 @@
     "Basutolandia",
     "Basotholand",
     "Basutolândia"
+   ],
+   "part": []
+  },
+  "Q2342282": {
+   "country": [
+    "Oman"
+   ],
+   "en": "Oman proper",
+   "l": {
+    "en": "Oman proper",
+    "es": "Imanato de Omán",
+    "fr": "imamat d'Oman",
+    "it": "Imamato di Oman"
+   },
+   "n": [
+    "imamat d'Oman",
+    "Oman proper",
+    "Imanato de Omán",
+    "Imamato di Oman"
    ],
    "part": []
   },
@@ -11194,6 +10207,27 @@
     "Thuringian states"
    ]
   },
+  "Q5362837": {
+   "country": [],
+   "en": "Emirate of Jabal Shammar",
+   "l": {
+    "de": "Geschichte der Schammar",
+    "en": "Emirate of Jabal Shammar",
+    "es": "Emirato de Jabal Shammar",
+    "fr": "Émirat de Haïl",
+    "it": "Emirato di Jebel Shammar",
+    "pt": "Emirado de Jabal Shammar"
+   },
+   "n": [
+    "Émirat de Haïl",
+    "Emirate of Jabal Shammar",
+    "Geschichte der Schammar",
+    "Emirato de Jabal Shammar",
+    "Emirato di Jebel Shammar",
+    "Emirado de Jabal Shammar"
+   ],
+   "part": []
+  },
   "Q541455": {
    "country": [
     "United Kingdom of Great Britain and Ireland",
@@ -11276,6 +10310,29 @@
    ],
    "part": []
   },
+  "Q55300": {
+   "country": [
+    "allied-occupied Germany"
+   ],
+   "en": "Soviet occupation zone of Germany",
+   "l": {
+    "de": "Sowjetische Besatzungszone",
+    "en": "Soviet occupation zone of Germany",
+    "es": "Zona de ocupación soviética",
+    "fr": "zone d'occupation soviétique en Allemagne",
+    "it": "Zona di occupazione sovietica",
+    "pt": "Zona de ocupação soviética na Alemanha"
+   },
+   "n": [
+    "zone d'occupation soviétique en Allemagne",
+    "Soviet occupation zone of Germany",
+    "Sowjetische Besatzungszone",
+    "Zona de ocupación soviética",
+    "Zona di occupazione sovietica",
+    "Zona de ocupação soviética na Alemanha"
+   ],
+   "part": []
+  },
   "Q55304": {
    "country": [
     "Germany"
@@ -11314,6 +10371,25 @@
     "Britische Besatzungszone",
     "Zona de ocupación británica",
     "Zona di occupazione britannica"
+   ],
+   "part": []
+  },
+  "Q55309": {
+   "country": [
+    "Germany"
+   ],
+   "en": "French occupation zone in Germany",
+   "l": {
+    "de": "Französische Besatzungszone",
+    "en": "French occupation zone in Germany",
+    "es": "Zona de Ocupación Francesa",
+    "fr": "zone d'occupation française en Allemagne"
+   },
+   "n": [
+    "zone d'occupation française en Allemagne",
+    "French occupation zone in Germany",
+    "Französische Besatzungszone",
+    "Zona de Ocupación Francesa"
    ],
    "part": []
   },
@@ -14990,6 +14066,27 @@
     "Southern Africa"
    ]
   },
+  "Q956357": {
+   "country": [],
+   "en": "Kingdom of Hejaz",
+   "l": {
+    "de": "Königreich Hedschas",
+    "en": "Kingdom of Hejaz",
+    "es": "Reino del Hiyaz",
+    "fr": "royaume du Hedjaz",
+    "it": "Regno hascemita dell'Hegiaz",
+    "pt": "Reino do Hejaz"
+   },
+   "n": [
+    "royaume du Hedjaz",
+    "Kingdom of Hejaz",
+    "Königreich Hedschas",
+    "Reino del Hiyaz",
+    "Regno hascemita dell'Hegiaz",
+    "Reino do Hejaz"
+   ],
+   "part": []
+  },
   "Q958291": {
    "country": [],
    "en": "United Principalities of Moldavia and Wallachia",
@@ -15033,6 +14130,25 @@
     "Latin America",
     "MIKTA"
    ]
+  },
+  "Q96028967": {
+   "country": [],
+   "en": "Emirate of Nejd and Hasa",
+   "l": {
+    "en": "Emirate of Nejd and Hasa",
+    "es": "Emirato de Néyed y Hasa",
+    "fr": "Émirat du Nedjd et du Hassa",
+    "it": "Emirato del Najd e di al-Ahsa'",
+    "pt": "Emirado do Négede e Hasa"
+   },
+   "n": [
+    "Émirat du Nedjd et du Hassa",
+    "Emirate of Nejd and Hasa",
+    "Emirato de Néyed y Hasa",
+    "Emirato del Najd e di al-Ahsa'",
+    "Emirado do Négede e Hasa"
+   ],
+   "part": []
   },
   "Q962": {
    "country": [],
@@ -15331,14 +14447,6 @@
   }
  },
  "languages": {
-  "Accra": {
-   "de": "Accra",
-   "en": "Accra",
-   "es": "Acra",
-   "fr": "Accra",
-   "it": "Accra",
-   "pt": "Acra"
-  },
   "Afghanistan": {
    "de": "Afghanistan",
    "en": "Afghanistan",
@@ -15349,14 +14457,6 @@
   },
   "Alawa": {
    "en": "Alawa"
-  },
-  "Albania": {
-   "de": "Albanien",
-   "en": "Albania",
-   "es": "Albania",
-   "fr": "Albanie",
-   "it": "Albania",
-   "pt": "Albânia"
   },
   "Algeria": {
    "de": "Algerien",
@@ -15399,28 +14499,6 @@
    "it": "Samoa Americane",
    "pt": "Samoa Americana"
   },
-  "American occupation zone in Germany": {
-   "de": "Amerikanische Besatzungszone",
-   "en": "American occupation zone in Germany",
-   "es": "Zona de ocupación estadounidense",
-   "fr": "zone d'occupation américaine en Allemagne"
-  },
-  "Andorra": {
-   "de": "Andorra",
-   "en": "Andorra",
-   "es": "Andorra",
-   "fr": "Andorre",
-   "it": "Andorra",
-   "pt": "Andorra"
-  },
-  "Anglo-Egyptian Sudan": {
-   "de": "Anglo-Ägyptischer Sudan",
-   "en": "Anglo-Egyptian Sudan",
-   "es": "Sudán anglo-egipcio",
-   "fr": "Soudan anglo-égyptien",
-   "it": "Sudan Anglo-Egiziano",
-   "pt": "Sudão Anglo-Egípcio"
-  },
   "Angola": {
    "de": "Angola",
    "en": "Angola",
@@ -15457,14 +14535,6 @@
    "pt": "Annam"
   },
   "Antakarinja": {},
-  "Antarctica": {
-   "de": "Antarktika",
-   "en": "Antarctica",
-   "es": "Antártida",
-   "fr": "Antarctique",
-   "it": "Antartide",
-   "pt": "Antártida"
-  },
   "Antigua and Barbuda": {
    "de": "Antigua und Barbuda",
    "en": "Antigua and Barbuda",
@@ -15493,14 +14563,6 @@
    "it": "Argentina",
    "pt": "Argentina"
   },
-  "Armenia": {
-   "de": "Armenien",
-   "en": "Armenia",
-   "es": "Armenia",
-   "fr": "Arménie",
-   "it": "Armenia",
-   "pt": "Arménia"
-  },
   "Arrernte": {
    "de": "Arrernte",
    "en": "Arrernte",
@@ -15526,23 +14588,7 @@
    "pt": "Assam"
   },
   "Ato trading confederacy": {},
-  "Australia": {
-   "de": "Australien",
-   "en": "Australia",
-   "es": "Australia",
-   "fr": "Australie",
-   "it": "Australia",
-   "pt": "Austrália"
-  },
   "Australian aboriginal hunter-gatherers": {},
-  "Austria": {
-   "de": "Österreich",
-   "en": "Austria",
-   "es": "Austria",
-   "fr": "Autriche",
-   "it": "Austria",
-   "pt": "Áustria"
-  },
   "Austria Hungary": {
    "de": "Österreich-Ungarn",
    "en": "Austria–Hungary",
@@ -15559,22 +14605,6 @@
    "it": "Impero austriaco",
    "pt": "Império Austríaco"
   },
-  "Austro-Hungarian Empire": {
-   "de": "Österreich-Ungarn",
-   "en": "Austria–Hungary",
-   "es": "Imperio austrohúngaro",
-   "fr": "Autriche-Hongrie",
-   "it": "Austria-Ungheria",
-   "pt": "Áustria-Hungria"
-  },
-  "Azerbaijan": {
-   "de": "Aserbaidschan",
-   "en": "Azerbaijan",
-   "es": "Azerbaiyán",
-   "fr": "Azerbaïdjan",
-   "it": "Azerbaigian",
-   "pt": "Azerbaijão"
-  },
   "Baden": {
    "de": "Baden",
    "en": "Baden",
@@ -15586,24 +14616,8 @@
   "Badimaya": {
    "en": "Badimaya"
   },
-  "Bahamas": {
-   "de": "Bahamas",
-   "en": "The Bahamas",
-   "es": "Bahamas",
-   "fr": "Bahamas",
-   "it": "Bahamas",
-   "pt": "Bahamas"
-  },
   "Ballardong": {
    "en": "Ballardong"
-  },
-  "Bangladesh": {
-   "de": "Bangladesch",
-   "en": "Bangladesh",
-   "es": "Bangladés",
-   "fr": "Bangladesh",
-   "it": "Bangladesh",
-   "pt": "Bangladesh"
   },
   "Banjima": {
    "en": "Panyjima"
@@ -15646,14 +14660,6 @@
    "fr": "Bavière",
    "it": "Baviera",
    "pt": "Baviera"
-  },
-  "Belgian Congo": {
-   "de": "Belgisch-Kongo",
-   "en": "Belgian Congo",
-   "es": "Congo Belga",
-   "fr": "Congo belge",
-   "it": "Congo belga",
-   "pt": "Congo Belga"
   },
   "Belgium": {
    "de": "Belgien",
@@ -15708,14 +14714,6 @@
    "pt": "Bolívia"
   },
   "Borgu States": {},
-  "Bosnia and Herzegovina": {
-   "de": "Bosnien und Herzegowina",
-   "en": "Bosnia and Herzegovina",
-   "es": "Bosnia y Herzegovina",
-   "fr": "Bosnie-Herzégovine",
-   "it": "Bosnia ed Erzegovina",
-   "pt": "Bósnia e Herzegovina"
-  },
   "Bosnia-Herzegovina": {
    "de": "Bosnien und Herzegowina",
    "en": "Bosnia and Herzegovina",
@@ -15724,22 +14722,6 @@
    "it": "Bosnia ed Erzegovina",
    "pt": "Bósnia e Herzegovina"
   },
-  "Botswana": {
-   "de": "Botswana",
-   "en": "Botswana",
-   "es": "Botsuana",
-   "fr": "Botswana",
-   "it": "Botswana",
-   "pt": "Botsuana"
-  },
-  "Brazil": {
-   "de": "Brasilien",
-   "en": "Brazil",
-   "es": "Brasil",
-   "fr": "Brésil",
-   "it": "Brasile",
-   "pt": "Brasil"
-  },
   "Bremen": {
    "de": "Bremen",
    "en": "Bremen",
@@ -15747,14 +14729,6 @@
    "fr": "Brême",
    "it": "Brema",
    "pt": "Bremen"
-  },
-  "British East Africa": {
-   "de": "Britisch-Ostafrika",
-   "en": "East Africa Protectorate",
-   "es": "África Oriental británica",
-   "fr": "Afrique orientale britannique",
-   "it": "Africa Orientale Britannica",
-   "pt": "África Oriental Britânica"
   },
   "British East India Company": {
    "de": "Britische Ostindien-Kompanie",
@@ -15772,14 +14746,6 @@
    "it": "Guyana britannica",
    "pt": "Guiana Britânica"
   },
-  "British Protectorate": {
-   "de": "britisches Protektorat",
-   "en": "British protectorate",
-   "es": "protectorado británico",
-   "fr": "protectorat britannique",
-   "it": "protettorato britannico",
-   "pt": "protetorado britânico"
-  },
   "British Raj": {
    "de": "Britisch-Indien",
    "en": "British Raj",
@@ -15787,21 +14753,6 @@
    "fr": "Raj britannique",
    "it": "Impero anglo-indiano",
    "pt": "Raj Britânico"
-  },
-  "British Somaliland": {
-   "de": "Britisch-Somaliland",
-   "en": "British Somaliland",
-   "es": "Somalilandia británica",
-   "fr": "Somalie britannique",
-   "it": "Somalia britannica",
-   "pt": "Somalilândia Britânica"
-  },
-  "British occupation zone in Germany": {
-   "de": "Britische Besatzungszone",
-   "en": "British occupation zone in Germany",
-   "es": "Zona de ocupación británica",
-   "fr": "zone d'occupation britannique en Allemagne",
-   "it": "Zona di occupazione britannica"
   },
   "Brunei": {
    "de": "Brunei",
@@ -15847,14 +14798,6 @@
    "it": "Bunyoro",
    "pt": "Bunyoro"
   },
-  "Burkina Faso": {
-   "de": "Burkina Faso",
-   "en": "Burkina Faso",
-   "es": "Burkina Faso",
-   "fr": "Burkina Faso",
-   "it": "Burkina Faso",
-   "pt": "Burquina Fasso"
-  },
   "Burma": {
    "de": "Myanmar",
    "en": "Myanmar",
@@ -15870,14 +14813,6 @@
    "fr": "Burundi",
    "it": "Burundi",
    "pt": "Burundi"
-  },
-  "Byelarus": {
-   "de": "Belarus",
-   "en": "Belarus",
-   "es": "Bielorrusia",
-   "fr": "Biélorussie",
-   "it": "Bielorussia",
-   "pt": "Bielorrússia"
   },
   "Calabar": {
    "de": "Calabar",
@@ -15895,14 +14830,6 @@
    "it": "Cambogia",
    "pt": "Camboja"
   },
-  "Cameroon": {
-   "de": "Kamerun",
-   "en": "Cameroon",
-   "es": "Camerún",
-   "fr": "Cameroun",
-   "it": "Camerun",
-   "pt": "Camarões"
-  },
   "Canada": {
    "de": "Kanada",
    "en": "Canada",
@@ -15919,14 +14846,6 @@
    "it": "Colonia del Capo",
    "pt": "Colónia do Cabo"
   },
-  "Central African Republic": {
-   "de": "Zentralafrikanische Republik",
-   "en": "Central African Republic",
-   "es": "República Centroafricana",
-   "fr": "République centrafricaine",
-   "it": "Repubblica Centrafricana",
-   "pt": "República Centro-Africana"
-  },
   "Ceylon": {
    "de": "Sri Lanka",
    "en": "Sri Lanka",
@@ -15934,14 +14853,6 @@
    "fr": "Sri Lanka",
    "it": "Sri Lanka",
    "pt": "Sri Lanka"
-  },
-  "Chad": {
-   "de": "Tschad",
-   "en": "Chad",
-   "es": "Chad",
-   "fr": "Tchad",
-   "it": "Ciad",
-   "pt": "Chade"
   },
   "Chile": {
    "de": "Chile",
@@ -15951,16 +14862,6 @@
    "it": "Cile",
    "pt": "Chile"
   },
-  "China": {
-   "de": "Volksrepublik China",
-   "en": "People's Republic of China",
-   "es": "República Popular China",
-   "fr": "République populaire de Chine",
-   "it": "Cina",
-   "pt": "China"
-  },
-  "Chinese Warlords": {},
-  "Chinese warlords": {},
   "Cochin China": {
    "de": "Cochinchina",
    "en": "Cochinchina",
@@ -16001,22 +14902,6 @@
    "it": "Cotonou",
    "pt": "Cotonu"
   },
-  "Croatia": {
-   "de": "Kroatien",
-   "en": "Croatia",
-   "es": "Croacia",
-   "fr": "Croatie",
-   "it": "Croazia",
-   "pt": "Croácia"
-  },
-  "Cuba": {
-   "de": "Kuba",
-   "en": "Cuba",
-   "es": "Cuba",
-   "fr": "Cuba",
-   "it": "Cuba",
-   "pt": "Cuba"
-  },
   "Cuxhaven": {
    "de": "Cuxhaven",
    "en": "Cuxhaven",
@@ -16025,15 +14910,6 @@
    "it": "Cuxhaven",
    "pt": "Cuxhaven"
   },
-  "Cyprus": {
-   "de": "Zypern",
-   "en": "Cyprus",
-   "es": "Chipre",
-   "fr": "Chypre",
-   "it": "Cipro",
-   "pt": "Chipre"
-  },
-  "Cyraneica": {},
   "Cyrenaica": {
    "de": "Kyrenaika",
    "en": "Cyrenaica",
@@ -16041,22 +14917,6 @@
    "fr": "Cyrénaïque",
    "it": "Cirenaica",
    "pt": "Cirenaica"
-  },
-  "Czech Republic": {
-   "de": "Tschechien",
-   "en": "Czech Republic",
-   "es": "República Checa",
-   "fr": "Tchéquie",
-   "it": "Repubblica Ceca",
-   "pt": "Chéquia"
-  },
-  "Czechoslovakia": {
-   "de": "Tschechoslowakei",
-   "en": "Czechoslovakia",
-   "es": "Checoslovaquia",
-   "fr": "Tchécoslovaquie",
-   "it": "Cecoslovacchia",
-   "pt": "Checoslováquia"
   },
   "Dahomey": {
    "de": "Königreich Dahomey",
@@ -16092,14 +14952,6 @@
    "it": "Danimarca",
    "pt": "Dinamarca"
   },
-  "Djibouti": {
-   "de": "Dschibuti",
-   "en": "Djibouti",
-   "es": "Yibuti",
-   "fr": "Djibouti",
-   "it": "Gibuti",
-   "pt": "Djibouti"
-  },
   "Dominica": {
    "de": "Dominica",
    "en": "Dominica",
@@ -16115,14 +14967,6 @@
    "fr": "République dominicaine",
    "it": "Repubblica Dominicana",
    "pt": "República Dominicana"
-  },
-  "Dominion of Newfoundland": {
-   "de": "Dominion Neufundland",
-   "en": "Dominion of Newfoundland",
-   "es": "Dominio de Terranova",
-   "fr": "dominion de Terre-Neuve",
-   "it": "Dominion di Terranova",
-   "pt": "Domínio de Terra Nova"
   },
   "Doolboong/Miriwoong": {},
   "Dutch East Indies": {
@@ -16140,30 +14984,6 @@
    "fr": "Dutch Guiana",
    "it": "Dutch Guiana",
    "pt": "Dutch Guiana"
-  },
-  "Dutch Guinea": {
-   "de": "Niederländische Besitzungen an der Goldküste",
-   "en": "Dutch Gold Coast",
-   "es": "Costa de Oro neerlandesa",
-   "fr": "Côte-de-l'Or néerlandaise",
-   "it": "Costa d'Oro olandese",
-   "pt": "Costa do Ouro"
-  },
-  "East Germany": {
-   "de": "Deutsche Demokratische Republik",
-   "en": "East Germany",
-   "es": "Alemania Oriental",
-   "fr": "République démocratique allemande",
-   "it": "Repubblica Democratica Tedesca",
-   "pt": "Alemanha Oriental"
-  },
-  "East Prussia": {
-   "de": "Ostpreußen",
-   "en": "East Prussia",
-   "es": "Prusia Oriental",
-   "fr": "province de Prusse-Orientale",
-   "it": "Prussia Orientale",
-   "pt": "Prússia Oriental"
   },
   "Ecuador": {
    "de": "Ecuador",
@@ -16197,46 +15017,6 @@
    "it": "Elettorato d'Assia",
    "pt": "Eleitorado de Hesse"
   },
-  "Emirate of Bin Shal'an": {},
-  "Emirate of Nejd and Hasa": {
-   "en": "Third Saudi State",
-   "es": "Tercer Estado Saudita",
-   "fr": "troisième État saoudien",
-   "it": "Emirato del Najd e di al-Ahsa'",
-   "pt": "Emirado do Négede e Hasa"
-  },
-  "Empire of Japan": {
-   "de": "Japanisches Kaiserreich",
-   "en": "Empire of Japan",
-   "es": "Imperio del Japón",
-   "fr": "empire du Japon",
-   "it": "Impero giapponese",
-   "pt": "Império do Japão"
-  },
-  "Equatorial Guinea": {
-   "de": "Äquatorialguinea",
-   "en": "Equatorial Guinea",
-   "es": "Guinea Ecuatorial",
-   "fr": "Guinée équatoriale",
-   "it": "Guinea Equatoriale",
-   "pt": "Guiné Equatorial"
-  },
-  "Eritrea": {
-   "de": "Eritrea",
-   "en": "Eritrea",
-   "es": "Eritrea",
-   "fr": "Érythrée",
-   "it": "Eritrea",
-   "pt": "Eritreia"
-  },
-  "Estonia": {
-   "de": "Estland",
-   "en": "Estonia",
-   "es": "Estonia",
-   "fr": "Estonie",
-   "it": "Estonia",
-   "pt": "Estónia"
-  },
   "Ethiopia": {
    "de": "Äthiopien",
    "en": "Ethiopia",
@@ -16244,14 +15024,6 @@
    "fr": "Éthiopie",
    "it": "Etiopia",
    "pt": "Etiópia"
-  },
-  "Ethiopian Empire": {
-   "de": "Kaiserreich Abessinien",
-   "en": "Ethiopian Empire",
-   "es": "Imperio etíope",
-   "fr": "Empire éthiopien",
-   "it": "Impero d'Etiopia",
-   "pt": "Império Etíope"
   },
   "Fante": {
    "de": "Fante",
@@ -16261,15 +15033,6 @@
    "it": "Fante",
    "pt": "Fante"
   },
-  "Far Eastern SSR": {},
-  "Fezzan": {
-   "de": "Fessan",
-   "en": "Fezzan",
-   "es": "Fezán",
-   "fr": "Fezzan",
-   "it": "Fezzan",
-   "pt": "Fezão"
-  },
   "Fiji": {
    "de": "Fidschi",
    "en": "Fiji",
@@ -16278,15 +15041,6 @@
    "it": "Figi",
    "pt": "Fiji"
   },
-  "Finland": {
-   "de": "Finnland",
-   "en": "Finland",
-   "es": "Finlandia",
-   "fr": "Finlande",
-   "it": "Finlandia",
-   "pt": "Finlândia"
-  },
-  "First Samori Empire": {},
   "Fivizzano": {
    "de": "Fivizzano",
    "en": "Fivizzano",
@@ -16303,22 +15057,6 @@
    "it": "Francia",
    "pt": "França"
   },
-  "French Cameroons": {
-   "de": "Französisch-Kamerun",
-   "en": "French Cameroons",
-   "es": "Camerún francés",
-   "fr": "Cameroun français",
-   "it": "Camerun francese",
-   "pt": "Camarões francês"
-  },
-  "French Equatorial Africa": {
-   "de": "Französisch-Äquatorialafrika",
-   "en": "French Equatorial Africa",
-   "es": "África Ecuatorial Francesa",
-   "fr": "Afrique-Équatoriale française",
-   "it": "Africa Equatoriale Francese",
-   "pt": "África Equatorial Francesa"
-  },
   "French Guiana": {
    "de": "Französisch-Guayana",
    "en": "French Guiana",
@@ -16327,14 +15065,6 @@
    "it": "Guyana francese",
    "pt": "Guiana Francesa"
   },
-  "French Indo-China": {
-   "de": "Französisch-Indochina",
-   "en": "French Indochina",
-   "es": "Indochina francesa",
-   "fr": "Indochine française",
-   "it": "Indocina francese",
-   "pt": "Indochina Francesa"
-  },
   "French Indochina": {
    "de": "Französisch-Indochina",
    "en": "French Indochina",
@@ -16342,28 +15072,6 @@
    "fr": "Indochine française",
    "it": "Indocina francese",
    "pt": "Indochina Francesa"
-  },
-  "French Somaliland": {
-   "de": "Französische Somaliküste",
-   "en": "French Somaliland",
-   "es": "Somalia francesa",
-   "fr": "Côte française des Somalis",
-   "it": "Somalia francese",
-   "pt": "Somalilândia Francesa"
-  },
-  "French West Africa": {
-   "de": "Französisch-Westafrika",
-   "en": "French West Africa",
-   "es": "África Occidental Francesa",
-   "fr": "Afrique-Occidentale française",
-   "it": "Africa Occidentale Francese",
-   "pt": "África Ocidental Francesa"
-  },
-  "French occupation zone in Germany": {
-   "de": "Französische Besatzungszone",
-   "en": "French occupation zone in Germany",
-   "es": "Zona de Ocupación Francesa",
-   "fr": "zone d'occupation française en Allemagne"
   },
   "Fulani Empire": {
    "de": "Kalifat von Sokoto",
@@ -16409,34 +15117,6 @@
    "it": "Gambia",
    "pt": "Gâmbia"
   },
-  "Gambia, The": {
-   "de": "Gambia",
-   "en": "The Gambia",
-   "es": "Gambia",
-   "fr": "Gambie",
-   "it": "Gambia",
-   "pt": "Gâmbia"
-  },
-  "Georgia": {
-   "pt": "Geórgia"
-  },
-  "German E. Africa": {},
-  "German Empire": {
-   "de": "Deutsches Kaiserreich",
-   "en": "German Empire",
-   "es": "Imperio alemán",
-   "fr": "Empire allemand",
-   "it": "Impero tedesco",
-   "pt": "Império Alemão"
-  },
-  "German South-West Africa": {
-   "de": "Deutsch-Südwestafrika",
-   "en": "German South-West Africa",
-   "es": "África del Sudoeste Alemana",
-   "fr": "Sud-Ouest africain allemand",
-   "it": "Africa Tedesca del Sud-Ovest",
-   "pt": "Sudoeste Africano Alemão"
-  },
   "Germany": {
    "de": "Deutschland",
    "en": "Germany",
@@ -16444,22 +15124,6 @@
    "fr": "Allemagne",
    "it": "Germania",
    "pt": "Alemanha"
-  },
-  "Ghana": {
-   "de": "Ghana",
-   "en": "Ghana",
-   "es": "Ghana",
-   "fr": "Ghana",
-   "it": "Ghana",
-   "pt": "Gana"
-  },
-  "Gilbert and Ellice Islands": {
-   "de": "Gilbert- und Elliceinseln",
-   "en": "Gilbert and Ellice Islands",
-   "es": "Islas Gilbert y Ellice",
-   "fr": "Îles Gilbert et Ellice",
-   "it": "Isole Gilbert ed Ellice",
-   "pt": "Ilhas Gilbert e Ellice"
   },
   "Goa": {
    "de": "Goa",
@@ -16487,14 +15151,6 @@
    "fr": "Goreng",
    "it": "Goreng",
    "pt": "Goreng"
-  },
-  "Grand Duchy of Finland": {
-   "de": "Großfürstentum Finnland",
-   "en": "Grand Duchy of Finland",
-   "es": "Gran Ducado de Finlandia",
-   "fr": "grand-duché de Finlande",
-   "it": "Granducato di Finlandia",
-   "pt": "Grão-Ducado da Finlândia"
   },
   "Grand Duchy of Hesse": {
    "de": "Großherzogtum Hessen",
@@ -16543,14 +15199,6 @@
    "it": "Guadalupa",
    "pt": "Guadalupe"
   },
-  "Guam": {
-   "de": "Guam",
-   "en": "Guam",
-   "es": "Guam",
-   "fr": "Guam",
-   "it": "Guam",
-   "pt": "Guam"
-  },
   "Guanches": {
    "de": "Guanchen",
    "en": "Guanches",
@@ -16575,22 +15223,6 @@
    "it": "Guiana",
    "pt": "Guianas"
   },
-  "Guinea": {
-   "de": "Guinea",
-   "en": "Guinea",
-   "es": "Guinea",
-   "fr": "Guinée",
-   "it": "Guinea",
-   "pt": "Guiné"
-  },
-  "Guinea-Bissau": {
-   "de": "Guinea-Bissau",
-   "en": "Guinea-Bissau",
-   "es": "Guinea-Bisáu",
-   "fr": "Guinée-Bissau",
-   "it": "Guinea-Bissau",
-   "pt": "Guiné-Bissau"
-  },
   "Gunbalang": {},
   "Gungurugoni": {
    "en": "Gungorogone"
@@ -16608,22 +15240,6 @@
    "fr": "Gurindji",
    "it": "Gurindji",
    "pt": "Gurindji"
-  },
-  "Guyana": {
-   "de": "Guyana",
-   "en": "Guyana",
-   "es": "Guyana",
-   "fr": "Guyana",
-   "it": "Guyana",
-   "pt": "Guiana"
-  },
-  "Hail": {
-   "de": "Hagel",
-   "en": "hail",
-   "es": "granizo",
-   "fr": "grêle",
-   "it": "grandine",
-   "pt": "granizo"
   },
   "Haiti": {
    "de": "Haiti",
@@ -16657,14 +15273,6 @@
    "it": "Harar",
    "pt": "Harar"
   },
-  "Hejaz": {
-   "de": "Hedschas",
-   "en": "Hejaz",
-   "es": "Hiyaz",
-   "fr": "Hedjaz",
-   "it": "Hegiaz",
-   "pt": "Hejaz"
-  },
   "Hohenzollern": {
    "de": "Hohenzollern",
    "en": "House of Hohenzollern",
@@ -16696,14 +15304,6 @@
    "fr": "Hong Kong",
    "it": "Hong Kong",
    "pt": "Hong Kong"
-  },
-  "Hungary": {
-   "de": "Ungarn",
-   "en": "Hungary",
-   "es": "Hungría",
-   "fr": "Hongrie",
-   "it": "Ungheria",
-   "pt": "Hungria"
   },
   "Ibadan": {
    "de": "Ibadan",
@@ -16743,62 +15343,6 @@
    "it": "Impero giapponese",
    "pt": "Império do Japão"
   },
-  "India": {
-   "de": "Indien",
-   "en": "India",
-   "es": "India",
-   "fr": "Inde",
-   "it": "India",
-   "pt": "Índia"
-  },
-  "Indonesia": {
-   "de": "Indonesien",
-   "en": "Indonesia",
-   "es": "Indonesia",
-   "fr": "Indonésie",
-   "it": "Indonesia",
-   "pt": "Indonésia"
-  },
-  "Iran": {
-   "de": "Iran",
-   "en": "Iran",
-   "es": "Irán",
-   "fr": "Iran",
-   "it": "Iran",
-   "pt": "Irão"
-  },
-  "Iraq": {
-   "de": "Irak",
-   "en": "Iraq",
-   "es": "Irak",
-   "fr": "Irak",
-   "it": "Iraq",
-   "pt": "Iraque"
-  },
-  "Ireland": {
-   "de": "Irland",
-   "en": "Ireland",
-   "es": "isla de Irlanda",
-   "fr": "Irlande",
-   "it": "Irlanda",
-   "pt": "Irlanda"
-  },
-  "Israel": {
-   "de": "Israel",
-   "en": "Israel",
-   "es": "Israel",
-   "fr": "Israël",
-   "it": "Israele",
-   "pt": "Israel"
-  },
-  "Italian Somaliland": {
-   "de": "Italienisch-Somaliland",
-   "en": "Italian Somaliland",
-   "es": "Somalia Italiana",
-   "fr": "Somalie italienne",
-   "it": "Somalia italiana",
-   "pt": "Somália Italiana"
-  },
   "Italy": {
    "de": "Italien",
    "en": "Italy",
@@ -16823,14 +15367,6 @@
   },
   "Jaburrara": {
    "en": "Jaburara"
-  },
-  "Jamaica": {
-   "de": "Jamaika",
-   "en": "Jamaica",
-   "es": "Jamaica",
-   "fr": "Jamaïque",
-   "it": "Giamaica",
-   "pt": "Jamaica"
   },
   "Jaminjung": {
    "en": "Jamindjung"
@@ -16859,14 +15395,6 @@
   },
   "Jiwarli": {
    "en": "Dyiwali"
-  },
-  "Jordan": {
-   "de": "Jordanien",
-   "en": "Jordan",
-   "es": "Jordania",
-   "fr": "Jordanie",
-   "it": "Giordania",
-   "pt": "Jordânia"
   },
   "Jukun": {
    "de": "Jukun",
@@ -16900,14 +15428,6 @@
    "en": "Kalaamaya",
    "fr": "kalaamaya"
   },
-  "Kamerun": {
-   "de": "Kamerun",
-   "en": "Kamerun",
-   "es": "Kamerun",
-   "fr": "Cameroun allemand",
-   "it": "Camerun tedesco",
-   "pt": "Kamerun"
-  },
   "Kanem-Bornu": {
    "de": "Kanem-Bornu",
    "en": "Kanem-Bornu Empire",
@@ -16930,28 +15450,12 @@
    "fr": "ngarluma"
   },
   "Kaytej": {},
-  "Kazakhstan": {
-   "de": "Kasachstan",
-   "en": "Kazakhstan",
-   "es": "Kazajistán",
-   "fr": "Kazakhstan",
-   "it": "Kazakistan",
-   "pt": "Cazaquistão"
-  },
   "Kazembe": {
    "en": "Kazembe",
    "es": "Reino de Cazembe",
    "fr": "Royaume du Kazembe",
    "it": "Kazembe",
    "pt": "Reino de Cazembe"
-  },
-  "Kenya": {
-   "de": "Kenia",
-   "en": "Kenya",
-   "es": "Kenia",
-   "fr": "Kenya",
-   "it": "Kenya",
-   "pt": "Quénia"
   },
   "Kija": {
    "de": "Kija",
@@ -16976,14 +15480,6 @@
    "it": "Regno delle Hawaii",
    "pt": "Reino do Havaí"
   },
-  "Kingdom of Italy": {
-   "de": "Königreich Italien",
-   "en": "Kingdom of Italy",
-   "es": "Reino de Italia",
-   "fr": "royaume d'Italie",
-   "it": "Regno d'Italia",
-   "pt": "Reino da Itália"
-  },
   "Kingdom of Sardinia": {
    "de": "Königreich Sardinien",
    "en": "Kingdom of Sardinia",
@@ -17005,14 +15501,6 @@
    "it": "Kokatha"
   },
   "Konbudj": {},
-  "Kong": {
-   "de": "Kong",
-   "en": "Kong",
-   "es": "Kong",
-   "fr": "Kong",
-   "it": "Kong",
-   "pt": "Kong"
-  },
   "Kong Empire": {
    "de": "Kong-Reich",
    "en": "Kong Empire",
@@ -17028,22 +15516,6 @@
    "fr": "Corée",
    "it": "Corea",
    "pt": "Coreia"
-  },
-  "Korea, Democratic People's Republic of": {
-   "de": "Nordkorea",
-   "en": "North Korea",
-   "es": "Corea del Norte",
-   "fr": "Corée du Nord",
-   "it": "Corea del Nord",
-   "pt": "Coreia do Norte"
-  },
-  "Korea, Republic of": {
-   "de": "Südkorea",
-   "en": "South Korea",
-   "es": "Corea del Sur",
-   "fr": "Corée du Sud",
-   "it": "Corea del Sud",
-   "pt": "Coreia do Sul"
   },
   "Kuba": {
    "de": "Kuba",
@@ -17073,14 +15545,6 @@
    "en": "Kurrama people",
    "fr": "Peuple Puutu Kunti Kurrama"
   },
-  "Kuwait": {
-   "de": "Kuwait",
-   "en": "Kuwait",
-   "es": "Kuwait",
-   "fr": "Koweït",
-   "it": "Kuwait",
-   "pt": "Kuwait"
-  },
   "Kuwarra": {
    "en": "Koara"
   },
@@ -17095,14 +15559,6 @@
   "Kwini": {
    "en": "Kwini"
   },
-  "Kyrgyzstan": {
-   "de": "Kirgisistan",
-   "en": "Kyrgyzstan",
-   "es": "Kirguistán",
-   "fr": "Kirghizistan",
-   "it": "Kirghizistan",
-   "pt": "Quirguistão"
-  },
   "Lagos": {
    "de": "Lagos",
    "en": "Lagos",
@@ -17110,14 +15566,6 @@
    "fr": "Lagos",
    "it": "Lagos",
    "pt": "Lagos"
-  },
-  "Laos": {
-   "de": "Laos",
-   "en": "Laos",
-   "es": "Laos",
-   "fr": "Laos",
-   "it": "Laos",
-   "pt": "Laos"
   },
   "Larrakia": {
    "de": "Larrakia",
@@ -17127,30 +15575,6 @@
    "it": "Larrakia",
    "pt": "Larrakia"
   },
-  "Latvia": {
-   "de": "Lettland",
-   "en": "Latvia",
-   "es": "Letonia",
-   "fr": "Lettonie",
-   "it": "Lettonia",
-   "pt": "Letónia"
-  },
-  "Lebanon": {
-   "de": "Libanon",
-   "en": "Lebanon",
-   "es": "Líbano",
-   "fr": "Liban",
-   "it": "Libano",
-   "pt": "Líbano"
-  },
-  "Lesotho": {
-   "de": "Lesotho",
-   "en": "Lesotho",
-   "es": "Lesoto",
-   "fr": "Lesotho",
-   "it": "Lesotho",
-   "pt": "Lesoto"
-  },
   "Liberia": {
    "de": "Liberia",
    "en": "Liberia",
@@ -17158,22 +15582,6 @@
    "fr": "Liberia",
    "it": "Liberia",
    "pt": "Libéria"
-  },
-  "Libya": {
-   "de": "Libyen",
-   "en": "Libya",
-   "es": "Libia",
-   "fr": "Libye",
-   "it": "Libia",
-   "pt": "Líbia"
-  },
-  "Liechtenstein": {
-   "de": "Liechtenstein",
-   "en": "Liechtenstein",
-   "es": "Liechtenstein",
-   "fr": "Liechtenstein",
-   "it": "Liechtenstein",
-   "pt": "Liechtenstein"
   },
   "Limilngan": {
    "en": "Puneitja"
@@ -17185,14 +15593,6 @@
    "fr": "principauté de Lippe",
    "it": "Principato di Lippe",
    "pt": "Principado de Lippe"
-  },
-  "Lithuania": {
-   "de": "Litauen",
-   "en": "Lithuania",
-   "es": "Lituania",
-   "fr": "Lituanie",
-   "it": "Lituania",
-   "pt": "Lituânia"
   },
   "Lombardy": {
    "de": "Lombardei",
@@ -17250,14 +15650,6 @@
    "it": "Lubecca",
    "pt": "Lübeck"
   },
-  "Macedonia": {
-   "de": "Mazedonien",
-   "en": "Macedonia",
-   "es": "Macedonia",
-   "fr": "Macedonia",
-   "it": "Macedonia",
-   "pt": "Macedonia"
-  },
   "Madagascar": {
    "de": "Madagaskar",
    "en": "Madagascar",
@@ -17267,36 +15659,12 @@
    "pt": "Madagáscar"
   },
   "Malak malak": {},
-  "Malawi": {
-   "de": "Malawi",
-   "en": "Malawi",
-   "es": "Malaui",
-   "fr": "Malawi",
-   "it": "Malawi",
-   "pt": "Malawi"
-  },
   "Malaya": {
    "de": "Malaya",
    "en": "Malaya",
    "es": "Malaya",
    "fr": "Malaya",
    "it": "Malaya"
-  },
-  "Malaysia": {
-   "de": "Malaysia",
-   "en": "Malaysia",
-   "es": "Malasia",
-   "fr": "Malaisie",
-   "it": "Malaysia",
-   "pt": "Malásia"
-  },
-  "Mali": {
-   "de": "Mali",
-   "en": "Mali",
-   "es": "Mali",
-   "fr": "Mali",
-   "it": "Mali",
-   "pt": "Mali"
   },
   "Malkana": {
    "en": "Malkana"
@@ -17316,22 +15684,6 @@
    "fr": "empire mandchou",
    "it": "Manchu Empire",
    "pt": "Manchu Empire"
-  },
-  "Manchuria": {
-   "de": "Mandschurei",
-   "en": "Manchuria",
-   "es": "Manchuria",
-   "fr": "Mandchourie",
-   "it": "Manciuria",
-   "pt": "Manchúria"
-  },
-  "Mandatory Palestine": {
-   "de": "Völkerbundsmandat für Palästina",
-   "en": "Mandatory Palestine",
-   "es": "Mandato británico de Palestina",
-   "fr": "Palestine mandataire",
-   "it": "Palestina mandataria",
-   "pt": "Mandato Britânico da Palestina"
   },
   "Mandjindja": {
    "en": "Mandjindja"
@@ -17404,14 +15756,6 @@
    "it": "Maung",
    "pt": "Maung"
   },
-  "Mauritania": {
-   "de": "Mauretanien",
-   "en": "Mauritania",
-   "es": "Mauritania",
-   "fr": "Mauritanie",
-   "it": "Mauritania",
-   "pt": "Mauritânia"
-  },
   "Maya": {
    "de": "Maya",
    "en": "Maya",
@@ -17454,14 +15798,6 @@
    "it": "Regno del Madagascar",
    "pt": "Reino de Madagascar"
   },
-  "Mesopotamia": {
-   "de": "Mesopotamien",
-   "en": "Mesopotamia",
-   "es": "Mesopotamia",
-   "fr": "Mésopotamie",
-   "it": "Mesopotamia",
-   "pt": "Mesopotâmia"
-  },
   "Mexico": {
    "de": "Mexiko",
    "en": "Mexico",
@@ -17493,22 +15829,6 @@
    "fr": "Modène",
    "it": "Modena",
    "pt": "Módena"
-  },
-  "Moldova": {
-   "de": "Moldau",
-   "en": "Moldova",
-   "es": "Moldavia",
-   "fr": "Moldavie",
-   "it": "Moldavia",
-   "pt": "Moldávia"
-  },
-  "Mongolia": {
-   "de": "Mongolei",
-   "en": "Mongolia",
-   "es": "Mongolia",
-   "fr": "Mongolie",
-   "it": "Mongolia",
-   "pt": "Mongólia"
   },
   "Montenegro": {
    "de": "Montenegro",
@@ -17554,14 +15874,6 @@
    "en": "Mudburra"
   },
   "Murrinh-patha": {},
-  "Muscat and Oman": {
-   "de": "Mascat und Oman",
-   "en": "Muscat and Oman",
-   "es": "Sultanato de Mascate y Omán",
-   "fr": "Mascate et Oman",
-   "it": "Sultanato di Mascate e Oman",
-   "pt": "Mascate e Omã"
-  },
   "Mysore": {
    "de": "Mysuru",
    "en": "Mysore",
@@ -17579,14 +15891,6 @@
   },
   "Nakako": {
    "en": "Nakako"
-  },
-  "Namibia": {
-   "de": "Namibia",
-   "en": "Namibia",
-   "es": "Namibia",
-   "fr": "Namibie",
-   "it": "Namibia",
-   "pt": "Namíbia"
   },
   "Nana": {
    "de": "Nana",
@@ -17658,22 +15962,6 @@
    "it": "Indie orientali olandesi",
    "pt": "Índias Orientais Holandesas"
   },
-  "New Caledonia": {
-   "de": "Neukaledonien",
-   "en": "New Caledonia",
-   "es": "Nueva Caledonia",
-   "fr": "Nouvelle-Calédonie",
-   "it": "Nuova Caledonia",
-   "pt": "Nova Caledónia"
-  },
-  "New Hebrides": {
-   "de": "Kondominium Neue Hebriden",
-   "en": "New Hebrides",
-   "es": "Nuevas Hébridas",
-   "fr": "condominium des Nouvelles-Hébrides",
-   "it": "Condominio delle Nuove Ebridi",
-   "pt": "Novas Hébridas"
-  },
   "New South Wales": {
    "de": "New South Wales",
    "en": "New South Wales",
@@ -17681,14 +15969,6 @@
    "fr": "Nouvelle-Galles du Sud",
    "it": "Nuovo Galles del Sud",
    "pt": "Nova Gales do Sul"
-  },
-  "New Zealand": {
-   "de": "Neuseeland",
-   "en": "New Zealand",
-   "es": "Nueva Zelanda",
-   "fr": "Nouvelle-Zélande",
-   "it": "Nuova Zelanda",
-   "pt": "Nova Zelândia"
   },
   "Ngaanyatjarra": {
    "en": "Ngaanyatjarra"
@@ -17756,22 +16036,6 @@
    "it": "Nicaragua",
    "pt": "Nicarágua"
   },
-  "Niger": {
-   "de": "Niger",
-   "en": "Niger",
-   "es": "Níger",
-   "fr": "Niger",
-   "it": "Niger",
-   "pt": "Níger"
-  },
-  "Nigeria": {
-   "de": "Nigeria",
-   "en": "Nigeria",
-   "es": "Nigeria",
-   "fr": "Nigeria",
-   "it": "Nigeria",
-   "pt": "Nigéria"
-  },
   "Nimanburu": {
    "en": "Nimanburu"
   },
@@ -17791,14 +16055,6 @@
    "it": "Ankole",
    "pt": "Ankole"
   },
-  "Northern Rhodesia": {
-   "de": "Nordrhodesien",
-   "en": "Northern Rhodesia",
-   "es": "Rodesia del Norte",
-   "fr": "Rhodésie du Nord",
-   "it": "Rhodesia Settentrionale",
-   "pt": "Rodésia do Norte"
-  },
   "Northern Territory": {
    "de": "Nordterritorium",
    "en": "Northern Territory",
@@ -17806,14 +16062,6 @@
    "fr": "Territoire du Nord",
    "it": "Territorio del Nord",
    "pt": "Território do Norte"
-  },
-  "Norway": {
-   "de": "Norwegen",
-   "en": "Norway",
-   "es": "Noruega",
-   "fr": "Norvège",
-   "it": "Norvegia",
-   "pt": "Noruega"
   },
   "Nungali": {
    "en": "Nungali"
@@ -17830,14 +16078,6 @@
    "fr": "Nyangumarta",
    "it": "Nyangumarta",
    "pt": "Nyangumarta"
-  },
-  "Nyasaland": {
-   "de": "Njassaland",
-   "en": "Nyasaland",
-   "es": "Nyasalandia",
-   "fr": "Nyassaland",
-   "it": "Nyasaland",
-   "pt": "Niassalândia"
   },
   "Nyikina": {
    "de": "Nyigina",
@@ -17891,14 +16131,6 @@
    "it": "Impero ottomano",
    "pt": "Império Otomano"
   },
-  "Ottoman Sultanate": {
-   "de": "Osmanisches Reich",
-   "en": "Ottoman Empire",
-   "es": "Imperio otomano",
-   "fr": "Empire ottoman",
-   "it": "Impero ottomano",
-   "pt": "Império Otomano"
-  },
   "Oudh": {
    "en": "Oudh State",
    "es": "Estado de Oudh",
@@ -17921,14 +16153,6 @@
    "it": "OYO",
    "pt": "Oyo"
   },
-  "Pakistan": {
-   "de": "Pakistan",
-   "en": "Pakistan",
-   "es": "Pakistán",
-   "fr": "Pakistan",
-   "it": "Pakistan",
-   "pt": "Paquistão"
-  },
   "Palatinate": {
    "de": "Palatinat",
    "en": "Palatinate",
@@ -17941,14 +16165,6 @@
    "en": "Bailgu"
   },
   "Pampas cultures": {},
-  "Panama": {
-   "de": "Panama",
-   "en": "Panama",
-   "es": "Panamá",
-   "fr": "Panama",
-   "it": "Panama",
-   "pt": "Panamá"
-  },
   "Papal States": {
    "de": "Kirchenstaat",
    "en": "Papal States",
@@ -18021,14 +16237,6 @@
    "fr": "Pitjantjatjara",
    "it": "Pitjantjatjara"
   },
-  "Poland": {
-   "de": "Polen",
-   "en": "Poland",
-   "es": "Polonia",
-   "fr": "Pologne",
-   "it": "Polonia",
-   "pt": "Polónia"
-  },
   "Polynesians": {
    "de": "Polynesier",
    "en": "Polynesians",
@@ -18077,14 +16285,6 @@
    "it": "Prussia",
    "pt": "Prússia"
   },
-  "Puerto Rico": {
-   "de": "Puerto Rico",
-   "en": "Puerto Rico",
-   "es": "Puerto Rico",
-   "fr": "Porto Rico",
-   "it": "Porto Rico",
-   "pt": "Porto Rico"
-  },
   "Punuba": {
    "en": "Bunuba people"
   },
@@ -18124,14 +16324,6 @@
    "it": "Rabih al-Zubayr",
    "pt": "Rabih az-Zubayr"
   },
-  "Rapa Nui": {
-   "de": "Osterinsel",
-   "en": "Easter Island",
-   "es": "Isla de Pascua",
-   "fr": "île de Pâques",
-   "it": "isola di Pasqua",
-   "pt": "Ilha de Páscoa"
-  },
   "Rattanakosin Kingdom": {
    "de": "Königreich Rattanakosin",
    "en": "Rattanakosin Kingdom",
@@ -18157,15 +16349,6 @@
    "it": "Repubblica di Cracovia",
    "pt": "Cidade Livre de Cracóvia"
   },
-  "Rhodesia": {
-   "de": "Rhodesien",
-   "en": "Rhodesia",
-   "es": "Rodesia",
-   "fr": "Rhodésie",
-   "it": "Rhodesia",
-   "pt": "Rodésia"
-  },
-  "Rio De Oro": {},
   "Romania": {
    "de": "Rumänien",
    "en": "Romania",
@@ -18173,14 +16356,6 @@
    "fr": "Roumanie",
    "it": "Romania",
    "pt": "Roménia"
-  },
-  "Russia": {
-   "de": "Russland",
-   "en": "Russia",
-   "es": "Rusia",
-   "fr": "Russie",
-   "it": "Russia",
-   "pt": "Rússia"
   },
   "Russian Empire": {
    "de": "Russisches Kaiserreich",
@@ -18197,14 +16372,6 @@
    "fr": "Rwanda",
    "it": "Ruanda",
    "pt": "Ruanda"
-  },
-  "Saar Protectorate": {
-   "de": "Saarprotektorat",
-   "en": "Saar Protectorate",
-   "es": "Protectorado del Sarre",
-   "fr": "Sarre",
-   "it": "Protettorato della Saar",
-   "pt": "Protectorado de Sarre"
   },
   "Saint Barthelemy": {
    "de": "Saint-Barthélemy",
@@ -18246,22 +16413,6 @@
    "it": "Saint Vincent e Grenadine",
    "pt": "São Vicente e Granadinas"
   },
-  "Saipan": {
-   "de": "Saipan",
-   "en": "Saipan",
-   "es": "Saipán",
-   "fr": "Saïpan",
-   "it": "Saipan",
-   "pt": "Saipã"
-  },
-  "Sakhalin": {
-   "de": "Sachalin",
-   "en": "Sakhalin",
-   "es": "Sajalín",
-   "fr": "Sakhaline",
-   "it": "Sachalin",
-   "pt": "Sacalina"
-  },
   "Samoa": {
    "de": "Samoa",
    "en": "Samoa",
@@ -18277,14 +16428,6 @@
    "fr": "Saint-Marin",
    "it": "San Marino",
    "pt": "San Marino"
-  },
-  "Saudi Arabia": {
-   "de": "Saudi-Arabien",
-   "en": "Saudi Arabia",
-   "es": "Arabia Saudí",
-   "fr": "Arabie saoudite",
-   "it": "Arabia Saudita",
-   "pt": "Arábia Saudita"
   },
   "Saxony": {
    "de": "Sachsen",
@@ -18310,7 +16453,6 @@
    "it": "Schleswig",
    "pt": "Ducado de Schleswig"
   },
-  "Second Samori Empire": {},
   "Senegal": {
    "de": "Senegal",
    "en": "Senegal",
@@ -18341,14 +16483,6 @@
    "it": "Shuar",
    "pt": "Shuaras"
   },
-  "Siam": {
-   "de": "Thailand",
-   "en": "Thailand",
-   "es": "Tailandia",
-   "fr": "Thaïlande",
-   "it": "Tailandia",
-   "pt": "Tailândia"
-  },
   "Sierra Leone": {
    "de": "Sierra Leone",
    "en": "Sierra Leone",
@@ -18364,22 +16498,6 @@
    "fr": "Sikkim",
    "it": "Sikkim",
    "pt": "Siquim"
-  },
-  "Slovakia": {
-   "de": "Slowakei",
-   "en": "Slovakia",
-   "es": "Eslovaquia",
-   "fr": "Slovaquie",
-   "it": "Slovacchia",
-   "pt": "Eslováquia"
-  },
-  "Slovenia": {
-   "de": "Slowenien",
-   "en": "Slovenia",
-   "es": "Eslovenia",
-   "fr": "Slovénie",
-   "it": "Slovenia",
-   "pt": "Eslovénia"
   },
   "Sokoto Caliphate": {
    "de": "Kalifat von Sokoto",
@@ -18405,14 +16523,6 @@
    "it": "Sotho",
    "pt": "Sotho"
   },
-  "South Africa": {
-   "de": "Südafrika",
-   "en": "South Africa",
-   "es": "Sudáfrica",
-   "fr": "Afrique du Sud",
-   "it": "Sudafrica",
-   "pt": "África do Sul"
-  },
   "South Australia": {
    "de": "Süd-Australien",
    "en": "South Australia",
@@ -18420,31 +16530,6 @@
    "fr": "Australie-Méridionale",
    "it": "Australia Meridionale",
    "pt": "Austrália Meridional"
-  },
-  "South Russia": {
-   "de": "South Russia",
-   "en": "South Russia",
-   "es": "South Russia",
-   "fr": "South Russia",
-   "it": "South Russia",
-   "pt": "South Russia"
-  },
-  "Southern Cameroon": {},
-  "Southern Rhodesia": {
-   "de": "Südrhodesien",
-   "en": "Southern Rhodesia",
-   "es": "Rodesia del Sur",
-   "fr": "Rhodésie du Sud",
-   "it": "Rhodesia Meridionale",
-   "pt": "Rodésia do Sul"
-  },
-  "Soviet occupation zone in Germany": {
-   "de": "Sowjetische Besatzungszone",
-   "en": "Soviet occupation zone of Germany",
-   "es": "Zona de ocupación soviética",
-   "fr": "zone d'occupation soviétique en Allemagne",
-   "it": "Zona di occupazione sovietica",
-   "pt": "Zona de ocupação soviética na Alemanha"
   },
   "Spain": {
    "de": "Spanien",
@@ -18461,38 +16546,6 @@
    "fr": "Guinée espagnole",
    "it": "Guinea spagnola",
    "pt": "Guiné Espanhola"
-  },
-  "Spanish Morocco": {
-   "de": "Spanisch-Marokko",
-   "en": "Spanish protectorate in Morocco",
-   "es": "Protectorado Español en Marruecos",
-   "fr": "protectorat espagnol au Maroc",
-   "it": "Protettorato spagnolo del Marocco",
-   "pt": "Marrocos Espanhol"
-  },
-  "Spanish Sahara": {
-   "de": "Spanisch-Sahara",
-   "en": "Spanish Sahara",
-   "es": "Sahara español",
-   "fr": "Sahara espagnol",
-   "it": "Sahara spagnolo",
-   "pt": "Sara Espanhol"
-  },
-  "Sri Lanka": {
-   "de": "Sri Lanka",
-   "en": "Sri Lanka",
-   "es": "Sri Lanka",
-   "fr": "Sri Lanka",
-   "it": "Sri Lanka",
-   "pt": "Sri Lanka"
-  },
-  "Sudan": {
-   "de": "Sudan",
-   "en": "Sudan",
-   "es": "Sudán",
-   "fr": "Soudan",
-   "it": "Sudan",
-   "pt": "Sudão"
   },
   "Sultanate of Damagaram": {
    "de": "Sultanat Zinder",
@@ -18514,14 +16567,6 @@
    "it": "Sultanato di Zanzibar",
    "pt": "Sultanato de Zanzibar"
   },
-  "Suriname": {
-   "de": "Suriname",
-   "en": "Suriname",
-   "es": "Surinam",
-   "fr": "Suriname",
-   "it": "Suriname",
-   "pt": "Suriname"
-  },
   "Swaziland": {
    "de": "Eswatini",
    "en": "Eswatini",
@@ -18529,14 +16574,6 @@
    "fr": "Eswatini",
    "it": "Eswatini",
    "pt": "Essuatíni"
-  },
-  "Sweden": {
-   "de": "Schweden",
-   "en": "Sweden",
-   "es": "Suecia",
-   "fr": "Suède",
-   "it": "Svezia",
-   "pt": "Suécia"
   },
   "Sweden–Norway": {
    "de": "Union zwischen Schweden und Norwegen",
@@ -18554,14 +16591,6 @@
    "it": "Svizzera",
    "pt": "Suíça"
   },
-  "Syria": {
-   "de": "Syrien",
-   "en": "Syria",
-   "es": "Siria",
-   "fr": "Syrie",
-   "it": "Siria",
-   "pt": "Síria"
-  },
   "Taiwan": {
    "de": "Taiwan",
    "en": "Taiwan",
@@ -18570,22 +16599,6 @@
    "it": "Taiwan",
    "pt": "Taiwan"
   },
-  "Tajikistan": {
-   "de": "Tadschikistan",
-   "en": "Tajikistan",
-   "es": "Tayikistán",
-   "fr": "Tadjikistan",
-   "it": "Tagikistan",
-   "pt": "Tajiquistão"
-  },
-  "Tanzania, United Republic of": {
-   "de": "Tansania",
-   "en": "Tanzania",
-   "es": "Tanzania",
-   "fr": "Tanzanie",
-   "it": "Tanzania",
-   "pt": "Tanzânia"
-  },
   "Teke": {
    "de": "Teke",
    "en": "Teke",
@@ -18593,14 +16606,6 @@
    "fr": "Teke",
    "it": "Teke",
    "pt": "Teke"
-  },
-  "Thailand": {
-   "de": "Thailand",
-   "en": "Thailand",
-   "es": "Tailandia",
-   "fr": "Thaïlande",
-   "it": "Tailandia",
-   "pt": "Tailândia"
   },
   "Thalanyji": {
    "en": "Thalandji"
@@ -18619,14 +16624,6 @@
    "it": "Turingia",
    "pt": "Turíngia"
   },
-  "Tibet": {
-   "de": "Tibet",
-   "en": "Tibet",
-   "es": "Tíbet",
-   "fr": "Tibet",
-   "it": "Tibet",
-   "pt": "Tibete"
-  },
   "Tjalkanti": {},
   "Tjerratj": {
    "de": "Kuwema language",
@@ -18640,22 +16637,6 @@
    "en": "Tjupany",
    "fr": "tjupany"
   },
-  "Togo": {
-   "de": "Togo",
-   "en": "Togo",
-   "es": "Togo",
-   "fr": "Togo",
-   "it": "Togo",
-   "pt": "Togo"
-  },
-  "Togoland": {
-   "de": "Togo",
-   "en": "Togoland",
-   "es": "Togo",
-   "fr": "Togoland",
-   "it": "Togoland",
-   "pt": "Togolândia"
-  },
   "Tonga": {
    "de": "Tonga",
    "en": "Tonga",
@@ -18663,14 +16644,6 @@
    "fr": "Tonga",
    "it": "Tonga",
    "pt": "Tonga"
-  },
-  "Tonkin": {
-   "de": "Tonkin",
-   "en": "Tonkin",
-   "es": "Tonkín",
-   "fr": "Tonkin",
-   "it": "Tonchino",
-   "pt": "Tonkin"
   },
   "Transvaal": {
    "de": "Transvaal",
@@ -18693,14 +16666,6 @@
    "fr": "Trinité",
    "it": "Trinidad",
    "pt": "Trindade"
-  },
-  "Tripolitana": {
-   "de": "Tripolitanien",
-   "en": "Tripolitania",
-   "es": "Tripolitania",
-   "fr": "Tripolitaine",
-   "it": "Tripolitania",
-   "pt": "Tripolitânia"
   },
   "Tripolitania": {
    "de": "Tripolitanien",
@@ -18727,14 +16692,6 @@
    "it": "Tunisi",
    "pt": "Tunes"
   },
-  "Tunisia": {
-   "de": "Tunesien",
-   "en": "Tunisia",
-   "es": "Túnez",
-   "fr": "Tunisie",
-   "it": "Tunisia",
-   "pt": "Tunísia"
-  },
   "Turan": {
    "de": "Turan",
    "en": "Turan",
@@ -18742,31 +16699,6 @@
    "fr": "Touran",
    "it": "Tūrān",
    "pt": "Turã"
-  },
-  "Turkey": {
-   "de": "Türkei",
-   "en": "Turkey",
-   "es": "Turquía",
-   "fr": "Turquie",
-   "it": "Turchia",
-   "pt": "Turquia"
-  },
-  "Turkish Cypriot-administered area": {},
-  "Turkmenistan": {
-   "de": "Turkmenistan",
-   "en": "Turkmenistan",
-   "es": "Turkmenistán",
-   "fr": "Turkménistan",
-   "it": "Turkmenistan",
-   "pt": "Turquemenistão"
-  },
-  "Turks and Caicos Islands": {
-   "de": "Turks- und Caicosinseln",
-   "en": "Turks and Caicos Islands",
-   "es": "Islas Turcas y Caicos",
-   "fr": "Îles Turques et Caïques",
-   "it": "Turks e Caicos",
-   "pt": "Ilhas Turcas e Caicos"
   },
   "Tuscany": {
    "de": "Toskana",
@@ -18784,30 +16716,6 @@
    "it": "Impero Tu'i Tonga",
    "pt": "Império Tu'i Tonga"
   },
-  "USSR": {
-   "de": "Sowjetunion",
-   "en": "Soviet Union",
-   "es": "Unión Soviética",
-   "fr": "Union soviétique",
-   "it": "Unione Sovietica",
-   "pt": "União Soviética"
-  },
-  "Uganda": {
-   "de": "Uganda",
-   "en": "Uganda",
-   "es": "Uganda",
-   "fr": "Ouganda",
-   "it": "Uganda",
-   "pt": "Uganda"
-  },
-  "Ukraine": {
-   "de": "Ukraine",
-   "en": "Ukraine",
-   "es": "Ucrania",
-   "fr": "Ukraine",
-   "it": "Ucraina",
-   "pt": "Ucrânia"
-  },
   "Umida": {
    "en": "Umiida"
   },
@@ -18816,22 +16724,6 @@
   },
   "Unggumi": {
    "en": "Unggumi"
-  },
-  "Union of South Africa": {
-   "de": "Südafrikanische Union",
-   "en": "Union of South Africa",
-   "es": "Unión Sudafricana",
-   "fr": "union d'Afrique du Sud",
-   "it": "Unione Sudafricana",
-   "pt": "União Sul-Africana"
-  },
-  "United Arab Emirates": {
-   "de": "Vereinigte Arabische Emirate",
-   "en": "United Arab Emirates",
-   "es": "Emiratos Árabes Unidos",
-   "fr": "Émirats arabes unis",
-   "it": "Emirati Arabi Uniti",
-   "pt": "Emirados Árabes Unidos"
   },
   "United Kingdom": {
    "de": "Vereinigtes Königreich",
@@ -18889,14 +16781,6 @@
    "it": "Uruguay",
    "pt": "Uruguai"
   },
-  "Uzbekistan": {
-   "de": "Usbekistan",
-   "en": "Uzbekistan",
-   "es": "Uzbekistán",
-   "fr": "Ouzbékistan",
-   "it": "Uzbekistan",
-   "pt": "Usbequistão"
-  },
   "Venetia": {
    "de": "Venetia",
    "en": "Venetia",
@@ -18951,14 +16835,6 @@
    "it": "Victoria",
    "pt": "Victoria"
   },
-  "Vietnam": {
-   "de": "Vietnam",
-   "en": "Vietnam",
-   "es": "Vietnam",
-   "fr": "Vietnam",
-   "it": "Vietnam",
-   "pt": "Vietname"
-  },
   "Wadai Empire": {
    "de": "Reich Wadai",
    "en": "Ouaddai Empire",
@@ -18977,7 +16853,6 @@
    "fr": "nyungar",
    "it": "noongar"
   },
-  "Walbis Bay": {},
   "Waldeck": {
    "de": "Waldeck",
    "en": "Waldeck"
@@ -19046,14 +16921,6 @@
    "en": "Wajarri"
   },
   "Wawula": {},
-  "West Germany": {
-   "de": "Bundesrepublik Deutschland bis 1990",
-   "en": "West Germany",
-   "es": "Alemania Occidental",
-   "fr": "Allemagne de l'Ouest",
-   "it": "Germania Ovest",
-   "pt": "Alemanha Ocidental"
-  },
   "Western Australia": {
    "de": "Westaustralien",
    "en": "Western Australia",
@@ -19062,14 +16929,6 @@
    "it": "Australia Occidentale",
    "pt": "Austrália Ocidental"
   },
-  "Western Sahara": {
-   "de": "Westsahara",
-   "en": "Western Sahara",
-   "es": "Sahara Occidental",
-   "fr": "Sahara occidental",
-   "it": "Sahara Occidentale",
-   "pt": "Sara Ocidental"
-  },
   "Wetzlar": {
    "de": "Wetzlar",
    "en": "Wetzlar",
@@ -19077,14 +16936,6 @@
    "fr": "Wetzlar",
    "it": "Wetzlar",
    "pt": "Wetzlar"
-  },
-  "White Russia": {
-   "de": "White Russia",
-   "en": "White Russia",
-   "es": "White Russia",
-   "fr": "White Russia",
-   "it": "White Russia",
-   "pt": "White Russia"
   },
   "Wiilman": {
    "en": "Wiilman"
@@ -19121,14 +16972,6 @@
    "fr": "Xhosa",
    "it": "Xhosa",
    "pt": "Xhosa"
-  },
-  "Xinjiang": {
-   "de": "Xinjiang",
-   "en": "Xinjiang",
-   "es": "Sinkiang",
-   "fr": "Xinjiang",
-   "it": "Xinjiang",
-   "pt": "Xinjiang"
   },
   "Yaka": {
    "de": "Yaka",
@@ -19177,32 +17020,8 @@
   "Yuat": {
    "en": "Yuat"
   },
-  "Yugoslavia": {
-   "de": "Jugoslawien",
-   "en": "Yugoslavia",
-   "es": "Yugoslavia",
-   "fr": "Yougoslavie",
-   "it": "Jugoslavia",
-   "pt": "Jugoslávia"
-  },
   "Yulparitja": {
    "en": "Nangatara"
-  },
-  "Zaire": {
-   "de": "Zaire",
-   "en": "Zaire",
-   "es": "Zaire",
-   "fr": "Zaïre",
-   "it": "Zaire",
-   "pt": "Zaire"
-  },
-  "Zambia": {
-   "de": "Sambia",
-   "en": "Zambia",
-   "es": "Zambia",
-   "fr": "Zambie",
-   "it": "Zambia",
-   "pt": "Zâmbia"
   },
   "Zanzibar": {
    "de": "Sansibar",
@@ -19211,14 +17030,6 @@
    "fr": "Zanzibar",
    "it": "Zanzibar",
    "pt": "Zanzibar"
-  },
-  "Zimbabwe": {
-   "de": "Simbabwe",
-   "en": "Zimbabwe",
-   "es": "Zimbabue",
-   "fr": "Zimbabwe",
-   "it": "Zimbabwe",
-   "pt": "Zimbábue"
   },
   "Zulu": {
    "de": "Zulu",
