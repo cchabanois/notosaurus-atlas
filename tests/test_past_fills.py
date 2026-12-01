@@ -14,13 +14,11 @@ import atlas
 FILLS = atlas.past_fills()
 
 
-def test_from_1900_no_layer_reads_historical_basemaps():
-    """Every layer from FILLED_FROM on is filled from the file; historical-basemaps is read only
-    for the layers before it (its nearest layer: atlas.build's past_layers)."""
-    assert atlas.FILLED_FROM == 1900
-    assert all(int(year) >= atlas.FILLED_FROM for year in FILLS)
-    filled = [year for year in atlas.LAYERS if year >= atlas.FILLED_FROM]
-    assert filled == [1900, 1914, 1925, 1938, 1942, 1946, 1960, 1985]
+def test_no_layer_reads_historical_basemaps():
+    """Every layer is filled from the file, from FILLED_FROM (the first) on: historical-basemaps
+    is read for none (atlas.build's past_layers reads it only before FILLED_FROM)."""
+    assert min(atlas.LAYERS) == atlas.FILLED_FROM  # (every layer: historical-basemaps read for none)
+    assert sorted(map(int, FILLS)) == sorted(atlas.LAYERS)
 
 
 @pytest.mark.parametrize("year", sorted(FILLS))

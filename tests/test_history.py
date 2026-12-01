@@ -63,6 +63,9 @@ def test_a_past_years_states_with_their_borders_then():
         (1925, ("Kingdom of Hejaz", "Sultanate of Nejd", "Kingdom of Yemen")),
         (1946, ("Groenland",)),
         (1960, ("États-Unis", "Porto Rico", "Niger")),
+        (1815, ("Congress Poland", "Kingdom of Bavaria", "Durrani Empire", "Sikh Empire", "Kingdom of Nepal")),
+        (1866, ("Tukulor Empire", "Zulu Kingdom", "Emirate of Nejd", "Sultanate of Darfur", "Mthwakazi")),
+        (1880, ("Turkish-Egyptian Sudan", "Wassoulou Empire", "Ethiopian Empire", "Bornu Empire")),
     ],
 )
 def test_the_years_of_history_lessons(year, states):
