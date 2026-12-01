@@ -286,7 +286,8 @@ When a name is shared, the one on the countries shown is taken, the largest firs
 several parts (an ocean's north and south) is drawn whole. Each takes one name alone as
 `countries` does: `rivers: "Loire"`. Every map draws the lakes and reservoirs (Natural Earth's 1:50m lakes, and its
 1:10m ones of 100 km² or more: the Volga's, the Tagus's); a river runs into them and out of
-them, its line never broken where it crosses one the map doesn't draw.
+them, its line never broken where it crosses one the map doesn't draw. A lake a river drawn
+crosses is drawn as its water, outlined in its blue: a thin reservoir reads as the river's course.
 
 #example(```typ
 #map(
