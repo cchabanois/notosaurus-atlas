@@ -100,7 +100,7 @@ The packages are not on Typst Universe yet.
 - `tools/atlas.py`: builds the data and writes `dist/notosaurus-atlas-<version>.tar.gz` and
   `dist/notosaurus-atlas-history-<version>.tar.gz` (its docstring: every source, every step);
   `tools/atlas_cache.py` keeps its steps.
-- `tools/atlas-*.json`: what Wikidata gave (places of history, straits, regions', nations' and
+- `tools/atlas-*.json`: what Wikidata gave (places of history, straits, regions', nations', rivers' and
   past states' names), committed so that the same atlas is built whatever day it is made.
 - `tools/docs.py`: the examples' images (`images`), the manual (`manual`, from
   `docs/manual.typ`) and the documentation site (`site`), its style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to
@@ -198,7 +198,7 @@ the same name: Notosaurus unpacks archives once, into a cache named after them.
     Unicode License v3 ([LICENSE-CLDR](packages/notosaurus-atlas/LICENSE-CLDR)).
   - [Maki](https://github.com/mapbox/maki) 8.0.1 by Mapbox (the map's icons, in notosaurus-atlas,
     `tools/icons.py`): CC0 1.0 ([LICENSE-Maki](packages/notosaurus-atlas/LICENSE-Maki)).
-  - [Wikidata](https://www.wikidata.org/) (places of history, straits, names): CC0.
+  - [Wikidata](https://www.wikidata.org/) (places of history, straits, names, rivers' names): CC0.
   - [OpenHistoricalMap](https://www.openhistoricalmap.org/) (past borders, in
     notosaurus-atlas-history): CC0.
   - [historical-basemaps](https://github.com/aourednik/historical-basemaps) by André Ourednik
