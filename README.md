@@ -165,20 +165,28 @@ the images again and commit them.
 
 ## Releasing
 
-A full build needs the network for long (Overpass) and some 12 minutes, so releases are made
-locally, not in CI: raise `version` in both `typst.toml` (and the version the history's `lib.typ`
-imports, the examples', the manual's and the READMEs' imports), commit, then
+Releases are made by CI. After every merge on `main`, `.github/workflows/draft-release.yml` keeps a
+draft GitHub release ready for the packages' version: both archives built from `main` (from the
+release `sources`, no server asked), checked to hold the commit's own files, tested, the manual
+compiled, the three attached with their sha256 in the notes, downloaded back and compared
+(`tools/release.sh --draft`). To release: raise `version` in both `typst.toml` (and the version
+the history's `lib.typ` imports, the examples', the manual's and the READMEs' imports) in a pull
+request; once it is merged and the draft made, publish the draft on GitHub, which tags
+`v<version>` at that commit. Once a version is published, nothing is drafted until it is raised.
+
+A pre-release of a branch, `v<version>-rc.<n>` (data to try in Notosaurus first): run the
+workflow by hand on that branch, `rc` its number; it is published at once.
+
+The same by hand, from a clean checkout as origin has it, gh signed in:
 
 ```sh
-tools/release.sh [sources folder]
+tools/release.sh [--rc <n> | --draft] [--dry-run] [sources folder]
 ```
 
-builds both archives, runs the tests on them, compiles the manual, tags `v<version>` and creates
-the GitHub release with the three attached (the archives' sha256 in the notes). When the new data changes how an example draws, the
-tests say its image is outdated: build first (`tools/atlas.py`), make the images
-(`tools/docs.py images`), commit them, then `tools/release.sh --upload dist`. Notosaurus then pins them with its
-`tools/atlas_fetch.py <version>`. Never rebuild a released version under the same name:
-Notosaurus unpacks archives once, into a cache named after them.
+When new data changes how an example draws, the pull request's tests say its image is outdated:
+build (`tools/atlas.py`), make the images (`tools/docs.py images`), commit them. Notosaurus then
+pins a release with its `tools/atlas_fetch.py <version>`. Never rebuild a released version under
+the same name: Notosaurus unpacks archives once, into a cache named after them.
 
 ## Licences
 

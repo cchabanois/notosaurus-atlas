@@ -9,25 +9,34 @@
 # (tools/atlas.py: downloaded once per machine), unless a folder is given. Notosaurus then takes
 # them with its tools/atlas_fetch.py.
 #
-#   tools/release.sh [--rc <n>] [--dry-run] [folder] [--refresh-history]
-#   tools/release.sh [--rc <n>] [--dry-run] --upload <folder>   # archives built already, in <folder>
+#   tools/release.sh [--rc <n> | --draft] [--dry-run] [folder] [--refresh-history]
+#   tools/release.sh [--rc <n> | --draft] [--dry-run] --upload <folder>   # archives built already, in <folder>
 #
 # --rc <n>: a pre-release, v<version>-rc.<n>, of the checkout's branch as origin has it (data to
-# try in Notosaurus before the release); --dry-run: everything but what GitHub is told, said.
+# try in Notosaurus before the release); --draft: the release left a draft, published by hand on
+# GitHub (the tag made then), the version's draft of before replaced, another version's deleted:
+# what CI does after each merge on main (.github/workflows/draft-release.yml), nothing done
+# once the version is released; --dry-run: everything but what GitHub is told, said. A draft of
+# the version (CI's) is replaced by the release made.
 # The sources the build read and the release `sources` lacks are added to it first
 # (tools/atlas_sources.py publish): every release made again from them.
 set -eu
 cd "$(dirname "$0")/.."
 python=${PYTHON:-python3}
-rc= dry= upload=
+rc= dry= upload= draft=
 while [ $# -gt 0 ]; do
   case $1 in
     --rc) rc=$2; shift 2 ;;
+    --draft) draft=1; shift ;;
     --dry-run) dry=1; shift ;;
     --upload) upload=$2; shift 2 ;;
     *) break ;;
   esac
 done
+if [ -n "$rc" ] && [ -n "$draft" ]; then
+  echo "--rc and --draft: a pre-release is published at once, the release left a draft; one of them." >&2
+  exit 1
+fi
 version=$("$python" -c 'import tomllib; print(tomllib.load(open("packages/notosaurus-atlas/typst.toml", "rb"))["package"]["version"])')
 tag=v$version${rc:+-rc.$rc}
 github() {  # what GitHub is told: said only, with --dry-run
@@ -53,7 +62,13 @@ if [ "$sha" != "$(git rev-parse "origin/$branch")" ]; then
   echo "HEAD ($sha) is not origin/$branch: pull or push first." >&2
   exit 1
 fi
-if gh release view "$tag" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+# (a draft has no tag: CI's draft of this version, replaced below; a release published, or a tag)
+drafted=$(gh release view "$tag" --json isDraft -q .isDraft 2>/dev/null || true)
+if [ "$drafted" = false ] || git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+  if [ -n "$draft" ]; then
+    echo "$tag is released already: no draft until the packages' version is raised (their typst.toml)."
+    exit 0
+  fi
   echo "$tag is released already (or tagged): raise the packages' version (their typst.toml)." >&2
   exit 1
 fi
@@ -93,7 +108,17 @@ $sums
 if [ -z "$upload" ]; then
   "$python" tools/atlas_sources.py publish --dist "$dist" ${dry:+--dry-run}
 fi
-# A draft first, at the commit checked: nothing public, no tag yet
+# A draft first, at the commit checked: nothing public, no tag yet (the version's draft of
+# before replaced; with --draft, another version's, never published, deleted)
+if [ "$drafted" = true ]; then
+  github release delete "$tag" --yes
+fi
+if [ -n "$draft" ]; then
+  gh release list --json tagName,isDraft,isPrerelease -q '.[] | select(.isDraft and (.isPrerelease | not)) | .tagName' |
+    while read -r other; do
+      if [ "$other" != "$tag" ]; then github release delete "$other" --yes; fi
+    done
+fi
 github release create "$tag" "$present" "$past" "$manual" --draft --target "$sha" --title "$title" \
   --notes "$notes" ${rc:+--prerelease}
 # Its assets downloaded back, each the one built
@@ -104,6 +129,10 @@ if [ -z "$dry" ]; then
     echo "The draft $tag's assets are not the ones built: left as a draft, nothing published." >&2
     exit 1
   }
+fi
+if [ -n "$draft" ]; then
+  echo "The draft $tag is ready at $sha: published on GitHub when the version is (the tag made then)."
+  exit 0
 fi
 # Published: the tag made now, at that commit
 github release edit "$tag" --draft=false

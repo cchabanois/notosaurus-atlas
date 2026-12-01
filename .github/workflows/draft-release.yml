@@ -1,0 +1,55 @@
+name: Draft release
+
+# After every merge on main, a draft GitHub release kept ready for the packages' version (their
+# typst.toml): both archives built from main (tools/atlas.py, its sources the release
+# `sources`'), checked, tested, the manual compiled, their sha256 in the notes, the assets
+# downloaded back and compared (tools/release.sh --draft). Publishing the draft on GitHub makes
+# the tag v<version> at that commit; Notosaurus then takes it (its tools/atlas_fetch.py). Once a
+# version is published, nothing is drafted until it is raised.
+# Run by hand on a branch with `rc`: the pre-release v<version>-rc.<rc> of that branch,
+# published at once (data to try in Notosaurus before the release).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rc:
+        description: "A pre-release's number (v<version>-rc.<n>), else the draft of the release"
+        required: false
+        default: ""
+
+permissions:
+  contents: write  # the draft release, a pre-release, the sources' release
+
+concurrency:
+  group: draft-release-${{ github.ref }}
+  cancel-in-progress: ${{ inputs.rc == '' }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45  # a cold build some 11 minutes, the tests, the manual
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      # (the steps and the sources tests.yml keeps, shared)
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/notosaurus-atlas
+            ~/.cache/notosaurus-atlas-sources
+          key: atlas-build-${{ hashFiles('tools/*.py', 'tools/*.json', 'packages/*/typst.toml') }}
+          restore-keys: atlas-build-
+      - name: The release's draft, or a pre-release
+        env:
+          RC: ${{ inputs.rc }}
+        run: |
+          if [ -n "$RC" ]; then tools/release.sh --rc "$RC"; else tools/release.sh --draft; fi
