@@ -1494,6 +1494,15 @@ def test_a_rivers_reservoirs_drawn_its_line_never_over_them(key, reservoirs):
     assert line.intersection(shapely.union_all(lakes).buffer(-0.05)).length * 111 < 1  # (km over water)
 
 
+def test_a_flow_from_a_continent_leaves_from_its_side_nearest():
+    """A flow from "Europe" (a continent, a relief of the atlas) left from its name's spot,
+    the middle of Russia, toward West Africa, its name written there: from its spot nearest the
+    other end now, its name there (a region's arrow so already: its country nearest)."""
+    (at,) = _query("read-flows", ('(from: "Europe", to: "Afrique de l\'Ouest", kind: "A")',), "r.from.at")
+    x, y = at[0] / 100, at[1] / 100
+    assert x < 15 and y < 50, (x, y)  # (its south-west: Iberia, France)
+
+
 def test_a_river_found_by_its_name_in_every_language():
     """Natural Earth names most rivers in English alone: "Douro", "Dniestr", "Irtych" were
     refused ("no river called…"). Found now by Wikidata's names, in the page's language."""

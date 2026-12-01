@@ -572,7 +572,7 @@
 }
 #let relief-place(i, name, ways, reliefs-all) = {
   let r = reliefs-all.at(i)
-  (kind: "relief", name: name, xy: r.at.first(), port: none, nodes: ways.reliefs.at(i), rings: r.r, item: r)
+  (kind: "relief", name: name, xy: r.at.first(), port: none, nodes: ways.reliefs.at(i), rings: r.r, spots: r.at, item: r)
 }
 #let find-place(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   let (bare, code) = qualified(name)
@@ -851,9 +851,14 @@
     }
     let (from, to) = (side("from"), side("to"))
     // A region's arrow leaves from (reaches) its place nearest the other end: Mexico's for
-    // Latin America toward the United States, the arrow from the region's edge
-    let nearest(s, other) = s.places.map(p => p.xy).sorted(key: q => far(q, other)).first()
-    (from: from + (at: nearest(from, to.xy)), to: to + (at: nearest(to, from.xy)),
+    // Latin America toward the United States, the arrow from the region's edge; a continent's
+    // or a sea's, its spot nearest (Europe toward West Africa: its south-west, not the middle
+    // of Russia its name is written on)
+    let nearest(s, other) = s.places.map(p => p.at("spots", default: (p.xy,))).join().sorted(key: q => far(q, other)).first()
+    let from-at = nearest(from, to.xy)
+    let to-at = nearest(to, from-at)
+    let from-at = nearest(from, to-at)
+    (from: from + (at: from-at), to: to + (at: to-at),
      kind: f.at("kind", default: none), value: value, label: f.at("label", default: none))
   })
 }
@@ -1691,7 +1696,8 @@
       (p, a, toward)
     })
   }).join(default: ())
-  passed += arrows.map(f => (f.from.places, f.to.places).filter(ps => ps.len() == 1).map(ps => (ps.first(), ps.first().xy, ps.first().xy))).join(default: ())
+  // (a flow's end: named where its arrow leaves or comes)
+  passed += arrows.map(f => (f.from, f.to).filter(e => e.places.len() == 1).map(e => (e.places.first(), e.at, e.at))).join(default: ())
   let water-style(n) = text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n)
   let ticks = ()  // a cape's small dot
   for (p, at, toward) in passed {
@@ -1699,7 +1705,11 @@
     said.push(p.name)
     // (a sea or an ocean named on itself: its own place nearest that point, in the frame; a
     // strait's is the strait)
-    let (x, y) = if p.kind in ("country", "relief") { p.xy } else if p.kind == "water" {
+    // (a continent or a mountain range: its spot nearest where the way or the arrow meets it,
+    // Europe's south-west for an arrow from it to West Africa, not Russia's middle)
+    let (x, y) = if p.kind == "relief" and p.at("spots", default: ()).len() > 1 {
+      p.spots.sorted(key: q => far(q, toward)).first()
+    } else if p.kind in ("country", "relief") { p.xy } else if p.kind == "water" {
       let spots = p.spots.map(((sx, sy)) => (toward.at(0) + east(sx - toward.at(0)), sy))
       let seen = spots.filter(((sx, sy)) => inside((seen-x(sx), sy)))
       (if seen.len() > 0 { seen } else { (at,) }).sorted(key: q => far(q, toward)).first()
