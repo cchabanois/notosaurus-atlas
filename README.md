@@ -201,13 +201,12 @@ the same name: Notosaurus unpacks archives once, into a cache named after them.
   - [Wikidata](https://www.wikidata.org/) (places of history, straits, names, rivers' names): CC0.
   - [OpenHistoricalMap](https://www.openhistoricalmap.org/) (past borders, in
     notosaurus-atlas-history): CC0.
-  - [historical-basemaps](https://github.com/aourednik/historical-basemaps) by André Ourednik
-    (the land OpenHistoricalMap leaves to no state in 1815, 1866 and 1880, in
-    notosaurus-atlas-history): GPL-3.0
-    ([LICENSE-historical-basemaps](packages/notosaurus-atlas-history/LICENSE-historical-basemaps)).
-    Those years' borders are derived from it, so they are GPL-3.0 too, and a map drawn of those
-    years reproduces them. From 1900 on, the states OpenHistoricalMap lacks are made of Natural
-    Earth's countries and divisions (`tools/atlas-past-fills.json`): they owe nothing to it.
+  - The states OpenHistoricalMap lacks (in notosaurus-atlas-history) are made of Natural Earth's
+    countries and divisions (`tools/atlas-past-fills.json`), named by Wikidata. No year's borders
+    owe anything to [historical-basemaps](https://github.com/aourednik/historical-basemaps) by
+    André Ourednik any more; its licence, GPL-3.0
+    ([LICENSE-historical-basemaps](packages/notosaurus-atlas-history/LICENSE-historical-basemaps)),
+    and the package's stay until a release built without it.
 
   Each package's `NOTICE` says which of its files comes from where.
 - `tests/fonts/DejaVuSans.ttf`: DejaVu fonts licence ([its text](tests/fonts/DejaVuSans-LICENSE.txt)).

@@ -262,7 +262,7 @@ BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for t
 # (`join`: its Wikidata item or English name, the Ottoman Empire's Libya); `within`, a box of a
 # division's (west, south, east, north); `source`, what its borders and date were checked against
 FILLS_FILE = ROOT / "tools" / "atlas-past-fills.json"
-FILLED_FROM = 1900
+FILLED_FROM = 1815
 # Each layer: the day its borders are taken on, and the years it stands for; another year has none
 LAYERS = {
     1815: ("1815-07-01", 1815, 1858),  # the Congress of Vienna's Europe
@@ -350,7 +350,7 @@ RULED = {
     "Philippine Executive Commission": "Japan",
 }
 # OHM's states Wikidata has no item for, by OHM's English name: ALSO gives them their short names
-OHM_ONLY = ("North Vietnam", "Empire of Japan")
+OHM_ONLY = ("North Vietnam", "Empire of Japan", "Japan")
 # historical-basemaps' names that are not Wikipedia's articles (where their names come from)
 ARTICLES = {
     "Germany (Soviet)": "Soviet occupation zone in Germany",
@@ -419,6 +419,7 @@ ALSO = {
     "Federal People's Republic of Yugoslavia": YUGOSLAVIA,
     "Socialist Federal Republic of Yugoslavia": YUGOSLAVIA,
     "Dominion of Newfoundland": "Terre-Neuve|Newfoundland|Neufundland|Terranova|Terra Nova",
+    "French Senegal": "Sénégal|Senegal|Sénégal français|Französisch-Senegal|Senegal francés|Senegal francese",
     "British Raj": "Inde britannique|Empire des Indes|Raj britannique|British India|Britisch-Indien|India británica"
     "|India britannica|Índia Britânica",
     "Union of South Africa": "Union sud-africaine|Union de l'Afrique du Sud|Südafrikanische Union|Unión Sudafricana"
@@ -1155,6 +1156,7 @@ def past_states(
         print(f"  {year}: {len(filled)} states of historical-basemaps on the land OHM leaves: {said}")
     # the states OHM lacks, from FILLS_FILE, and the land it left out of its own states: each
     # only on the land it leaves to none
+    empty = []
     for fill in fills or []:
         land = shapely.union_all([fill_land[code] for code in fill["land"]])
         if "within" in fill:  # (west, south, east, north: a part of a division)
@@ -1164,10 +1166,16 @@ def past_states(
         made = shapely.MultiPolygon([p for g in polygons for p in parts(g)])
         said = fill.get("en") or fill["join"]
         if made.area < SMALLEST:
-            raise ValueError(f"{year}: {said}: no land OHM leaves to none there ({FILLS_FILE.name}): OHM has it?")
+            empty.append(said)
+            continue
         left = shapely.make_valid(left.difference(made))
         if "join" in fill:  # (OHM's state, by its Wikidata item or its English name)
-            ohm = [s for s in states if "tags" in s and fill["join"] in (s["tags"].get("wikidata"), english(s["tags"]))]
+            ohm = [
+                s
+                for s in states
+                if "tags" in s
+                and (fill["join"] in (s["tags"].get("wikidata"), english(s["tags"])) or fill["join"] in s["n"])
+            ]
             if not ohm:
                 raise ValueError(f"{year}: OHM has no state {fill['join']} to join land to ({FILLS_FILE.name})")
             ohm[0]["shape"] = shapely.make_valid(ohm[0]["shape"].union(made))
@@ -1176,6 +1184,8 @@ def past_states(
         if fill.get("ruler"):
             tags |= {"colony_of": fill["ruler"], "place": "territory"}
         states.append(name_state({"key": f"fill-{fill['item']}", "tags": tags, "shape": made}, year, named, today))
+    if empty:
+        raise ValueError(f"{year}: no land OHM leaves to none for {', '.join(empty)} ({FILLS_FILE.name}): OHM has it?")
     # (what is still left to none, by today's country: a gap to fill, or land no state held)
     if year >= FILLED_FROM:
         gaps = sorted(
@@ -1857,6 +1867,7 @@ RIVERS_FILE = ROOT / "tools" / "atlas-rivers.json"  # what Wikidata gave for the
 # Wikidata's watercourses (a river, a stream, a canal…: watercourse and its subclasses)
 WATERCOURSE = "Q355304"
 RIVER_NEAR = 1  # degrees: a Wikidata watercourse's point this near a river's box is that river's
+RIVER_PIECES = 3  # degrees: a river's piece this near another of its name found is the same river
 # A river's name as Wikidata labels it with a word for river ("fleuve Columbia", "Rio Ob", "Río
 # Irtich", "Columbia River" copied into German): the word left off on the map, unless the
 # river's English name has it ("Rio Grande"), its whole label a key still
@@ -1868,6 +1879,27 @@ def river_key(river: dict) -> str:
     english = river["n"][river["ln"][1]] if river.get("ln") and river["ln"][1] >= 0 else river["n"][0]
     x0, y0, x1, y1 = river["b"]
     return f"{english} {round((x0 + x1) / 2 / SCALE)} {round((y0 + y1) / 2 / SCALE)}"
+
+
+def river_variants(name: str) -> list[str]:
+    """The labels a river is looked for by: its name as Natural Earth writes it, without its
+    accents and apostrophes ("Purús": "Purus", "Tom’": "Tom"), each with " River" too."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    plain = re.sub(r"[’'ʼ`]", "", plain)
+    return sorted({v for base in (name, plain) for v in (base, f"{base} River")})
+
+
+def chosen_river(items: list[str], points: dict, links: dict, line) -> str | None:
+    """Among Wikidata's watercourses of a river's name near it, the river: the only one; else
+    the one far better known (its Wikipedias: the Congo, not an Angolan stream of its name);
+    else the nearest to its line by far; else none."""
+    if len(items) == 1:
+        return items[0]
+    known = sorted(items, key=lambda i: -links.get(i, 0))
+    if links.get(known[0], 0) >= max(3, 3 * links.get(known[1], 0)):
+        return known[0]
+    far = sorted((min(line.distance(shapely.Point(p)) for p in points[i]), i) for i in items)
+    return far[0][1] if far[0][0] < 0.5 and far[1][0] > 2 * far[0][0] else None
 
 
 def short_river(label: str, english: str) -> str:
@@ -1890,9 +1922,10 @@ def short_river(label: str, english: str) -> str:
 def river_labels(rivers_found: list, refresh: bool = False) -> dict[str, dict]:
     """Each river's Wikidata item and labels in the page's languages (CC0), by river_key, as
     RIVERS_FILE keeps them; the rivers it lacks asked (all with `refresh`), then kept. A river
-    is the watercourse its English name (or with " River") labels or aliases whose point
-    (P625) lies within RIVER_NEAR of its box, the only one so, else the nearest to its line
-    by far; none found: kept as none, never asked again."""
+    is the watercourse its name (river_variants') labels or aliases in one of the page's
+    languages whose point (P625) lies within RIVER_NEAR of its box (chosen_river's choice
+    among several), else its nearby piece's of its name; none found: kept as none, never
+    asked again."""
     kept = {} if refresh or not RIVERS_FILE.is_file() else json.loads(RIVERS_FILE.read_text(encoding="utf-8"))
     keys = {river_key(r): r for r in rivers_found}
     missing = [k for k in keys if k not in kept]
@@ -1911,23 +1944,27 @@ def river_labels(rivers_found: list, refresh: bool = False) -> dict[str, dict]:
     english = {k: k.rsplit(" ", 2)[0] for k in missing}
     variants: dict = defaultdict(set)
     for name in english.values():
-        for v in (name, f"{name} River"):
+        for v in river_variants(name):
             variants[v].add(name)
     labels_asked = sorted(variants)
     items: dict = defaultdict(set)
     points: dict = defaultdict(set)
-    for start in range(0, len(labels_asked), 120):
-        batch = labels_asked[start : start + 120]
+    links: dict = {}  # (its articles in Wikipedias: how known it is)
+    for start in range(0, len(labels_asked), 40):
+        batch = labels_asked[start : start + 40]
         query = (
-            "SELECT ?i ?s ?c WHERE { VALUES ?s {"
-            + " ".join(json.dumps(n) + "@en" for n in batch)
+            "SELECT ?i ?s ?c ?n WHERE { VALUES ?s {"
+            # (its name as Natural Earth gives it is often its country's: "Caquetá", "Guainía")
+            + " ".join(json.dumps(n) + "@" + lang for n in batch for lang in CLDR_LANGUAGES)
             + "} { ?i rdfs:label ?s } UNION { ?i skos:altLabel ?s } "
-            + f"?i wdt:P31/wdt:P279* wd:{WATERCOURSE}. OPTIONAL {{ ?i wdt:P625 ?c }} }}"
+            + f"?i wdt:P31/wdt:P279* wd:{WATERCOURSE}. OPTIONAL {{ ?i wdt:P625 ?c }} "
+            + "OPTIONAL { ?i wikibase:sitelinks ?n } }"
         )
         for b in sparql(query):
             item = b["i"]["value"].rsplit("/", 1)[1]
             for name in variants[b["s"]["value"]]:
                 items[name].add(item)
+            links[item] = int(b.get("n", {}).get("value", 0))
             found = re.match(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)", b.get("c", {}).get("value", ""))
             if found:
                 points[item].add((float(found[1]), float(found[2])))
@@ -1943,14 +1980,28 @@ def river_labels(rivers_found: list, refresh: bool = False) -> dict[str, dict]:
                 for x, y in points[i]
             )
         ]
-        if len(near) > 1:
-            # (several: the nearest to its line, by far)
-            line = shapely.MultiLineString(
-                [[(x / SCALE, y / SCALE) for x, y in part] for part in river["l"] if len(part) >= 2]
-            )
-            far = sorted((min(line.distance(shapely.Point(p)) for p in points[i]), i) for i in near)
-            near = [far[0][1]] if far[0][0] < 0.5 and far[1][0] > 2 * far[0][0] else []
+        line = shapely.MultiLineString(
+            [[(x / SCALE, y / SCALE) for x, y in part] for part in river["l"] if len(part) >= 2]
+        )
+        near = [chosen_river(near, {i: points[i] for i in near}, links, line)] if near else []
+        near = [i for i in near if i]
         chosen[k] = near[0] if len(near) == 1 else None
+    # A piece of a river Natural Earth cut (the Brahmaputra's Tibetan course): its piece's
+    # item nearby of its name, when it found none of its own
+    found_items = {k: v["q"] for k, v in kept.items() if v.get("q")} | {k: i for k, i in chosen.items() if i}
+
+    def apart(a: str, b: str) -> float:
+        (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = ([v / SCALE for v in keys[k]["b"]] for k in (a, b))
+        return max(bx0 - ax1, ax0 - bx1, by0 - ay1, ay0 - by1, 0)
+
+    for k in [k for k, i in chosen.items() if not i]:
+        same = [
+            o
+            for o in found_items
+            if o != k and o in keys and o.rsplit(" ", 2)[0] == english[k] and apart(k, o) <= RIVER_PIECES
+        ]
+        if len({found_items[o] for o in same}) == 1:
+            chosen[k] = found_items[same[0]]
     wanted = sorted({i for i in chosen.values() if i})
     found_labels: dict = defaultdict(dict)
     for start in range(0, len(wanted), 300):
@@ -3070,10 +3121,10 @@ def _nations(countries: dict, world: dict) -> tuple[dict, list]:
 
 
 def _past_states(
-    data: dict, extra: dict, named: dict, nations: tuple[dict, list], pieces: dict, fills: dict, year: int
+    data: dict, extra: dict, named: dict, nations: tuple[dict, list], pieces: dict, fills: list, year: int
 ) -> dict:
     today, lands = nations
-    return past_states(year, data, extra, named, today, lands, fills.get(str(year), []), pieces)
+    return past_states(year, data, extra, named, today, lands, fills, pieces)
 
 
 def past_fills() -> dict[str, list]:
@@ -3302,7 +3353,7 @@ def build(
                 named,
                 nations,
                 pieces,
-                fills,
+                cache.value(f"fills {year}", fills.get().get(str(year), [])),
                 year=year,
                 name=f"states {year}",
             )

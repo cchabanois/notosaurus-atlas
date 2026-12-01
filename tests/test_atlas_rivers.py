@@ -160,3 +160,24 @@ def test_a_river_natural_earth_names_after_the_one_it_joins_cut_and_named(monkey
     assert xs[-1] == 8 and not any(
         y / atlas.SCALE > 0.01 and x / atlas.SCALE < 2.01 for line in found["Main"]["l"] for x, y in line
     )
+
+
+def test_a_river_looked_for_without_its_accents():
+    """Natural Earth writes "Purús", "Tom’"; Wikidata "Purus River", "Tom": each looked for as
+    written and without its accents and apostrophes, with " River" too."""
+    assert atlas.river_variants("Purús") == ["Purus", "Purus River", "Purús", "Purús River"]
+    assert "Tom River" in atlas.river_variants("Tom’")
+
+
+def test_a_river_among_several_of_its_name_the_best_known():
+    """Several watercourses of a river's name near it (the Congo and Angolan streams called
+    Congo): the one far better known (its Wikipedias), else the nearest to its line by far."""
+    import shapely
+
+    line = shapely.LineString([(13, -6), (25, 0)])
+    points = {"Q3503": [(12.45, -6.07)], "Q1": [(19, -3.1)], "Q2": [(30, 10)]}
+    assert atlas.chosen_river(["Q3503", "Q1"], points, {"Q3503": 150, "Q1": 0}, line) == "Q3503"
+    assert atlas.chosen_river(["Q1", "Q2"], points, {}, line) == "Q1"  # (unknown both: the nearest)
+    assert atlas.chosen_river(["Q3503", "Q1"], points, {"Q3503": 2, "Q1": 1}, line) == "Q1"  # (neither known by far)
+    points["Q4"] = [(19.2, -2.8)]
+    assert atlas.chosen_river(["Q1", "Q4"], points, {}, line) is None  # (neither by far: none)
