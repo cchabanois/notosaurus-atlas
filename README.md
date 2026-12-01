@@ -174,10 +174,9 @@ the history's `lib.typ` imports, the examples', the manual's and the READMEs' im
 request; once it is merged and the draft made, publish the draft on GitHub, which tags
 `v<version>` at that commit. Once a version is published, nothing is drafted until it is raised.
 
-A pre-release of a branch, `v<version>-rc.<n>` (data to try in Notosaurus first): run the
-workflow by hand on that branch, `rc` its number; it is published at once.
-
-The same by hand, from a clean checkout as origin has it, gh signed in:
+The same by hand, from a clean checkout as origin has it, gh signed in (`--rc <n>`: a
+pre-release of a branch, `v<version>-rc.<n>`, published at once: rare, pull requests building
+their own data; Notosaurus tries an atlas unreleased with `NOTOSAURUS_ATLAS_DIR`):
 
 ```sh
 tools/release.sh [--rc <n> | --draft] [--dry-run] [sources folder]

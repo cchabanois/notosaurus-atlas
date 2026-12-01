@@ -5,25 +5,19 @@ name: Draft release
 # `sources`'), checked, tested, the manual compiled, their sha256 in the notes, the assets
 # downloaded back and compared (tools/release.sh --draft). Publishing the draft on GitHub makes
 # the tag v<version> at that commit; Notosaurus then takes it (its tools/atlas_fetch.py). Once a
-# version is published, nothing is drafted until it is raised.
-# Run by hand on a branch with `rc`: the pre-release v<version>-rc.<rc> of that branch,
-# published at once (data to try in Notosaurus before the release).
+# version is published, nothing is drafted until it is raised. (A pre-release, rare now that
+# pull requests build their own data: tools/release.sh --rc <n>, by hand.)
 on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      rc:
-        description: "A pre-release's number (v<version>-rc.<n>), else the draft of the release"
-        required: false
-        default: ""
 
 permissions:
-  contents: write  # the draft release, a pre-release, the sources' release
+  contents: write  # the draft release, the sources' release
 
 concurrency:
-  group: draft-release-${{ github.ref }}
-  cancel-in-progress: ${{ inputs.rc == '' }}
+  group: draft-release
+  cancel-in-progress: true
 
 jobs:
   release:
@@ -48,8 +42,4 @@ jobs:
             ~/.cache/notosaurus-atlas-sources
           key: atlas-build-${{ hashFiles('tools/*.py', 'tools/*.json', 'packages/*/typst.toml') }}
           restore-keys: atlas-build-
-      - name: The release's draft, or a pre-release
-        env:
-          RC: ${{ inputs.rc }}
-        run: |
-          if [ -n "$RC" ]; then tools/release.sh --rc "$RC"; else tools/release.sh --draft; fi
+      - run: tools/release.sh --draft
