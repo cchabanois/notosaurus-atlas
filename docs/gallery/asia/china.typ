@@ -3,7 +3,7 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  countries: ("China",),
+  countries: "China",
   rivers: ("Yangtze", "Yellow River", "Xi"),
   cities: ("Beijing", "Shanghai", "Wuhan", "Chongqing", "Guangzhou"),
   width: 13cm, height: 10cm,

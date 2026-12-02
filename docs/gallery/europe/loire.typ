@@ -3,7 +3,7 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  rivers: ("Loire",),
+  rivers: "Loire",
   cities: ("Orléans", "Tours", "Angers", "Nantes"),
   locator: true,
   width: 11cm, height: 7cm,

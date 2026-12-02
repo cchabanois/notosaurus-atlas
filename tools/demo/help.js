@@ -7,9 +7,12 @@
 export const VALUES = {
   by: ['"sea"', '"land"'],
   pole: ['"north"', '"south"'],
-  names: ["auto", "true", "false"],
-  labels: ["true", "false"],
-  insets: ["auto", "false"],
+  labels: ["auto", "true", "false"],
+  insets: ["true", "false"],
+  locator: ["true", "false"],
+  scale: ["true", "false"],
+  parallels: ["true", "false"],
+  print: ['"colour"', '"bw"'],
   lang: ["auto", "none", '"en"', '"fr"', '"de"', '"es"', '"it"', '"pt"'],
 };
 

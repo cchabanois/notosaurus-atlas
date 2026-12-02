@@ -119,15 +119,15 @@ test("regions, rivers, reliefs, waters: of the map's countries", () => {
 });
 
 test("a route's places: cities, capes, canals, seas", () => {
-  const found = labels(complete('#map(countries: ("France",), routes: ((name: "R", places: ("'));
+  const found = labels(complete('#map(countries: ("France",), routes: ((legend: "R", places: ("'));
   assert.deepEqual(found.slice(0, 5), ["Paris", "Lyon", "Marseille", "Cape Horn", "canal de Suez"]);
   assert.ok(!found.includes("Lake Geneva"));
   // (no country: the capes, canals and seas before the world's cities)
-  assert.deepEqual(labels(complete('#map(routes: ((name: "R", places: ("')).slice(0, 2), ["Cape Horn", "canal de Suez"]);
+  assert.deepEqual(labels(complete('#map(routes: ((legend: "R", places: ("')).slice(0, 2), ["Cape Horn", "canal de Suez"]);
   // (the names starting as typed first; a canal by the name typed)
-  assert.deepEqual(labels(complete('#map(routes: ((name: "R", places: ("su')), ["Suez Canal"]);
-  assert.deepEqual(labels(complete('#map(routes: ((name: "R", places: ("ca')).slice(0, 2), ["Cape Horn", "canal de Suez"]);
-  assert.equal(complete('#map(routes: ((name: "'), null);
+  assert.deepEqual(labels(complete('#map(routes: ((legend: "R", places: ("su')), ["Suez Canal"]);
+  assert.deepEqual(labels(complete('#map(routes: ((legend: "R", places: ("ca')).slice(0, 2), ["Cape Horn", "canal de Suez"]);
+  assert.equal(complete('#map(routes: ((legend: "'), null);
   assert.equal(complete("#map(countries: (", ""), null);
 });
 
@@ -145,5 +145,5 @@ test("the atlas's own archive", { skip: !process.env.ATLAS_ARCHIVE && "no ATLAS_
   assert.deepEqual(run('#map(countries: ("Spain", "Venezuela"), cities: ("Valencia').options.map(o => o.apply).sort(), ["Valencia, ES", "Valencia, VE"]);
   assert.ok(labels(run('#map(countries: ("France",), regions: ("')).includes("Brittany"));
   assert.equal(labels(run('#map(countries: ("Egypt",), rivers: ("'))[0], "Nile");
-  assert.equal(labels(run('#map(routes: ((name: "R", places: ("suez'))[0], "Suez Canal");
+  assert.equal(labels(run('#map(routes: ((legend: "R", places: ("suez'))[0], "Suez Canal");
 });

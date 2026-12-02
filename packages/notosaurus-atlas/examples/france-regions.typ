@@ -4,7 +4,7 @@
 #set text(lang: "fr")
 
 #map(
-  countries: ("France",),
+  countries: "France",
   regions: ("Bretagne", "Normandie", "Hauts-de-France", "Grand Est", "Île-de-France",
     "Pays de la Loire", "Centre-Val de Loire", "Bourgogne-Franche-Comté", "Nouvelle-Aquitaine",
     "Auvergne-Rhône-Alpes", "Occitanie", "Provence-Alpes-Côte d'Azur", "Corse"),

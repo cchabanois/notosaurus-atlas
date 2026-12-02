@@ -5,7 +5,7 @@ import { where, keysOf, helpAt, completeAt, rowOf } from "./help.js";
 
 const params = [
   { names: ["countries"], takes: "ISO codes (`\"ESP\"`)", draws: "the countries" },
-  { names: ["routes"], takes: "`(name: …, places: (…), by: \"sea\" or \"land\")`", draws: "an arrowed line" },
+  { names: ["routes"], takes: "`(legend: …, places: (…), by: \"sea\" or \"land\")`", draws: "an arrowed line" },
   { names: ["points", "lines"], takes: "`(name: …, at: (lat, lon))`; `(name: …, through: (…), style: \"wall\")`", draws: "what the atlas lacks" },
   { names: ["pole"], takes: "`\"north\"` or `\"south\"`", draws: "a map centred on the pole" },
 ];
@@ -13,7 +13,7 @@ const code = `#import "@preview/notosaurus-atlas:0.23.0": map
 // map(pole: none) in a comment
 #map(
   countries: ("France", "Spain"),
-  routes: ((name: "Through Suez", places: ("Marseille", "Suez Canal"), by: "sea"),),
+  routes: ((legend: "Through Suez", places: ("Marseille", "Suez Canal"), by: "sea"),),
   lines: ((name: "Wall", through: ((1, 2), (3, 4))),),
   pole: "north",
 )
@@ -30,7 +30,7 @@ test("where: in map(…), its parameter, its key", () => {
 });
 
 test("keysOf: a parameter's keys, each of a row's two its own", () => {
-  assert.deepEqual(keysOf(rowOf(params, "routes"), "routes"), ["name", "places", "by"]);
+  assert.deepEqual(keysOf(rowOf(params, "routes"), "routes"), ["legend", "places", "by"]);
   assert.deepEqual(keysOf(rowOf(params, "lines"), "lines"), ["name", "through", "style"]);
   assert.deepEqual(keysOf(rowOf(params, "points"), "points"), ["name", "at"]);
   assert.deepEqual(keysOf(rowOf(params, "countries"), "countries"), []);
@@ -54,11 +54,11 @@ test("completeAt: parameters, a dictionary's keys, few values", () => {
   assert.ok(found.options.some(o => o.label === "routes" && o.apply === "routes: "));
   assert.equal(completeAt("#map(\n  ", 8, params), null);
   assert.ok(completeAt("#map(\n  ", 8, params, true).options.length > 0);
-  const keys = completeAt("#map(routes: ((na", 17, params);
-  assert.deepEqual(keys.options.map(o => o.label), ["name", "places", "by"]);
-  const by = completeAt('#map(routes: ((name: "A", by: "s', 32, params);
+  const keys = completeAt("#map(routes: ((le", 17, params);
+  assert.deepEqual(keys.options.map(o => o.label), ["legend", "places", "by"]);
+  const by = completeAt('#map(routes: ((legend: "A", by: "s', 34, params);
   assert.deepEqual(by.options.map(o => o.label), ['"sea"', '"land"']);
-  assert.equal(by.from, 30);
+  assert.equal(by.from, 32);
   const closed = '#map(pole: "n")';
   assert.deepEqual([completeAt(closed, 13, params).from, completeAt(closed, 13, params).to], [11, 14]);
   assert.deepEqual(completeAt("#map(pole: ", 11, params).options.map(o => o.label), ['"north"', '"south"']);

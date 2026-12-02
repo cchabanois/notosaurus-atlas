@@ -3,6 +3,6 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(routes: (
-  (name: "Magellan and Elcano (1519–1522)", by: "sea",
+  (legend: "Magellan and Elcano (1519–1522)", by: "sea",
     places: ("Seville", "Rio de Janeiro", "Strait of Magellan", "Guam", "Cebu", "Cape of Good Hope", "Seville")),
 ), width: 16cm, height: 8cm)

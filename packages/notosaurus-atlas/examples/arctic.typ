@@ -5,5 +5,5 @@
 #map(
   pole: "north",
   countries: ("Canada", "Russia", "Greenland", "Iceland", "Norway"),
-  waters: ("Arctic Ocean",),
+  waters: "Arctic Ocean",
 )

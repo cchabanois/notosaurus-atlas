@@ -4,10 +4,10 @@
 #set text(lang: "fr")
 
 #map(
-  countries: ("Canada",),
+  countries: "Canada",
   regions: ("Québec", "Ontario", "Colombie-Britannique", "Alberta", "Saskatchewan", "Manitoba",
     "Nouveau-Brunswick", "Nouvelle-Écosse", "Île-du-Prince-Édouard", "Terre-Neuve-et-Labrador"),
-  rivers: ("Saint-Laurent",),
+  rivers: "Saint-Laurent",
   cities: ("Ottawa", "Montréal", "Québec", "Toronto", "Vancouver"),
   width: 14cm, height: 9cm,
 )

@@ -3,7 +3,7 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  countries: ("France",),
+  countries: "France",
   cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Nantes", "Strasbourg", "Lille"),
   rivers: ("Seine", "Loire", "Garonne", "Rhône"),
   reliefs: ("Alps", "Pyrenees", "Massif Central", "Jura", "Vosges"),

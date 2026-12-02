@@ -3,11 +3,11 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1900, frame: "Africa", groups: (
-  (name: "British Empire", empire: "United Kingdom"),
-  (name: "French Empire", empire: "France"),
-  (name: "German Empire", empire: "Germany"),
-  (name: "Portuguese Empire", empire: "Portugal"),
-  (name: "Congo Free State", countries: ("Congo Free State",)),
-  (name: "Italian Empire", empire: "Italy"),
-  (name: "Spanish Empire", empire: "Spain"),
+  (legend: "British Empire", empire: "United Kingdom"),
+  (legend: "French Empire", empire: "France"),
+  (legend: "German Empire", empire: "Germany"),
+  (legend: "Portuguese Empire", empire: "Portugal"),
+  (legend: "Congo Free State", countries: "Congo Free State"),
+  (legend: "Italian Empire", empire: "Italy"),
+  (legend: "Spanish Empire", empire: "Spain"),
 ))

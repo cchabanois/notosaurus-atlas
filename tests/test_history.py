@@ -127,7 +127,7 @@ def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled(tmp_path):
     """A colonial empire's map (1914) as a group `empire: "France"`: the ruler and its colonies
     and protectorates (OHM's colony_of, Wikidata's « part of », a colony's name: « German
     East Africa »), never a colony listed by hand."""
-    groups = '((name: "E", empire: "France"), (name: "A", empire: "Allemagne"))'
+    groups = '((legend: "E", empire: "France"), (legend: "A", empire: "Allemagne"))'
     expression = (
         f"read-groups({groups}, all: year-borders(1914, past-borders), year: 1914)"
         ".map(g => g.countries.map(c => year-borders(1914, past-borders).at(c).n))"
@@ -140,7 +140,7 @@ def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled(tmp_path):
 def test_a_past_years_states_are_places_of_flows():
     """A flow between the Cold War's states (East Germany's refugees to West Germany): from
     each state's inmost point, as a country of today; « RDA » was no place for a flow."""
-    flow = '#map(year: 1960, countries: ("RDA", "RFA"), flows: ((from: "RDA", to: "RFA", kind: "réfugiés"),))'
+    flow = '#map(year: 1960, countries: ("RDA", "RFA"), flows: ((from: "RDA", to: "RFA", legend: "réfugiés"),))'
     assert compile_svg(flow).startswith("<svg")
 
 
@@ -149,7 +149,7 @@ def test_a_past_years_states_are_places_of_flows():
     [
         ('#map(year: 1789, countries: ("France",))', "no borders of 1789"),
         ('#map(year: 1914, countries: ("France",), regions: ("Bretagne",))', "no regions on a map of a past year"),
-        ('#map(groups: ((name: "E", empire: "France"),))', "an empire is a past year's"),
+        ('#map(groups: ((legend: "E", empire: "France"),))', "an empire is a past year's"),
         ('#map(year: 1914, countries: ("Tchécoslovaquie",))', "no state called"),
     ],
 )
@@ -213,14 +213,15 @@ def test_a_federation_keeps_its_colonies_land():
 
 
 def test_grouped_countries_named_short_on_two_lines_if_need_be():
-    """A past year's alliances, their states named (`names: true`): each by the shorter of
+    """A past year's alliances, their states named (`labels: (countries: true)`): each by the shorter of
     the description's name and the atlas's ("France", not "Troisième République française",
     once stacked with the other long official names over central Europe); a name too long for
     its land on one line on two; none over another; a state the frame cuts (the Russian
     Empire) named on its part within it."""
     svg = compile_svg(
-        '#map(year: 1914, names: true, groups: ((name: "Triple-Entente", countries: ("France", "Royaume-Uni",'
-        ' "Empire russe")), (name: "Triple-Alliance", countries: ("Empire allemand", "Autriche-Hongrie", "Italie"))))',
+        '#map(year: 1914, labels: (countries: true), groups: ((legend: "Triple-Entente", countries: ("France",'
+        ' "Royaume-Uni", "Empire russe")), (legend: "Triple-Alliance", countries: ("Empire allemand",'
+        ' "Autriche-Hongrie", "Italie"))))',
     )
     labels = _labels(svg)
     assert len(labels) == 6
@@ -233,11 +234,11 @@ def test_grouped_countries_named_short_on_two_lines_if_need_be():
 
 
 def test_a_past_map_framed_alone_names_its_states_with_a_capital():
-    """Europe in 1866 with `names: true` and a frame: no state named (only the countries asked
+    """Europe in 1866 with `labels: (countries: true)` and a frame: no state named (only the countries asked
     were); now those within the frame where their name fits. A past state's name as Wikidata's
     French writes it ("royaume de Saxe") starts with a capital on the map: as written with
     one."""
-    assert len(_labels(compile_svg('#map(year: 1866, frame: "Europe", names: true)'))) >= 2
+    assert len(_labels(compile_svg('#map(year: 1866, frame: "Europe", labels: (countries: true))'))) >= 2
 
     def widths(written: str) -> list[float]:
         svg = compile_svg(f'#set text(lang: "fr")\n#map(year: 1866, countries: ({written}))')
@@ -277,7 +278,7 @@ def test_a_frame_asked_wins_over_what_is_drawn():
     """The colonial empires of 1914 framed on Africa: the map as tall as Africa, not as wide
     as the world the British Empire spans."""
     size = lambda svg: tuple(float(v) for v in re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg).groups())  # noqa: E731
-    groups = 'groups: ((name: "R", empire: "Royaume-Uni"), (name: "F", empire: "France")), labels: false'
+    groups = 'groups: ((legend: "R", empire: "Royaume-Uni"), (legend: "F", empire: "France")), labels: false'
     world = size(compile_svg(f"#map(year: 1914, {groups})"))
     africa = size(compile_svg(f'#map(year: 1914, frame: "Afrique", {groups})'))
     assert world[0] > world[1] * 1.2 and africa[1] > africa[0]
@@ -288,7 +289,7 @@ def test_a_frame_asked_wins_over_what_is_drawn():
 def test_an_empire_with_a_land_of_no_name():
     """Spain's empire in 1914: one of its lands has no name in the atlas ("array is empty",
     the figure refused); its code then, the map drawn."""
-    assert compile_svg('#map(year: 1914, groups: ((name: "E", empire: "Espagne"),))').startswith("<svg")
+    assert compile_svg('#map(year: 1914, groups: ((legend: "E", empire: "Espagne"),))').startswith("<svg")
 
 
 def test_an_empire_holds_its_dominions():

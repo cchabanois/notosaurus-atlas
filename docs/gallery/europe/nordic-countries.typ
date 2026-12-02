@@ -6,5 +6,5 @@
   countries: ("Norway", "Sweden", "Finland"),
   cities: ("Oslo", "Stockholm", "Helsinki", "Bergen", "Gothenburg"),
   waters: ("Baltic Sea", "Gulf of Bothnia"),
-  reliefs: ("Scandinavian Mountains",),
+  reliefs: "Scandinavian Mountains",
 )
