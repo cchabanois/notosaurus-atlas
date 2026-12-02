@@ -1707,11 +1707,11 @@
     wanted.push((at: marks.at(i), dot: true, mark: if drawable.at(i) { icon-size / 2 + 0.5pt } else if mark == none { dot } else { calc.max(dot, mark.r) },
       body: text(8pt, weight: if t.city.cap { "bold" } else { "regular" }, label-of(t.name, t.city, lang))))
   }
-  // (`optional`: a name left out where it finds no clear room, never laid over the others: a
-  // relief's, a river's, a sea's, whose place is seen without it; a city's, a region's, a
-  // country's asked always written)
-  let named(items, find, style, optional: false) = items.map(it => (it, find(it))).filter(((_, p)) => p != none).map(((it, p)) => (
-    at: page(p), dot: false, optional: optional, body: style(label-of(it.name, it.at("item", default: none), lang)),
+  // (`yields`: a name left out where its least covering spot would lie over another name,
+  // never laid on it: a relief's, a river's, a sea's, whose place is seen without it; over a
+  // line or a dot as ever; a city's, a region's, a country's asked always written)
+  let named(items, find, style, yields: false) = items.map(it => (it, find(it))).filter(((_, p)) => p != none).map(((it, p)) => (
+    at: page(p), dot: false, yields: yields, body: style(label-of(it.name, it.at("item", default: none), lang)),
   ))
   // A region asked too small to see at this scale (Hawaii beside the United States, an
   // island far from its country): a circle around it, its name beside the circle
@@ -1733,7 +1733,7 @@
       wanted += named(((name: a.name, item: region(a), at: a.at),), a => place-of(a.item), n => text(7.5pt, fill: luma(40), n))
     }
   }
-  wanted += named(lands.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n), optional: true)
+  wanted += named(lands.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n), yields: true)
   // A water too small to see at this scale (a strait, a canal, a lake on a world map: less
   // than 10pt across), or a point (a passage the atlas has no area for): a ring at its place,
   // its name beside it, further off if need be, a line leading to it
@@ -1744,10 +1744,10 @@
   wanted += sea-places.filter(((w, _)) => not quiet("waters", w.name)).map(((w, p)) => {
     let small = small-water(w.item)
     // (a water too small to see: its ring's name always written, the ring alone names nothing)
-    (at: page(p), dot: small, mark: if small { ring-size } else { dot }, crowd: small, optional: not small,
+    (at: page(p), dot: small, mark: if small { ring-size } else { dot }, crowd: small, yields: not small,
       body: text(8pt, style: "italic", fill: rgb("#1f5a8f"), label-of(w.name, w.item, lang)))
   })
-  wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), optional: true)
+  wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), yields: true)
   // Flows: a curved arrow each, from its start to its end (shortened by a dot), drawn where
   // its middle is seen; as wide as its value ranks among theirs (the least the thinnest, the
   // largest the widest: told apart at a glance); never shorter than its arrowhead's reach
@@ -2115,6 +2115,12 @@
         // (each spot's cost worked out once: a sort by key works it out at each comparison)
         let costed = (if whole.len() > 0 { whole } else { range(tries.len()) }).map(j => (cost(j), j))
         k = costed.sorted(key: c => c.at(0)).first().at(1)
+        // (a relief's, a river's, a sea's name over another name there: left out)
+        if want.at("yields", default: false) {
+          let (ax, ay) = within(tries.at(k))
+          let here = (ax, ay, lw, lh)
+          if near-in(taken-grid, here).any(m => overlap(here, taken.at(m)) > 0) { continue }
+        }
       }
       let at = within(tries.at(if k == none { 0 } else { k }))
       taken.push((at.at(0), at.at(1), lw, lh))
