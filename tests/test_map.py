@@ -873,6 +873,46 @@ def test_a_far_part_a_city_is_in_drawn_in_its_inset():
     assert near == compile_svg('#map(countries: ("France",), cities: ("Paris", "Lyon"), labels: false, insets: false)')
 
 
+def test_a_countrys_copies_of_its_far_parts_found():
+    """Natural Earth's countries hold some far parts the atlas has as places of their own,
+    coarser (France's five overseas départements, Portugal's Azores and Madeira, Hawaii,
+    Kaliningrad…): each such copy found (within its part's box), the country's other land kept."""
+    folder, _ = _atlas_folder()
+    countries = read_data(folder / "atlas.json")["countries"]
+    parts: dict = {}
+    for code, c in countries.items():
+        if "t" in c and "o" in c:
+            parts.setdefault(c["o"], []).append(code)
+    left = {}
+    for owner, codes in parts.items():
+        boxes = [countries[c]["b"] for c in codes]
+        typst_boxes = "(" + "".join(f"({x0}, {y0}, {x1}, {y1})," for x0, y0, x1, y1 in boxes) + ")"
+        rings = f'json("preview/notosaurus-atlas/{VERSION}/atlas.json").countries.at("{owner}").r.map(unring)'
+        kept = internals(f"#metadata(without-copies({rings}, {typst_boxes}).len()) <found>")
+        left[owner] = (len(countries[owner]["r"]) - kept, kept)
+    copied = {o for o, (gone, _) in left.items() if gone}
+    assert {"FRA", "PRT", "ESP", "USA", "RUS", "NOR", "ECU", "MUS", "SLB"} <= copied, left
+    assert left["FRA"][0] == 6 and all(kept > 0 for _, kept in left.values()), left
+
+
+@pytest.mark.parametrize("part", ["La Réunion", "Mayotte", "Martinique"])
+def test_a_far_part_shown_without_its_countrys_outline_under_it(part):
+    """La Réunion drawn white on its own outline, and grey under it France's own outline of it
+    (another source's), showing at its edges in an inset. Its country's outline of it left
+    out: no grey within the island's bounds."""
+    from PIL import Image
+
+    png = Image.open(io.BytesIO(to_png(compile_svg(f'#map(countries: ("{part}",), labels: false)')))).convert("RGB")
+    w, h = png.size
+    inner = png.crop((w // 10, h // 10, w - w // 10, h - h // 10))
+    pixels = inner.load()
+    white = [(x, y) for x in range(inner.width) for y in range(inner.height) if pixels[x, y] == (255, 255, 255)]
+    x0, x1 = min(x for x, _ in white), max(x for x, _ in white)
+    y0, y1 = min(y for _, y in white), max(y for _, y in white)
+    grey = sum(1 for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if all(abs(c - 228) <= 3 for c in pixels[x, y]))
+    assert grey == 0, (part, grey)
+
+
 def test_a_part_of_the_world_is_its_countries():
     """A part of the world a lesson names (East Asia, Latin America, the Maghreb) is its
     countries: in a group, coloured; a flow's end, tinted and named ("Asie de l'Est" was
