@@ -1639,3 +1639,50 @@ def test_a_country_the_map_names_is_written_in_the_pages_language():
     ]
     svg = compile_svg('#map(countries: ("Middle Africa",), names: true)')
     assert svg == compile_svg('#set text(lang: "en")\n#map(countries: ("Middle Africa",), names: true)')
+
+
+def _dots(svg: str) -> int:
+    return len(re.findall(r'<path fill="#d62f2f"', svg))
+
+
+def test_a_place_drawn_its_name_not_written():
+    """A place asked as (name: "…", label: false): drawn, its name not written (a map to fill
+    in: the city asked a dot alone, the others named); a whole kind's with `labels: (reliefs:
+    false)`, the reliefs tinted but unnamed; `labels: true` and `false` as ever."""
+    cities = '"Paris", "Lyon", "Marseille"'
+    named = compile_svg(f'#map(countries: ("France",), names: false, cities: ({cities}))')
+    one_quiet = compile_svg(
+        '#map(countries: ("France",), names: false, cities: ("Paris", (name: "Lyon", label: false), "Marseille"))'
+    )
+    assert _dots(one_quiet) == _dots(named) == 3
+    assert len(_labels(one_quiet)) == len(_labels(named)) - 1
+    assert (
+        len(_labels(compile_svg(f'#map(countries: ("France",), names: false, cities: ({cities}), labels: false)'))) == 0
+    )
+
+    body = '#map(countries: ("France",), names: false, cities: ("Paris",), reliefs: ("Alpes", "Pyrénées"){})'
+    every = compile_svg(body.format(""))
+    unnamed_reliefs = compile_svg(body.format(", labels: (reliefs: false)"))
+    assert len(_labels(unnamed_reliefs)) == len(_labels(every)) - 2
+    assert len(_labels(unnamed_reliefs)) == 1  # (Paris's)
+    # (the reliefs still drawn: the map the same but for the names)
+    assert unnamed_reliefs.count("<path") > _dots(unnamed_reliefs)
+
+    quiet_country = compile_svg('#map(countries: ("France", (name: "Espagne", label: false)))')
+    assert len(_labels(quiet_country)) == len(_labels(compile_svg('#map(countries: ("France", "Espagne"))'))) - 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '#map(cities: ((name: "Paris", label: "Lutèce"),))',
+        '#map(cities: ((name: "Paris", colour: red),))',
+        '#map(cities: ("Paris",), labels: (towns: false))',
+        '#map(cities: ("Paris",), labels: "no")',
+    ],
+)
+def test_a_label_asked_wrong_said(body):
+    """A place's label is true or false, a kind's among the six: anything else stops the map,
+    saying what it takes."""
+    with pytest.raises(Refused, match="label"):
+        compile_svg(body)
