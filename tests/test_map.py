@@ -1639,3 +1639,124 @@ def test_a_country_the_map_names_is_written_in_the_pages_language():
     ]
     svg = compile_svg('#map(countries: ("Middle Africa",), names: true)')
     assert svg == compile_svg('#set text(lang: "en")\n#map(countries: ("Middle Africa",), names: true)')
+
+
+def _dots(svg: str) -> int:
+    return len(re.findall(r'<path fill="#d62f2f"', svg))
+
+
+def test_a_place_drawn_its_name_not_written():
+    """A place asked as (name: "…", label: false): drawn, its name not written (a map to fill
+    in: the city asked a dot alone, the others named); a whole kind's with `labels: (reliefs:
+    false)`, the reliefs tinted but unnamed; `labels: true` and `false` as ever."""
+    cities = '"Paris", "Lyon", "Marseille"'
+    named = compile_svg(f'#map(countries: ("France",), names: false, cities: ({cities}))')
+    one_quiet = compile_svg(
+        '#map(countries: ("France",), names: false, cities: ("Paris", (name: "Lyon", label: false), "Marseille"))'
+    )
+    assert _dots(one_quiet) == _dots(named) == 3
+    assert len(_labels(one_quiet)) == len(_labels(named)) - 1
+    assert (
+        len(_labels(compile_svg(f'#map(countries: ("France",), names: false, cities: ({cities}), labels: false)'))) == 0
+    )
+
+    body = '#map(countries: ("France",), names: false, cities: ("Paris",), reliefs: ("Alpes", "Pyrénées"){})'
+    every = compile_svg(body.format(""))
+    unnamed_reliefs = compile_svg(body.format(", labels: (reliefs: false)"))
+    assert len(_labels(unnamed_reliefs)) == len(_labels(every)) - 2
+    assert len(_labels(unnamed_reliefs)) == 1  # (Paris's)
+    # (the reliefs still drawn: the map the same but for the names)
+    assert unnamed_reliefs.count("<path") > _dots(unnamed_reliefs)
+
+    quiet_country = compile_svg('#map(countries: ("France", (name: "Espagne", label: false)))')
+    assert len(_labels(quiet_country)) == len(_labels(compile_svg('#map(countries: ("France", "Espagne"))'))) - 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '#map(cities: ((name: "Paris", label: "Lutèce"),))',
+        '#map(cities: ((name: "Paris", colour: red),))',
+        '#map(cities: ("Paris",), labels: (towns: false))',
+        '#map(cities: ("Paris",), labels: "no")',
+    ],
+)
+def test_a_label_asked_wrong_said(body):
+    """A place's label is true or false, a kind's among the six: anything else stops the map,
+    saying what it takes."""
+    with pytest.raises(Refused, match="label"):
+        compile_svg(body)
+
+
+def _locator_corner(document):
+    """Where `document`'s locator is: the red its frame adds (#d62f2f, a city's dot's red too:
+    those of the map without it left out), as (right, top) halves of the map; none without."""
+    from PIL import Image
+
+    def red(svg):
+        png = Image.open(io.BytesIO(to_png(svg))).convert("RGB")
+        pixels = png.load()
+        return png.size, {(x, y) for x in range(png.width) for y in range(png.height) if pixels[x, y] == (214, 47, 47)}
+
+    (w, h), found = red(compile_svg(document))
+    added = found - red(compile_svg(document.replace(", locator: true", "")))[1]
+    if len(added) < 20:
+        return None
+    xs, ys = [x for x, _ in added], [y for _, y in added]
+    return (sum(xs) / len(xs) > w / 2, sum(ys) / len(ys) < h / 2)
+
+
+def test_a_locator_shows_where_the_map_lies_in_the_corner_it_hides_least():
+    """locator: true draws a small map of the world or its part around in a corner, the map's
+    frame on it in red: in the corner covering no name or dot (the Loire's cities along its
+    middle: a top corner; Kenya's land north and east, its south west the lake's), refused
+    when not true or false; none centred on a pole."""
+    loire = _locator_corner('#map(rivers: ("Loire",), cities: ("Orléans", "Tours", "Nantes"), locator: true)')
+    assert loire is not None and loire[1], loire
+    assert _locator_corner('#map(countries: ("Kenya",), labels: false, locator: true)') == (False, False)
+    assert _locator_corner('#map(pole: "north", countries: ("Greenland",), labels: false, locator: true)') is None
+    with pytest.raises(Refused, match="locator is true"):
+        compile_svg('#map(countries: ("Kenya",), locator: "yes")')
+
+
+def _size(svg):
+    """An SVG's width and height in points, as Typst wrote them."""
+    found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
+    assert found, svg[:200]
+    return float(found.group(1)), float(found.group(2))
+
+
+def test_a_scale_bar_under_the_map_but_on_a_map_of_the_world():
+    """scale: true puts a scale bar under the map (the figure taller, as wide); none on a map
+    taller than 80° of latitude (the world's: no one scale holds there); refused when not
+    true or false."""
+    france = '#map(countries: ("France",), labels: false)'
+    (w, h), (ws, hs) = _size(compile_svg(france)), _size(compile_svg(france[:-1] + ", scale: true)"))
+    assert ws == w and hs > h + 10, (w, h, ws, hs)
+    world = '#map(countries: ("Brazil", "Russia", "Australia", "Canada"), labels: false)'
+    assert _size(compile_svg(world[:-1] + ", scale: true)")) == _size(compile_svg(world))
+    with pytest.raises(Refused, match="scale is true"):
+        compile_svg('#map(countries: ("France",), scale: "km")')
+
+
+def test_the_parallels_the_map_crosses_drawn_and_named():
+    """parallels: true draws the equator, the tropics and the polar circles the frame crosses
+    (Brazil: the equator and the Tropic of Capricorn; France: none, the map unchanged), named
+    in the map's language; centred on a pole, circles round it; refused when not true or
+    false."""
+    brazil = '#map(countries: ("Brazil",), labels: false)'
+    assert compile_svg(brazil[:-1] + ", parallels: true)") != compile_svg(brazil)
+    france = '#map(countries: ("France",), labels: false)'
+    assert compile_svg(france[:-1] + ", parallels: true)") == compile_svg(france)
+    arctic = '#map(pole: "north", countries: ("Greenland",), labels: false)'
+    assert compile_svg(arctic[:-1] + ", parallels: true)") != compile_svg(arctic)
+    names = internals("#metadata(PARALLELS.map(p => p.names.fr)) <found>\n")
+    assert names == [
+        "Équateur",
+        "Tropique du Cancer",
+        "Tropique du Capricorne",
+        "Cercle polaire arctique",
+        "Cercle polaire antarctique",
+    ]
+    with pytest.raises(Refused, match="parallels is true"):
+        compile_svg('#map(countries: ("France",), parallels: 1)')

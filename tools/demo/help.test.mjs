@@ -1,0 +1,66 @@
+// The editor's help (help.js): node --test tools/demo/help.test.mjs (tests/test_docs.py runs it)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { where, keysOf, helpAt, completeAt, rowOf } from "./help.js";
+
+const params = [
+  { names: ["countries"], takes: "ISO codes (`\"ESP\"`)", draws: "the countries" },
+  { names: ["routes"], takes: "`(name: …, places: (…), by: \"sea\" or \"land\")`", draws: "an arrowed line" },
+  { names: ["points", "lines"], takes: "`(name: …, at: (lat, lon))`; `(name: …, through: (…), style: \"wall\")`", draws: "what the atlas lacks" },
+  { names: ["pole"], takes: "`\"north\"` or `\"south\"`", draws: "a map centred on the pole" },
+];
+const code = `#import "@preview/notosaurus-atlas:0.23.0": map
+// map(pole: none) in a comment
+#map(
+  countries: ("France", "Spain"),
+  routes: ((name: "Through Suez", places: ("Marseille", "Suez Canal"), by: "sea"),),
+  lines: ((name: "Wall", through: ((1, 2), (3, 4))),),
+  pole: "north",
+)
+After map(…): routes: no help`;
+const at = s => code.indexOf(s);
+
+test("where: in map(…), its parameter, its key", () => {
+  assert.equal(where(code, at("countries")).depth, 0);
+  assert.deepEqual([where(code, at('"Spain"') + 1).param, where(code, at('"Spain"') + 1).string], ["countries", true]);
+  const marseille = where(code, at("Marseille"));
+  assert.deepEqual([marseille.depth, marseille.param], [3, "routes"]);
+  assert.equal(where(code, at("After")), null);
+  assert.equal(where(code, at("pole: none") + 1), null);
+});
+
+test("keysOf: a parameter's keys, each of a row's two its own", () => {
+  assert.deepEqual(keysOf(rowOf(params, "routes"), "routes"), ["name", "places", "by"]);
+  assert.deepEqual(keysOf(rowOf(params, "lines"), "lines"), ["name", "through", "style"]);
+  assert.deepEqual(keysOf(rowOf(params, "points"), "points"), ["name", "at"]);
+  assert.deepEqual(keysOf(rowOf(params, "countries"), "countries"), []);
+});
+
+test("helpAt: a parameter, a key of it, map; nothing in strings, comments or after map(…)", () => {
+  assert.equal(helpAt(code, at("routes:") + 2, params).row.names[0], "routes");
+  const places = helpAt(code, at("places:") + 1, params);
+  assert.deepEqual([places.name, places.of], ["places", "routes"]);
+  assert.equal(helpAt(code, at("through:") + 1, params).of, "lines");
+  assert.equal(helpAt(code, at("#map(") + 2, params).map, true);
+  assert.equal(helpAt(code, at("routes: no") + 1, params), null);
+  assert.equal(helpAt(code, at("pole: none") + 1, params), null);
+  assert.equal(helpAt(code, at("Marseille") + 1, params), null);
+});
+
+test("completeAt: parameters, a dictionary's keys, few values", () => {
+  const text = "#map(\n  rou";
+  const found = completeAt(text, text.length, params);
+  assert.equal(found.from, text.length - 3);
+  assert.ok(found.options.some(o => o.label === "routes" && o.apply === "routes: "));
+  assert.equal(completeAt("#map(\n  ", 8, params), null);
+  assert.ok(completeAt("#map(\n  ", 8, params, true).options.length > 0);
+  const keys = completeAt("#map(routes: ((na", 17, params);
+  assert.deepEqual(keys.options.map(o => o.label), ["name", "places", "by"]);
+  const by = completeAt('#map(routes: ((name: "A", by: "s', 32, params);
+  assert.deepEqual(by.options.map(o => o.label), ['"sea"', '"land"']);
+  assert.equal(by.from, 30);
+  const closed = '#map(pole: "n")';
+  assert.deepEqual([completeAt(closed, 13, params).from, completeAt(closed, 13, params).to], [11, 14]);
+  assert.deepEqual(completeAt("#map(pole: ", 11, params).options.map(o => o.label), ['"north"', '"south"']);
+  assert.equal(completeAt('#map(countries: ("Fr', 20, params), null);
+});

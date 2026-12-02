@@ -11,13 +11,15 @@ checkout's packages, the data of dist/'s archives, Typst's own fonts and DejaVu 
 
 The gallery shows today's maps by region of the world: the packages' examples (their region in
 EXAMPLE_REGIONS) and docs/gallery/<region>/<map>.typ, maps of its own (drawn as the site is
-built, never committed as images: they are no package's), then the past's examples.
+built, never committed as images: they are no package's), then the past's: notosaurus-atlas-history's
+examples and docs/gallery/past/<map>.typ.
 
 The images are made here, never by hand: run `images` again after a change to an example or to
 a lib.typ, and commit them. The site's images are made again each time it is built."""
 
 import html
 import json
+import re
 import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -57,6 +59,8 @@ EXAMPLE_REGIONS = {
     "oil-flows": "world", "arctic": "oceania",
 }  # fmt: skip
 GALLERY = ROOT / "docs" / "gallery"
+# The past's maps of the gallery's own (notosaurus-atlas-history), after its examples
+PAST_FOLDER, PAST_HEADING = "past", "Past years: notosaurus-atlas-history"
 # The live demo (docs/demo.html): Typst in the browser by typst.ts, its version pinned in
 # tools/demo/package.json (0.7.0: Typst 0.14, the least the packages draw with, their typst.toml's
 # `compiler`); its script, WebAssembly and fonts built there (npm run build), served by the site
@@ -65,8 +69,9 @@ DEMO_BUILD = ROOT / "tools" / "demo" / "dist"
 
 
 def gallery_maps(region: str | None = None) -> list[Path]:
-    """The gallery's own maps (docs/gallery/<region>/), a region's or all, by name."""
-    regions = (region,) if region else tuple(r for r, _ in REGIONS)
+    """The gallery's own maps (docs/gallery/<region>/, the past's in PAST_FOLDER), a region's or
+    all, by name."""
+    regions = (region,) if region else (*(r for r, _ in REGIONS), PAST_FOLDER)
     return [p for r in regions for p in sorted((GALLERY / r).glob("*.typ"))]
 
 
@@ -217,25 +222,41 @@ def manual(pdf: Path) -> None:
     pdf.write_bytes(out)
 
 
+def gallery_regions() -> list[tuple[str, str, list[Path]]]:
+    """The gallery's maps by region: today's world (the examples first, then the gallery's own),
+    then the past's (notosaurus-atlas-history's examples, then the gallery's own)."""
+    first = lambda region: [e for e in examples(PRESENT) if EXAMPLE_REGIONS.get(e.stem) == region]  # noqa: E731
+    today = [(region, heading, first(region) + gallery_maps(region)) for region, heading in REGIONS]
+    return [*today, (PAST_FOLDER, PAST_HEADING, examples(PAST) + gallery_maps(PAST_FOLDER))]
+
+
 def demo_maps() -> list[dict]:
-    """The live demo's maps to start from: today's gallery by region (each its id, title and
+    """The live demo's maps to start from: the gallery's, by region (each its id, title and
     document), as maps.json gives them."""
-    return [
-        {
-            "heading": heading,
-            "maps": [
-                {"id": e.stem, "title": title(e), "code": e.read_text(encoding="utf-8")}
-                for e in [e for e in examples(PRESENT) if EXAMPLE_REGIONS.get(e.stem) == region] + gallery_maps(region)
-            ],
-        }
-        for region, heading in REGIONS
-    ]
+    one = lambda e: {"id": e.stem, "title": title(e), "code": e.read_text(encoding="utf-8")}  # noqa: E731
+    return [{"heading": heading, "maps": [one(e) for e in found]} for _, heading, found in gallery_regions()]
+
+
+def demo_parameters() -> dict:
+    """map's parameters as notosaurus-atlas's README tables them, for the live demo's editor
+    (params.json): the table's sentence (`intro`) and its rows (each its names, what it takes,
+    what it draws, their `code` kept)."""
+    readme = (ROOT / "packages" / PRESENT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Parameters\n", 1)[1].split("\n## ", 1)[0]
+    lines = [line.strip() for line in section.strip().splitlines()]
+    rows = []
+    for line in lines:
+        if not line.startswith("| `"):
+            continue
+        names, takes, draws = (cell.strip() for cell in line.strip("|").split(" | "))
+        rows.append({"names": re.findall(r"`([a-z]+)`", names), "takes": takes, "draws": draws})
+    return {"intro": lines[0], "rows": rows}
 
 
 def site(folder: Path) -> None:
     """The documentation site in `folder` (made anew): index.html, gallery.html, demo.html (its
-    maps.json, notosaurus-atlas's archive it mounts), style.css, images/ (every example's),
-    manual.pdf."""
+    maps.json, params.json, the packages' archives it mounts), style.css, images/ (every
+    example's), manual.pdf."""
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "images").mkdir(parents=True)
@@ -244,13 +265,15 @@ def site(folder: Path) -> None:
     for example, png in zip(found, render_all(found), strict=True):
         (folder / "images" / f"{example.stem}.png").write_bytes(png)
     manual(folder / "manual.pdf")
-    # The live demo: its page, its maps, the archive of notosaurus-atlas it mounts (the one the
+    # The live demo: its page, its maps, the archives of both packages it mounts (the ones the
     # site's maps are drawn with)
-    built = archive(PRESENT)
-    if built is None or not built.name.endswith(f"-{VERSION}.tar.gz"):
-        raise SystemExit(f"No {PRESENT}-{VERSION}.tar.gz for the live demo: python tools/atlas.py")
-    shutil.copy(built, folder / built.name)
+    for name in (PRESENT, PAST):
+        built = archive(name)
+        if built is None or not built.name.endswith(f"-{VERSION}.tar.gz"):
+            raise SystemExit(f"No {name}-{VERSION}.tar.gz for the live demo: python tools/atlas.py")
+        shutil.copy(built, folder / built.name)
     (folder / "maps.json").write_text(json.dumps(demo_maps(), ensure_ascii=False), encoding="utf-8")
+    (folder / "params.json").write_text(json.dumps(demo_parameters(), ensure_ascii=False), encoding="utf-8")
     (folder / "demo.html").write_text(
         DEMO.read_text(encoding="utf-8").replace("__VERSION__", VERSION), encoding="utf-8"
     )
@@ -298,16 +321,7 @@ def site(folder: Path) -> None:
             f"{code(source)}\n</section>"
         )
 
-    # Today's world by region (the examples first, then the gallery's own), the past after
-    regions = [
-        (
-            region,
-            heading,
-            [e for e in examples(PRESENT) if EXAMPLE_REGIONS.get(e.stem) == region] + gallery_maps(region),
-        )
-        for region, heading in REGIONS
-    ]
-    regions.append(("past", "Past years: notosaurus-atlas-history", examples(PAST)))
+    regions = gallery_regions()
     contents = " · ".join(f'<a href="#{region}">{html.escape(heading)}</a>' for region, heading, _ in regions)
     sections = [
         f'<h2 id="{region}">{html.escape(heading)}</h2>\n' + "\n".join(item(e) for e in found)

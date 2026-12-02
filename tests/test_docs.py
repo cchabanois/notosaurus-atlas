@@ -3,6 +3,8 @@ as its reader writes it, drawn, its image the one tools/docs.py makes of it."""
 
 import io
 import re
+import shutil
+import subprocess
 import sys
 
 import pytest
@@ -86,35 +88,40 @@ GALLERY = docs.gallery_maps()
 
 def test_the_gallery_has_every_region_and_every_example_one():
     """The gallery by region of the world: each region a map of its own at least; each of
-    notosaurus-atlas's examples in one; no map in a folder that is no region."""
+    notosaurus-atlas's examples in one; no map in a folder that is no region (or the past's)."""
     assert all(docs.gallery_maps(region) for region, _ in docs.REGIONS)
+    assert docs.gallery_maps(docs.PAST_FOLDER)
     assert {e.stem for e in docs.examples(PRESENT)} == set(docs.EXAMPLE_REGIONS)
     assert set(docs.EXAMPLE_REGIONS.values()) <= {r for r, _ in docs.REGIONS}
     folders = {p.parent.name for p in docs.GALLERY.rglob("*.typ")}
-    assert folders <= {r for r, _ in docs.REGIONS}
+    assert folders <= {r for r, _ in docs.REGIONS} | {docs.PAST_FOLDER}
     assert not list(docs.GALLERY.rglob("*.png"))  # (drawn as the site is built, never committed)
 
 
 @pytest.mark.parametrize("map_", GALLERY, ids=lambda p: p.stem)
 def test_a_gallery_map_is_drawn(map_):
     """Every map of the gallery a document as its reader writes it (notosaurus-atlas at the
-    packages' version, its first line what it shows), drawn: a refusal fails."""
+    packages' version, notosaurus-atlas-history for the past's; its first line what it shows),
+    drawn: a refusal fails."""
     imports = re.findall(r'#import "@preview/([a-z-]+):([0-9.]+)"', map_.read_text(encoding="utf-8"))
-    assert imports == [(PRESENT, VERSION)]
+    assert imports == [(PAST if map_.parent.name == docs.PAST_FOLDER else PRESENT, VERSION)]
     assert docs.title(map_)
     assert docs.render(map_)
 
 
 def test_the_live_demo_starts_from_every_map_of_todays_gallery():
-    """The live demo (docs/demo.html) offers today's gallery by region, each map's document as
-    the gallery shows it; its page names its archive by the packages' version (__VERSION__,
-    filled as the site is built), never a version of its own."""
+    """The live demo (docs/demo.html) offers the gallery by region, today's world then the past
+    years, each map's document as the gallery shows it; its page names both archives it mounts
+    by the packages' version (__VERSION__, filled as the site is built), never a version of its
+    own."""
     groups = docs.demo_maps()
-    assert [g["heading"] for g in groups] == [heading for _, heading in docs.REGIONS]
+    assert [g["heading"] for g in groups] == [heading for _, heading in docs.REGIONS] + [docs.PAST_HEADING]
     ids = [m["id"] for g in groups for m in g["maps"]]
-    assert sorted(ids) == sorted([e.stem for e in docs.examples(PRESENT)] + [m.stem for m in docs.gallery_maps()])
+    assert sorted(ids) == sorted([e.stem for e in docs.examples()] + [m.stem for m in docs.gallery_maps()])
+    assert len(ids) == len(set(ids))  # (an id each: the menu's value, the link's #example=)
     page = docs.DEMO.read_text(encoding="utf-8")
     assert 'data-atlas="notosaurus-atlas-__VERSION__.tar.gz"' in page
+    assert 'data-history="notosaurus-atlas-history-__VERSION__.tar.gz"' in page
     assert 'fetch("maps.json")' in (ROOT / "tools" / "demo" / "demo.js").read_text(encoding="utf-8")
     assert not re.search(r"notosaurus-atlas-\d+\.\d+\.\d+", page)
 
@@ -140,3 +147,47 @@ def test_the_live_demo_fetches_nothing_from_a_server_of_anothers():
     assert all(info.get("integrity") for path, info in lock["packages"].items() if path)
     fonts = json.loads((demo / "fonts.json").read_text(encoding="utf-8"))
     assert fonts["files"] and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in fonts["files"].values())
+
+
+def test_the_live_demo_helps_with_every_parameter_of_map():
+    """The live demo's editor helps with map's parameters as the README tables them
+    (params.json): every row read, each name one of map's own; its code's reading (help.js)
+    tested by help.test.mjs, run here."""
+    found = docs.demo_parameters()
+    readme = (ROOT / "packages" / "notosaurus-atlas" / "README.md").read_text(encoding="utf-8")
+    table = readme.split("\n## Parameters\n", 1)[1].split("\n## ", 1)[0]
+    assert len(found["rows"]) == table.count("\n| `") > 15
+    assert found["intro"].startswith("Every parameter is optional")
+    internal = (ROOT / "packages" / "notosaurus-atlas" / "internal.typ").read_text(encoding="utf-8")
+    signature = internal.split("#let map(", 1)[1].split(") = {", 1)[0]
+    taken = set(re.findall(r"([a-z]+):", signature))
+    names = [n for row in found["rows"] for n in row["names"]]
+    assert names and set(names) <= taken and all(row["takes"] and row["draws"] for row in found["rows"])
+    routes = next(row for row in found["rows"] if "routes" in row["names"])
+    assert "places:" in routes["takes"]
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no Node.js for help.test.mjs")
+    run = subprocess.run([node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True)
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_the_live_demo_completes_places_from_the_atlas():
+    """The live demo's editor completes places from the atlas's own archive (places.js), as the
+    page reads it: places.test.mjs, on its small atlas and on the archive built."""
+    import os
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no Node.js for places.test.mjs")
+    built = archive(PRESENT)
+    assert built is not None, "no notosaurus-atlas archive: python tools/atlas.py"
+    run = subprocess.run(
+        [node, "--test", "tools/demo/places.test.mjs"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "ATLAS_ARCHIVE": str(built)},
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "# skip 0" in run.stdout or "ℹ skipped 0" in run.stdout, run.stdout
