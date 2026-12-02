@@ -99,8 +99,9 @@ systems. Then:
 
 ## The years
 
-`year` takes any year from 1815 to 1991. The atlas has eleven layers of borders. Each was taken
-on one day of its year and stands for the years around it:
+`year` takes any year from 1815 to 1991. The atlas has twenty layers of borders, nine of them for
+decolonisation, its waves one by one. Each was taken on one day of its year and stands for the
+years around it, a few at most since 1945:
 
 | Layer | Stands for | What it shows |
 | --- | --- | --- |
@@ -112,9 +113,18 @@ on one day of its year and stands for the years around it:
 | 1925 | 1919–1937 | between the wars |
 | 1938 | 1938 | after the Anschluss, before Munich |
 | 1942 | 1939–1944 | Europe under Germany, Asia under Japan |
-| 1946 | 1945–1948 | Germany's four zones |
-| 1960 | 1949–1974 | the Cold War, Africa's independence |
-| 1985 | 1975–1991 | the Cold War's last years |
+| 1946 | 1945–1946 | Germany's four zones |
+| 1948 | 1947–1948 | India and Pakistan, Burma, Ceylon, Israel |
+| 1950 | 1949–1952 | the two Germanies, the People's Republic of China, Indonesia |
+| 1955 | 1953–1955 | Indochina's states, the two Vietnams |
+| 1957 | 1956–1958 | Sudan, Morocco, Tunisia, Ghana |
+| 1960 | 1959–1960 | the Cold War, before Africa's independences of that summer |
+| 1963 | 1961–1963 | Africa's independences, Algeria |
+| 1965 | 1964–1966 | Kenya, Zambia, Malawi, the Gambia |
+| 1969 | 1967–1970 | Botswana, Lesotho, Mauritius, Swaziland, Equatorial Guinea |
+| 1972 | 1971–1973 | Bangladesh, the Gulf's emirates |
+| 1976 | 1974–1978 | the Portuguese Empire's end |
+| 1985 | 1979–1991 | the Cold War's last years |
 
 From 1992 on, `year` draws today's countries. A year before 1815 stops the map with a message
 listing the years the atlas has.

@@ -5,12 +5,16 @@ map given the borders of then; the past's states, their names and refusals, empi
 import io
 import json
 import re
+import sys
 
 import pytest
 from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, internals, read_data, to_png
 from atlas_typst import compile_svg as _compile
 from PIL import Image
 from test_map import _apart, _labels
+
+sys.path.insert(0, str(ROOT / "tools"))
+import atlas
 
 
 def compile_svg(body: str) -> str:
@@ -121,6 +125,33 @@ def test_a_country_of_its_own_is_nobodys_colony(tmp_path):
         'all.at(find-country("Jamaïque", all: all, year: 1914)).at("o", default: none) }'
     )
     assert _atlas_value(tmp_path, expression) is not None
+
+
+@pytest.mark.parametrize(
+    ("year", "land", "ruler"),
+    [
+        (1948, "Pakistan", None),  # (August 1947: no British Raj any more)
+        (1955, "Congo belge", "Belgique"),  # (independent on 30 June 1960)
+        (1955, "Nigeria", "Royaume-Uni"),  # (an "autonomous federation" for OHM: RULED)
+        (1960, "Algérie", "France"),
+        (1963, "Algérie", None),  # (5 July 1962: Wikidata's « part of France » ended then)
+        (1963, "Nigeria", None),
+        (1963, "Kenya", "Royaume-Uni"),  # (12 December 1963)
+        (1965, "Kenya", None),
+        (1965, "Zambie", None),  # (24 October 1964)
+        (1972, "Bangladesh", None),
+        (1972, "Angola", "Portugal"),
+        (1976, "Angola", None),  # (11 November 1975)
+    ],
+)
+def test_decolonisation_drawn_year_by_year(tmp_path, year, land, ruler):
+    """Decolonisation, its waves a layer each since 1945 (a year drawn by its layer's day, a few
+    years at most: 1955 was 1960's, after the Congo's independence, and 1965 still had French
+    Algeria): each land free, or still ruled, as it was then."""
+    owner = f'all.at(find-country("{land}", all: all, year: {year})).at("o", default: none)'
+    expected = "none" if ruler is None else f'find-country("{ruler}", all: all, year: {year})'
+    expression = f"{{ let all = year-borders({year}, past-borders); {owner} == {expected} }}"
+    assert _atlas_value(tmp_path, expression)
 
 
 def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled(tmp_path):
@@ -394,7 +425,7 @@ def test_a_land_no_state_holds_is_drawn_as_land():
         assert plain.getpixel((x, y)) == (228, 228, 228), name
 
 
-@pytest.mark.parametrize("year", [1815, 1866, 1880, 1900, 1914, 1925, 1938, 1942, 1946, 1960, 1985])
+@pytest.mark.parametrize("year", sorted(atlas.LAYERS))
 def test_no_state_white_unless_asked(year):
     """Every layer's states: white only when asked (countries), every other grey."""
     for frame in ("Africa", "Europe"):
