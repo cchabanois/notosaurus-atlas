@@ -1738,3 +1738,46 @@ def test_a_dense_maps_names_never_on_one_another():
         compile_svg(DENSE_FRANCE.replace("rivers:", "labels: (rivers: false, reliefs: false), rivers:"))
     )
     assert len(labels) >= len(cities_only)  # (every city's and country's name kept)
+
+
+def _size(svg):
+    """An SVG's width and height in points, as Typst wrote them."""
+    found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
+    assert found, svg[:200]
+    return float(found.group(1)), float(found.group(2))
+
+
+def test_a_scale_bar_under_the_map_but_on_a_map_of_the_world():
+    """scale: true puts a scale bar under the map (the figure taller, as wide); none on a map
+    taller than 80° of latitude (the world's: no one scale holds there); refused when not
+    true or false."""
+    france = '#map(countries: ("France",), labels: false)'
+    (w, h), (ws, hs) = _size(compile_svg(france)), _size(compile_svg(france[:-1] + ", scale: true)"))
+    assert ws == w and hs > h + 10, (w, h, ws, hs)
+    world = '#map(countries: ("Brazil", "Russia", "Australia", "Canada"), labels: false)'
+    assert _size(compile_svg(world[:-1] + ", scale: true)")) == _size(compile_svg(world))
+    with pytest.raises(Refused, match="scale is true"):
+        compile_svg('#map(countries: ("France",), scale: "km")')
+
+
+def test_the_parallels_the_map_crosses_drawn_and_named():
+    """parallels: true draws the equator, the tropics and the polar circles the frame crosses
+    (Brazil: the equator and the Tropic of Capricorn; France: none, the map unchanged), named
+    in the map's language; centred on a pole, circles round it; refused when not true or
+    false."""
+    brazil = '#map(countries: ("Brazil",), labels: false)'
+    assert compile_svg(brazil[:-1] + ", parallels: true)") != compile_svg(brazil)
+    france = '#map(countries: ("France",), labels: false)'
+    assert compile_svg(france[:-1] + ", parallels: true)") == compile_svg(france)
+    arctic = '#map(pole: "north", countries: ("Greenland",), labels: false)'
+    assert compile_svg(arctic[:-1] + ", parallels: true)") != compile_svg(arctic)
+    names = internals("#metadata(PARALLELS.map(p => p.names.fr)) <found>\n")
+    assert names == [
+        "Équateur",
+        "Tropique du Cancer",
+        "Tropique du Capricorne",
+        "Cercle polaire arctique",
+        "Cercle polaire antarctique",
+    ]
+    with pytest.raises(Refused, match="parallels is true"):
+        compile_svg('#map(countries: ("France",), parallels: 1)')
