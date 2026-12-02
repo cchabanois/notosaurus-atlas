@@ -2026,8 +2026,15 @@
         for points in today.at(code, default: c.r) { ring(points, luma(228), none, b: c.b) }
       }
     }
+    // (a far part shown, La Réunion: its country's own outline of it, France's, another
+    // source's, left out: drawn grey under it, it showed at its edges)
+    let parts-shown = shown.filter(code => "o" in all.at(code)).map(code => (all.at(code).o, all.at(code).b))
+    let covers((x0, y0, x1, y1), points) = points.all(((x, y)) => x >= x0 - 10 and x <= x1 + 10 and y >= y0 - 10 and y <= y1 + 10)
     for (code, c) in others {
-      for points in outline(code) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
+      let under = parts-shown.filter(((owner, _)) => owner == code).map(((_, b)) => b)
+      for points in outline(code) {
+        if not under.any(b => covers(b, points)) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
+      }
     }
     for code in shown {
       for points in outline(code) { ring(points, white, none, b: all.at(code).b) }

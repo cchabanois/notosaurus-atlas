@@ -873,6 +873,24 @@ def test_a_far_part_a_city_is_in_drawn_in_its_inset():
     assert near == compile_svg('#map(countries: ("France",), cities: ("Paris", "Lyon"), labels: false, insets: false)')
 
 
+@pytest.mark.parametrize("part", ["La Réunion", "Mayotte", "Martinique"])
+def test_a_far_part_shown_without_its_countrys_outline_under_it(part):
+    """La Réunion drawn white on its own outline, and grey under it France's own outline of it
+    (another source's), showing at its edges in an inset. Its country's outline of it left
+    out: no grey within the island's bounds."""
+    from PIL import Image
+
+    png = Image.open(io.BytesIO(to_png(compile_svg(f'#map(countries: ("{part}",), labels: false)')))).convert("RGB")
+    w, h = png.size
+    inner = png.crop((w // 10, h // 10, w - w // 10, h - h // 10))
+    pixels = inner.load()
+    white = [(x, y) for x in range(inner.width) for y in range(inner.height) if pixels[x, y] == (255, 255, 255)]
+    x0, x1 = min(x for x, _ in white), max(x for x, _ in white)
+    y0, y1 = min(y for _, y in white), max(y for _, y in white)
+    grey = sum(1 for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if all(abs(c - 228) <= 3 for c in pixels[x, y]))
+    assert grey == 0, (part, grey)
+
+
 def test_a_part_of_the_world_is_its_countries():
     """A part of the world a lesson names (East Asia, Latin America, the Maghreb) is its
     countries: in a group, coloured; a flow's end, tinted and named ("Asie de l'Est" was
