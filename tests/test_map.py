@@ -1686,3 +1686,34 @@ def test_a_label_asked_wrong_said(body):
     saying what it takes."""
     with pytest.raises(Refused, match="label"):
         compile_svg(body)
+
+
+def _locator_corner(document):
+    """Where `document`'s locator is: the red its frame adds (#d62f2f, a city's dot's red too:
+    those of the map without it left out), as (right, top) halves of the map; none without."""
+    from PIL import Image
+
+    def red(svg):
+        png = Image.open(io.BytesIO(to_png(svg))).convert("RGB")
+        pixels = png.load()
+        return png.size, {(x, y) for x in range(png.width) for y in range(png.height) if pixels[x, y] == (214, 47, 47)}
+
+    (w, h), found = red(compile_svg(document))
+    added = found - red(compile_svg(document.replace(", locator: true", "")))[1]
+    if len(added) < 20:
+        return None
+    xs, ys = [x for x, _ in added], [y for _, y in added]
+    return (sum(xs) / len(xs) > w / 2, sum(ys) / len(ys) < h / 2)
+
+
+def test_a_locator_shows_where_the_map_lies_in_the_corner_it_hides_least():
+    """locator: true draws a small map of the world or its part around in a corner, the map's
+    frame on it in red: in the corner covering no name or dot (the Loire's cities along its
+    middle: a top corner; Kenya's land north and east, its south west the lake's), refused
+    when not true or false; none centred on a pole."""
+    loire = _locator_corner('#map(rivers: ("Loire",), cities: ("Orléans", "Tours", "Nantes"), locator: true)')
+    assert loire is not None and loire[1], loire
+    assert _locator_corner('#map(countries: ("Kenya",), labels: false, locator: true)') == (False, False)
+    assert _locator_corner('#map(pole: "north", countries: ("Greenland",), labels: false, locator: true)') is None
+    with pytest.raises(Refused, match="locator is true"):
+        compile_svg('#map(countries: ("Kenya",), locator: "yes")')
