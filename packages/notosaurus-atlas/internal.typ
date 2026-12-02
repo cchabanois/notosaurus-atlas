@@ -863,6 +863,11 @@
   })
 }
 
+// A country's rings without its copies of its far parts (their boxes): those within one of
+// them, a tenth of a degree around (France's La Réunion within La Réunion's)
+#let without-copies(rings, boxes) = rings.filter(points => not boxes.any(((x0, y0, x1, y1)) =>
+  points.all(((x, y)) => x >= x0 - 10 and x <= x1 + 10 and y >= y0 - 10 and y <= y1 + 10)))
+
 // A point within a ring (even-odd: a ray to its east crossing its sides an odd number of times)
 #let on-land(ring, (x, y)) = {
   let inside = false
@@ -1523,6 +1528,22 @@
   let coarse = pole != none or fx1 - fx0 >= COARSE * s
   let coarse-of = if coarse { coarse-outlines(year, history) } else { (:) }
   let outline(code) = coarse-of.at(code, default: all.at(code).r)
+  // A country as the map draws it: its outline without its own copy of a far part the atlas
+  // has as a place of its own (France's La Réunion, Portugal's Azores: Natural Earth's
+  // countries hold them, coarse), and those parts on their own outline instead, in its style:
+  // each such island drawn once, on its finer outline, whatever the map (today's only)
+  let parts-of = if past { (:) } else {
+    let found = (:)
+    for (code, c) in all.pairs().filter(((_, c)) => "t" in c and "o" in c) {
+      found.insert(c.o, found.at(c.o, default: ()) + (code,))
+    }
+    found
+  }
+  let drawn-of(code) = {
+    let parts = parts-of.at(code, default: ())
+    if parts.len() == 0 { return outline(code) }
+    without-copies(outline(code), parts.map(p => all.at(p).b)) + parts.map(outline).join(default: ())
+  }
   let near-frame(b) = if pole != none {
     // (centred on a pole: what comes within the frame's corners of it)
     90 * s - sign * (if sign > 0 { b.at(3) } else { b.at(1) }) <= calc.sqrt(calc.pow(calc.abs(cx) + w / 2, 2) + calc.pow(calc.abs(cy) + h / 2, 2))
@@ -2026,23 +2047,16 @@
         for points in today.at(code, default: c.r) { ring(points, luma(228), none, b: c.b) }
       }
     }
-    // (a far part shown, La Réunion: its country's own outline of it, France's, another
-    // source's, left out: drawn grey under it, it showed at its edges)
-    let parts-shown = shown.filter(code => "o" in all.at(code)).map(code => (all.at(code).o, all.at(code).b))
-    let covers((x0, y0, x1, y1), points) = points.all(((x, y)) => x >= x0 - 10 and x <= x1 + 10 and y >= y0 - 10 and y <= y1 + 10)
     for (code, c) in others {
-      let under = parts-shown.filter(((owner, _)) => owner == code).map(((_, b)) => b)
-      for points in outline(code) {
-        if not under.any(b => covers(b, points)) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
-      }
+      for points in drawn-of(code) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
     }
     for code in shown {
-      for points in outline(code) { ring(points, white, none, b: all.at(code).b) }
+      for points in drawn-of(code) { ring(points, white, none, b: all.at(code).b) }
     }
     // Each group's countries in its colour, their borders seen
     for (i, g) in sets.enumerate() {
       for code in g.countries {
-        for points in outline(code) { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b) }
+        for points in drawn-of(code) { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b) }
       }
     }
     // The regions asked coloured, their level's others outlined (a région among the régions)
@@ -2065,7 +2079,7 @@
     for (i, (z, (zas, zts))) in zone-sets.zip(zone-areas.zip(zone-towns)).enumerate() {
       let colour = zone-ink(i)
       let line = (paint: colour, thickness: 1.3pt, dash: "dashed", join: "round")
-      let rings = z.countries.map(code => all.at(code).r).join(default: ()) + zas.map(a => region(a).r).join(default: ())
+      let rings = z.countries.map(drawn-of).join(default: ()) + zas.map(a => region(a).r).join(default: ())
       for points in rings { ring(points, zone-tint(i), none) }
       // (an edge two of its parts share is inside it)
       let key(a, b) = if (a.at(0), a.at(1)) < (b.at(0), b.at(1)) { repr((a, b)) } else { repr((b, a)) }
@@ -2106,7 +2120,7 @@
       }
     }
     for code in shown {
-      for points in outline(code) { ring(points, none, 0.7pt + black, b: all.at(code).b) }
+      for points in drawn-of(code) { ring(points, none, 0.7pt + black, b: all.at(code).b) }
     }
     // Centred on a pole: its polar circle, dashed
     if pole != none {
