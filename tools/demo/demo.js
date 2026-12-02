@@ -6,7 +6,8 @@ import { MemoryAccessModel } from "@myriaddreamin/typst.ts/dist/esm/fs/memory.mj
 import { EditorView, basicSetup } from "codemirror";
 import { EditorState, Compartment } from "@codemirror/state";
 import { keymap, hoverTooltip } from "@codemirror/view";
-import { helpAt, completeAt } from "./help.js";
+import { helpAt, completeAt, where } from "./help.js";
+import { untar, indexOf, placesAt } from "./places.js";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { StreamLanguage, HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
@@ -108,8 +109,22 @@ const hover = hoverTooltip((v, pos) => {
   const found = helpAt(v.state.doc.toString(), pos, PARAMS.rows);
   return found && { pos: found.from, end: found.to, above: true, create: () => ({ dom: helpOf(found) }) };
 });
+// (the atlas's places, once its archive is read: places.js)
+let PLACES = null;
 const complete = context => {
-  const found = completeAt(context.state.doc.toString(), context.pos, PARAMS.rows, context.explicit);
+  const text = context.state.doc.toString();
+  const found = completeAt(text, context.pos, PARAMS.rows, context.explicit);
+  if (!found) {
+    // A place, in a string a parameter takes places in: filtered there (a name in any language)
+    const at = PLACES && where(text, context.pos);
+    const places = at && placesAt(text, context.pos, at, PLACES, where);
+    return places && places.options.length ? {
+      from: places.from,
+      to: places.to,
+      filter: false,  // (and kept in their order)
+      options: places.options.map(o => ({ label: o.label, apply: o.apply, detail: o.detail, type: o.type })),
+    } : null;
+  }
   return found && {
     from: found.from,
     to: found.to,
@@ -141,6 +156,8 @@ const status = (text, state) => { $("status").textContent = text; $("dot").class
 const download = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} (${r.status})`); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
 const [bytes, past] = await Promise.all([download(ATLAS), download(HISTORY)]);
 const archives = { "notosaurus-atlas": bytes, "notosaurus-atlas-history": past };
+// (its places for the completion, read meanwhile: some 0.1 s)
+untar(bytes).then(files => { PLACES = indexOf(files); }).catch(e => console.warn("the atlas's places:", e));
 const fonts = await Promise.all(FONTS.map(u => fetch(u).then(r => r.arrayBuffer()).then(b => new Uint8Array(b))));
 const m = new MemoryAccessModel();
 $typst.setCompilerInitOptions({

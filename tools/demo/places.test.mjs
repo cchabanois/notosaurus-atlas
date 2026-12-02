@@ -1,0 +1,149 @@
+// The editor's completion of places (places.js): node --test tools/demo/places.test.mjs
+// (tests/test_docs.py runs it, and checks it against the atlas's own archive)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
+import { fold, nameIn, untar, indexOf, languageOf, shownCountries, kindsAt, placesAt } from "./places.js";
+import { where } from "./help.js";
+
+const country = (n, ln, k, b) => ({ n, ln, k, b, f: b });
+const files = new Map(Object.entries({
+  "atlas.json": {
+    countries: {
+      FRA: country(["France", "Frankreich", "Francia", "França"], [0, 0, 1, 2, 2, 3], ["fr", "fra", "france", "frankreich", "francia", "franca"], [0, 0, 10, 10]),
+      ESP: country(["Espagne", "Spain", "Spanien", "España", "Spagna", "Espanha"], [0, 1, 2, 3, 4, 5], ["es", "esp", "espagne", "spain", "spanien", "espana", "spagna", "espanha"], [-10, -10, 0, 0]),
+      DEU: country(["Allemagne", "Germany", "Deutschland", "Alemania", "Germania", "Alemanha"], [0, 1, 2, 3, 4, 5], ["de", "deu", "allemagne", "germany", "deutschland", "alemania", "germania", "alemanha"], [10, 10, 20, 20]),
+      VEN: country(["Venezuela"], [0, 0, 0, 0, 0, 0], ["ve", "ven", "venezuela"], [-50, 0, -40, 10]),
+    },
+    cities: [
+      { c: "FRA", n: ["Lyon"], ln: [0, 0, 0, 0, 0, 0], k: ["lyon"], p: 1700000, cap: false },
+      { c: "FRA", n: ["Paris"], ln: [0, 0, 0, 0, 0, 0], k: ["paris"], p: 11000000, cap: true },
+      { c: "FRA", n: ["Marseille", "Marseilles"], ln: [0, 0, 0, 0, 0, 0], k: ["marseille", "marseilles"], p: 1600000, cap: false },
+      { c: "ESP", n: ["Madrid"], ln: [0, 0, 0, 0, 0, 0], k: ["madrid"], p: 6000000, cap: true },
+      { c: "ESP", n: ["Valencia", "Valence"], ln: [1, 0, 0, 0, 0, 0], k: ["valencia", "valence"], p: 800000, cap: false },
+      { c: "VEN", n: ["Valencia"], ln: [0, 0, 0, 0, 0, 0], k: ["valencia"], p: 1500000, cap: false },
+      { c: "FRA", n: ["Paris"], ln: [0, 0, 0, 0, 0, 0], k: ["paris"], p: 20000, cap: false },
+      { c: "DEU", n: ["Berlin"], ln: [0, 0, 0, 0, 0, 0], k: ["berlin"], p: 3500000, cap: true },
+    ],
+    areas: [{ n: ["Europe"], ln: [0, 0, 0, 0, 0, 0], k: ["europe"], c: ["FRA", "ESP", "DEU"] }],
+  },
+  "ways.json": { capes: [{ n: ["cap Horn", "Cape Horn"], ln: [0, 1, 1, 1, 1, 1], k: ["cap horn", "cape horn"] }], canals: [{ n: ["canal de Suez", "Suez Canal"], k: ["canal de suez", "suez canal"] }] },
+  "rivers.json": [
+    { n: ["Loire"], ln: [0, 0, 0, 0, 0, 0], k: ["loire"], b: [1, 1, 5, 5], len: 1000 },
+    { n: ["Seine"], ln: [0, 0, 0, 0, 0, 0], k: ["seine"], b: [2, 2, 4, 4], len: 700 },
+    { n: ["Orinoco"], ln: [0, 0, 0, 0, 0, 0], k: ["orinoco"], b: [-49, 1, -41, 9], len: 2000 },
+  ],
+  "reliefs.json": [{ n: ["Alpes", "Alps"], ln: [0, 1, 1, 1, 1, 1], k: ["alpes", "alps"], b: [8, 8, 12, 12], c: "mountain" }],
+  "waters.json": [
+    { n: ["Méditerranée", "Mediterranean Sea"], ln: [0, 1, 1, 1, 1, 1], k: ["mediterranee", "mediterranean sea"], b: [-5, -5, 15, 5], lake: false },
+    { n: ["lac Léman", "Lake Geneva"], ln: [0, 1, 1, 1, 1, 1], k: ["lac leman", "lake geneva"], b: [12, 12, 13, 13], lake: true },
+  ],
+  "regions/FRA.json": { groups: [{ n: ["Bretagne"], k: ["bretagne"] }, { n: ["Finistère"], k: ["finistere"] }], units: [{ n: ["Finistère"], ln: [0, 0, 0, 0, 0, 0], k: ["finistere"] }] },
+}));
+const index = indexOf(files);
+// Completing at the end of `before` (the editor's closing quote and the rest after it)
+const complete = (before, after = '"))') => {
+  const text = before + after;
+  return placesAt(text, before.length, where(text, before.length), index, where);
+};
+const labels = found => found.options.map(o => o.label);
+
+test("fold and nameIn: as the atlas compares and writes names", () => {
+  assert.equal(fold("Saint-Étienne’s"), "saint etienne s");
+  const spain = index.countries.ESP;
+  assert.deepEqual([nameIn(spain, "fr"), nameIn(spain, "de"), nameIn(index.canals[0], "en")], ["Espagne", "Spanien", "canal de Suez"]);
+});
+
+test("untar: the files of a .tar.gz", async () => {
+  const header = (name, size) => {
+    const h = new Uint8Array(512);
+    h.set(new TextEncoder().encode(name));
+    h.set(new TextEncoder().encode(size.toString(8).padStart(11, "0") + "\0"), 124);
+    return h;
+  };
+  const body = new TextEncoder().encode('{"a":1}');
+  const tar = new Uint8Array(512 * 4);
+  tar.set(header("atlas.json", body.length), 0);
+  tar.set(body, 512);
+  const found = await untar(gzipSync(tar));
+  assert.deepEqual([...found.keys()], ["atlas.json"]);
+  assert.equal(new TextDecoder().decode(found.get("atlas.json")), '{"a":1}');
+});
+
+test("the map's language and countries as written so far", () => {
+  assert.equal(languageOf('#set text(lang: "de")\n#map()'), "de");
+  assert.equal(languageOf("#map()"), "en");
+  const text = '#map(countries: ("Espagne",), groups: ((name: "G", countries: ("DEU",)),), cities: ("France",), frame: "Europe")';
+  assert.deepEqual(shownCountries(text, index, where).sort(), ["DEU", "ESP", "FRA"]);
+  assert.deepEqual(shownCountries('#map(countries: ("Spain",))', index, where), ["ESP"]);
+  assert.deepEqual(shownCountries('#map(groups: ((name: "France", countries: ("Spain",)),))', index, where), ["ESP"]);
+});
+
+test("kindsAt: what a parameter or a key takes", () => {
+  assert.deepEqual(kindsAt({ param: "cities", holder: null }), ["cities"]);
+  assert.deepEqual(kindsAt({ param: "groups", holder: "countries" }), ["countries", "areas"]);
+  assert.deepEqual(kindsAt({ param: "routes", holder: "places" }).slice(0, 2), ["cities", "capes"]);
+  assert.deepEqual(kindsAt({ param: "routes", holder: "name" }), []);
+});
+
+test("cities: the map's countries', their capitals first, then by population", () => {
+  assert.deepEqual(labels(complete('#map(countries: ("France",), cities: ("')), ["Paris", "Lyon", "Marseille"]);
+  // (no country yet: the world's largest)
+  assert.equal(labels(complete('#map(cities: ("'))[0], "Paris");
+  // (typed in another language: found, its name in the map's)
+  const found = complete('#map(countries: ("France",), cities: ("marseilles');
+  assert.deepEqual(labels(found), ["Marseille"]);
+});
+
+test("homonyms on the map: each with its country after a comma", () => {
+  const found = complete('#map(countries: ("Spain", "Venezuela"), cities: ("vale');
+  assert.deepEqual(found.options.map(o => o.apply).sort(), ["Valencia, ES", "Valencia, VE"]);
+  assert.deepEqual(complete('#map(countries: ("Spain",), cities: ("vale').options.map(o => o.apply), ["Valencia"]);
+});
+
+test("countries in any language, written in the map's; with its frame's", () => {
+  const found = complete('#map(countries: ("allem');
+  assert.deepEqual(labels(found), ["Germany"]);
+  assert.match(found.options[0].detail, /Allemagne/);
+  assert.deepEqual(labels(complete('#map(lang: "fr", countries: ("allem')), ["Allemagne"]);
+  assert.ok(labels(complete('#map(countries: ("')).includes("Europe"));
+});
+
+test("regions, rivers, reliefs, waters: of the map's countries", () => {
+  assert.deepEqual(labels(complete('#map(countries: ("France",), regions: ("')), ["Bretagne", "Finistère"]);
+  assert.deepEqual(labels(complete('#map(countries: ("France",), rivers: ("')), ["Loire", "Seine"]);
+  assert.deepEqual(labels(complete('#map(countries: ("Venezuela",), rivers: ("')), ["Orinoco"]);
+  assert.deepEqual(labels(complete('#map(countries: ("France",), waters: ("')), ["Mediterranean Sea"]);
+  assert.deepEqual(labels(complete('#map(countries: ("Germany",), waters: ("')), ["Lake Geneva"]);
+});
+
+test("a route's places: cities, capes, canals, seas", () => {
+  const found = labels(complete('#map(countries: ("France",), routes: ((name: "R", places: ("'));
+  assert.deepEqual(found.slice(0, 5), ["Paris", "Lyon", "Marseille", "Cape Horn", "canal de Suez"]);
+  assert.ok(!found.includes("Lake Geneva"));
+  // (no country: the capes, canals and seas before the world's cities)
+  assert.deepEqual(labels(complete('#map(routes: ((name: "R", places: ("')).slice(0, 2), ["Cape Horn", "canal de Suez"]);
+  // (the names starting as typed first; a canal by the name typed)
+  assert.deepEqual(labels(complete('#map(routes: ((name: "R", places: ("su')), ["Suez Canal"]);
+  assert.deepEqual(labels(complete('#map(routes: ((name: "R", places: ("ca')).slice(0, 2), ["Cape Horn", "canal de Suez"]);
+  assert.equal(complete('#map(routes: ((name: "'), null);
+  assert.equal(complete("#map(countries: (", ""), null);
+});
+
+// The atlas's own archive (ATLAS_ARCHIVE: tests/test_docs.py gives it): read whole, quickly,
+// its places offered as a map of France, of Spain and Venezuela, of Egypt asks
+test("the atlas's own archive", { skip: !process.env.ATLAS_ARCHIVE && "no ATLAS_ARCHIVE" }, async () => {
+  const atlas = indexOf(await untar(readFileSync(process.env.ATLAS_ARCHIVE)));
+  const run = before => {
+    const text = before + '"))';
+    return placesAt(text, before.length, where(text, before.length), atlas, where);
+  };
+  assert.ok(Object.keys(atlas.countries).length > 200 && atlas.cities.length > 4000);
+  assert.deepEqual(labels(run('#map(countries: ("France",), cities: ("')).slice(0, 2), ["Paris", "Lyon"]);
+  assert.deepEqual(labels(run('#map(countries: ("allem')), ["Germany"]);
+  assert.deepEqual(run('#map(countries: ("Spain", "Venezuela"), cities: ("Valencia').options.map(o => o.apply).sort(), ["Valencia, ES", "Valencia, VE"]);
+  assert.ok(labels(run('#map(countries: ("France",), regions: ("')).includes("Brittany"));
+  assert.equal(labels(run('#map(countries: ("Egypt",), rivers: ("'))[0], "Nile");
+  assert.equal(labels(run('#map(routes: ((name: "R", places: ("suez'))[0], "Suez Canal");
+});
