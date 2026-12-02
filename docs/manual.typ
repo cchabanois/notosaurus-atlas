@@ -350,6 +350,20 @@ country shown or grouped:
 On a map of a past year, a group can also take an `empire`: a state and every land it ruled that
 year (@past).
 
+For a page printed in black and white, #parameter("hatch") `true` gives each group and zone a black
+pattern in place of its colour (lines at their own angle, a grid, crosses, dots), the legend's
+samples too: in grey, two colours can read the same; two patterns never do.
+
+#example(```typ
+#map(hatch: true, groups: (
+  (name: "Founders", countries: (
+    "France", "Germany", "Italy",
+    "Belgium", "Netherlands", "Luxembourg")),
+  (name: "1973", countries: (
+    "United Kingdom", "Ireland", "Denmark")),
+), width: 5.5cm)
+```)
+
 == Zones <zones>
 
 #parameter("zones") draws an area that is no country nor region: a basin, a country's emptiest
@@ -876,6 +890,7 @@ derived in part from André Ourednik's historical-basemaps (GPL-3.0).
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
   [`groups`], [`(name, countries, regions)`; `empire` with a year], [@groups],
   [`zones`], [`(name, countries, regions, places, around)`], [@zones],
+  [`hatch`], [`false`, `true`], [@groups],
   [`values`, `unit`], [`(city: number)`, yours or `population(…)`'s; the legend's unit], [@values],
   [`routes`], [`(name, places, by: "sea" or "land")`], [@routes],
   [`flows`], [`(from, to, from-name, to-name, kind, value, label)`], [@flows],

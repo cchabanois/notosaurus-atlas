@@ -406,6 +406,32 @@
 // The groups' colours, one each in their order: Okabe and Ito's, told apart by those who see
 // colours differently, light enough for a name on them; the sky blue, nearest the sea's, last
 #let palette = ("#e69f00", "#0072b2", "#009e73", "#cc79a7", "#d55e00", "#f0e442", "#56b4e9", "#a6761d").map(rgb)
+// In black and white (`hatch: true`, a page printed in grey): each group's or zone's pattern in
+// place of its colour, black on its background: lines at their own angle, a grid, crosses, dots
+#let hatched(i, background: white) = {
+  let s = 5pt
+  let ink = (paint: black, thickness: 0.45pt)
+  let marks = (
+    () => place(line(start: (0pt, s), end: (s, 0pt), stroke: ink)),
+    () => place(line(start: (0pt, s / 2), end: (s, s / 2), stroke: ink)),
+    () => place(line(start: (s / 2, 0pt), end: (s / 2, s), stroke: ink)),
+    () => place(line(start: (0pt, 0pt), end: (s, s), stroke: ink)),
+    () => {
+      place(line(start: (0pt, s / 2), end: (s, s / 2), stroke: ink))
+      place(line(start: (s / 2, 0pt), end: (s / 2, s), stroke: ink))
+    },
+    () => place(dx: s / 2 - 0.7pt, dy: s / 2 - 0.7pt, circle(radius: 0.7pt, fill: black)),
+    () => {
+      place(line(start: (0pt, s), end: (s, 0pt), stroke: ink))
+      place(line(start: (0pt, 0pt), end: (s, s), stroke: ink))
+    },
+    () => place(dx: s / 2 - 1pt, dy: s / 2 - 1pt, rect(width: 2pt, height: 2pt, fill: black)),
+  )
+  tiling(size: (s, s), {
+    if background != none { place(rect(width: s, height: s, fill: background)) }
+    marks.at(i)()
+  })
+}
 
 // Groups as asked, checked: (name, countries: their codes, names: as written, regions: their
 // names); a past
@@ -1077,7 +1103,7 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), locator: false, scale: false, parallels: false) = context {
+  lang: auto, silent: (:), locator: false, scale: false, parallels: false, hatch: false) = context {
   if type(locator) != bool { panic("locator is true (a small map of where the map lies, in a corner) or false, not " + repr(locator)) }
   if type(scale) != bool { panic("scale is true (a scale bar in kilometres under the map) or false, not " + repr(scale)) }
   if type(parallels) != bool { panic("parallels is true (the equator, the tropics and the polar circles the map crosses) or false, not " + repr(parallels)) }
@@ -2100,12 +2126,14 @@
     plain: rgb(120, 180, 90, 80), land: rgb(240, 190, 90, 90),
   )
   let water = rgb("#e8f1f8")
-  let tint(i) = palette.at(i).lighten(35%)
+  let tint(i) = if hatch { hatched(i) } else { palette.at(i).lighten(35%) }
   // A zone's colours: those the groups leave, the blues and purple first (an orange zone
   // would read as a relief's tint)
   let zone-colours = (1, 3, 2, 4, 0, 5, 6, 7).filter(j => j >= sets.len())
-  let zone-ink(i) = palette.at(zone-colours.at(i)).darken(20%)
-  let zone-tint(i) = palette.at(zone-colours.at(i)).transparentize(60%)
+  let zone-ink(i) = if hatch { black } else { palette.at(zone-colours.at(i)).darken(20%) }
+  let zone-tint(i) = if hatch { hatched(zone-colours.at(i), background: none) } else {
+    palette.at(zone-colours.at(i)).transparentize(60%)
+  }
   let drawn = box(width: bw, height: bh, clip: true, fill: water, {
     for w in seas {
       for points in w.item.r { ring(points, rgb("#b5d2ec"), none) }
@@ -2453,10 +2481,12 @@
       place(dy: 3.5pt, line(length: 11pt, stroke: (paint: colour, thickness: thickness, dash: dash)))
       place(dx: 10pt, polygon(fill: colour, (0pt, 0.5pt), (6pt, 3.5pt), (0pt, 6.5pt)))
     })
-    let keys = sets.enumerate().map(((i, g)) => key(box(width: 10pt, height: 7pt, fill: tint(i), stroke: 0.5pt + luma(110)), g.name))
+    // (a pattern's sample larger: two of its lines seen at least)
+    let (sw, sh) = if hatch { (14pt, 11pt) } else { (10pt, 7pt) }
+    let keys = sets.enumerate().map(((i, g)) => key(box(width: sw, height: sh, fill: tint(i), stroke: 0.5pt + luma(110)), g.name))
     keys += trips.enumerate().map(((i, t)) => key(arrow(ink(i), 1.5pt, if t.by == "land" { "dashed" } else { none }), t.name))
     keys += named-kinds.map(((i, k)) => key(arrow(ink(trips.len() + i), 2pt, none), k))
-    keys += zone-sets.enumerate().map(((i, z)) => key(box(width: 10pt, height: 7pt, fill: zone-tint(i),
+    keys += zone-sets.enumerate().map(((i, z)) => key(box(width: sw, height: sh, fill: zone-tint(i),
       stroke: (paint: zone-ink(i), thickness: 1pt, dash: "dashed")), z.name))
     keys += named-lines.map(l => key(box(width: 16pt, height: 7pt, place(dy: 3.5pt, line(length: 16pt, stroke: line-styles.at(l.style)))), l.name))
     keys += icon-keys.map(k => key(box(height: 10pt, k.glyph), k.label))
@@ -2532,7 +2562,10 @@
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, insets: auto, width: 8cm, height: 7cm,
-  borders: none, lang: auto, locator: false, scale: false, parallels: false) = {
+  borders: none, lang: auto, locator: false, scale: false, parallels: false, hatch: false) = {
+  if type(hatch) != bool {
+    panic("hatch is true (each group and zone a black pattern: a page printed in grey) or false, not " + repr(hatch))
+  }
   let countries = if type(countries) == str { (countries,) } else { countries }
   let regions = if type(regions) == str { (regions,) } else { regions }
   let cities = if type(cities) == str { (cities,) } else { cities }
@@ -2546,7 +2579,7 @@
   }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: names, icon: icon, borders: borders, lang: lang,
-    silent: read.silent, parallels: parallels)
+    silent: read.silent, parallels: parallels, hatch: hatch)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, icons: icons, width: width, height: height, locator: locator, scale: scale)
   if (insets == false or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() + icons.len() > 0

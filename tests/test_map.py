@@ -1760,3 +1760,26 @@ def test_the_parallels_the_map_crosses_drawn_and_named():
     ]
     with pytest.raises(Refused, match="parallels is true"):
         compile_svg('#map(countries: ("France",), parallels: 1)')
+
+
+def test_groups_and_zones_hatched_for_a_page_in_grey():
+    """`hatch: true`: each group and zone a black pattern in place of its colour (a page
+    printed in black and white), the legend's samples too; no group's colour left. A hatch
+    other than true or false said."""
+    body = (
+        '#map(groups: ((name: "A", countries: ("France", "Spain")), (name: "B", countries: ("Germany",))),'
+        ' zones: ((name: "Z", regions: ("Bavaria",)),){})'
+    )
+    coloured = compile_svg(body.format(""))
+    hatched = compile_svg(body.format(", hatch: true"))
+    assert "<pattern" in hatched and "<pattern" not in coloured
+
+    # (the groups' and zones' colours gone: what fills the hatched map and not the coloured one
+    # is black and white only)
+    def fills(svg):
+        return set(re.findall(r'fill="(#[0-9a-f]{6})', svg))
+
+    assert fills(coloured) - fills(hatched)
+    assert fills(hatched) - fills(coloured) <= {"#000000", "#ffffff"}
+    with pytest.raises(Refused, match="hatch"):
+        compile_svg('#map(countries: ("France",), hatch: "yes")')
