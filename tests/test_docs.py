@@ -170,3 +170,24 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
         pytest.skip("no Node.js for help.test.mjs")
     run = subprocess.run([node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True)
     assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_the_live_demo_completes_places_from_the_atlas():
+    """The live demo's editor completes places from the atlas's own archive (places.js), as the
+    page reads it: places.test.mjs, on its small atlas and on the archive built."""
+    import os
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no Node.js for places.test.mjs")
+    built = archive(PRESENT)
+    assert built is not None, "no notosaurus-atlas archive: python tools/atlas.py"
+    run = subprocess.run(
+        [node, "--test", "tools/demo/places.test.mjs"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "ATLAS_ARCHIVE": str(built)},
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "# skip 0" in run.stdout or "ℹ skipped 0" in run.stdout, run.stdout

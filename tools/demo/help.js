@@ -15,7 +15,7 @@ export const VALUES = {
 
 // Where `pos` is in `text`: none outside map(…); else its depth (0: among map's own
 // arguments), the parameter it is in (`param`), the key it is under at its own depth (`key`),
-// whether in a string or comment
+// the nearest key holding it under the parameter (`holder`), whether in a string
 export function where(text, pos) {
   const before = text.slice(0, pos);
   for (let start = before.lastIndexOf("map("); start >= 0; start = before.lastIndexOf("map(", start - 1)) {
@@ -63,7 +63,9 @@ function scan(text, from) {
       i += word.length - 1;
     }
   }
-  return { depth: keys.length - 1, param: keys[0], key: keys.at(-1), string: quote };
+  // (holder: the nearest key holding pos, under the parameter: a list's, places: ("…", …))
+  const holder = keys.slice(1).reverse().find(k => k) ?? null;
+  return { depth: keys.length - 1, param: keys[0], key: keys.at(-1), holder, string: quote };
 }
 
 // The README's row of a parameter, by any of its names
