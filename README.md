@@ -4,6 +4,8 @@ A ready-made school atlas for [Typst](https://typst.app): one function, `map()`,
 geographic map from names only. You never give an outline, a coordinate or a position: the
 atlas has the places, the map frames them, colours them, places their names and draws its legend.
 
+**[Try the live demo →](https://cchabanois.github.io/notosaurus-atlas/demo.html)** (Typst in your browser: edit a map and see it drawn)
+
 ![France with eight cities and four rivers](packages/notosaurus-atlas/examples/france.png)
 ![Europe in 1914: the two alliances](packages/notosaurus-atlas-history/examples/europe-1914.png)
 

@@ -103,3 +103,16 @@ def test_a_gallery_map_is_drawn(map_):
     assert imports == [(PRESENT, VERSION)]
     assert docs.title(map_)
     assert docs.render(map_)
+
+
+def test_the_live_demo_starts_from_every_map_of_todays_gallery():
+    """The live demo (docs/demo.html) offers today's gallery by region, each map's document as
+    the gallery shows it; its page names its archive by the packages' version (__VERSION__,
+    filled as the site is built), never a version of its own."""
+    groups = docs.demo_maps()
+    assert [g["heading"] for g in groups] == [heading for _, heading in docs.REGIONS]
+    ids = [m["id"] for g in groups for m in g["maps"]]
+    assert sorted(ids) == sorted([e.stem for e in docs.examples(PRESENT)] + [m.stem for m in docs.gallery_maps()])
+    page = docs.DEMO.read_text(encoding="utf-8")
+    assert '"notosaurus-atlas-__VERSION__.tar.gz"' in page and '"maps.json"' in page
+    assert not re.search(r"notosaurus-atlas-\d+\.\d+\.\d+", page)

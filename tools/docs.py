@@ -7,7 +7,7 @@ checkout's packages, the data of dist/'s archives, Typst's own fonts and DejaVu 
 
   python tools/docs.py images         # each example's PNG beside it (the READMEs show them)
   python tools/docs.py manual <pdf>   # the manual (docs/manual.typ), its maps drawn as it compiles
-  python tools/docs.py site <folder>  # the site GitHub Pages serves: index, gallery, the manual
+  python tools/docs.py site <folder>  # the site GitHub Pages serves: index, gallery, live demo, the manual
 
 The gallery shows today's maps by region of the world: the packages' examples (their region in
 EXAMPLE_REGIONS) and docs/gallery/<region>/<map>.typ, maps of its own (drawn as the site is
@@ -17,6 +17,7 @@ The images are made here, never by hand: run `images` again after a change to an
 a lib.typ, and commit them. The site's images are made again each time it is built."""
 
 import html
+import json
 import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -24,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
-from atlas_typst import FOLDERS, PAST, PRESENT, VERSION, compile_document, packages  # noqa: E402
+from atlas_typst import FOLDERS, PAST, PRESENT, VERSION, archive, compile_document, packages  # noqa: E402
 
 REPOSITORY = "https://github.com/cchabanois/notosaurus-atlas"
 PPI = 200  # an 8 cm map some 630 pixels wide: sharp on a README, light enough to commit
@@ -56,6 +57,9 @@ EXAMPLE_REGIONS = {
     "oil-flows": "world", "arctic": "oceania",
 }  # fmt: skip
 GALLERY = ROOT / "docs" / "gallery"
+# The live demo (docs/demo.html): Typst in the browser by typst.ts, its version pinned there (0.7.0:
+# Typst 0.14, the least the packages draw with, their typst.toml's `compiler`)
+DEMO = ROOT / "docs" / "demo.html"
 
 
 def gallery_maps(region: str | None = None) -> list[Path]:
@@ -114,7 +118,8 @@ PAGE = """<!doctype html>
 <body>
 <header>
 <a class="home" href="index.html">notosaurus-atlas</a>
-<nav><a href="index.html">Home</a><a href="gallery.html">Gallery</a>{manual}<a href="{repository}">GitHub</a></nav>
+<nav><a href="index.html">Home</a><a href="gallery.html">Gallery</a><a href="demo.html">Live demo</a>
+{manual}<a href="{repository}">GitHub</a></nav>
 </header>
 <main>
 {body}
@@ -145,6 +150,8 @@ INDEX = """<h1>notosaurus-atlas</h1>
 <code>map()</code>, draws a geographic map from names only. You never give an outline, a coordinate
 or a position: the atlas has the places, the map frames them, colours them, places their names
 and draws its legend.</p>
+<p><a class="button" href="demo.html">Try the live demo →</a> <span class="muted">Typst in your
+browser: edit a map and see it drawn.</span></p>
 <div class="cards">
 <a class="card" href="gallery.html#{first}"><img src="images/{first}.png" alt="{first_title}"></a>
 <a class="card" href="gallery.html#{second}"><img src="images/{second}.png" alt="{second_title}"></a>
@@ -208,9 +215,25 @@ def manual(pdf: Path) -> None:
     pdf.write_bytes(out)
 
 
+def demo_maps() -> list[dict]:
+    """The live demo's maps to start from: today's gallery by region (each its id, title and
+    document), as maps.json gives them."""
+    return [
+        {
+            "heading": heading,
+            "maps": [
+                {"id": e.stem, "title": title(e), "code": e.read_text(encoding="utf-8")}
+                for e in [e for e in examples(PRESENT) if EXAMPLE_REGIONS.get(e.stem) == region] + gallery_maps(region)
+            ],
+        }
+        for region, heading in REGIONS
+    ]
+
+
 def site(folder: Path) -> None:
-    """The documentation site in `folder` (made anew): index.html, gallery.html, style.css,
-    images/ (every example's), manual.pdf."""
+    """The documentation site in `folder` (made anew): index.html, gallery.html, demo.html (its
+    maps.json, notosaurus-atlas's archive it mounts), style.css, images/ (every example's),
+    manual.pdf."""
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "images").mkdir(parents=True)
@@ -219,6 +242,16 @@ def site(folder: Path) -> None:
     for example, png in zip(found, render_all(found), strict=True):
         (folder / "images" / f"{example.stem}.png").write_bytes(png)
     manual(folder / "manual.pdf")
+    # The live demo: its page, its maps, the archive of notosaurus-atlas it mounts (the one the
+    # site's maps are drawn with)
+    built = archive(PRESENT)
+    if built is None or not built.name.endswith(f"-{VERSION}.tar.gz"):
+        raise SystemExit(f"No {PRESENT}-{VERSION}.tar.gz for the live demo: python tools/atlas.py")
+    shutil.copy(built, folder / built.name)
+    (folder / "maps.json").write_text(json.dumps(demo_maps(), ensure_ascii=False), encoding="utf-8")
+    (folder / "demo.html").write_text(
+        DEMO.read_text(encoding="utf-8").replace("__VERSION__", VERSION), encoding="utf-8"
+    )
     nav = '<a href="manual.pdf">Manual (PDF)</a>'
 
     def page(name: str, heading: str, body: str) -> None:
