@@ -4,3 +4,6 @@ __pycache__/
 .ruff_cache/
 # tools/atlas.py's archive, or a release's downloaded for the tests: released, never committed
 dist/
+# the live demo's packages and build (tools/demo: npm ci, npm run build)
+tools/demo/node_modules/
+tools/demo/dist/

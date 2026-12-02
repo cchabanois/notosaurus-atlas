@@ -57,9 +57,11 @@ EXAMPLE_REGIONS = {
     "oil-flows": "world", "arctic": "oceania",
 }  # fmt: skip
 GALLERY = ROOT / "docs" / "gallery"
-# The live demo (docs/demo.html): Typst in the browser by typst.ts, its version pinned there (0.7.0:
-# Typst 0.14, the least the packages draw with, their typst.toml's `compiler`)
+# The live demo (docs/demo.html): Typst in the browser by typst.ts, its version pinned in
+# tools/demo/package.json (0.7.0: Typst 0.14, the least the packages draw with, their typst.toml's
+# `compiler`); its script, WebAssembly and fonts built there (npm run build), served by the site
 DEMO = ROOT / "docs" / "demo.html"
+DEMO_BUILD = ROOT / "tools" / "demo" / "dist"
 
 
 def gallery_maps(region: str | None = None) -> list[Path]:
@@ -252,6 +254,12 @@ def site(folder: Path) -> None:
     (folder / "demo.html").write_text(
         DEMO.read_text(encoding="utf-8").replace("__VERSION__", VERSION), encoding="utf-8"
     )
+    # (its script, typst.ts's WebAssembly and its fonts: tools/demo's build, the site's own)
+    if not (DEMO_BUILD / "demo.js").is_file():
+        raise SystemExit(
+            "No tools/demo/dist for the live demo: npm ci --prefix tools/demo && npm run build --prefix tools/demo"
+        )
+    shutil.copytree(DEMO_BUILD, folder / "demo")
     nav = '<a href="manual.pdf">Manual (PDF)</a>'
 
     def page(name: str, heading: str, body: str) -> None:

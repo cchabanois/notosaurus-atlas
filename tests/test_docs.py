@@ -114,5 +114,29 @@ def test_the_live_demo_starts_from_every_map_of_todays_gallery():
     ids = [m["id"] for g in groups for m in g["maps"]]
     assert sorted(ids) == sorted([e.stem for e in docs.examples(PRESENT)] + [m.stem for m in docs.gallery_maps()])
     page = docs.DEMO.read_text(encoding="utf-8")
-    assert '"notosaurus-atlas-__VERSION__.tar.gz"' in page and '"maps.json"' in page
+    assert 'data-atlas="notosaurus-atlas-__VERSION__.tar.gz"' in page
+    assert 'fetch("maps.json")' in (ROOT / "tools" / "demo" / "demo.js").read_text(encoding="utf-8")
     assert not re.search(r"notosaurus-atlas-\d+\.\d+\.\d+", page)
+
+
+def test_the_live_demo_fetches_nothing_from_a_server_of_anothers():
+    """The live demo's page and script load nothing from another's server (a CDN serving them
+    other code one day): its script bundled from packages at exact versions (package-lock.json
+    their hashes), typst.ts's WebAssembly and its fonts the site's own, each font checked by its
+    sha256."""
+    import json
+
+    demo = ROOT / "tools" / "demo"
+    script = (demo / "demo.js").read_text(encoding="utf-8")
+    page = docs.DEMO.read_text(encoding="utf-8")
+    for text in (page, script):
+        loads = re.findall(r'(?:src|href)="(https?://[^"]+)"|from "(https?://[^"]+)"|fetch\("(https?://[^"]+)"', text)
+        assert [u for found in loads for u in found if u and "github.com/cchabanois" not in u] == []
+        assert "preconnect" not in text and "esm.sh" not in text and "jsdelivr" not in text
+    package = json.loads((demo / "package.json").read_text(encoding="utf-8"))
+    versions = {**package["dependencies"], **package["devDependencies"]}
+    assert all(re.fullmatch(r"\d+\.\d+\.\d+", v) for v in versions.values()), versions
+    lock = json.loads((demo / "package-lock.json").read_text(encoding="utf-8"))
+    assert all(info.get("integrity") for path, info in lock["packages"].items() if path)
+    fonts = json.loads((demo / "fonts.json").read_text(encoding="utf-8"))
+    assert fonts["files"] and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in fonts["files"].values())
