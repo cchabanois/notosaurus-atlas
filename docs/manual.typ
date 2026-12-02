@@ -641,9 +641,10 @@ in.
 )
 ```)
 
-Names are placed apart, never on one another: a relief's, a river's or a sea's that finds no
-clear room is left out (its place still drawn), a city's, a region's and a country's asked are
-always written. A larger map, or fewer places, names them all.
+Names are placed apart, never on one another: a relief's, a river's or a sea's that could only
+lie over another name is left out (its place still drawn); over a line or a dot it stays. A
+city's, a region's and a country's asked are always written. A larger map, or fewer places,
+names them all.
 
 A kind's names alone left off: `labels: (reliefs: false)`, the reliefs still tinted (kinds:
 `countries`, `cities`, `regions`, `rivers`, `reliefs`, `waters`). One place's: asked as

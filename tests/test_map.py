@@ -1871,3 +1871,18 @@ def test_labels_auto_true_or_false_each_kinds_and_insets_true_or_false():
         compile_svg(overseas.format(", insets: auto"))
     with pytest.raises(Refused, match="each auto, true or false"):
         compile_svg('#map(countries: "France", labels: (countries: "yes"))')
+
+
+def test_a_name_over_a_line_or_a_dot_kept_left_out_only_over_another_name():
+    """The figure bench's United States (the AI's): the Mississippi's name, with no clear spot
+    beside the Appalachians, lay over a line or a dot only, readable; it was left out. A
+    relief's, a river's or a sea's name is left out only when it would lie over another name:
+    all eight written here."""
+    svg = compile_svg(
+        '#set text(lang: "fr")\n#map(countries: ("États-Unis",),'
+        ' cities: ("New York", "Chicago", "Los Angeles", "La Nouvelle-Orléans"),'
+        ' reliefs: ("montagnes Rocheuses", "Appalaches"), rivers: ("Mississippi", "Missouri"))'
+    )
+    labels = _labels(svg)
+    assert len(labels) == 8
+    assert _apart(labels)
