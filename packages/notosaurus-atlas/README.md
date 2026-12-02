@@ -18,9 +18,9 @@ with its code.
 
 ## Examples
 
-A country, its cities and its rivers:
+A country, its cities, its rivers and its mountains:
 
-![France with eight cities and four rivers](examples/france.png)
+![France with eight cities, four rivers and its mountains](examples/france.png)
 
 ```typ
 #import "@preview/notosaurus-atlas:0.23.0": map
@@ -30,6 +30,7 @@ A country, its cities and its rivers:
   countries: ("France",),
   cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Nantes", "Strasbourg", "Lille"),
   rivers: ("Seine", "Loire", "Garonne", "Rhône"),
+  reliefs: ("Alps", "Pyrenees", "Massif Central", "Jura", "Vosges"),
 )
 ```
 

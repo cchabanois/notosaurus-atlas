@@ -88,35 +88,40 @@ GALLERY = docs.gallery_maps()
 
 def test_the_gallery_has_every_region_and_every_example_one():
     """The gallery by region of the world: each region a map of its own at least; each of
-    notosaurus-atlas's examples in one; no map in a folder that is no region."""
+    notosaurus-atlas's examples in one; no map in a folder that is no region (or the past's)."""
     assert all(docs.gallery_maps(region) for region, _ in docs.REGIONS)
+    assert docs.gallery_maps(docs.PAST_FOLDER)
     assert {e.stem for e in docs.examples(PRESENT)} == set(docs.EXAMPLE_REGIONS)
     assert set(docs.EXAMPLE_REGIONS.values()) <= {r for r, _ in docs.REGIONS}
     folders = {p.parent.name for p in docs.GALLERY.rglob("*.typ")}
-    assert folders <= {r for r, _ in docs.REGIONS}
+    assert folders <= {r for r, _ in docs.REGIONS} | {docs.PAST_FOLDER}
     assert not list(docs.GALLERY.rglob("*.png"))  # (drawn as the site is built, never committed)
 
 
 @pytest.mark.parametrize("map_", GALLERY, ids=lambda p: p.stem)
 def test_a_gallery_map_is_drawn(map_):
     """Every map of the gallery a document as its reader writes it (notosaurus-atlas at the
-    packages' version, its first line what it shows), drawn: a refusal fails."""
+    packages' version, notosaurus-atlas-history for the past's; its first line what it shows),
+    drawn: a refusal fails."""
     imports = re.findall(r'#import "@preview/([a-z-]+):([0-9.]+)"', map_.read_text(encoding="utf-8"))
-    assert imports == [(PRESENT, VERSION)]
+    assert imports == [(PAST if map_.parent.name == docs.PAST_FOLDER else PRESENT, VERSION)]
     assert docs.title(map_)
     assert docs.render(map_)
 
 
 def test_the_live_demo_starts_from_every_map_of_todays_gallery():
-    """The live demo (docs/demo.html) offers today's gallery by region, each map's document as
-    the gallery shows it; its page names its archive by the packages' version (__VERSION__,
-    filled as the site is built), never a version of its own."""
+    """The live demo (docs/demo.html) offers the gallery by region, today's world then the past
+    years, each map's document as the gallery shows it; its page names both archives it mounts
+    by the packages' version (__VERSION__, filled as the site is built), never a version of its
+    own."""
     groups = docs.demo_maps()
-    assert [g["heading"] for g in groups] == [heading for _, heading in docs.REGIONS]
+    assert [g["heading"] for g in groups] == [heading for _, heading in docs.REGIONS] + [docs.PAST_HEADING]
     ids = [m["id"] for g in groups for m in g["maps"]]
-    assert sorted(ids) == sorted([e.stem for e in docs.examples(PRESENT)] + [m.stem for m in docs.gallery_maps()])
+    assert sorted(ids) == sorted([e.stem for e in docs.examples()] + [m.stem for m in docs.gallery_maps()])
+    assert len(ids) == len(set(ids))  # (an id each: the menu's value, the link's #example=)
     page = docs.DEMO.read_text(encoding="utf-8")
     assert 'data-atlas="notosaurus-atlas-__VERSION__.tar.gz"' in page
+    assert 'data-history="notosaurus-atlas-history-__VERSION__.tar.gz"' in page
     assert 'fetch("maps.json")' in (ROOT / "tools" / "demo" / "demo.js").read_text(encoding="utf-8")
     assert not re.search(r"notosaurus-atlas-\d+\.\d+\.\d+", page)
 

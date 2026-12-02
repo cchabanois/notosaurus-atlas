@@ -47,8 +47,9 @@ const typstHighlight = HighlightStyle.define([
 const GROUPS = await fetch("maps.json").then(r => r.json());
 // map's parameters as the README's table says them (params.json): the editor's help
 const PARAMS = await fetch("params.json").then(r => r.json());
-// (the atlas's archive, named by the packages' version: on the page, its data-atlas)
-const ATLAS = document.body.dataset.atlas;
+// (the atlases' archives, named by the packages' version: on the page, its data-atlas and
+// data-history; notosaurus-atlas-history imports notosaurus-atlas)
+const ATLAS = document.body.dataset.atlas, HISTORY = document.body.dataset.history;
 const FONTS = ["Regular", "Italic", "Bold", "BoldItalic"].map(s => `demo/fonts/LibertinusSerif-${s}.otf`);
 const $ = id => document.getElementById(id);
 const maps = new Map(GROUPS.flatMap(g => g.maps.map(m => [m.id, m])));
@@ -135,9 +136,11 @@ const setSource = code => view.dispatch({ changes: { from: 0, to: view.state.doc
 
 const status = (text, state) => { $("status").textContent = text; $("dot").className = "dot " + (state || ""); };
 
-// The compiler, the atlas mounted as @preview/notosaurus-atlas
-const atlas = fetch(ATLAS).then(r => { if (!r.ok) throw new Error(`the atlas (${r.status})`); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
-const bytes = await atlas;
+// The compiler, the atlases mounted as @preview/notosaurus-atlas and
+// @preview/notosaurus-atlas-history (both downloaded at once)
+const download = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} (${r.status})`); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
+const [bytes, past] = await Promise.all([download(ATLAS), download(HISTORY)]);
+const archives = { "notosaurus-atlas": bytes, "notosaurus-atlas-history": past };
 const fonts = await Promise.all(FONTS.map(u => fetch(u).then(r => r.arrayBuffer()).then(b => new Uint8Array(b))));
 const m = new MemoryAccessModel();
 $typst.setCompilerInitOptions({
@@ -146,7 +149,7 @@ $typst.setCompilerInitOptions({
 // (the maps' only font, Libertinus, not Typst's every one: some 4 MB less)
 $typst.use(TypstSnippet.disableDefaultFontAssets(), TypstSnippet.preloadFonts(fonts));
 $typst.setRendererInitOptions({ getModule: () => "demo/typst_ts_renderer_bg.wasm" });
-$typst.use(TypstSnippet.withAccessModel(m), TypstSnippet.fetchPackageBy(m, spec => (spec.name === "notosaurus-atlas" ? bytes : undefined)));
+$typst.use(TypstSnippet.withAccessModel(m), TypstSnippet.fetchPackageBy(m, spec => archives[spec.name]));
 
 // Drawing: as one types (a pause), the latest source only
 let timer = 0, running = false, again = false, lastSvg = "";
