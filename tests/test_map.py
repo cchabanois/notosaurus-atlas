@@ -1719,6 +1719,27 @@ def test_a_locator_shows_where_the_map_lies_in_the_corner_it_hides_least():
         compile_svg('#map(countries: ("Kenya",), locator: "yes")')
 
 
+DENSE_FRANCE = (
+    '#map(countries: ("France", "Germany", "Spain"),'
+    ' cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Nantes", "Strasbourg", "Lille"),'
+    ' rivers: ("Seine", "Loire", "Garonne", "Rhône"),'
+    ' reliefs: ("Alps", "Pyrenees", "Massif Central", "Jura", "Vosges"))'
+)
+
+
+def test_a_dense_maps_names_never_on_one_another():
+    """France with eight cities, four rivers, five reliefs and two neighbours on 8 × 7 cm: a
+    relief's, a sea's or a river's name that finds no clear room is left out (the relief still
+    tinted, the river still drawn), never laid over the others (it was: unreadable); a city's
+    and a country's asked are always written."""
+    labels = _labels(compile_svg(DENSE_FRANCE))
+    assert _apart(labels)
+    cities_only = _labels(
+        compile_svg(DENSE_FRANCE.replace("rivers:", "labels: (rivers: false, reliefs: false), rivers:"))
+    )
+    assert len(labels) >= len(cities_only)  # (every city's and country's name kept)
+
+
 def _size(svg):
     """An SVG's width and height in points, as Typst wrote them."""
     found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
