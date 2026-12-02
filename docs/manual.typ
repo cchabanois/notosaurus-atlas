@@ -350,6 +350,20 @@ country shown or grouped:
 On a map of a past year, a group can also take an `empire`: a state and every land it ruled that
 year (@past).
 
+For a page printed in black and white, #parameter("hatch") `true` gives each group and zone a black
+pattern in place of its colour (lines at their own angle, a grid, crosses, dots), the legend's
+samples too: in grey, two colours can read the same; two patterns never do.
+
+#example(```typ
+#map(hatch: true, groups: (
+  (name: "Founders", countries: (
+    "France", "Germany", "Italy",
+    "Belgium", "Netherlands", "Luxembourg")),
+  (name: "1973", countries: (
+    "United Kingdom", "Ireland", "Denmark")),
+), width: 5.5cm)
+```)
+
 == Zones <zones>
 
 #parameter("zones") draws an area that is no country nor region: a basin, a country's emptiest
@@ -624,6 +638,11 @@ and the legend stay): a map to fill in.
 )
 ```)
 
+Names are placed apart, never on one another: a relief's, a river's or a sea's that could only
+lie over another name is left out (its place still drawn); over a line or a dot it stays. A
+city's, a region's and a country's asked are always written. A larger map, or fewer places,
+names them all.
+
 A kind's names alone left off: `labels: (reliefs: false)`, the reliefs still tinted (kinds:
 `countries`, `cities`, `regions`, `rivers`, `reliefs`, `waters`). One place's: asked as
 `(name: "…", label: false)`, drawn without its name, the others named: the city a question asks.
@@ -876,6 +895,7 @@ derived in part from André Ourednik's historical-basemaps (GPL-3.0).
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
   [`groups`], [`(name, countries, regions)`; `empire` with a year], [@groups],
   [`zones`], [`(name, countries, regions, places, around)`], [@zones],
+  [`hatch`], [`false`, `true`], [@groups],
   [`values`, `unit`], [`(city: number)`, yours or `population(…)`'s; the legend's unit], [@values],
   [`routes`], [`(name, places, by: "sea" or "land")`], [@routes],
   [`flows`], [`(from, to, from-name, to-name, kind, value, label)`], [@flows],

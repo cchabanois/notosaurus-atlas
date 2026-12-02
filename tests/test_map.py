@@ -1719,6 +1719,27 @@ def test_a_locator_shows_where_the_map_lies_in_the_corner_it_hides_least():
         compile_svg('#map(countries: ("Kenya",), locator: "yes")')
 
 
+DENSE_FRANCE = (
+    '#map(countries: ("France", "Germany", "Spain"),'
+    ' cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Nantes", "Strasbourg", "Lille"),'
+    ' rivers: ("Seine", "Loire", "Garonne", "Rhône"),'
+    ' reliefs: ("Alps", "Pyrenees", "Massif Central", "Jura", "Vosges"))'
+)
+
+
+def test_a_dense_maps_names_never_on_one_another():
+    """France with eight cities, four rivers, five reliefs and two neighbours on 8 × 7 cm: a
+    relief's, a sea's or a river's name that finds no clear room is left out (the relief still
+    tinted, the river still drawn), never laid over the others (it was: unreadable); a city's
+    and a country's asked are always written."""
+    labels = _labels(compile_svg(DENSE_FRANCE))
+    assert _apart(labels)
+    cities_only = _labels(
+        compile_svg(DENSE_FRANCE.replace("rivers:", "labels: (rivers: false, reliefs: false), rivers:"))
+    )
+    assert len(labels) >= len(cities_only)  # (every city's and country's name kept)
+
+
 def _size(svg):
     """An SVG's width and height in points, as Typst wrote them."""
     found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
@@ -1760,3 +1781,41 @@ def test_the_parallels_the_map_crosses_drawn_and_named():
     ]
     with pytest.raises(Refused, match="parallels is true"):
         compile_svg('#map(countries: ("France",), parallels: 1)')
+
+
+def test_groups_and_zones_hatched_for_a_page_in_grey():
+    """`hatch: true`: each group and zone a black pattern in place of its colour (a page
+    printed in black and white), the legend's samples too; no group's colour left. A hatch
+    other than true or false said."""
+    body = (
+        '#map(groups: ((name: "A", countries: ("France", "Spain")), (name: "B", countries: ("Germany",))),'
+        ' zones: ((name: "Z", regions: ("Bavaria",)),){})'
+    )
+    coloured = compile_svg(body.format(""))
+    hatched = compile_svg(body.format(", hatch: true"))
+    assert "<pattern" in hatched and "<pattern" not in coloured
+
+    # (the groups' and zones' colours gone: what fills the hatched map and not the coloured one
+    # is black and white only)
+    def fills(svg):
+        return set(re.findall(r'fill="(#[0-9a-f]{6})', svg))
+
+    assert fills(coloured) - fills(hatched)
+    assert fills(hatched) - fills(coloured) <= {"#000000", "#ffffff"}
+    with pytest.raises(Refused, match="hatch"):
+        compile_svg('#map(countries: ("France",), hatch: "yes")')
+
+
+def test_a_name_over_a_line_or_a_dot_kept_left_out_only_over_another_name():
+    """The figure bench's United States (the AI's): the Mississippi's name, with no clear spot
+    beside the Appalachians, lay over a line or a dot only, readable; it was left out. A
+    relief's, a river's or a sea's name is left out only when it would lie over another name:
+    all eight written here."""
+    svg = compile_svg(
+        '#set text(lang: "fr")\n#map(countries: ("États-Unis",),'
+        ' cities: ("New York", "Chicago", "Los Angeles", "La Nouvelle-Orléans"),'
+        ' reliefs: ("montagnes Rocheuses", "Appalaches"), rivers: ("Mississippi", "Missouri"))'
+    )
+    labels = _labels(svg)
+    assert len(labels) == 8
+    assert _apart(labels)
