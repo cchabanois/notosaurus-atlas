@@ -1,4 +1,4 @@
-// France: its largest cities and four rivers
+// France: its largest cities, four rivers and its mountains
 #import "@preview/notosaurus-atlas:0.23.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
@@ -6,4 +6,5 @@
   countries: ("France",),
   cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Nantes", "Strasbourg", "Lille"),
   rivers: ("Seine", "Loire", "Garonne", "Rhône"),
+  reliefs: ("Alps", "Pyrenees", "Massif Central", "Jura", "Vosges"),
 )
