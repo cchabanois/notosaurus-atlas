@@ -2035,6 +2035,31 @@
   let zone-colours = (1, 3, 2, 4, 0, 5, 6, 7).filter(j => j >= sets.len())
   let zone-ink(i) = palette.at(zone-colours.at(i)).darken(20%)
   let zone-tint(i) = palette.at(zone-colours.at(i)).transparentize(60%)
+  // A past state whose borders are approximate ("a": made of today's divisions, the history's
+  // tools/atlas-past-fills.json): the part of its outline they make ("l": not its coast, nor a
+  // border of a state known) drawn dashed over its outline, over a line of its own colour that
+  // hides it there; the legend says so
+  let approximate(code) = all.at(code).at("a", default: 0) == 1
+  let dashed(code, fill, thickness, paint) = {
+    let lines = all.at(code).at("l", default: ())
+    let all-runs = if pole != none { lines.map(p => runs(p.map(flat))).join(default: ()) } else {
+      spans.map(d => lines.map(p => runs(moved(p, d)))).join().join(default: ())
+    }
+    for run in all-runs {
+      let kept = thinned(run)
+      if kept.len() >= 2 {
+        let path = (curve.move(kept.first()), ..kept.slice(1).map(curve.line))
+        if fill != none { place(curve(stroke: (paint: fill, thickness: thickness * 3, cap: "round"), ..path)) }
+        place(curve(stroke: (paint: paint, thickness: thickness, dash: "dashed"), ..path))
+      }
+    }
+  }
+  let outlined = others.map(((code, _)) => code) + shown + sets.map(g => g.countries).join(default: ())
+  // (the legend's word only when a dashed line is seen: one of them within the frame)
+  let seen(q) = { let (x, y) = page(q); x >= 0pt and x <= bw and y >= 0pt and y <= bh }
+  let approximate-drawn = past and outlined.filter(approximate).any(code =>
+    all.at(code).at("l", default: ()).any(line => line.any(seen)))
+  let edge-sample = (paint: luma(110), thickness: 0.7pt, dash: "dashed")
   let drawn = box(width: bw, height: bh, clip: true, fill: water, {
     for w in seas {
       for points in w.item.r { ring(points, rgb("#b5d2ec"), none) }
@@ -2049,6 +2074,7 @@
     }
     for (code, c) in others {
       for points in drawn-of(code) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
+      if approximate(code) { dashed(code, luma(228), 0.4pt, luma(160)) }
     }
     for code in shown {
       for points in drawn-of(code) { ring(points, white, none, b: all.at(code).b) }
@@ -2057,6 +2083,7 @@
     for (i, g) in sets.enumerate() {
       for code in g.countries {
         for points in drawn-of(code) { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b) }
+        if approximate(code) { dashed(code, tint(i), 0.4pt, luma(110)) }
       }
     }
     // The regions asked coloured, their level's others outlined (a région among the régions)
@@ -2121,6 +2148,7 @@
     }
     for code in shown {
       for points in drawn-of(code) { ring(points, none, 0.7pt + black, b: all.at(code).b) }
+      if approximate(code) { dashed(code, white, 0.7pt, black) }
     }
     // Centred on a pole: its polar circle, dashed
     if pole != none {
@@ -2285,7 +2313,8 @@
     }
   }
   let named-lines = traced.filter(l => l.name != none)
-  if sets.len() + zone-sets.len() + trips.len() + named-kinds.len() + values.len() + icon-keys.len() + named-lines.len() == 0 { drawn } else {
+  let any-key = sets.len() + zone-sets.len() + trips.len() + named-kinds.len() + values.len() + icon-keys.len()
+  if any-key + named-lines.len() == 0 and not approximate-drawn { drawn } else {
     // The legend under the map: each group's colour and its name, each route's line, each
     // kind of flow's arrow, in their order
     let key(sample, name) = box(inset: (right: 5pt), stack(dir: ltr, spacing: 3pt, sample, text(8pt, name)))
@@ -2300,6 +2329,12 @@
       stroke: (paint: zone-ink(i), thickness: 1pt, dash: "dashed")), z.name))
     keys += named-lines.map(l => key(box(width: 16pt, height: 7pt, place(dy: 3.5pt, line(length: 16pt, stroke: line-styles.at(l.style)))), l.name))
     keys += icon-keys.map(k => key(box(height: 10pt, k.glyph), k.label))
+    if approximate-drawn {
+      let word = (fr: "frontière approximative", en: "approximate border", de: "ungefähre Grenze",
+        es: "frontera aproximada", it: "confine approssimativo", pt: "fronteira aproximada")
+      keys.push(key(box(width: 16pt, height: 7pt, place(dy: 3.5pt, line(length: 16pt, stroke: edge-sample))),
+        word.at(if lang == none { "en" } else { lang })))
+    }
     // The circles: the largest value's and a round one below it, each its number
     if values.len() > 0 {
       let written(v) = {
