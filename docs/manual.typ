@@ -624,6 +624,20 @@ and the legend stay): a map to fill in.
 )
 ```)
 
+A kind's names alone left off: `labels: (reliefs: false)`, the reliefs still tinted (kinds:
+`countries`, `cities`, `regions`, `rivers`, `reliefs`, `waters`). One place's: asked as
+`(name: "…", label: false)`, drawn without its name, the others named: the city a question asks.
+
+#example(```typ
+#map(
+  countries: ("France",),
+  cities: ("Paris", (name: "Lyon", label: false), "Marseille"),
+  reliefs: ("Alps", "Pyrenees"),
+  labels: (reliefs: false),
+  width: 5cm,
+)
+```)
+
 == Size
 
 #parameter("width") and #parameter("height") are the most room the map takes: `8cm` and `7cm` by
@@ -823,7 +837,8 @@ What grows with a map is its names: each is tried in a few dozen places, against
 dots and lines near it (a grid of the page). All of France's 101 départements take under 2
 seconds; 135 cities of the United States, 2; 305, some 4.5; a world map of the five parts of the
 world with its names, 2 (1.5 without). A school map names a few dozen places at most;
-`labels: false` draws the places without their names when the map has many.
+`labels: false` draws the places without their names when the map has many; `labels: (reliefs: false)`
+leaves a kind's off.
 
 = Data and licences <licences>
 
@@ -871,7 +886,7 @@ derived in part from André Ourednik's historical-basemaps (GPL-3.0).
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
   [`insets`], [`auto`, `false`], [@insets],
   [`names`], [`auto`, `true`, `false`], [@names],
-  [`labels`], [`true`, `false`], [@names],
+  [`labels`], [`true`, `false`, each kind's: `(reliefs: false)`], [@names],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
   [`year`], [1815 to 1991 (history); from 1992, today], [@past],
   [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],

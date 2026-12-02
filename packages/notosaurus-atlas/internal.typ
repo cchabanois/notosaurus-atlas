@@ -1012,7 +1012,9 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto) = context {
+  lang: auto, silent: (:)) = context {
+  // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
+  let quiet(kind, name) = name in silent.at(kind, default: ())
   // The language names are written in: the document's (text.lang) when one of the page's
   // languages, or the one asked; another, or none: as written
   let lang = if lang == auto { text.lang } else { lang }
@@ -1606,7 +1608,7 @@
   let drawable = glyphs.map(g => g != none and measure(g).width > 0pt)
   let wanted = ()
   for (i, t) in towns.enumerate() {
-    if t.name == none { continue }
+    if t.name == none or quiet("cities", t.name) { continue }
     let mark = bubbles.find(b => b.index == i)
     wanted.push((at: marks.at(i), dot: true, mark: if drawable.at(i) { icon-size / 2 + 0.5pt } else if mark == none { dot } else { calc.max(dot, mark.r) },
       body: text(8pt, weight: if t.city.cap { "bold" } else { "regular" }, label-of(t.name, t.city, lang))))
@@ -1626,7 +1628,7 @@
   }
   let circle-size = 9pt
   let circles-at = areas.map(circled).filter(c => c != none)
-  for a in areas {
+  for a in areas.filter(a => not quiet("regions", a.name)) {
     let c = circled(a)
     if c != none {
       wanted.push((at: c, dot: true, mark: circle-size, crowd: true, body: text(7.5pt, fill: luma(40), label-of(a.name, region(a), lang))))
@@ -1634,7 +1636,7 @@
       wanted += named(((name: a.name, item: region(a), at: a.at),), a => place-of(a.item), n => text(7.5pt, fill: luma(40), n))
     }
   }
-  wanted += named(lands, l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n))
+  wanted += named(lands.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n))
   // A water too small to see at this scale (a strait, a canal, a lake on a world map: less
   // than 10pt across), or a point (a passage the atlas has no area for): a ring at its place,
   // its name beside it, further off if need be, a line leading to it
@@ -1642,12 +1644,12 @@
   let small-water(item) = item.r.len() == 0 or calc.max((item.b.at(2) - item.b.at(0)) * k * unit, (item.b.at(3) - item.b.at(1)) * unit) < 10pt
   let sea-places = seas.map(w => (w, place-of(w.item))).filter(((_, p)) => p != none)
   let rings-at = sea-places.filter(((w, _)) => small-water(w.item)).map(((_, p)) => page(p))
-  wanted += sea-places.map(((w, p)) => {
+  wanted += sea-places.filter(((w, _)) => not quiet("waters", w.name)).map(((w, p)) => {
     let small = small-water(w.item)
     (at: page(p), dot: small, mark: if small { ring-size } else { dot }, crowd: small,
       body: text(8pt, style: "italic", fill: rgb("#1f5a8f"), label-of(w.name, w.item, lang)))
   })
-  wanted += named(lines, l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n))
+  wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n))
   // Flows: a curved arrow each, from its start to its end (shortened by a dot), drawn where
   // its middle is seen; as wide as its value ranks among theirs (the least the thinnest, the
   // largest the widest: told apart at a glance); never shorter than its arrowhead's reach
@@ -1775,6 +1777,7 @@
   if to-name.len() > 0 {
     let inmost = if past { none } else { json("ways.json").countries }
     for (name, code, asked) in to-name {
+      if asked and quiet("countries", name) { continue }
       let c = all.at(code)
       let name = label-of(name, c, lang)
       // (a past state's name, as Wikidata's French writes it, "royaume de Saxe": on the map
@@ -2323,6 +2326,47 @@
   }
 }
 
+// The kinds of places asked by their names, each name written on the map unless `labels` says
+// otherwise: `labels` true (every name), false (none), or a kind's, (reliefs: false); a place
+// asked as (name: "…", label: false) drawn, its name not written (a map to fill in: the place
+// asked unnamed, the others named). Each kind's names as the map finds them, and those
+// not written ("silent", by kind)
+#let label-kinds = ("countries", "cities", "regions", "rivers", "reliefs", "waters")
+#let read-labels(labels, places) = {
+  if type(labels) == dictionary {
+    for (kind, v) in labels {
+      if kind not in label-kinds or type(v) != bool {
+        panic("labels is true, false, or each kind's, (reliefs: false): a kind is " + label-kinds.join(", ")
+          + ", each true or false, not " + repr(kind) + ": " + repr(v))
+      }
+    }
+  } else if type(labels) != bool {
+    panic("labels is true, false, or each kind's, (reliefs: false), not " + repr(labels))
+  }
+  let names = (:)
+  let silent = (:)
+  for (kind, items) in places {
+    let written = if type(labels) == dictionary { labels.at(kind, default: true) } else { labels }
+    let all = ()
+    let quiet = ()
+    for item in items {
+      if type(item) == dictionary {
+        let keys = item.keys().filter(k => k not in ("name", "label"))
+        if type(item.at("name", default: none)) != str or keys.len() > 0 or type(item.at("label", default: true)) != bool {
+          panic("a place of " + kind + " is its name, or (name: \"…\", label: false): drawn, its name not written; not " + repr(item))
+        }
+        all.push(item.name)
+        if not item.at("label", default: true) { quiet.push(item.name) }
+      } else {
+        all.push(item)  // (its name, checked as ever further on)
+      }
+    }
+    names.insert(kind, all)
+    silent.insert(kind, if written { quiet } else { all })
+  }
+  (names: names, silent: silent, on: labels != false)
+}
+
 // A country with its far parts or lands (its overseas departments, its archipelagos across
 // the sea, Greenland beside Denmark): the country's map, each far one in an inset under it,
 // named, at its own scale (an island seen, half a degree around it at least), its cities in it; `insets: false` draws them where they are (the
@@ -2337,11 +2381,15 @@
   let cities = if type(cities) == str { (cities,) } else { cities }
   // (one river, relief or water by its name alone, as one country: rivers: "Loire")
   let (rivers, reliefs, waters) = (rivers, reliefs, waters).map(v => if type(v) == str { (v,) } else { v })
+  let read = read-labels(labels, (countries: countries, cities: cities, regions: regions, rivers: rivers,
+    reliefs: reliefs, waters: waters))
+  let (countries, cities, regions, rivers, reliefs, waters) = label-kinds.map(kind => read.names.at(kind))
   if year != none and type(year) != int {
     panic("year is a whole number, year: 1914, not " + repr(year))
   }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
-    flows: flows, year: year, pole: pole, labels: labels, unit: unit, names: names, icon: icon, borders: borders, lang: lang)
+    flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: names, icon: icon, borders: borders, lang: lang,
+    silent: read.silent)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, icons: icons, width: width, height: height)
   if (insets == false or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() + icons.len() > 0
