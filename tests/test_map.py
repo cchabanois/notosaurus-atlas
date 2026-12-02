@@ -1688,6 +1688,80 @@ def test_a_label_asked_wrong_said(body):
         compile_svg(body)
 
 
+def _locator_corner(document):
+    """Where `document`'s locator is: the red its frame adds (#d62f2f, a city's dot's red too:
+    those of the map without it left out), as (right, top) halves of the map; none without."""
+    from PIL import Image
+
+    def red(svg):
+        png = Image.open(io.BytesIO(to_png(svg))).convert("RGB")
+        pixels = png.load()
+        return png.size, {(x, y) for x in range(png.width) for y in range(png.height) if pixels[x, y] == (214, 47, 47)}
+
+    (w, h), found = red(compile_svg(document))
+    added = found - red(compile_svg(document.replace(", locator: true", "")))[1]
+    if len(added) < 20:
+        return None
+    xs, ys = [x for x, _ in added], [y for _, y in added]
+    return (sum(xs) / len(xs) > w / 2, sum(ys) / len(ys) < h / 2)
+
+
+def test_a_locator_shows_where_the_map_lies_in_the_corner_it_hides_least():
+    """locator: true draws a small map of the world or its part around in a corner, the map's
+    frame on it in red: in the corner covering no name or dot (the Loire's cities along its
+    middle: a top corner; Kenya's land north and east, its south west the lake's), refused
+    when not true or false; none centred on a pole."""
+    loire = _locator_corner('#map(rivers: ("Loire",), cities: ("Orléans", "Tours", "Nantes"), locator: true)')
+    assert loire is not None and loire[1], loire
+    assert _locator_corner('#map(countries: ("Kenya",), labels: false, locator: true)') == (False, False)
+    assert _locator_corner('#map(pole: "north", countries: ("Greenland",), labels: false, locator: true)') is None
+    with pytest.raises(Refused, match="locator is true"):
+        compile_svg('#map(countries: ("Kenya",), locator: "yes")')
+
+
+def _size(svg):
+    """An SVG's width and height in points, as Typst wrote them."""
+    found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
+    assert found, svg[:200]
+    return float(found.group(1)), float(found.group(2))
+
+
+def test_a_scale_bar_under_the_map_but_on_a_map_of_the_world():
+    """scale: true puts a scale bar under the map (the figure taller, as wide); none on a map
+    taller than 80° of latitude (the world's: no one scale holds there); refused when not
+    true or false."""
+    france = '#map(countries: ("France",), labels: false)'
+    (w, h), (ws, hs) = _size(compile_svg(france)), _size(compile_svg(france[:-1] + ", scale: true)"))
+    assert ws == w and hs > h + 10, (w, h, ws, hs)
+    world = '#map(countries: ("Brazil", "Russia", "Australia", "Canada"), labels: false)'
+    assert _size(compile_svg(world[:-1] + ", scale: true)")) == _size(compile_svg(world))
+    with pytest.raises(Refused, match="scale is true"):
+        compile_svg('#map(countries: ("France",), scale: "km")')
+
+
+def test_the_parallels_the_map_crosses_drawn_and_named():
+    """parallels: true draws the equator, the tropics and the polar circles the frame crosses
+    (Brazil: the equator and the Tropic of Capricorn; France: none, the map unchanged), named
+    in the map's language; centred on a pole, circles round it; refused when not true or
+    false."""
+    brazil = '#map(countries: ("Brazil",), labels: false)'
+    assert compile_svg(brazil[:-1] + ", parallels: true)") != compile_svg(brazil)
+    france = '#map(countries: ("France",), labels: false)'
+    assert compile_svg(france[:-1] + ", parallels: true)") == compile_svg(france)
+    arctic = '#map(pole: "north", countries: ("Greenland",), labels: false)'
+    assert compile_svg(arctic[:-1] + ", parallels: true)") != compile_svg(arctic)
+    names = internals("#metadata(PARALLELS.map(p => p.names.fr)) <found>\n")
+    assert names == [
+        "Équateur",
+        "Tropique du Cancer",
+        "Tropique du Capricorne",
+        "Cercle polaire arctique",
+        "Cercle polaire antarctique",
+    ]
+    with pytest.raises(Refused, match="parallels is true"):
+        compile_svg('#map(countries: ("France",), parallels: 1)')
+
+
 def test_groups_and_zones_hatched_for_a_page_in_grey():
     """`hatch: true`: each group and zone a black pattern in place of its colour (a page
     printed in black and white), the legend's samples too; no group's colour left. A hatch

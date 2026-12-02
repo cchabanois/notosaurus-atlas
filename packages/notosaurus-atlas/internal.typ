@@ -1035,10 +1035,78 @@
 // or "land"), each its way in its colour with arrows; flows: (from, to, kind, value, label),
 // a curved arrow each, its kind's colour, as wide as its value; routes and flows in the
 // legend, framed; each named when labels; width, height: the most the map takes
+// The parallels a map can draw (parallels: true): the equator, the tropics and the polar
+// circles, their latitude (the tropics' and circles' as the Earth's tilt puts them, 23.44°) and
+// their names in the page's languages
+#let PARALLELS = (
+  (at: 0, names: (fr: "Équateur", en: "Equator", de: "Äquator", es: "Ecuador", it: "Equatore", pt: "Equador")),
+  (at: 23.44, names: (fr: "Tropique du Cancer", en: "Tropic of Cancer", de: "Wendekreis des Krebses",
+    es: "Trópico de Cáncer", it: "Tropico del Cancro", pt: "Trópico de Câncer")),
+  (at: -23.44, names: (fr: "Tropique du Capricorne", en: "Tropic of Capricorn", de: "Wendekreis des Steinbocks",
+    es: "Trópico de Capricornio", it: "Tropico del Capricorno", pt: "Trópico de Capricórnio")),
+  (at: 66.56, names: (fr: "Cercle polaire arctique", en: "Arctic Circle", de: "Nördlicher Polarkreis",
+    es: "Círculo polar ártico", it: "Circolo polare artico", pt: "Círculo Polar Ártico")),
+  (at: -66.56, names: (fr: "Cercle polaire antarctique", en: "Antarctic Circle", de: "Südlicher Polarkreis",
+    es: "Círculo polar antártico", it: "Circolo polare antartico", pt: "Círculo Polar Antártico")),
+)
+// A degree of latitude in kilometres (the Earth's mean, a meridian's degree)
+#let KM-PER-DEGREE = 111.2
+
+// A locator map: where a map lies, the world or its part around the map's frame (`frame`: its
+// box in the atlas's units, as the map cut it), today's land grey, the frame's rectangle in
+// red (a dot when too small to see), `width` wide. Its extent: six times the frame's, 40° of
+// longitude at least, the frame in its middle; the world beyond 120° (a continent's map)
+#let LOCATOR-RED = rgb("#d62f2f")
+#let locator-map(frame, width) = {
+  let s = atlas.scale
+  let (x0, y0, x1, y1) = frame
+  let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2)
+  // (its own projection: equirectangular around its middle latitude, as a map's; the world's
+  // plain, its poles' empty bands left out)
+  let world = (x1 - x0) * 6 >= 120 * s
+  let (l, b, r, t, k) = if world { (-180 * s, -58 * s, 180 * s, 84 * s, 1) } else {
+    let k = calc.cos(cy / s * 1deg)
+    let w = calc.max((x1 - x0) * 6, 40 * s)
+    let h = calc.max((y1 - y0) * 6, w * k * 0.7)
+    let (b, t) = (calc.max(cy - h / 2, -85 * s), calc.min(cy + h / 2, 85 * s))
+    (cx - w / 2, b, cx + w / 2, t, k)
+  }
+  let unit = width / ((r - l) * k)
+  let height = (t - b) * unit
+  let at((x, y)) = ((x - l) * k * unit, (t - y) * unit)
+  box(width: width, height: height, clip: true, fill: rgb("#dbe9f6"), stroke: 0.6pt + luma(90), {
+    let outlines = unpacked-outlines(json("coarse.json"))
+    for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and touches(c.b, (l, b, r, t))) {
+      for ring in outlines.at(code, default: c.r) {
+        // (a point less than half a point from the last kept skipped: a locator is small)
+        let kept = ()
+        for q in ring {
+          let (x, y) = at(q)
+          if kept.len() == 0 or calc.abs((x - kept.last().at(0)) / 1pt) + calc.abs((y - kept.last().at(1)) / 1pt) >= 0.5 {
+            kept.push((x, y))
+          }
+        }
+        if kept.len() >= 3 { place(polygon(fill: luma(200), stroke: none, ..kept)) }
+      }
+    }
+    let (a, z) = (at((x0, y1)), at((x1, y0)))
+    if z.at(0) - a.at(0) < 4pt and z.at(1) - a.at(1) < 4pt {
+      let (mx, my) = ((a.at(0) + z.at(0)) / 2, (a.at(1) + z.at(1)) / 2)
+      place(dx: mx - 2pt, dy: my - 2pt, circle(radius: 2pt, fill: LOCATOR-RED, stroke: 0.5pt + white))
+    } else {
+      place(dx: a.at(0), dy: a.at(1), rect(width: z.at(0) - a.at(0), height: z.at(1) - a.at(1),
+        stroke: 1pt + LOCATOR-RED))
+    }
+  })
+}
+
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), hatch: false) = context {
+  lang: auto, silent: (:), locator: false, scale: false, parallels: false, hatch: false) = context {
+  if type(locator) != bool { panic("locator is true (a small map of where the map lies, in a corner) or false, not " + repr(locator)) }
+  if type(scale) != bool { panic("scale is true (a scale bar in kilometres under the map) or false, not " + repr(scale)) }
+  if type(parallels) != bool { panic("parallels is true (the equator, the tropics and the polar circles the map crosses) or false, not " + repr(parallels)) }
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
   // The language names are written in: the document's (text.lang) when one of the page's
@@ -2218,6 +2286,41 @@
         }
       }
     }
+    // The parallels asked: those the frame crosses, dashed, each named where it hides no name
+    // nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
+    // named below the pole, else above, left, right), none where all would
+    if parallels {
+      let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
+        ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
+      let free((x, y), m) = x >= 0pt and y >= 0pt and x + m.width <= bw and y + m.height <= bh and taken.all(b =>
+        b.at(2) < x or b.at(0) > x + m.width or b.at(3) < y or b.at(1) > y + m.height)
+      for par in PARALLELS {
+        let y = par.at * s
+        let name = text(6.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
+        let m = measure(name)
+        let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
+        if pole == none and (y < cy - h / 2 or y > cy + h / 2) { continue }
+        if pole != none and sign * par.at <= 0 { continue }
+        let (ox, oy) = (px(0), py(0))
+        let r = (90 - sign * par.at) * s * unit
+        if pole == none {
+          place(line(start: (0pt, py(y)), end: (bw, py(y)), stroke: line-style))
+        } else {
+          place(dx: ox - r, dy: oy - r, circle(radius: r, stroke: line-style))
+        }
+        let spots = if pole == none {
+          ((bw - m.width - 3pt, py(y) - m.height - 2pt), (3pt, py(y) - m.height - 2pt))
+        } else {
+          ((ox - m.width / 2, oy + r + 1pt), (ox - m.width / 2, oy - r - m.height - 1pt),
+            (ox - r - m.width - 2pt, oy - m.height / 2), (ox + r + 2pt, oy - m.height / 2))
+        }
+        let spot = spots.find(q => free(q, m))
+        if spot != none {
+          place(dx: spot.at(0), dy: spot.at(1), box(fill: white.transparentize(30%), name))
+          taken.push((spot.at(0), spot.at(1), spot.at(0) + m.width, spot.at(1) + m.height))
+        }
+      }
+    }
     // An arrowhead: its tip at `tip`, pointing along (ux, uy)
     let head(tip, ux, uy, size, colour) = {
       let (x, y) = tip
@@ -2307,6 +2410,60 @@
       place(dx: ax, dy: ay, box(fill: white.transparentize(30%), inset: 0pt, body))
     }
   })
+  // The locator in the corner the map needs least: the one covering the fewest names and dots,
+  // then the least of the regions and groups asked, then the least of the countries shown's
+  // land (top right, bottom right, top left, bottom left on a tie); none centred on a pole
+  let drawn = if not locator or pole != none { drawn } else {
+    let small = locator-map(frame, calc.min(bw, bh) * 0.3)
+    let m = measure(small)
+    let (lw, lh) = (m.width, m.height)
+    let pad = 4pt
+    let corners = ((bw - lw - pad, pad), (bw - lw - pad, bh - lh - pad), (pad, pad), (pad, bh - lh - pad))
+    let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
+    let on-page(b) = {
+      let ((ax, ay), (zx, zy)) = ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
+      (calc.min(ax, zx), calc.min(ay, zy), calc.max(ax, zx), calc.max(ay, zy))
+    }
+    let picked = (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
+    // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
+    let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
+      .map(ring => ring.map(((x, y)) => (px(x), py(y))))
+    let on-land((x, y)) = lands.any(ring => {
+      let inside = false
+      for (i, (bx, by)) in ring.enumerate() {
+        let (ax, ay) = ring.at(i - 1)
+        if (ay > y) != (by > y) and x < ax + (bx - ax) * ((y - ay) / (by - ay)) { inside = not inside }
+      }
+      inside
+    })
+    let cost((x, y)) = {
+      let here = (x - pad, y - pad, x + lw + pad, y + lh + pad)
+      let names = placed.filter(((at, _, _, (w, h))) => overlap(here, (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) > 0).len()
+      let dots = marks.filter(((mx, my)) => mx >= here.at(0) and mx <= here.at(2) and my >= here.at(1) and my <= here.at(3)).len()
+      let samples = range(5).map(i => range(4).map(j => (x + lw * (i + 0.5) / 5, y + lh * (j + 0.5) / 4))).join()
+      (names + dots, picked.map(c => overlap(here, c)).sum(default: 0), samples.filter(on-land).len())
+    }
+    let (x, y) = corners.sorted(key: cost).first()
+    box(width: bw, height: bh, { place(top, drawn); place(top, dx: x, dy: y, small) })
+  }
+  // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
+  // width, true along the meridians and at the frame's middle latitude (none on a map taller
+  // than 80° of latitude, the world's: no one scale holds there)
+  let drawn = if not scale or (pole == none and h > 80 * s) { drawn } else {
+    let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
+    let wanted = bw / 1pt / 4 * km-per-pt
+    let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
+    let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
+    let length = km / km-per-pt * 1pt
+    let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
+    let bar = box(height: 14pt, width: length + 30pt, {
+      place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
+      place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
+      place(dx: -2pt, text(7pt, "0"))
+      place(dx: length - 4pt, text(7pt, km-text + " km"))
+    })
+    stack(spacing: 3pt, drawn, pad(left: 2pt, bar))
+  }
   let named-kinds = kinds.enumerate().filter(((_, k)) => k != none)
   // The icons' legend: each label once, its icon
   let icon-keys = ()
@@ -2405,7 +2562,7 @@
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, insets: auto, width: 8cm, height: 7cm,
-  borders: none, lang: auto, hatch: false) = {
+  borders: none, lang: auto, locator: false, scale: false, parallels: false, hatch: false) = {
   if type(hatch) != bool {
     panic("hatch is true (each group and zone a black pattern: a page printed in grey) or false, not " + repr(hatch))
   }
@@ -2422,9 +2579,9 @@
   }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: names, icon: icon, borders: borders, lang: lang,
-    silent: read.silent, hatch: hatch)
+    silent: read.silent, parallels: parallels, hatch: hatch)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
-    points: points, lines: lines, icons: icons, width: width, height: height)
+    points: points, lines: lines, icons: icons, width: width, height: height, locator: locator, scale: scale)
   if (insets == false or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() + icons.len() > 0
     or values != (:) or frame != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
@@ -2464,7 +2621,8 @@
   }
   let homes = cities.map(home)
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
-    cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height)
+    cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
+    locator: locator, scale: scale)
   let columns = calc.min(far.len(), 3)
   let gutter = 4pt
   let iw = (width - gutter * (columns - 1)) / columns
