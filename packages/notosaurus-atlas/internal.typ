@@ -1009,10 +1009,29 @@
 // or "land"), each its way in its colour with arrows; flows: (from, to, kind, value, label),
 // a curved arrow each, its kind's colour, as wide as its value; routes and flows in the
 // legend, framed; each named when labels; width, height: the most the map takes
+// The parallels a map can draw (parallels: true): the equator, the tropics and the polar
+// circles, their latitude (the tropics' and circles' as the Earth's tilt puts them, 23.44°) and
+// their names in the page's languages
+#let PARALLELS = (
+  (at: 0, names: (fr: "Équateur", en: "Equator", de: "Äquator", es: "Ecuador", it: "Equatore", pt: "Equador")),
+  (at: 23.44, names: (fr: "Tropique du Cancer", en: "Tropic of Cancer", de: "Wendekreis des Krebses",
+    es: "Trópico de Cáncer", it: "Tropico del Cancro", pt: "Trópico de Câncer")),
+  (at: -23.44, names: (fr: "Tropique du Capricorne", en: "Tropic of Capricorn", de: "Wendekreis des Steinbocks",
+    es: "Trópico de Capricornio", it: "Tropico del Capricorno", pt: "Trópico de Capricórnio")),
+  (at: 66.56, names: (fr: "Cercle polaire arctique", en: "Arctic Circle", de: "Nördlicher Polarkreis",
+    es: "Círculo polar ártico", it: "Circolo polare artico", pt: "Círculo Polar Ártico")),
+  (at: -66.56, names: (fr: "Cercle polaire antarctique", en: "Antarctic Circle", de: "Südlicher Polarkreis",
+    es: "Círculo polar antártico", it: "Circolo polare antartico", pt: "Círculo Polar Antártico")),
+)
+// A degree of latitude in kilometres (the Earth's mean, a meridian's degree)
+#let KM-PER-DEGREE = 111.2
+
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:)) = context {
+  lang: auto, silent: (:), scale: false, parallels: false) = context {
+  if type(scale) != bool { panic("scale is true (a scale bar in kilometres under the map) or false, not " + repr(scale)) }
+  if type(parallels) != bool { panic("parallels is true (the equator, the tropics and the polar circles the map crosses) or false, not " + repr(parallels)) }
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
   // The language names are written in: the document's (text.lang) when one of the page's
@@ -2190,6 +2209,41 @@
         }
       }
     }
+    // The parallels asked: those the frame crosses, dashed, each named where it hides no name
+    // nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
+    // named below the pole, else above, left, right), none where all would
+    if parallels {
+      let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
+        ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
+      let free((x, y), m) = x >= 0pt and y >= 0pt and x + m.width <= bw and y + m.height <= bh and taken.all(b =>
+        b.at(2) < x or b.at(0) > x + m.width or b.at(3) < y or b.at(1) > y + m.height)
+      for par in PARALLELS {
+        let y = par.at * s
+        let name = text(6.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
+        let m = measure(name)
+        let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
+        if pole == none and (y < cy - h / 2 or y > cy + h / 2) { continue }
+        if pole != none and sign * par.at <= 0 { continue }
+        let (ox, oy) = (px(0), py(0))
+        let r = (90 - sign * par.at) * s * unit
+        if pole == none {
+          place(line(start: (0pt, py(y)), end: (bw, py(y)), stroke: line-style))
+        } else {
+          place(dx: ox - r, dy: oy - r, circle(radius: r, stroke: line-style))
+        }
+        let spots = if pole == none {
+          ((bw - m.width - 3pt, py(y) - m.height - 2pt), (3pt, py(y) - m.height - 2pt))
+        } else {
+          ((ox - m.width / 2, oy + r + 1pt), (ox - m.width / 2, oy - r - m.height - 1pt),
+            (ox - r - m.width - 2pt, oy - m.height / 2), (ox + r + 2pt, oy - m.height / 2))
+        }
+        let spot = spots.find(q => free(q, m))
+        if spot != none {
+          place(dx: spot.at(0), dy: spot.at(1), box(fill: white.transparentize(30%), name))
+          taken.push((spot.at(0), spot.at(1), spot.at(0) + m.width, spot.at(1) + m.height))
+        }
+      }
+    }
     // An arrowhead: its tip at `tip`, pointing along (ux, uy)
     let head(tip, ux, uy, size, colour) = {
       let (x, y) = tip
@@ -2279,6 +2333,24 @@
       place(dx: ax, dy: ay, box(fill: white.transparentize(30%), inset: 0pt, body))
     }
   })
+  // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
+  // width, true along the meridians and at the frame's middle latitude (none on a map taller
+  // than 80° of latitude, the world's: no one scale holds there)
+  let drawn = if not scale or (pole == none and h > 80 * s) { drawn } else {
+    let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
+    let wanted = bw / 1pt / 4 * km-per-pt
+    let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
+    let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
+    let length = km / km-per-pt * 1pt
+    let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
+    let bar = box(height: 14pt, width: length + 30pt, {
+      place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
+      place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
+      place(dx: -2pt, text(7pt, "0"))
+      place(dx: length - 4pt, text(7pt, km-text + " km"))
+    })
+    stack(spacing: 3pt, drawn, pad(left: 2pt, bar))
+  }
   let named-kinds = kinds.enumerate().filter(((_, k)) => k != none)
   // The icons' legend: each label once, its icon
   let icon-keys = ()
@@ -2375,7 +2447,7 @@
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, insets: auto, width: 8cm, height: 7cm,
-  borders: none, lang: auto) = {
+  borders: none, lang: auto, scale: false, parallels: false) = {
   let countries = if type(countries) == str { (countries,) } else { countries }
   let regions = if type(regions) == str { (regions,) } else { regions }
   let cities = if type(cities) == str { (cities,) } else { cities }
@@ -2389,9 +2461,9 @@
   }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: names, icon: icon, borders: borders, lang: lang,
-    silent: read.silent)
+    silent: read.silent, parallels: parallels)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
-    points: points, lines: lines, icons: icons, width: width, height: height)
+    points: points, lines: lines, icons: icons, width: width, height: height, scale: scale)
   if (insets == false or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() + icons.len() > 0
     or values != (:) or frame != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
@@ -2431,7 +2503,8 @@
   }
   let homes = cities.map(home)
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
-    cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height)
+    cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
+    scale: scale)
   let columns = calc.min(far.len(), 3)
   let gutter = 4pt
   let iw = (width - gutter * (columns - 1)) / columns

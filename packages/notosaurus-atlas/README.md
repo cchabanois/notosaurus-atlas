@@ -190,6 +190,8 @@ drawn, its name not written (the city a question asks, on a map to fill in).
 | `names` | `auto`, `true`, `false` | the countries' names: `auto` when two or more are shown; `true` also names the grouped ones, or with no country asked, grouped or in a zone those within the frame where their name fits |
 | `labels` | `true`, `false`, or each kind's: `(reliefs: false)` (`countries`, `cities`, `regions`, `rivers`, `reliefs`, `waters`) | every name on the map, none, or all but a kind's |
 | `insets` | `auto`, `false` | far lands in insets, or where they lie |
+| `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map of the world) |
+| `parallels` | `true`, `false` | the equator, the tropics and the polar circles the map crosses, dashed and named |
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |
 | `lang` | `auto`, a language's code, `none` | the labels' language: the document's by default |
 
