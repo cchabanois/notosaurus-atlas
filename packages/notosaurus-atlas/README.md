@@ -3,6 +3,8 @@
 A ready-made school atlas for Typst: `map()` draws a map of today's world from names only, never
 a coordinate or an outline.
 
+**[Try the live demo →](https://cchabanois.github.io/notosaurus-atlas/demo.html)** (Typst in your browser: edit a map and see it drawn)
+
 You name the countries, cities, regions, rivers, reliefs and waters, by their codes (the safe
 way) or their names in English, French, German, Spanish, Italian or Portuguese. The atlas has the
 places. The map frames them, colours them, writes their names in the document's language and

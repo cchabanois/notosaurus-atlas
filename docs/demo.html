@@ -1,0 +1,275 @@
+<!doctype html>
+<!-- The live demo (tools/docs.py site): Typst in the browser (typst.ts), notosaurus-atlas mounted as
+     @preview/notosaurus-atlas from the site's own archive, the gallery's maps (maps.json) to start
+     from. __VERSION__: the packages' version. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live demo · notosaurus-atlas</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<style>
+:root {
+  --bg: #fbfaf7; --fg: #1f2328; --muted: #5d6670; --line: #d9dcd5; --panel: #ffffff;
+  --code-bg: #f6f4ef; --accent: #0b6aa8; --accent-fg: #ffffff; --soft: #eef3f8;
+  --err-bg: #fbecea; --err-fg: #a8322d; --ok: #2f7d4f; --sea: #e8f1f8;
+  --radius: 10px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181c; --fg: #e6e8ea; --muted: #9aa3ad; --line: #2d3339; --panel: #1b1f24;
+    --code-bg: #1d2227; --accent: #6cb6f0; --accent-fg: #0d1117; --soft: #1f2a35;
+    --err-bg: #3a1d1b; --err-fg: #f2a097; --ok: #7fd19b; --sea: #e8f1f8;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+a { color: var(--accent); }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+header .brand { font-weight: 700; font-size: 18px; color: var(--fg); text-decoration: none; }
+header .brand span { color: var(--muted); font-weight: 500; }
+header nav { display: flex; gap: 18px; flex-wrap: wrap; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 20px; }
+.toolbar label { color: var(--muted); font-size: 13px; }
+select, button { font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+select { max-width: min(100%, 520px); }
+button:hover, select:hover { border-color: var(--accent); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.spacer { flex: 1; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.busy { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+.dot.ok { background: var(--ok); }
+.dot.err { background: var(--err-fg); }
+@keyframes pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .dot.busy { animation: none; } }
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; padding: 0 20px 20px; min-height: 0; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.panel-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.panel-head .file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fg); }
+.panel-head button { padding: 3px 10px; font-size: 13px; }
+#editor { flex: 1; min-height: 360px; overflow: auto; }
+#editor .cm-editor { height: 100%; font-size: 13.5px; }
+#editor .cm-editor.cm-focused { outline: none; }
+#editor .cm-scroller { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.55; }
+#map { flex: 1; min-height: 360px; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; background: var(--soft); }
+#map svg { width: 100%; height: auto; max-height: 100%; background: #fff; border-radius: 6px; box-shadow: var(--shadow); }
+#map .placeholder { color: var(--muted); text-align: center; max-width: 36ch; }
+#error { display: none; margin: 0; padding: 10px 14px; background: var(--err-bg); color: var(--err-fg); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; border-top: 1px solid var(--line); max-height: 40%; overflow: auto; }
+#error.shown { display: block; }
+.hint { color: var(--muted); font-size: 12px; padding: 6px 12px; border-top: 1px solid var(--line); }
+kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">notosaurus-atlas <span>· live demo</span></a>
+  <nav><a href="index.html">Home</a><a href="gallery.html">Gallery</a><a href="demo.html" aria-current="page">Live demo</a><a href="manual.pdf">Manual (PDF)</a><a href="https://github.com/cchabanois/notosaurus-atlas">GitHub</a></nav>
+</header>
+<div class="toolbar">
+  <label for="maps">Example</label>
+  <select id="maps"></select>
+  <span class="spacer"></span>
+  <span class="status" role="status" aria-live="polite"><span class="dot busy" id="dot"></span><span id="status">Loading the Typst compiler…</span></span>
+</div>
+<main>
+  <section class="panel" aria-label="Typst source">
+    <div class="panel-head"><span class="file">map.typ</span><span class="spacer"></span>
+      <button type="button" id="copy">Copy</button><button type="button" id="reset">Reset</button><button type="button" id="share">Share</button></div>
+    <div id="editor"></div>
+    <pre id="error" role="alert"></pre>
+    <div class="hint">The map is drawn as you type; <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to draw it now. Everything runs in your browser.</div>
+  </section>
+  <section class="panel" aria-label="Map">
+    <div class="panel-head"><span id="title">Map</span><span class="spacer"></span>
+      <button type="button" id="svg" disabled>SVG</button><button type="button" id="png" disabled>PNG</button></div>
+    <div id="map"><p class="placeholder">The first map takes a few seconds: your browser downloads the Typst compiler (some 8 MB) and the atlas (2.4 MB), once.</p></div>
+  </section>
+</main>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@myriaddreamin/typst.ts@0.7.0/dist/esm/contrib/all-in-one-lite.bundle.js" id="typst"></script>
+<script type="module">
+import { MemoryAccessModel } from "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst.ts@0.7.0/dist/esm/fs/memory.mjs";
+import { EditorView, basicSetup } from "https://esm.sh/codemirror@6.0.2";
+import { EditorState, Compartment } from "https://esm.sh/@codemirror/state@6";
+import { keymap } from "https://esm.sh/@codemirror/view@6";
+import { oneDark } from "https://esm.sh/@codemirror/theme-one-dark@6";
+import { StreamLanguage, HighlightStyle, syntaxHighlighting } from "https://esm.sh/@codemirror/language@6";
+import { tags as t } from "https://esm.sh/@lezer/highlight@1";
+
+// Typst as these maps write it: #import, #set, #let, calls, named arguments, strings, numbers
+// with units, comments, true/false/none/auto
+const typst = StreamLanguage.define({
+  name: "typst",
+  startState: () => ({ comment: false }),
+  token(stream, state) {
+    if (state.comment) { if (stream.skipTo("*/")) { stream.next(); stream.next(); state.comment = false; } else stream.skipToEnd(); return "comment"; }
+    if (stream.match("//")) { stream.skipToEnd(); return "comment"; }
+    if (stream.match("/*")) { state.comment = true; return "comment"; }
+    if (stream.match(/^"(?:[^"\\]|\\.)*"?/)) return "string";
+    if (stream.match(/^#(?:import|include|set|show|let|if|else|for|in|while|return|context)\b/)) return "keyword";
+    if (stream.match(/^(?:import|include|set|show|let|if|else|for|in|while|return|context|and|or|not)\b/)) return "keyword";
+    if (stream.match(/^(?:true|false|none|auto)\b/)) return "atom";
+    if (stream.match(/^-?\d+(?:\.\d+)?(?:cm|mm|in|pt|em|fr|deg|rad|%)?/)) return "number";
+    if (stream.match(/^@preview\/[\w-]+:[\d.]+/)) return "string";
+    if (stream.match(/^#?[A-Za-z_][\w-]*(?=\s*:)/)) return "propertyName";
+    if (stream.match(/^#?[A-Za-z_][\w-]*(?=\()/)) return "variableName.function";
+    if (stream.match(/^#?[A-Za-z_][\w-]*/)) return "variableName";
+    stream.next();
+    return null;
+  },
+  languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
+});
+const typstHighlight = HighlightStyle.define([
+  { tag: t.comment, color: "#7d8590", fontStyle: "italic" },
+  { tag: t.keyword, color: "#b0306a" },
+  { tag: t.string, color: "#2f7d4f" },
+  { tag: t.number, color: "#a35c00" },
+  { tag: t.atom, color: "#a35c00" },
+  { tag: t.propertyName, color: "#0b6aa8" },
+  { tag: t.function(t.variableName), color: "#6f42c1" },
+]);
+
+const GROUPS = await fetch("maps.json").then(r => r.json());
+const ATLAS = "notosaurus-atlas-__VERSION__.tar.gz";
+const FONTS = ["Regular", "Italic", "Bold", "BoldItalic"].map(s => `https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/LibertinusSerif-${s}.otf`);
+const $ = id => document.getElementById(id);
+const maps = new Map(GROUPS.flatMap(g => g.maps.map(m => [m.id, m])));
+
+// The examples, by region
+for (const g of GROUPS) {
+  const group = document.createElement("optgroup");
+  group.label = g.heading;
+  for (const m of g.maps) group.append(new Option(m.title, m.id));
+  $("maps").append(group);
+}
+
+// The source: an example, or one shared (#code=…)
+const fromHash = () => {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get("code")) {
+    try { return { code: new TextDecoder().decode(Uint8Array.from(atob(p.get("code").replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))) }; } catch { /* a broken link: the first example */ }
+  }
+  const m = maps.get(p.get("example")) || maps.get("france") || [...maps.values()][0];
+  return { id: m.id, code: m.code };
+};
+let current = fromHash();
+if (current.id) $("maps").value = current.id; else $("maps").selectedIndex = -1;
+$("title").textContent = current.id ? maps.get(current.id).title : "Shared map";
+
+// The editor, its theme the page's
+const dark = window.matchMedia("(prefers-color-scheme: dark)");
+const theme = new Compartment();
+const view = new EditorView({
+  parent: $("editor"),
+  state: EditorState.create({
+    doc: current.code,
+    extensions: [
+      basicSetup, typst, syntaxHighlighting(typstHighlight), theme.of(dark.matches ? oneDark : []),
+      keymap.of([{ key: "Mod-Enter", run: () => { draw(); return true; } }]),
+      EditorView.updateListener.of(u => { if (u.docChanged) schedule(); }),
+      EditorView.lineWrapping,
+    ],
+  }),
+});
+dark.addEventListener("change", e => view.dispatch({ effects: theme.reconfigure(e.matches ? oneDark : []) }));
+const source = () => view.state.doc.toString();
+const setSource = code => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code } });
+
+const status = (text, state) => { $("status").textContent = text; $("dot").className = "dot " + (state || ""); };
+
+// The compiler, the atlas mounted as @preview/notosaurus-atlas
+const atlas = fetch(ATLAS).then(r => { if (!r.ok) throw new Error(`the atlas (${r.status})`); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
+await new Promise(r => (window.$typst ? r() : $("typst").addEventListener("load", r)));
+const bytes = await atlas;
+const fonts = await Promise.all(FONTS.map(u => fetch(u).then(r => r.arrayBuffer()).then(b => new Uint8Array(b))));
+const m = new MemoryAccessModel();
+$typst.setCompilerInitOptions({
+  getModule: () => "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/pkg/typst_ts_web_compiler_bg.wasm",
+});
+// (the maps' only font, Libertinus, not Typst's every one: some 4 MB less)
+$typst.use(TypstSnippet.disableDefaultFontAssets(), TypstSnippet.preloadFonts(fonts));
+$typst.setRendererInitOptions({ getModule: () => "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-renderer@0.7.0/pkg/typst_ts_renderer_bg.wasm" });
+$typst.use(TypstSnippet.withAccessModel(m), TypstSnippet.fetchPackageBy(m, spec => (spec.name === "notosaurus-atlas" ? bytes : undefined)));
+
+// Drawing: as one types (a pause), the latest source only
+let timer = 0, running = false, again = false, lastSvg = "";
+const schedule = () => { clearTimeout(timer); timer = setTimeout(draw, 450); };
+const message = e => {
+  const text = String(e?.message ?? e);
+  const found = [...text.matchAll(/message: "((?:[^"\\]|\\.)*)"/g)].map(x => x[1].replace(/\\"/g, '"').replace(/\\n/g, "\n"));
+  return found.length ? found.join("\n") : text;
+};
+async function draw() {
+  if (running) { again = true; return; }
+  running = true;
+  status("Drawing…", "busy");
+  const t = performance.now();
+  try {
+    lastSvg = await $typst.svg({ mainContent: source() });
+    $("map").innerHTML = lastSvg;
+    $("error").className = ""; $("error").textContent = "";
+    status(`Drawn in ${((performance.now() - t) / 1000).toFixed(2)} s`, "ok");
+    $("svg").disabled = $("png").disabled = false;
+  } catch (e) {
+    $("error").textContent = message(e); $("error").className = "shown";
+    status("The atlas refused the map: see below the code", "err");
+  }
+  running = false;
+  if (again) { again = false; draw(); }
+}
+
+$("maps").addEventListener("change", () => {
+  const m = maps.get($("maps").value);
+  history.replaceState(null, "", "#example=" + m.id);
+  $("title").textContent = m.title; setSource(m.code); draw();
+});
+$("reset").addEventListener("click", () => { const m = maps.get($("maps").value) || [...maps.values()][0]; setSource(m.code); draw(); });
+const flash = (button, text) => { const old = button.textContent; button.textContent = text; setTimeout(() => (button.textContent = old), 1500); };
+$("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(source()); flash($("copy"), "Copied"); } catch { flash($("copy"), "Select and copy"); } });
+$("share").addEventListener("click", async () => {
+  const code = btoa(String.fromCharCode(...new TextEncoder().encode(source()))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const url = `${location.origin}${location.pathname}#code=${code}`;
+  history.replaceState(null, "", "#code=" + code);
+  try { await navigator.clipboard.writeText(url); flash($("share"), "Link copied"); } catch { flash($("share"), "Link in the address bar"); }
+});
+const save = (blob, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+const name = () => ($("maps").value || "map");
+// The map as a file: the drawing shown, its script left out (typst.ts's, for the page), as XML
+// (typst.ts's own text is HTML's, never a valid SVG file)
+const standalone = () => {
+  const svg = $("map").querySelector("svg").cloneNode(true);
+  // (what typst.ts adds for the page: its script, its text-selection style and HTML parts)
+  svg.querySelectorAll("script, style, foreignObject").forEach(n => n.remove());
+  for (const name of ["style", "data-width", "data-height", "xmlns:h5"]) svg.removeAttribute(name);
+  // (its size in points, as Typst's own SVG: 215 points, not 215 pixels)
+  for (const side of ["width", "height"]) svg.setAttribute(side, parseFloat(svg.getAttribute(side)) + "pt");
+  return new XMLSerializer().serializeToString(svg);
+};
+$("svg").addEventListener("click", () => save(new Blob([standalone()], { type: "image/svg+xml" }), name() + ".svg"));
+$("png").addEventListener("click", () => {
+  if (!$("map").querySelector("svg")) return;
+  const img = new Image();
+  img.onload = () => {
+    // (sharp: some 1600 pixels wide at least)
+    const scale = Math.max(3, 1600 / img.width);
+    const c = document.createElement("canvas"); c.width = img.width * scale; c.height = img.height * scale;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => save(b, name() + ".png"));
+  };
+  img.onerror = () => flash($("png"), "No PNG");
+  img.src = URL.createObjectURL(new Blob([standalone()], { type: "image/svg+xml" }));
+});
+
+status("Loading the Typst compiler…", "busy");
+await draw();
+</script>
+</body>
+</html>
