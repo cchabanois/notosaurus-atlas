@@ -180,6 +180,7 @@ drawn, its name not written (the city a question asks, on a map to fill in).
 | `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands; oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas; a ring when too small to see |
 | `groups` | `(name: …, countries: …, regions: …)`; at most 8 groups and zones together | each in its own colour, named in the legend |
 | `zones` | `(name: …, countries: …, regions: …, places: …, around: …)` | an outlined, tinted area named in the legend |
+| `hatch` | `false`, `true` | groups and zones in black patterns, not colours: a page printed in black and white |
 | `values`, `unit` | `("Tokyo": 37.4, …)`, your numbers or `population(…)`'s; the legend's unit | proportional circles on the cities |
 | `routes` | `(name: …, places: (…), by: "sea" or "land")` | an arrowed line; by sea it finds its way over the water |
 | `flows` | `(from: …, to: …, kind: …, value: …, label: …)` | curved arrows, one colour for each kind, as wide as their value |
