@@ -3,6 +3,7 @@ map given the borders of then; the past's states, their names and refusals, empi
 (atlas_typst: how a map is drawn here)."""
 
 import io
+import itertools
 import json
 import re
 
@@ -402,3 +403,38 @@ def test_no_state_white_unless_asked(year):
         assert svg.count('fill="#ffffff"') == 1, frame  # (the page's, under the map)
     shown = compile_svg(f'#map(year: {year}, countries: ("France",), labels: false)')
     assert shown.count('fill="#ffffff"') > 1
+
+
+def test_a_state_of_approximate_borders_drawn_dashed_and_said():
+    """A state OpenHistoricalMap lacks, made of today's divisions (tools/atlas-past-fills.json:
+    the Ethiopian Empire of Tigray and Amhara): its borders are those divisions', not its own;
+    the data marks it ("a"), the map dashes its outline and its legend says « frontière
+    approximative ». A state of exact borders (OHM's, or the occupation zones that followed
+    the Länder) is drawn whole, no such legend."""
+    ethiopia = [c for c in _past_states(1880).values() if "Ethiopian Empire" in c["n"]]
+    assert ethiopia and ethiopia[0].get("a") == 1
+    # (its approximate part only, "l": its borders with the land left to none, not its coast: the
+    # Kingdom of Hejaz's along the Red Sea drawn whole)
+    hejaz = next(c for c in _past_states(1925).values() if "Kingdom of Hejaz" in c["n"])
+    dashed_length = sum(_length(line) for line in hejaz["l"])
+    assert 0 < dashed_length < 0.75 * sum(_length(ring) for ring in hejaz["r"])  # (its coast, a third, whole)
+    zones = [c for c in _past_states(1946).values() if any("occupation zone" in n for n in c["n"])]
+    assert len(zones) == 4 and all("a" not in c for c in zones)
+
+    dashed = compile_svg('#map(year: 1880, countries: ("Ethiopian Empire",))')
+    whole = compile_svg('#map(year: 1880, countries: ("Empire allemand",))')
+    assert "stroke-dasharray" in dashed and "stroke-dasharray" not in whole
+    # (a legend under the map: the figure taller than its frame; none without)
+    assert _below_frame(dashed) > _below_frame(whole) + 8
+
+
+def _below_frame(svg: str) -> float:
+    """How far the figure reaches below the map's frame (its legend, the page's margins), in points."""
+    height = float(re.search(r'height="([\d.]+)pt"', svg).group(1))
+    frame = float(re.search(r'fill="#e8f1f8"[^>]*d="M 0 0v ([\d.]+)h', svg).group(1))
+    return height - frame
+
+
+def _length(points: list) -> float:
+    """A line's or a ring's length, in the atlas's units."""
+    return sum(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 for (x0, y0), (x1, y1) in itertools.pairwise(points))

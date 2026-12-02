@@ -57,7 +57,8 @@
     "ER-DU",
     "ER-AN"
    ],
-   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)"
+   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)",
+   "approximate": true
   },
   {
    "item": "Q894030",
@@ -70,7 +71,8 @@
     "TD-LC",
     "TD-BG"
    ],
-   "source": "Bornu Empire, Kanem with it"
+   "source": "Bornu Empire, Kanem with it",
+   "approximate": true
   },
   {
    "item": "Q1132786",
@@ -82,7 +84,8 @@
     "TD-BA",
     "TD-SA"
    ],
-   "source": "Wadai Sultanate"
+   "source": "Wadai Sultanate",
+   "approximate": true
   },
   {
    "item": "Q1472873",
@@ -92,7 +95,8 @@
     "TD-HL",
     "TD-GR"
    ],
-   "source": "Kingdom of Baguirmi"
+   "source": "Kingdom of Baguirmi",
+   "approximate": true
   },
   {
    "item": "Q4154364",
@@ -100,7 +104,8 @@
    "land": [
     "NE-7"
    ],
-   "source": "Sultanate of Damagaram (Zinder)"
+   "source": "Sultanate of Damagaram (Zinder)",
+   "approximate": true
   },
   {
    "item": "Q1502813",
@@ -108,7 +113,8 @@
    "land": [
     "NE-1"
    ],
-   "source": "Sultanate of Agadez (Aïr)"
+   "source": "Sultanate of Agadez (Aïr)",
+   "approximate": true
   },
   {
    "join": "Sokoto Caliphate",
@@ -136,7 +142,8 @@
    "land": [
     "NG-ED"
    ],
-   "source": "Kingdom of Benin, until 1897"
+   "source": "Kingdom of Benin, until 1897",
+   "approximate": true
   },
   {
    "item": "Q862522",
@@ -158,7 +165,8 @@
     "BF-KOT",
     "BF-ZOU"
    ],
-   "source": "Mossi Kingdoms: Ouagadougou and Yatenga"
+   "source": "Mossi Kingdoms: Ouagadougou and Yatenga",
+   "approximate": true
   },
   {
    "item": "Q722071",
@@ -167,7 +175,8 @@
     "GH-AH",
     "GH-BA"
    ],
-   "source": "Ashanti Empire: Ashanti and Brong"
+   "source": "Ashanti Empire: Ashanti and Brong",
+   "approximate": true
   },
   {
    "item": "Q760741",
@@ -183,7 +192,8 @@
     "GN-ML",
     "GN-GA"
    ],
-   "source": "Imamate of Futa Jallon"
+   "source": "Imamate of Futa Jallon",
+   "approximate": true
   },
   {
    "item": "Q473748",
@@ -214,7 +224,8 @@
     "UG-123",
     "UG-124"
    ],
-   "source": "Kingdom of Buganda: Uganda's Central Region"
+   "source": "Kingdom of Buganda: Uganda's Central Region",
+   "approximate": true
   },
   {
    "item": "Q146871",
@@ -228,7 +239,8 @@
     "SA-12",
     "SA-14"
    ],
-   "source": "First Saudi State (Emirate of Diriyah), until 1818"
+   "source": "First Saudi State (Emirate of Diriyah), until 1818",
+   "approximate": true
   },
   {
    "join": "Q12560",
@@ -258,7 +270,8 @@
     "SD-NR",
     "SD-GD"
    ],
-   "source": "Funj Sultanate of Sennar, until 1821"
+   "source": "Funj Sultanate of Sennar, until 1821",
+   "approximate": true
   },
   {
    "item": "Q1474791",
@@ -270,7 +283,8 @@
     "SD-DW",
     "SD-KN"
    ],
-   "source": "Sultanate of Darfur, Kordofan its 1785–1821"
+   "source": "Sultanate of Darfur, Kordofan its 1785–1821",
+   "approximate": true
   },
   {
    "item": "Q762084",
@@ -279,7 +293,8 @@
     "ML-4",
     "ML-2"
    ],
-   "source": "Bamana Empire of Ségou, until 1861"
+   "source": "Bamana Empire of Ségou, until 1861",
+   "approximate": true
   },
   {
    "item": "Q924833",
@@ -287,7 +302,8 @@
    "land": [
     "ML-1"
    ],
-   "source": "Kaarta, until 1855"
+   "source": "Kaarta, until 1855",
+   "approximate": true
   },
   {
    "item": "Q849623",
@@ -299,7 +315,8 @@
     "NG-EK",
     "NG-ON"
    ],
-   "source": "Oyo Empire, until 1836"
+   "source": "Oyo Empire, until 1836",
+   "approximate": true
   },
   {
    "item": "Q467627",
@@ -311,7 +328,8 @@
     "PK-JK",
     "IN-JK"
    ],
-   "source": "Durrani Empire: Kashmir its until 1819, Peshawar until 1818"
+   "source": "Durrani Empire: Kashmir its until 1819, Peshawar until 1818",
+   "approximate": true
   },
   {
    "item": "Q83572",
@@ -321,7 +339,8 @@
     "IN-PB",
     "IN-HP"
    ],
-   "source": "Sikh Empire (Lahore 1799, Kangra 1809)"
+   "source": "Sikh Empire (Lahore 1799, Kangra 1809)",
+   "approximate": true
   },
   {
    "item": "Q266923",
@@ -330,7 +349,8 @@
     "IN-KA"
    ],
    "ruler": "United Kingdom",
-   "source": "Kingdom of Mysore, under British subsidiary alliance"
+   "source": "Kingdom of Mysore, under British subsidiary alliance",
+   "approximate": true
   },
   {
    "item": "Q2308237",
@@ -338,7 +358,8 @@
    "land": [
     "IN-AS"
    ],
-   "source": "Ahom Kingdom, until Burma's invasion of 1817"
+   "source": "Ahom Kingdom, until Burma's invasion of 1817",
+   "approximate": true
   },
   {
    "item": "Q1078602",
@@ -363,7 +384,8 @@
    "land": [
     "DE-BY"
    ],
-   "source": "Kingdom of Bavaria"
+   "source": "Kingdom of Bavaria",
+   "approximate": true
   }
  ],
  "1866": [
@@ -424,7 +446,8 @@
     "ER-DU",
     "ER-AN"
    ],
-   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)"
+   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)",
+   "approximate": true
   },
   {
    "item": "Q894030",
@@ -437,7 +460,8 @@
     "TD-LC",
     "TD-BG"
    ],
-   "source": "Bornu Empire, Kanem with it"
+   "source": "Bornu Empire, Kanem with it",
+   "approximate": true
   },
   {
    "item": "Q1132786",
@@ -449,7 +473,8 @@
     "TD-BA",
     "TD-SA"
    ],
-   "source": "Wadai Sultanate"
+   "source": "Wadai Sultanate",
+   "approximate": true
   },
   {
    "item": "Q1472873",
@@ -459,7 +484,8 @@
     "TD-HL",
     "TD-GR"
    ],
-   "source": "Kingdom of Baguirmi"
+   "source": "Kingdom of Baguirmi",
+   "approximate": true
   },
   {
    "item": "Q4154364",
@@ -467,7 +493,8 @@
    "land": [
     "NE-7"
    ],
-   "source": "Sultanate of Damagaram (Zinder)"
+   "source": "Sultanate of Damagaram (Zinder)",
+   "approximate": true
   },
   {
    "item": "Q1502813",
@@ -475,7 +502,8 @@
    "land": [
     "NE-1"
    ],
-   "source": "Sultanate of Agadez (Aïr)"
+   "source": "Sultanate of Agadez (Aïr)",
+   "approximate": true
   },
   {
    "join": "Sokoto Caliphate",
@@ -503,7 +531,8 @@
    "land": [
     "NG-ED"
    ],
-   "source": "Kingdom of Benin, until 1897"
+   "source": "Kingdom of Benin, until 1897",
+   "approximate": true
   },
   {
    "item": "Q862522",
@@ -525,7 +554,8 @@
     "BF-KOT",
     "BF-ZOU"
    ],
-   "source": "Mossi Kingdoms: Ouagadougou and Yatenga"
+   "source": "Mossi Kingdoms: Ouagadougou and Yatenga",
+   "approximate": true
   },
   {
    "item": "Q722071",
@@ -534,7 +564,8 @@
     "GH-AH",
     "GH-BA"
    ],
-   "source": "Ashanti Empire: Ashanti and Brong"
+   "source": "Ashanti Empire: Ashanti and Brong",
+   "approximate": true
   },
   {
    "item": "Q760741",
@@ -550,7 +581,8 @@
     "GN-ML",
     "GN-GA"
    ],
-   "source": "Imamate of Futa Jallon"
+   "source": "Imamate of Futa Jallon",
+   "approximate": true
   },
   {
    "item": "Q473748",
@@ -581,7 +613,8 @@
     "UG-123",
     "UG-124"
    ],
-   "source": "Kingdom of Buganda: Uganda's Central Region"
+   "source": "Kingdom of Buganda: Uganda's Central Region",
+   "approximate": true
   },
   {
    "join": "Q34266",
@@ -599,7 +632,8 @@
     "SA-05",
     "SA-10"
    ],
-   "source": "Second Saudi State (Emirate of Nejd), 1824–1891; al-Hasa its until 1871"
+   "source": "Second Saudi State (Emirate of Nejd), 1824–1891; al-Hasa its until 1871",
+   "approximate": true
   },
   {
    "item": "Q5362837",
@@ -609,7 +643,8 @@
     "SA-08",
     "SA-12"
    ],
-   "source": "Emirate of Jabal Shammar, from 1836"
+   "source": "Emirate of Jabal Shammar, from 1836",
+   "approximate": true
   },
   {
    "join": "Q12560",
@@ -643,7 +678,8 @@
     "SD-DE",
     "SD-DW"
    ],
-   "source": "Sultanate of Darfur, until 1874"
+   "source": "Sultanate of Darfur, until 1874",
+   "approximate": true
   },
   {
    "item": "Q536476",
@@ -655,7 +691,8 @@
     "ML-1",
     "GN-DI"
    ],
-   "source": "Tukulor Empire of El Hadj Umar: Kaarta 1855, Ségou 1861, Massina 1862"
+   "source": "Tukulor Empire of El Hadj Umar: Kaarta 1855, Ségou 1861, Massina 1862",
+   "approximate": true
   },
   {
    "item": "Q729768",
@@ -663,7 +700,8 @@
    "land": [
     "ZA-NL"
    ],
-   "source": "Zulu Kingdom, north of Natal"
+   "source": "Zulu Kingdom, north of Natal",
+   "approximate": true
   },
   {
    "item": "Q1193853",
@@ -674,7 +712,8 @@
     "ZW-BU",
     "ZW-MI"
    ],
-   "source": "Northern Ndebele kingdom (Matabeleland), from 1840"
+   "source": "Northern Ndebele kingdom (Matabeleland), from 1840",
+   "approximate": true
   },
   {
    "item": "Q221457",
@@ -700,7 +739,8 @@
     "SN-MT"
    ],
    "ruler": "France",
-   "source": "French Senegal: Saint-Louis and Walo (1855), the river's posts up to Matam"
+   "source": "French Senegal: Saint-Louis and Walo (1855), the river's posts up to Matam",
+   "approximate": true
   }
  ],
  "1880": [
@@ -761,7 +801,8 @@
     "ER-DU",
     "ER-AN"
    ],
-   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)"
+   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)",
+   "approximate": true
   },
   {
    "item": "Q894030",
@@ -774,7 +815,8 @@
     "TD-LC",
     "TD-BG"
    ],
-   "source": "Bornu Empire, Kanem with it"
+   "source": "Bornu Empire, Kanem with it",
+   "approximate": true
   },
   {
    "item": "Q1132786",
@@ -786,7 +828,8 @@
     "TD-BA",
     "TD-SA"
    ],
-   "source": "Wadai Sultanate"
+   "source": "Wadai Sultanate",
+   "approximate": true
   },
   {
    "item": "Q1472873",
@@ -796,7 +839,8 @@
     "TD-HL",
     "TD-GR"
    ],
-   "source": "Kingdom of Baguirmi"
+   "source": "Kingdom of Baguirmi",
+   "approximate": true
   },
   {
    "item": "Q4154364",
@@ -804,7 +848,8 @@
    "land": [
     "NE-7"
    ],
-   "source": "Sultanate of Damagaram (Zinder)"
+   "source": "Sultanate of Damagaram (Zinder)",
+   "approximate": true
   },
   {
    "item": "Q1502813",
@@ -812,7 +857,8 @@
    "land": [
     "NE-1"
    ],
-   "source": "Sultanate of Agadez (Aïr)"
+   "source": "Sultanate of Agadez (Aïr)",
+   "approximate": true
   },
   {
    "join": "Sokoto Caliphate",
@@ -840,7 +886,8 @@
    "land": [
     "NG-ED"
    ],
-   "source": "Kingdom of Benin, until 1897"
+   "source": "Kingdom of Benin, until 1897",
+   "approximate": true
   },
   {
    "item": "Q862522",
@@ -862,7 +909,8 @@
     "BF-KOT",
     "BF-ZOU"
    ],
-   "source": "Mossi Kingdoms: Ouagadougou and Yatenga"
+   "source": "Mossi Kingdoms: Ouagadougou and Yatenga",
+   "approximate": true
   },
   {
    "item": "Q722071",
@@ -871,7 +919,8 @@
     "GH-AH",
     "GH-BA"
    ],
-   "source": "Ashanti Empire: Ashanti and Brong"
+   "source": "Ashanti Empire: Ashanti and Brong",
+   "approximate": true
   },
   {
    "item": "Q760741",
@@ -887,7 +936,8 @@
     "GN-ML",
     "GN-GA"
    ],
-   "source": "Imamate of Futa Jallon"
+   "source": "Imamate of Futa Jallon",
+   "approximate": true
   },
   {
    "item": "Q473748",
@@ -918,7 +968,8 @@
     "UG-123",
     "UG-124"
    ],
-   "source": "Kingdom of Buganda: Uganda's Central Region"
+   "source": "Kingdom of Buganda: Uganda's Central Region",
+   "approximate": true
   },
   {
    "item": "Q146862",
@@ -927,7 +978,8 @@
     "SA-01",
     "SA-05"
    ],
-   "source": "Second Saudi State, until 1891"
+   "source": "Second Saudi State, until 1891",
+   "approximate": true
   },
   {
    "item": "Q5362837",
@@ -937,7 +989,8 @@
     "SA-08",
     "SA-12"
    ],
-   "source": "Emirate of Jabal Shammar"
+   "source": "Emirate of Jabal Shammar",
+   "approximate": true
   },
   {
    "join": "Q12560",
@@ -1009,7 +1062,8 @@
     "GN-SI",
     "GN-KO"
    ],
-   "source": "Samori Ture's Wassoulou Empire, from 1878"
+   "source": "Samori Ture's Wassoulou Empire, from 1878",
+   "approximate": true
   },
   {
    "item": "Q729768",
@@ -1017,7 +1071,8 @@
    "land": [
     "ZA-NL"
    ],
-   "source": "Zulu Kingdom (Zululand, after the war of 1879)"
+   "source": "Zulu Kingdom (Zululand, after the war of 1879)",
+   "approximate": true
   },
   {
    "item": "Q1193853",
@@ -1028,7 +1083,8 @@
     "ZW-BU",
     "ZW-MI"
    ],
-   "source": "Northern Ndebele kingdom (Matabeleland)"
+   "source": "Northern Ndebele kingdom (Matabeleland)",
+   "approximate": true
   },
   {
    "item": "Q3173090",
@@ -1047,7 +1103,8 @@
     "SN-MT"
    ],
    "ruler": "France",
-   "source": "French Senegal: Saint-Louis and Walo (1855), the river's posts up to Matam"
+   "source": "French Senegal: Saint-Louis and Walo (1855), the river's posts up to Matam",
+   "approximate": true
   }
  ],
  "1900": [
@@ -1091,7 +1148,8 @@
     "SA-12",
     "SA-08"
    ],
-   "source": "Emirate of Jabal Shammar: the Rashidis ruled Nejd 1891–1902"
+   "source": "Emirate of Jabal Shammar: the Rashidis ruled Nejd 1891–1902",
+   "approximate": true
   },
   {
    "join": "Q12560",
@@ -1142,7 +1200,8 @@
     "TD-BA",
     "TD-SA"
    ],
-   "source": "Wadai Sultanate: independent until 1909"
+   "source": "Wadai Sultanate: independent until 1909",
+   "approximate": true
   },
   {
    "join": "Q265319",
@@ -1256,7 +1315,8 @@
     "SA-05",
     "SA-04"
    ],
-   "source": "Emirate of Nejd and Hasa: Qassim taken 1906, al-Hasa 1913"
+   "source": "Emirate of Nejd and Hasa: Qassim taken 1906, al-Hasa 1913",
+   "approximate": true
   },
   {
    "item": "Q5362837",
@@ -1266,7 +1326,8 @@
     "SA-12",
     "SA-08"
    ],
-   "source": "Emirate of Jabal Shammar, until 1921"
+   "source": "Emirate of Jabal Shammar, until 1921",
+   "approximate": true
   },
   {
    "join": "Q12560",
@@ -1319,7 +1380,8 @@
     "OM-ZA",
     "OM-DA"
    ],
-   "source": "Imamate of Oman: the interior, from 1913"
+   "source": "Imamate of Oman: the interior, from 1913",
+   "approximate": true
   },
   {
    "join": "Q157734",
@@ -1370,7 +1432,8 @@
     "SA-03",
     "SA-07"
    ],
-   "source": "Kingdom of Hejaz: until its conquest by Nejd, December 1925"
+   "source": "Kingdom of Hejaz: until its conquest by Nejd, December 1925",
+   "approximate": true
   },
   {
    "item": "Q1756914",
@@ -1386,7 +1449,8 @@
     "SA-14",
     "SA-09"
    ],
-   "source": "Sultanate of Nejd: Jabal Shammar taken 1921, Asir under it from 1923"
+   "source": "Sultanate of Nejd: Jabal Shammar taken 1921, Asir under it from 1923",
+   "approximate": true
   },
   {
    "item": "Q580188",
@@ -1408,7 +1472,8 @@
     "YE-RA",
     "YE-DA"
    ],
-   "source": "Mutawakkilite Kingdom of Yemen, from 1918"
+   "source": "Mutawakkilite Kingdom of Yemen, from 1918",
+   "approximate": true
   },
   {
    "join": "Q1865132",
@@ -1429,7 +1494,8 @@
     "OM-ZA",
     "OM-DA"
    ],
-   "source": "Imamate of Oman: the interior (Treaty of Seeb, 1920)"
+   "source": "Imamate of Oman: the interior (Treaty of Seeb, 1920)",
+   "approximate": true
   },
   {
    "join": "Q157734",
@@ -1472,7 +1538,8 @@
     "OM-ZA",
     "OM-DA"
    ],
-   "source": "Imamate of Oman"
+   "source": "Imamate of Oman",
+   "approximate": true
   },
   {
    "join": "Q157734",
@@ -1509,7 +1576,8 @@
     "OM-ZA",
     "OM-DA"
    ],
-   "source": "Imamate of Oman"
+   "source": "Imamate of Oman",
+   "approximate": true
   },
   {
    "join": "Q157734",
@@ -1577,7 +1645,8 @@
     "OM-ZA",
     "OM-DA"
    ],
-   "source": "Imamate of Oman"
+   "source": "Imamate of Oman",
+   "approximate": true
   },
   {
    "join": "Q157734",
