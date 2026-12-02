@@ -5,7 +5,8 @@ import { $typst, TypstSnippet } from "@myriaddreamin/typst.ts/contrib/all-in-one
 import { MemoryAccessModel } from "@myriaddreamin/typst.ts/dist/esm/fs/memory.mjs";
 import { EditorView, basicSetup } from "codemirror";
 import { EditorState, Compartment } from "@codemirror/state";
-import { keymap } from "@codemirror/view";
+import { keymap, hoverTooltip } from "@codemirror/view";
+import { helpAt, completeAt } from "./help.js";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { StreamLanguage, HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
@@ -44,6 +45,8 @@ const typstHighlight = HighlightStyle.define([
 ]);
 
 const GROUPS = await fetch("maps.json").then(r => r.json());
+// map's parameters as the README's table says them (params.json): the editor's help
+const PARAMS = await fetch("params.json").then(r => r.json());
 // (the atlases' archives, named by the packages' version: on the page, its data-atlas and
 // data-history; notosaurus-atlas-history imports notosaurus-atlas)
 const ATLAS = document.body.dataset.atlas, HISTORY = document.body.dataset.history;
@@ -75,12 +78,52 @@ $("title").textContent = current.id ? maps.get(current.id).title : "Shared map";
 // The editor, its theme the page's
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
 const theme = new Compartment();
+// The help: a parameter's (or one of its keys') on hovering it, map's own on map; completions
+// of parameters, keys and the values few take (help.js), each with its help
+const code = text => {
+  // (the README's `code` as <code>, the rest as text)
+  const p = document.createElement("span");
+  text.split(/`([^`]*)`/).forEach((part, i) => p.append(i % 2 ? Object.assign(document.createElement("code"), { textContent: part }) : part));
+  return p;
+};
+const helpOf = ({ row, name, of, map }) => {
+  const box = document.createElement("div");
+  box.className = "atlas-help";
+  const head = box.appendChild(document.createElement("div"));
+  head.className = "atlas-help-head";
+  if (map) {
+    head.append(code("`map(…)`"));
+    box.append(Object.assign(document.createElement("p"), { textContent: PARAMS.intro }));
+    box.append(code(PARAMS.rows.flatMap(r => r.names).map(n => "`" + n + "`").join(" ")));
+    return box;
+  }
+  head.append(code(of ? `\`${name}\` of \`${of}\`` : row.names.map(n => "`" + n + "`").join(", ")));
+  for (const [label, text] of [["Takes", row.takes], ["Draws", row.draws]]) {
+    const p = box.appendChild(document.createElement("p"));
+    p.append(Object.assign(document.createElement("b"), { textContent: label + " " }), code(text));
+  }
+  return box;
+};
+const hover = hoverTooltip((v, pos) => {
+  const found = helpAt(v.state.doc.toString(), pos, PARAMS.rows);
+  return found && { pos: found.from, end: found.to, above: true, create: () => ({ dom: helpOf(found) }) };
+});
+const complete = context => {
+  const found = completeAt(context.state.doc.toString(), context.pos, PARAMS.rows, context.explicit);
+  return found && {
+    from: found.from,
+    to: found.to,
+    validFor: /^"?[\w-]*$/,
+    options: found.options.map(o => ({ label: o.label, apply: o.apply, type: o.type, info: o.row && (() => helpOf({ ...o, name: o.label })) })),
+  };
+};
+
 const view = new EditorView({
   parent: $("editor"),
   state: EditorState.create({
     doc: current.code,
     extensions: [
-      basicSetup, typst, syntaxHighlighting(typstHighlight), theme.of(dark.matches ? oneDark : []),
+      basicSetup, typst, typst.data.of({ autocomplete: complete }), hover, syntaxHighlighting(typstHighlight), theme.of(dark.matches ? oneDark : []),
       keymap.of([{ key: "Mod-Enter", run: () => { draw(); return true; } }]),
       EditorView.updateListener.of(u => { if (u.docChanged) schedule(); }),
       EditorView.lineWrapping,

@@ -19,6 +19,7 @@ a lib.typ, and commit them. The site's images are made again each time it is bui
 
 import html
 import json
+import re
 import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -236,10 +237,26 @@ def demo_maps() -> list[dict]:
     return [{"heading": heading, "maps": [one(e) for e in found]} for _, heading, found in gallery_regions()]
 
 
+def demo_parameters() -> dict:
+    """map's parameters as notosaurus-atlas's README tables them, for the live demo's editor
+    (params.json): the table's sentence (`intro`) and its rows (each its names, what it takes,
+    what it draws, their `code` kept)."""
+    readme = (ROOT / "packages" / PRESENT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Parameters\n", 1)[1].split("\n## ", 1)[0]
+    lines = [line.strip() for line in section.strip().splitlines()]
+    rows = []
+    for line in lines:
+        if not line.startswith("| `"):
+            continue
+        names, takes, draws = (cell.strip() for cell in line.strip("|").split(" | "))
+        rows.append({"names": re.findall(r"`([a-z]+)`", names), "takes": takes, "draws": draws})
+    return {"intro": lines[0], "rows": rows}
+
+
 def site(folder: Path) -> None:
     """The documentation site in `folder` (made anew): index.html, gallery.html, demo.html (its
-    maps.json, notosaurus-atlas's archive it mounts), style.css, images/ (every example's),
-    manual.pdf."""
+    maps.json, params.json, the packages' archives it mounts), style.css, images/ (every
+    example's), manual.pdf."""
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "images").mkdir(parents=True)
@@ -256,6 +273,7 @@ def site(folder: Path) -> None:
             raise SystemExit(f"No {name}-{VERSION}.tar.gz for the live demo: python tools/atlas.py")
         shutil.copy(built, folder / built.name)
     (folder / "maps.json").write_text(json.dumps(demo_maps(), ensure_ascii=False), encoding="utf-8")
+    (folder / "params.json").write_text(json.dumps(demo_parameters(), ensure_ascii=False), encoding="utf-8")
     (folder / "demo.html").write_text(
         DEMO.read_text(encoding="utf-8").replace("__VERSION__", VERSION), encoding="utf-8"
     )
