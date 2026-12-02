@@ -1,0 +1,124 @@
+// The editor's help on map's parameters (demo.js): what the code around a position is (in
+// map(…), which parameter, which key of it), the help a name shows, the completions offered.
+// Its text is the README's table of parameters (params.json, by tools/docs.py site); nothing
+// here but how to read the code. Pure functions: help.test.mjs.
+
+// The values a key takes, when they are few (the README's table says them)
+export const VALUES = {
+  by: ['"sea"', '"land"'],
+  pole: ['"north"', '"south"'],
+  names: ["auto", "true", "false"],
+  labels: ["true", "false"],
+  insets: ["auto", "false"],
+  lang: ["auto", "none", '"en"', '"fr"', '"de"', '"es"', '"it"', '"pt"'],
+};
+
+// Where `pos` is in `text`: none outside map(…); else its depth (0: among map's own
+// arguments), the parameter it is in (`param`), the key it is under at its own depth (`key`),
+// whether in a string or comment
+export function where(text, pos) {
+  const before = text.slice(0, pos);
+  for (let start = before.lastIndexOf("map("); start >= 0; start = before.lastIndexOf("map(", start - 1)) {
+    if ((start > 0 && /[\w-]/.test(before[start - 1])) || commented(text, start)) continue;
+    const found = scan(before, start + 4);
+    if (found) return found;
+  }
+  return null;
+}
+
+// Whether `i` is in a line's comment (after a // outside a string)
+function commented(text, i) {
+  let quote = false;
+  for (let j = text.lastIndexOf("\n", i - 1) + 1; j < i; j++) {
+    if (quote) { if (text[j] === "\\") j++; else if (text[j] === '"') quote = false; }
+    else if (text[j] === '"') quote = true;
+    else if (text[j] === "/" && text[j + 1] === "/") return true;
+  }
+  return false;
+}
+
+function scan(text, from) {
+  const keys = [null];  // the last key at each depth
+  let quote = false;
+  for (let i = from; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === '"') quote = false;
+      continue;
+    }
+    if (c === '"') quote = true;
+    else if (c === "/" && text[i + 1] === "/") {
+      const end = text.indexOf("\n", i);
+      if (end < 0) return { depth: keys.length - 1, param: keys[0], key: keys.at(-1), comment: true };
+      i = end;
+    } else if (c === "(" || c === "[") keys.push(null);
+    else if (c === ")" || c === "]") {
+      keys.pop();
+      if (keys.length === 0) return null;  // map(…) closed before pos
+    } else if (c === ",") keys[keys.length - 1] = null;
+    else if (/[A-Za-z_]/.test(c) && !/[\w-]/.test(text[i - 1] || "")) {
+      const word = /^[A-Za-z_][\w-]*/.exec(text.slice(i))[0];
+      if (/^\s*:/.test(text.slice(i + word.length))) keys[keys.length - 1] = word;
+      i += word.length - 1;
+    }
+  }
+  return { depth: keys.length - 1, param: keys[0], key: keys.at(-1), string: quote };
+}
+
+// The README's row of a parameter, by any of its names
+export const rowOf = (params, name) => params.find(p => p.names.includes(name)) || null;
+
+// The keys a parameter's dictionaries hold: those its "takes" names, `(name: …, places: …)`
+// (a row of two parameters, `points`, `lines`, their forms split by ";")
+export function keysOf(row, name) {
+  if (!row) return [];
+  const forms = row.takes.split(";");
+  const form = forms.length === row.names.length ? forms[row.names.indexOf(name)] : row.takes;
+  const keys = [...form.matchAll(/`\(([^`]*)\)`/g)].flatMap(m => [...m[1].matchAll(/(?:^|[(,]\s*)([a-z]+):/g)].map(k => k[1]));
+  return [...new Set(keys)];
+}
+
+// The help of the name at `pos` (a word followed by ":" or map itself): { row, name, of }
+// (of: the parameter whose key it is), or none
+export function helpAt(text, pos, params) {
+  let from = pos, to = pos;
+  while (from > 0 && /[\w-]/.test(text[from - 1])) from--;
+  while (to < text.length && /[\w-]/.test(text[to])) to++;
+  const name = text.slice(from, to);
+  if (!/^[A-Za-z_]/.test(name)) return null;
+  const after = text.slice(to);
+  if (name === "map" && /^\s*\(/.test(after) && !/[\w.-]/.test(text[from - 1] || "")) return { from, to, name, map: true };
+  if (!/^\s*:/.test(after)) return null;
+  const at = where(text, from);
+  if (!at || at.string || at.comment) return null;
+  if (at.depth === 0) { const row = rowOf(params, name); return row ? { from, to, name, row } : null; }
+  const row = rowOf(params, at.param);
+  return row && keysOf(row, at.param).includes(name) ? { from, to, name, row, of: at.param } : null;
+}
+
+// What to complete at `pos`: { from, to?, options: [{ label, apply, row?, type }] }, or none
+export function completeAt(text, pos, params, explicit = false) {
+  const at = where(text, pos);
+  if (!at || at.comment) return null;
+  const before = text.slice(0, pos);
+  // A key's value, when it takes few
+  const value = /([A-Za-z_][\w-]*)\s*:\s*("?[\w-]*)$/.exec(before);
+  if (value && VALUES[value[1]] && (at.depth === 0 || value[1] === "by")) {
+    // (the closing quote the editor has put after an opening one, replaced too)
+    const to = value[2].startsWith('"') && text[pos] === '"' ? pos + 1 : pos;
+    return { from: pos - value[2].length, to, options: VALUES[value[1]].map(v => ({ label: v, apply: v, type: "constant" })) };
+  }
+  if (at.string) return null;
+  // A parameter's or a key's name, where an argument starts
+  const word = /([A-Za-z_][\w-]*)?$/.exec(before)[0];
+  const ahead = before.slice(0, pos - word.length).trimEnd();
+  if (!/[(,]$/.test(ahead) || (!word && !explicit)) return null;
+  if (at.depth === 0) {
+    return { from: pos - word.length, options: params.flatMap(row => row.names.map(n => ({ label: n, apply: n + ": ", row, type: "property" }))) };
+  }
+  const row = rowOf(params, at.param);
+  const keys = at.depth === 2 ? keysOf(row, at.param) : [];
+  if (!keys.length) return null;
+  return { from: pos - word.length, options: keys.map(k => ({ label: k, apply: k + ": ", row, of: at.param, type: "property" })) };
+}

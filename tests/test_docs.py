@@ -3,6 +3,8 @@ as its reader writes it, drawn, its image the one tools/docs.py makes of it."""
 
 import io
 import re
+import shutil
+import subprocess
 import sys
 
 import pytest
@@ -140,3 +142,26 @@ def test_the_live_demo_fetches_nothing_from_a_server_of_anothers():
     assert all(info.get("integrity") for path, info in lock["packages"].items() if path)
     fonts = json.loads((demo / "fonts.json").read_text(encoding="utf-8"))
     assert fonts["files"] and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in fonts["files"].values())
+
+
+def test_the_live_demo_helps_with_every_parameter_of_map():
+    """The live demo's editor helps with map's parameters as the README tables them
+    (params.json): every row read, each name one of map's own; its code's reading (help.js)
+    tested by help.test.mjs, run here."""
+    found = docs.demo_parameters()
+    readme = (ROOT / "packages" / "notosaurus-atlas" / "README.md").read_text(encoding="utf-8")
+    table = readme.split("\n## Parameters\n", 1)[1].split("\n## ", 1)[0]
+    assert len(found["rows"]) == table.count("\n| `") > 15
+    assert found["intro"].startswith("Every parameter is optional")
+    internal = (ROOT / "packages" / "notosaurus-atlas" / "internal.typ").read_text(encoding="utf-8")
+    signature = internal.split("#let map(", 1)[1].split(") = {", 1)[0]
+    taken = set(re.findall(r"([a-z]+):", signature))
+    names = [n for row in found["rows"] for n in row["names"]]
+    assert names and set(names) <= taken and all(row["takes"] and row["draws"] for row in found["rows"])
+    routes = next(row for row in found["rows"] if "routes" in row["names"])
+    assert "places:" in routes["takes"]
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no Node.js for help.test.mjs")
+    run = subprocess.run([node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True)
+    assert run.returncode == 0, run.stdout + run.stderr
