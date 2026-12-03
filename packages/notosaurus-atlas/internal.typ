@@ -1246,10 +1246,14 @@
   // (the map's countries, by their frames: a city on none of them said, its homonym never taken)
   let among = about.map(code => (code, all.at(code).f))
   let asked-towns = cities.map(name => (name: name, city: find-city(name, about, history: history, among: among)))
-  // A value's city: one of cities when it is the same city written otherwise ("Séville" and
-  // "Seville": one dot, one circle), else shown too
   let valued = values.pairs().map(((n, v)) => (name: n, city: find-city(n, about, history: history, among: among), value: v))
-  let towns = asked-towns + valued.filter(c => asked-towns.all(t => t.city != c.city)).map(c => (name: c.name, city: c.city))
+  // The towns drawn, each city of the atlas once, by the city found, not the name asked: a
+  // city asked twice, by one name or two ("Séville" and "Seville"), in cities, values, points
+  // or the places routes and flows pass, is one dot and one name, its first asking's
+  let towns = ()
+  for t in asked-towns + valued.map(c => (name: c.name, city: c.city)) {
+    if towns.all(u => u.city != t.city) { towns.push(t) }
+  }
   // Points: at a place of the atlas (a city: its dot and name) or by their coordinates (a site,
   // a camp, a town the atlas lacks: a dot and its name); with an icon instead of the dot, the
   // legend saying what it stands for. Each town's icon, if any: (word, label: its legend)
@@ -1268,9 +1272,10 @@
     let spec = if icon == none { none } else { (word: icon, label: legend) }
     if type(p.at) == str {
       if "name" in p { panic("a point at a place of the atlas (\"" + p.at + "\") is named as the atlas names it: a name only for one by its coordinates") }
-      let i = towns.position(t => t.name == p.at)
+      let city = find-city(p.at, about, history: history, among: among)
+      let i = towns.position(t => t.city == city)
       if i == none {
-        towns.push((name: p.at, city: find-city(p.at, about, history: history, among: among)))
+        towns.push((name: p.at, city: city))
         town-icons.push(spec)
       } else if spec != none { town-icons.at(i) = spec }
     } else {
