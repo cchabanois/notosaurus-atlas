@@ -184,7 +184,27 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
     node = shutil.which("node")
     if node is None:
         pytest.skip("no Node.js for help.test.mjs")
-    run = subprocess.run([node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True)
+    # (a where() that never ends fails there in a second; the timeout if Node itself hangs)
+    run = subprocess.run(
+        [node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_the_live_demo_shows_no_link_that_runs_script():
+    """A shared map's code is anyone's (#code=…) and Typst writes its links as written: the map
+    the page shows (innerHTML) has its links not http(s) left out (links.js, links.test.mjs)
+    before anyone can click one, #link("javascript:…") never the page's script."""
+    demo = (ROOT / "tools" / "demo" / "demo.js").read_text(encoding="utf-8")
+    # (the statement after each, its comments passed)
+    shown = re.findall(r"\$\(\"map\"\)\.innerHTML = [^;]+;\n(?:\s*//.*\n)*(.*)", demo)
+    assert shown and all('dropUnsafeLinks($("map"))' in line for line in shown), shown
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no Node.js for links.test.mjs")
+    run = subprocess.run(
+        [node, "--test", "tools/demo/links.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60
+    )
     assert run.returncode == 0, run.stdout + run.stderr
 
 

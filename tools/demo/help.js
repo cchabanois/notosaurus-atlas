@@ -21,7 +21,9 @@ export const VALUES = {
 // the nearest key holding it under the parameter (`holder`), whether in a string
 export function where(text, pos) {
   const before = text.slice(0, pos);
-  for (let start = before.lastIndexOf("map("); start >= 0; start = before.lastIndexOf("map(", start - 1)) {
+  // (from the last map( back to the first: one at 0 the last tried, lastIndexOf's from -1
+  // finding it again)
+  for (let start = before.lastIndexOf("map("); start >= 0; start = start > 0 ? before.lastIndexOf("map(", start - 1) : -1) {
     if ((start > 0 && /[\w-]/.test(before[start - 1])) || commented(text, start)) continue;
     const found = scan(before, start + 4);
     if (found) return found;
