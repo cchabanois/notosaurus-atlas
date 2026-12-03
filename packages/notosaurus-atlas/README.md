@@ -189,7 +189,7 @@ place is that place alone: `countries: "France"`.
 | `lines` | `(name: …, through: ((lat, lon), …), style: "wall")` | a line through its points, in the legend |
 | `frame` | a continent, a part of the world, a country, a region, a sea | the map cut to it |
 | `pole` | `"north"` or `"south"` | a map centred on the pole |
-| `labels` | `auto`, `true`, `false`, or each kind's: `(countries: true, reliefs: false)` (`countries`, `cities`, `regions`, `rivers`, `reliefs`, `waters`) | the names written: `auto` the map's choice (the countries' when two or more are shown), `true` all (the grouped countries' too), `false` none |
+| `labels` | `auto`, `true`, `false`, or each kind's `(countries: …, cities: …, regions: …, rivers: …, reliefs: …, waters: …)`, each `auto`, `true` or `false` | the names written: `auto` the map's choice (the countries' when two or more are shown), `true` all (the grouped countries' too), `false` none |
 | `insets` | `true`, `false` | far lands in insets, or where they lie |
 | `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least |
 | `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map of the world) |
