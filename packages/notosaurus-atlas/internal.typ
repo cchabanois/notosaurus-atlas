@@ -1136,6 +1136,15 @@
   kept
 }
 
+// A name on the map with a halo: its letters first in white, thick, then in their own colour over
+// them, legible over a line, a border or a coast without the pale box that lightened a region's
+// colour around it (Normandy's orange under its name)
+// (its box kept, filled with nothing to see: the place a name takes, as the map placed it)
+#let haloed(body) = box(fill: white.transparentize(100%), {
+  place(top, { set text(stroke: (paint: white, thickness: 1pt, join: "round", cap: "round")); body })
+  body
+})
+
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
@@ -2375,7 +2384,7 @@
         }
         let spot = spots.find(q => free(q, m))
         if spot != none {
-          place(dx: spot.at(0), dy: spot.at(1), box(fill: white.transparentize(30%), name))
+          place(dx: spot.at(0), dy: spot.at(1), haloed(name))
           taken.push((spot.at(0), spot.at(1), spot.at(0) + m.width, spot.at(1) + m.height))
         }
       }
@@ -2466,7 +2475,7 @@
       place(line(start: from, end: to, stroke: 0.5pt + luma(90)))
     }
     for ((ax, ay), body, ..) in placed {
-      place(dx: ax, dy: ay, box(fill: white.transparentize(30%), inset: 0pt, body))
+      place(dx: ax, dy: ay, haloed(body))
     }
   })
   // The locator in the corner the map needs least: the one covering the fewest names and dots,

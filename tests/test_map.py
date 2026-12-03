@@ -565,7 +565,7 @@ def test_flows_long_enough_to_see_and_their_widths_apart():
 def _labels(svg: str) -> list[tuple[float, float, float, float]]:
     """The names' boxes on the map: x, y, width, height."""
     found = re.findall(
-        r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffffb2"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg
+        r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffff00"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg
     )
     return [(float(x), float(y), float(w), float(h)) for x, y, h, w in found]
 
@@ -609,7 +609,7 @@ def test_a_sea_a_route_crosses_named_on_its_way():
     (sea,) = [
         (float(x), float(y))
         for x, y in re.findall(
-            r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffffb2"'
+            r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffff00"'
             r'[^<]*<g[^>]*><use[^>]*fill="#1f5a8f"',
             svg,
         )
@@ -1975,3 +1975,13 @@ def test_the_countries_are_drawn_at_1_10m_on_valid_outlines():
     kazakhstan = shapely.union_all([shapely.Polygon([(x / 100, y / 100) for x, y in r]) for r in countries["KAZ"]["r"]])
     assert kazakhstan.contains(shapely.Point(63.3, 45.9))  # (Baikonur)
     assert read_data(folder / "ways.json")["joined"]
+
+
+def test_a_name_has_a_halo_not_a_pale_box():
+    """A name was laid on a white box at 70 %: on a coloured region, a pale rectangle round it
+    (Normandy's orange under its name). Its letters now drawn first in white, 1 pt thick, then
+    in their colour over them: no box seen, the name still legible over a border."""
+    svg = compile_svg('#map(countries: "France", regions: ("Normandie", "Bretagne"), cities: "Paris")')
+    assert "#ffffffb2" not in svg
+    assert re.search(r'<use [^>]*stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"', svg)
+    assert len(_labels(svg)) >= 3  # (the names' places: Paris, Normandie, Bretagne)
