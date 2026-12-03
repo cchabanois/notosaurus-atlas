@@ -1,6 +1,7 @@
 // The editor's help (help.js): node --test tools/demo/help.test.mjs (tests/test_docs.py runs it)
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Worker } from "node:worker_threads";
 import { where, keysOf, helpAt, completeAt, rowOf } from "./help.js";
 
 const params = [
@@ -63,4 +64,19 @@ test("completeAt: parameters, a dictionary's keys, few values", () => {
   assert.deepEqual([completeAt(closed, 13, params).from, completeAt(closed, 13, params).to], [11, 14]);
   assert.deepEqual(completeAt("#map(pole: ", 11, params).options.map(o => o.label), ['"north"', '"south"']);
   assert.equal(completeAt('#map(countries: ("Fr', 20, params), null);
+});
+
+test("where: ends when the code starts with map(…) closed before pos", async () => {
+  // (in a worker: a where() that never ends stops it, never this test; a second at most)
+  const worker = new Worker(
+    `const { parentPort } = require("node:worker_threads");
+    import(${JSON.stringify(new URL("./help.js", import.meta.url).href)}).then(m => parentPort.postMessage(m.where("map(pole: none) x", 17)));`,
+    { eval: true },
+  );
+  const result = await Promise.race([
+    new Promise(ok => worker.once("message", ok)),
+    new Promise(ok => setTimeout(() => ok("never ended"), 1000)),
+  ]);
+  await worker.terminate();
+  assert.equal(result, null);
 });
