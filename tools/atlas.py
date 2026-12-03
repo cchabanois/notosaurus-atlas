@@ -46,7 +46,8 @@ the same for the past's states (a state of the past: the history's map says so).
 
 notosaurus-atlas-history: borders/<year>.json, the states of each of LAYERS' days from
 OpenHistoricalMap (CC0), as its database stood on OHM_DATE; the states it lacks made of Natural
-Earth's countries and divisions (FILLS_FILE); history.json the layers' years; their names from
+Earth's countries and divisions (FILLS_FILE); each state by the sea with its nodes off its coast
+(ways.json's, as a country's: seaways); history.json the layers' years; their names from
 Wikidata (kept in
 tools/atlas-borders.json, asked again with --refresh-history). OHM's answers are kept in
 `folder`, when given (some 150 MB a layer).
@@ -2889,13 +2890,15 @@ def name_point(land):
     return min(deep, key=lambda q: q.distance(middle))
 
 
-def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
+def seaways(world: dict, marine: list, relief: list, points: dict, *layers: dict) -> dict:
     """The sea ways: the nodes ("p"), each one's neighbours and how far ("a": node, distance,
     …, in hundredths of a degree, a degree of longitude shortened by its latitude's cosine);
     for each city a port ("cities": where it meets the sea, then its nodes, or null), for each
     country its point (polylabel's) and the nodes off its coast, for each water ("waters",
     waters.json's order) and each island, peninsula or coast ("reliefs") the nodes in or by
-    it, the capes, the canals (CANALS)."""
+    it, the capes, the canals (CANALS). With the past's `layers` (each a year's states), each
+    state's nodes off its coast too, as a country's ("past": by year, then by code; the
+    history package's, out of ways.json)."""
     import numpy as np
 
     polygons = [
@@ -3179,6 +3182,21 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
         countries[code] = {"at": [round(inmost.x * SCALE), round(inmost.y * SCALE)], "s": seen}
         if way_in:  # (an island in the open sea: routes go to it)
             countries[code]["p"] = way_in
+    # A past year's states: the nodes off their coasts, as today's countries' (a sea route from
+    # France in 1914); none for a state with no coast (Switzerland)
+    past = {}
+    for layer in layers:
+        states = {}
+        for code, c in sorted(layer["countries"].items()):
+            shapes = [
+                shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in r]))
+                for r in c["r"]
+                if len(r) >= 3
+            ]
+            seen, way_in = by(shapely.union_all(shapes)) if shapes else ([], None)
+            if seen:
+                states[code] = {"s": seen} | ({"p": way_in} if way_in else {})
+        past[str(layer["year"])] = states
     cities = ports([(c["x"] / SCALE, c["y"] / SCALE) for c in world["cities"]])
 
     waters_nodes = []
@@ -3222,7 +3240,7 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
         "capes": capes,
         "canals": canals,
         "joined": joined,
-    }
+    } | ({"past": past} if layers else {})
 
 
 # What each archive ships beside its data: its lib.typ, its README.md, its LICENSE (the repository's: MIT), its
@@ -3439,6 +3457,21 @@ def _names(all_regions: dict, world: dict, *states: dict) -> dict:
     }
 
 
+def with_ways(layer: dict, ways: dict) -> dict:
+    """A past layer as shipped: each state by the sea with its nodes off its coast ("s", sorted,
+    stored as the first and each one's difference to the one before: some 130 KB the 20 layers,
+    not 1.7 MB; internal.typ's coast-nodes reads them back) and "p", a port off an island's coast,
+    as ways.json's countries (seaways' "past")."""
+
+    def own(entry: dict) -> dict:
+        nodes = entry["s"]
+        return entry | {"s": [b - a for a, b in zip([0, *nodes], nodes, strict=False)]}
+
+    return layer | {
+        "countries": {code: c | own(ways[code]) if code in ways else c for code, c in layer["countries"].items()}
+    }
+
+
 def _text(data) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
@@ -3618,8 +3651,10 @@ def build(
         "rivers.json": named_rivers,
         "reliefs.json": all_reliefs,
         "waters.json": all_waters,
-        "ways.json": cache.step(seaways, whole, all_waters, all_reliefs, capes),
+        "ways.json": cache.step(seaways, whole, all_waters, all_reliefs, capes, *states.values()),
     }
+    # (the past states' nodes off their coasts: the history package's, each in its layer)
+    past_ways = made["ways.json"].get().pop("past", {})
     world_data = whole.get()
     names = cache.step(_names, all_regions, whole, *states.values()).get()
     present = shipped(PRESENT)
@@ -3634,7 +3669,9 @@ def build(
         "atlas.json": _outlines({k: v for k, v in world_data.items() if k != "years"} | {"countries": countries})
     }
     present |= {
-        name: (_text if name == "ways.json" else _outlines)(step.get())
+        name: _text({k: v for k, v in step.get().items() if k != "past"})
+        if name == "ways.json"
+        else _outlines(step.get())
         for name, step in made.items()
         if name != "atlas.json"
     }
@@ -3644,7 +3681,10 @@ def build(
     present["names.json"] = _text({"regions": names["regions"]})
     past = shipped(PAST)
     past["history.json"] = _text({"years": world_data["years"], "states": names["states"]})
-    past |= {f"borders/{year}.json": _outlines(step.get()) for year, step in states.items()}
+    past |= {
+        f"borders/{year}.json": _outlines(with_ways(step.get(), past_ways.get(str(year), {})))
+        for year, step in states.items()
+    }
     past |= {
         f"borders/{year}-coarse.json": _outlines(coarsen(step.get()["countries"]), outlines=True)
         for year, step in states.items()

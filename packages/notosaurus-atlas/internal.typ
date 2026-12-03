@@ -589,10 +589,22 @@
   let c = atlas.cities.at(i)
   (kind: "city", name: name, xy: (c.x, c.y), port: ways.cities.at(i), nodes: (), city: c, index: i, others: others, item: c)
 }
+// A past state's nodes off its coast, read back (tools/atlas.py's with_ways: the first, then
+// each one's difference to the one before)
+#let coast-nodes(steps) = {
+  let (out, u) = ((), 0)
+  for d in steps {
+    u += d
+    out.push(u)
+  }
+  out
+}
 #let country-place(code, name, ways, all: none) = {
-  if all != none and code not in ways.countries {  // a past year's state: from its inmost point, by land
+  if all != none and code not in ways.countries {
+    // A past year's state: from its inmost point, by land; by sea, from the nodes off its
+    // coast (its layer's, as a country's: none, a state with no coast, or a layer made before)
     let c = all.at(code)
-    return (kind: "country", name: name, code: code, xy: c.at, port: none, nodes: (), rings: c.r, f: c.f, item: c)
+    return (kind: "country", name: name, code: code, xy: c.at, port: c.at("p", default: none), nodes: coast-nodes(c.at("s", default: ())), rings: c.r, f: c.f, item: c)
   }
   let place = ways.countries.at(code)
   let c = atlas.countries.at(code)
