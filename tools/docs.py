@@ -252,7 +252,7 @@ def demo_parameters() -> dict:
         if not line.startswith("| `"):
             continue
         names, takes, draws = (cell.strip() for cell in line.strip("|").split(" | "))
-        rows.append({"names": re.findall(r"`([a-z]+)`", names), "takes": takes, "draws": draws})
+        rows.append({"names": re.findall(r"`([a-z][a-z-]*)`", names), "takes": takes, "draws": draws})
     return {"intro": lines[0], "rows": rows}
 
 

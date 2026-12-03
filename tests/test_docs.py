@@ -176,9 +176,17 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
     assert found["intro"].startswith("Every parameter is optional")
     internal = (ROOT / "packages" / "notosaurus-atlas" / "internal.typ").read_text(encoding="utf-8")
     signature = internal.split("#let map(", 1)[1].split(") = {", 1)[0]
-    taken = set(re.findall(r"([a-z]+):", signature))
+    # (a name whole, its hyphens too: icon-set, never set)
+    taken = set(re.findall(r"(?<![\w-])([a-z][a-z-]*):", signature))
     names = [n for row in found["rows"] for n in row["names"]]
     assert names and set(names) <= taken and all(row["takes"] and row["draws"] for row in found["rows"])
+    # (every parameter of map's in the table: one the table lacks has no help; but year and
+    # borders, notosaurus-atlas-history's)
+    assert taken - {"borders", "year"} == set(names), (taken - {"borders", "year"}) ^ set(names)
+    # (labels' keys, as the table gives them, the kinds the map takes)
+    labels = next(row for row in found["rows"] if row["names"] == ["labels"])
+    kinds = re.search(r"#let label-kinds = \(([^)]*)\)", internal)
+    assert kinds and re.findall(r"([a-z]+):", labels["takes"]) == re.findall(r'"([a-z]+)"', kinds[1])
     routes = next(row for row in found["rows"] if "routes" in row["names"])
     assert "places:" in routes["takes"]
     node = shutil.which("node")
