@@ -2,7 +2,7 @@ name: Draft release
 
 # After every merge on main, a draft GitHub release kept ready for the packages' version (their
 # typst.toml): both archives built from main (tools/atlas.py, its sources the release
-# `sources`'), checked, tested, the manual compiled, their sha256 in the notes, the assets
+# `sources`'), checked, tested, the manuals compiled, their sha256 in the notes, the assets
 # downloaded back and compared (tools/release.sh --draft). Publishing the draft on GitHub makes
 # the tag v<version> at that commit; Notosaurus then takes it (its tools/atlas_fetch.py). Once a
 # version is published, nothing is drafted until it is raised. (A pre-release, rare now that
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 45  # a cold build some 11 minutes, the tests, the manual
+    timeout-minutes: 45  # a cold build some 11 minutes, the tests, the manuals
     env:
       GH_TOKEN: ${{ github.token }}
       PYTHON: python
