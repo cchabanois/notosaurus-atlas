@@ -56,3 +56,16 @@ def test_lib_reads_a_ring_back_as_the_build_wrote_it():
     first = internals('#metadata(atlas.countries.at("FRA").r.first().first()) <found>')
     stored = json.loads((atlas_folder() / "atlas.json").read_text(encoding="utf-8"))["countries"]["FRA"]["r"][0][:2]
     assert first == stored
+
+
+def test_a_countrys_outline_the_one_its_regions_make():
+    """A country's outline when its regions are drawn: the outer rings of their union, their
+    common border gone, their outer points kept (two squares side by side: one rectangle, its
+    points the squares'); a speck too small to see left out, as a region's is."""
+    import shapely
+
+    left, right = shapely.box(0, 0, 1, 1), shapely.box(1, 0, 2, 1)
+    speck = shapely.box(5, 5, 5.001, 5.001)
+    (ring,) = atlas.outer_rings([left, right, speck], 0.03)
+    corners = {(x / atlas.SCALE, y / atlas.SCALE) for x, y in ring}
+    assert corners >= {(0, 0), (2, 0), (2, 1), (0, 1)} and corners <= {(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1)}
