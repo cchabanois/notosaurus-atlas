@@ -177,6 +177,38 @@ def test_a_past_years_states_are_places_of_flows():
 
 
 @pytest.mark.parametrize(
+    ("year", "places"),
+    [(1914, ("France", "Algérie")), (1914, ("Royaume-Uni", "Inde")), (1960, ("RFA", "Brésil"))],
+)
+def test_a_past_state_by_the_sea_is_a_sea_routes_place(year, places):
+    """A sea route between states of then (France to Algeria in 1914) goes from each state's
+    coast, as between countries of today: a past state was "not by the sea", the nodes off
+    the coasts known for today's countries alone."""
+    route = f'#map(year: {year}, routes: ((legend: "A", places: {places!r}, by: "sea"),))'.replace("'", '"')
+    assert compile_svg(route).startswith("<svg")
+
+
+def test_a_past_states_coast_nodes_shipped_light_and_read_back():
+    """A past state's nodes off its coast are shipped as differences (a few bytes each, not a
+    node's number) and read back as they were made; a state with none, none."""
+    layer = {"year": 1914, "countries": {"A": {"k": ["a"]}, "B": {"k": ["b"]}}}
+    shipped = atlas.with_ways(layer, {"A": {"s": [3519, 24141, 24142, 24146], "p": [1, 2, 3519]}})
+    assert shipped["countries"]["A"] == {"k": ["a"], "s": [3519, 20622, 1, 4], "p": [1, 2, 3519]}
+    assert shipped["countries"]["B"] == {"k": ["b"]}
+    read = internals("#metadata(coast-nodes((3519, 20622, 1, 4))) <found>")
+    assert read == [3519, 24141, 24142, 24146]
+
+
+@pytest.mark.parametrize(("year", "state"), [(1914, "Suisse"), (1925, "Hongrie"), (1960, "Tchécoslovaquie")])
+def test_a_past_state_with_no_coast_is_no_sea_routes_place(year, state):
+    """A state of then with no coast (Switzerland, Hungary after 1920) refused for a sea route,
+    said, never drawn from its inmost point over the land."""
+    route = f'#map(year: {year}, routes: ((legend: "A", places: ("{state}", "Lisbonne"), by: "sea"),))'
+    with pytest.raises(Refused, match=f".{state}. is not by the sea"):
+        compile_svg(route)
+
+
+@pytest.mark.parametrize(
     ("body", "said"),
     [
         ('#map(year: 1789, countries: ("France",))', "no borders of 1789"),

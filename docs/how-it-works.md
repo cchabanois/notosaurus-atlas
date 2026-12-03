@@ -50,8 +50,8 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
 3. **What would be slow in Typst, worked out here**
    - The sea ways (`seaways`, `ways.json`): nodes off the coasts' corners, in narrow
      channels and over the open sea, each joined to those it sees; each city's port; each
-     country's nodes and its name point (`name_point`); the canals; the straits the grid
-     closes, joined (`joined`).
+     country's nodes and its name point (`name_point`), each past state's nodes too (in its
+     `borders/<year>.json`); the canals; the straits the grid closes, joined (`joined`).
    - The countries' coarse outlines for world maps (`coarse.json`).
    - A country's outline as its regions make it (each `regions/<code>.json`'s `outline`).
 4. **The archive's files**: `atlas.json` (countries, cities, lakes, parts of the world),
