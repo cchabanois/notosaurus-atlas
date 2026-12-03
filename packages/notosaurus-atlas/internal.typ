@@ -1895,7 +1895,10 @@
         let (x1, y1) = (calc.min(c.f.at(2), right), calc.min(c.f.at(3), cy + h / 2))
         if x0 >= x1 or y0 >= y1 { continue }
         at = ((x0 + x1) / 2, (y0 + y1) / 2)
-        if not c.r.any(r => on-land(r, at)) { continue }
+        // (on its largest land: an island of it there, Elba on a map of Corsica, would name it
+        // in the frame's corner)
+        let surface(r) = calc.abs(r.enumerate().map(((i, (x, y))) => { let (u, v) = r.at(i - 1); u * y - x * v }).sum())
+        if not on-land(c.r.sorted(key: r => -surface(r)).first(), at) { continue }
       }
       let (tl, br) = (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1))))
       // (on its land, on two lines if one is too long for it, else beside it with a line: too
