@@ -3,5 +3,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(routes: (
-  (name: "Vasco da Gama (1497–1498)", places: ("Lisbon", "Cape of Good Hope", "Mombasa", "Calicut"), by: "sea"),
+  (legend: "Vasco da Gama (1497–1498)", places: ("Lisbon", "Cape of Good Hope", "Mombasa", "Calicut"), by: "sea"),
 ))

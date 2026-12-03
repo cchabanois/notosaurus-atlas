@@ -27,7 +27,7 @@ A country, its cities, its rivers and its mountains:
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  countries: ("France",),
+  countries: "France",
   cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Nantes", "Strasbourg", "Lille"),
   rivers: ("Seine", "Loire", "Garonne", "Rhône"),
   reliefs: ("Alps", "Pyrenees", "Massif Central", "Jura", "Vosges"),
@@ -40,7 +40,7 @@ Reliefs and waters:
 
 ```typ
 #map(
-  countries: ("Italy",),
+  countries: "Italy",
   reliefs: ("Alps", "Apennines"),
   waters: ("Adriatic Sea", "Tyrrhenian Sea", "Ionian Sea", "Ligurian Sea"),
   cities: ("Rome", "Milan", "Naples"),
@@ -54,8 +54,8 @@ Groups, each in its own colour, with a legend:
 ```typ
 #map(
   groups: (
-    (name: "Founders (1957)", countries: ("France", "Germany", "Italy", "Belgium", "Netherlands", "Luxembourg")),
-    (name: "Joined later", countries: ("Spain", "Portugal", "Ireland", "Denmark", "Greece", "Austria",
+    (legend: "Founders (1957)", countries: ("France", "Germany", "Italy", "Belgium", "Netherlands", "Luxembourg")),
+    (legend: "Joined later", countries: ("Spain", "Portugal", "Ireland", "Denmark", "Greece", "Austria",
       "Sweden", "Finland", "Poland", "Czechia", "Slovakia", "Hungary", "Slovenia", "Croatia",
       "Romania", "Bulgaria", "Estonia", "Latvia", "Lithuania", "Cyprus", "Malta")),
   ),
@@ -69,7 +69,7 @@ A sea route. The map works out its way over the sea, round Africa here:
 
 ```typ
 #map(routes: (
-  (name: "Vasco da Gama (1497–1498)", places: ("Lisbon", "Cape of Good Hope", "Mombasa", "Calicut"), by: "sea"),
+  (legend: "Vasco da Gama (1497–1498)", places: ("Lisbon", "Cape of Good Hope", "Mombasa", "Calicut"), by: "sea"),
 ))
 ```
 
@@ -80,14 +80,14 @@ with the map:
 
 ```typ
 #map(
-  values: ("São Paulo": 21.7, "Mexico City": 21.6, "New York": 18.8, "Buenos Aires": 15.0,
+  circles: (values: ("São Paulo": 21.7, "Mexico City": 21.6, "New York": 18.8, "Buenos Aires": 15.0,
     "Rio de Janeiro": 13.3, "Los Angeles": 12.5, "Bogotá": 10.6, "Lima": 10.4),
-  unit: "million people",
+  unit: "million people"),
 )
 ```
 
 `population("Tokyo", "Delhi")` gives the atlas's own figures instead, as a dictionary for
-`values`. They are Natural Earth's (`POP_MAX`, 5.1.2): urban areas circa 2010. For the 500 or so
+`circles`' `values`. They are Natural Earth's (`POP_MAX`, 5.1.2): urban areas circa 2010. For the 500 or so
 largest, these are the UN's World Urbanization Prospects (2007 revision) estimates; for the
 others, LandScan-derived. A name cities of several countries share is refused: write the one
 meant with its country, `population("Hyderabad, PK")`, and the map draws that city. Import it
@@ -105,22 +105,22 @@ A country's far lands, each in an inset:
 )
 ```
 
-Icons of the map's own (45 of Maki's), with a legend:
+Points with icons of the map's own (45 of Maki's), the legend saying what they stand for:
 
 ![France's ports and industrial cities with icons](examples/france-ports-industry.png)
 
 ```typ
 #map(
-  countries: ("France",),
-  icons: (
-    (icon: "harbor", at: "Marseille", label: "Port"),
-    (icon: "harbor", at: "Le Havre", label: "Port"),
-    (icon: "harbor", at: "Bordeaux", label: "Port"),
-    (icon: "industry", at: "Lyon", label: "Industry"),
-    (icon: "industry", at: "Lille", label: "Industry"),
-    (icon: "airport", at: "Toulouse", label: "Aircraft industry"),
+  countries: "France",
+  points: (
+    (at: "Marseille", icon: "harbor", legend: "Port"),
+    (at: "Le Havre", icon: "harbor", legend: "Port"),
+    (at: "Bordeaux", icon: "harbor", legend: "Port"),
+    (at: "Lyon", icon: "industry", legend: "Industry"),
+    (at: "Lille", icon: "industry", legend: "Industry"),
+    (at: "Toulouse", icon: "airport", legend: "Aircraft industry"),
   ),
-  cities: ("Paris",),
+  cities: "Paris",
 )
 ```
 
@@ -163,14 +163,15 @@ gives it for other systems. Then:
 ```typ
 #import "@preview/notosaurus-atlas:0.23.0": map
 
-#map(countries: ("Spain",), cities: ("Madrid", "Barcelona", "Seville"))
+#map(countries: "Spain", cities: ("Madrid", "Barcelona", "Seville"))
 ```
 
 ## Parameters
 
 Every parameter is optional; a map needs at least one place to show. A place of `countries`,
 `cities`, `regions`, `rivers`, `reliefs` or `waters` is its name, or `(name: "…", label: false)`:
-drawn, its name not written (the city a question asks, on a map to fill in).
+drawn, its name not written (the city a question asks, on a map to fill in). A list of one
+place is that place alone: `countries: "France"`.
 
 | Parameter | What it takes | What it draws |
 | --- | --- | --- |
@@ -178,21 +179,26 @@ drawn, its name not written (the city a question asks, on a map to fill in).
 | `cities` | Wikidata items (`"Q8717"`), `"Name, CC"` (`"Seville, ES"`), names (`"Séville"`), former names (`"Leningrad"`) | a red dot each, capitals in bold |
 | `regions` | ISO 3166-2 codes (`"FR-BRE"`) or names of a shown country's first-level divisions (a US state, a French département) or their groups (a French région, a UK nation) | coloured |
 | `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands; oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas; a ring when too small to see |
-| `groups` | `(name: …, countries: …, regions: …)`; at most 8 groups and zones together | each in its own colour, named in the legend |
-| `zones` | `(name: …, countries: …, regions: …, places: …, around: …)` | an outlined, tinted area named in the legend |
-| `values`, `unit` | `("Tokyo": 37.4, …)`, your numbers or `population(…)`'s; the legend's unit | proportional circles on the cities |
-| `routes` | `(name: …, places: (…), by: "sea" or "land")` | an arrowed line; by sea it finds its way over the water |
-| `flows` | `(from: …, to: …, kind: …, value: …, label: …)` | curved arrows, one colour for each kind, as wide as their value |
-| `points`, `lines` | `(name: …, at: (lat, lon))`; `(name: …, through: (…), style: "wall")` | what the atlas lacks, by coordinates |
-| `icons`, `icon` | `(icon: "harbor", at: "Rouen", label: …)`; `auto` (the map's own 45) or your function | icons at places, in the legend |
+| `groups` | `(legend: …, countries: …, regions: …)`; at most 8 groups and zones together | each in its own colour, in the legend |
+| `zones` | `(legend: …, countries: …, regions: …, places: …, around: …)` | an outlined, tinted area, in the legend |
+| `circles` | `(values: ("Tokyo": 37.4, …), unit: "million people")`, your numbers or `population(…)`'s | proportional circles on the cities, their unit in the legend |
+| `routes` | `(legend: …, places: (…), by: "sea" or "land")` | an arrowed line; by sea it finds its way over the water |
+| `flows` | `(from: …, to: …, legend: …, value: …, label: …)`, an end of several places `(places: (…), name: "…")` | curved arrows, one colour for each legend, as wide as their value, the label written on them |
+| `points` | `(at: "Rouen" or (lat, lon), name: …, icon: "harbor", legend: …)` | a dot and its name (a place's, or `name` by coordinates), or an icon, in the legend |
+| `lines` | `(name: …, through: ((lat, lon), …), style: "wall")` | a line through its points, in the legend |
 | `frame` | a continent, a part of the world, a country, a region, a sea | the map cut to it |
 | `pole` | `"north"` or `"south"` | a map centred on the pole |
-| `names` | `auto`, `true`, `false` | the countries' names: `auto` when two or more are shown; `true` also names the grouped ones, or with no country asked, grouped or in a zone those within the frame where their name fits |
-| `labels` | `true`, `false`, or each kind's: `(reliefs: false)` (`countries`, `cities`, `regions`, `rivers`, `reliefs`, `waters`) | every name on the map, none, or all but a kind's |
-| `insets` | `auto`, `false` | far lands in insets, or where they lie |
+| `labels` | `auto`, `true`, `false`, or each kind's: `(countries: true, reliefs: false)` (`countries`, `cities`, `regions`, `rivers`, `reliefs`, `waters`) | the names written: `auto` the map's choice (the countries' when two or more are shown), `true` all (the grouped countries' too), `false` none |
+| `insets` | `true`, `false` | far lands in insets, or where they lie |
 | `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least |
+| `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map of the world) |
+| `parallels` | `true`, `false` | the equator, the tropics and the polar circles the map crosses, dashed and named |
+| `print` | `"colour"`, `"bw"` | `"bw"`: groups and zones in black patterns, for a page printed in black and white |
+| `icon-set` | `auto` (the map's own 45), `none`, or your function | what draws the points' icons |
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |
 | `lang` | `auto`, a language's code, `none` | the labels' language: the document's by default |
+
+Your own defaults, once: `#let my-map = map.with(lang: "fr", print: "bw")`.
 
 A map of a past year (`year: 1914`) is drawn by
 [notosaurus-atlas-history](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas-history),

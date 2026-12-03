@@ -27,13 +27,15 @@ What the map draws:
   **reliefs** (mountains, deserts, plains, peninsulas, islands) and **waters** (oceans, seas,
   gulfs, straits, canals, lakes), each by its name in any of these languages.
 - **Groups** coloured with a legend (alliances, blocs, a union's members), **zones** made of
-  regions, **values** (cities sized by a number, proportional circles).
+  regions, **circles** (cities sized by a number, proportional circles).
 - **Sea and land routes** that find their way by sea (round Africa, or through Suez when it is
   named), **flows** as arrows as wide as their value.
 - **Borders of a past year**, from 1815 to 1991 (the Congress of Vienna, the colonial empires,
   1914's alliances, the Cold War's blocs): notosaurus-atlas-history's map.
-- **Polar views** (`pole: "north"` or `"south"`), a **frame** on a part of the world, points,
-  lines and icons by coordinates for what the atlas lacks.
+- **Polar views** (`pole: "north"` or `"south"`), a **frame** on a part of the world, a
+  **locator** map, a **scale** and the **parallels**; **points** (at a place or by coordinates,
+  with an icon) and **lines** for what the atlas lacks; a page printed in black and white
+  (`print: "bw"`).
 - Places by their codes, the safe way (ISO 3166-1 and 3166-2, Wikidata items, `"Brest, FR"`),
   labels written in the document's language (`lang: auto`), icons of its own (Maki's).
 - Labels placed apart, never cut by the frame; a name the atlas lacks stops the map with the
@@ -54,8 +56,8 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 #import "@preview/notosaurus-atlas:0.23.0": map
 
 #set page(width: auto, height: auto, margin: 6pt)
-#map(countries: ("France",), cities: ("Paris", "Lyon", "Marseille"), rivers: ("Loire", "Seine"))
-#map(routes: ((name: "Vasco da Gama", places: ("Lisbonne", "cap de Bonne-Espérance", "Calicut"), by: "sea"),))
+#map(countries: "France", cities: ("Paris", "Lyon", "Marseille"), rivers: ("Loire", "Seine"))
+#map(routes: ((legend: "Vasco da Gama", places: ("Lisbonne", "cap de Bonne-Espérance", "Calicut"), by: "sea"),))
 ```
 
 ```typ
@@ -64,8 +66,8 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 #map(
   year: 1914,
   groups: (
-    (name: "Triple Entente", countries: ("France", "Royaume-Uni", "Russie")),
-    (name: "Triple Alliance", countries: ("Allemagne", "Autriche-Hongrie", "Italie")),
+    (legend: "Triple Entente", countries: ("France", "Royaume-Uni", "Russie")),
+    (legend: "Triple Alliance", countries: ("Allemagne", "Autriche-Hongrie", "Italie")),
   ),
 )
 ```

@@ -224,8 +224,8 @@ def _fills(svg: str) -> list[str]:
 def test_groups_coloured_one_colour_each_with_a_legend():
     """Countries coloured by group (alliances, a union's members by year): each group its own
     colour, a key under the map in it; the same countries alone in `countries` have neither."""
-    entente = '(name: "Entente", countries: ("France", "Royaume-Uni"))'
-    alliance = '(name: "Alliance", countries: ("Allemagne", "Italie"))'
+    entente = '(legend: "Entente", countries: ("France", "Royaume-Uni"))'
+    alliance = '(legend: "Alliance", countries: ("Allemagne", "Italie"))'
     grouped = compile_svg(f"#map(groups: ({entente}, {alliance}), labels: false)")
     plain = compile_svg('#map(countries: ("France", "Royaume-Uni", "Allemagne", "Italie"), labels: false)')
     tints = set(_fills(grouped)) - set(_fills(plain))
@@ -240,7 +240,7 @@ def test_groups_coloured_one_colour_each_with_a_legend():
 def test_groups_all_framed():
     """The frame holds every group (France's and Japan's): each drawn in its colour, not
     only its key in the legend."""
-    svg = compile_svg('#map(groups: ((name: "A", countries: ("France",)), (name: "B", countries: ("Japon",))))')
+    svg = compile_svg('#map(groups: ((legend: "A", countries: ("France",)), (legend: "B", countries: ("Japon",))))')
     plain = set(_fills(compile_svg('#map(countries: ("France", "Japon"))')))
     tints = [f for f in _fills(svg) if f not in plain]
     assert len(set(tints)) == 2 and all(tints.count(t) >= 2 for t in set(tints))  # a country and its key
@@ -250,7 +250,7 @@ def test_a_country_far_larger_than_the_groups_framed_near_them():
     """Russia beside France and Germany: the map framed on them and Russia's part nearest,
     not to the Pacific (Paris and Berlin wide apart), Russia's own map whole."""
     svg = compile_svg(
-        '#map(groups: ((name: "A", countries: ("France", "Allemagne")), (name: "B", countries: ("Russie",))), '
+        '#map(groups: ((legend: "A", countries: ("France", "Allemagne")), (legend: "B", countries: ("Russie",))), '
         'cities: ("Paris", "Berlin"), labels: false)',
     )
     dots = [float(x) for x in re.findall(r'<path fill="#d62f2f"[^>]*transform="translate\(([\d.]+) ', svg)]
@@ -260,7 +260,7 @@ def test_a_country_far_larger_than_the_groups_framed_near_them():
 
 def test_a_region_coloured_in_a_group():
     """A group of regions (China's west), their country shown: drawn in the group's colour."""
-    svg = compile_svg('#map(countries: ("Chine",), groups: ((name: "Ouest", regions: ("Tibet", "Xinjiang")),))')
+    svg = compile_svg('#map(countries: ("Chine",), groups: ((legend: "Ouest", regions: ("Tibet", "Xinjiang")),))')
     plain = set(_fills(compile_svg('#map(countries: ("Chine",))')))
     assert len({f for f in _fills(svg) if f not in plain}) == 1
 
@@ -268,12 +268,12 @@ def test_a_region_coloured_in_a_group():
 @pytest.mark.parametrize(
     ("groups", "said"),
     [
-        ('((name: "A", countries: ("Atlantide",)),)', r"no country called .Atlantide."),
-        ('((name: "A", countries: ("France",)), (name: "B", countries: ("France",)))', r"is in two groups"),
-        ('((name: "A"),)', r"holds no country nor region"),
-        ('(("France",),)', r"a group is \(name"),
-        ('((name: "A", countries: ("France",), color: red),)', r"not .color."),
-        ("(" + '(name: "A", countries: ("France",)),' * 9 + ")", r"at most 8 groups"),
+        ('((legend: "A", countries: ("Atlantide",)),)', r"no country called .Atlantide."),
+        ('((legend: "A", countries: ("France",)), (legend: "B", countries: ("France",)))', r"is in two groups"),
+        ('((legend: "A"),)', r"holds no country nor region"),
+        ('(("France",),)', r"a group is \(legend"),
+        ('((legend: "A", countries: ("France",), color: red),)', r"not .color."),
+        ("(" + '(legend: "A", countries: ("France",)),' * 9 + ")", r"at most 8 groups"),
     ],
 )
 def test_a_group_wrongly_written_said(groups, said):
@@ -334,25 +334,25 @@ def _land():
     ("route", "check"),
     [
         # Round Africa when no canal is named (Vasco da Gama's), through Suez when it is
-        ('(name: "A", places: ("Lisbonne", "Calicut"))', lambda way: min(y for _, y in way) < -34),
-        ('(name: "A", places: ("Lisbonne", "canal de Suez", "Calicut"))', lambda way: min(y for _, y in way) > 0),
+        ('(legend: "A", places: ("Lisbonne", "Calicut"))', lambda way: min(y for _, y in way) < -34),
+        ('(legend: "A", places: ("Lisbonne", "canal de Suez", "Calicut"))', lambda way: min(y for _, y in way) > 0),
         # A port at a canal's mouth opens it, leaving or coming
-        ('(name: "A", places: ("Singapour", "Suez", "Rotterdam"))', lambda way: min(y for _, y in way) > 0),
-        ('(name: "A", places: ("Rotterdam", "Suez"))', lambda way: min(y for _, y in way) > 25),
+        ('(legend: "A", places: ("Singapour", "Suez", "Rotterdam"))', lambda way: min(y for _, y in way) > 0),
+        ('(legend: "A", places: ("Rotterdam", "Suez"))', lambda way: min(y for _, y in way) > 25),
         # Through the straits (Gibraltar, the Dardanelles and the Bosporus; the Danish ones)
-        ('(name: "A", places: ("Marseille", "Odessa"))', lambda way: True),
-        ('(name: "A", places: ("Rotterdam", "Saint-Pétersbourg"))', lambda way: True),
+        ('(legend: "A", places: ("Marseille", "Odessa"))', lambda way: True),
+        ('(legend: "A", places: ("Rotterdam", "Saint-Pétersbourg"))', lambda way: True),
         # Through a passage the atlas has as a point (Hormuz: Wikidata's), by it
         (
-            '(name: "A", places: ("Basra", "détroit d\'Ormuz", "Bombay"))',
+            '(legend: "A", places: ("Basra", "détroit d\'Ormuz", "Bombay"))',
             lambda way: any(abs(x - 56.5) + abs(y - 26.6) < 1.5 for x, y in way),
         ),
         # Across the Pacific, not round the world; never through the Arctic's ice
         (
-            '(name: "A", places: ("Shanghai", "Los Angeles"))',
+            '(legend: "A", places: ("Shanghai", "Los Angeles"))',
             lambda way: max(x for x, _ in way) - min(x for x, _ in way) < 180,
         ),
-        ('(name: "A", places: ("Rotterdam", "Shanghai"))', lambda way: max(y for _, y in way) < 66.5),
+        ('(legend: "A", places: ("Rotterdam", "Shanghai"))', lambda way: max(y for _, y in way) < 66.5),
     ],
 )
 def test_a_sea_route_goes_by_sea(route, check):
@@ -402,13 +402,13 @@ def test_an_island_in_the_open_sea_is_a_sea_routes_place():
     ]
     assert {"GUM", "REU", "PMD", "PAZ", "MUS", "CPV", "MDV"} <= set(islands)
     assert [code for code in islands if not ways[code]["s"]] == []
-    (way,) = _ways('(name: "Magellan", places: ("Séville", "Rio de Janeiro", "Guam", "Cebu"))')
+    (way,) = _ways('(legend: "Magellan", places: ("Séville", "Rio de Janeiro", "Guam", "Cebu"))')
     assert min(abs((x - 144.8 + 180) % 360 - 180) + abs(y - 13.4) for x, y in way) < 3  # (unwrapped)
 
 
 def test_a_land_route_goes_from_place_to_place():
     """A route by land: straight from each place to the next, in their order."""
-    (way,) = _ways('(name: "Soie", places: ("Xian", "Samarcande", "Bagdad"), by: "land")')
+    (way,) = _ways('(legend: "Soie", places: ("Xian", "Samarcande", "Bagdad"), by: "land")')
     assert len(way) == 3 and way[0][0] > way[1][0] > way[2][0]
 
 
@@ -420,13 +420,15 @@ def test_routes_and_flows_drawn_in_their_colours_with_a_legend():
     """Each route and each kind of flow in its own colour, its arrows, and a legend under the
     map: with groups too, theirs beside."""
     plain = compile_svg('#map(cities: ("Lisbonne", "Calicut"), labels: false)')
-    route = '(name: "Vasco de Gama", places: ("Lisbonne", "Calicut"))'
+    route = '(legend: "Vasco de Gama", places: ("Lisbonne", "Calicut"))'
     drawn = compile_svg(f"#map(routes: ({route},), labels: false)")
     assert len(_colours(drawn) - _colours(plain) - {"#000000"}) == 1  # its line and arrows (the legend's text black)
     height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
-    flows = '(from: "Mexique", to: "États-Unis", kind: "migrations"), (from: "Maroc", to: "France", kind: "tourisme")'
+    flows = (
+        '(from: "Mexique", to: "États-Unis", legend: "migrations"), (from: "Maroc", to: "France", legend: "tourisme")'
+    )
     both = compile_svg(
-        f'#map(routes: ({route},), flows: ({flows}), groups: ((name: "G", countries: ("Inde",)),), labels: false)',
+        f'#map(routes: ({route},), flows: ({flows}), groups: ((legend: "G", countries: ("Inde",)),), labels: false)',
     )
     assert len(_colours(both) - _colours(drawn)) >= 3  # the two kinds of flows, the group's tint
     assert height(both) > height(plain)
@@ -436,7 +438,7 @@ def test_routes_and_flows_framed():
     """The frame holds every route's way and every flow's ends: the map of a voyage round
     Africa shows its south, a flow from Mexico to France both."""
     lone = compile_svg('#map(cities: ("Lisbonne", "Calicut"), labels: false)')
-    round_africa = compile_svg('#map(routes: ((name: "A", places: ("Lisbonne", "Calicut")),), labels: false)')
+    round_africa = compile_svg('#map(routes: ((legend: "A", places: ("Lisbonne", "Calicut")),), labels: false)')
 
     def aspect(svg: str) -> float:
         size = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
@@ -452,17 +454,17 @@ def test_routes_and_flows_framed():
 @pytest.mark.parametrize(
     ("asked", "said"),
     [
-        ('routes: ((name: "A", places: ("Lisbonne", "Atlantide")),)', r"no place called .Atlantide."),
-        ('routes: ((name: "A", places: ("Lisbonne",)),)', r"fewer than two places"),
-        ('routes: ((name: "A", places: ("Paris", "Calicut")),)', r".Paris. is not by the sea"),
-        ('routes: ((name: "A", places: ("Lisbonne", "mer Caspienne")),)', r"no way by sea"),
-        ('routes: ((name: "A", places: ("Lisbonne", "Calicut"), by: "air"),)', r"by .sea. or by .land."),
-        ('routes: ((name: "A", places: ("Lisbonne", "Calicut"), color: red),)', r"not .color."),
-        ('routes: (("Lisbonne", "Calicut"),)', r"a route is \(name"),
+        ('routes: ((legend: "A", places: ("Lisbonne", "Atlantide")),)', r"no place called .Atlantide."),
+        ('routes: ((legend: "A", places: ("Lisbonne",)),)', r"fewer than two places"),
+        ('routes: ((legend: "A", places: ("Paris", "Calicut")),)', r".Paris. is not by the sea"),
+        ('routes: ((legend: "A", places: ("Lisbonne", "mer Caspienne")),)', r"no way by sea"),
+        ('routes: ((legend: "A", places: ("Lisbonne", "Calicut"), by: "air"),)', r"by .sea. or by .land."),
+        ('routes: ((legend: "A", places: ("Lisbonne", "Calicut"), color: red),)', r"not .color."),
+        ('routes: (("Lisbonne", "Calicut"),)', r"a route is \(legend"),
         ('flows: ((from: "Maroc"),)', r"a flow is \(from"),
         ('flows: ((from: "Maroc", to: "France", value: "beaucoup"),)', r"value is a number"),
-        ('flows: ((from: ("Maroc", "Algérie"), to: "France"),)', r"several places .*from-name"),
-        ("routes: (" + '(name: "A", places: ("Lisbonne", "Calicut")),' * 9 + ")", r"at most 8 routes"),
+        ('flows: ((from: ("Maroc", "Algérie"), to: "France"),)', r"several places .*from: \(places: \(…\), name: "),
+        ("routes: (" + '(legend: "A", places: ("Lisbonne", "Calicut")),' * 9 + ")", r"at most 8 routes"),
     ],
 )
 def test_a_route_or_flow_wrongly_written_said(asked, said):
@@ -484,26 +486,26 @@ def _point(name: str) -> tuple[float, float]:
 def test_a_city_whose_name_others_share_is_the_one_on_the_way():
     """A route's city whose name other cities bear is the one nearest the places before and
     after it, the most populated only when nothing says otherwise."""
-    (east,) = _ways('(name: "A", places: ("Beyrouth", "Tripoli"), by: "land")')
-    (west,) = _ways('(name: "A", places: ("Tunis", "Tripoli"), by: "land")')
+    (east,) = _ways('(legend: "A", places: ("Beyrouth", "Tripoli"), by: "land")')
+    (west,) = _ways('(legend: "A", places: ("Tunis", "Tripoli"), by: "land")')
     assert east[-1][0] > 30 > west[-1][0]
 
 
 def test_a_place_said_with_its_country():
     """A place followed by its country after a comma is taken in that country; one the atlas
     lacks there is said, its country offered (never a namesake elsewhere, never guessed)."""
-    (way,) = _ways('(name: "A", places: ("Madrid", "Valencia, Venezuela"), by: "land")')
+    (way,) = _ways('(legend: "A", places: ("Madrid", "Valencia, Venezuela"), by: "land")')
     assert way[-1][0] < -60  # Venezuela's, not Spain's
     # (one the atlas lacks there: said, the country offered, never El Salvador's capital)
     with pytest.raises(Refused, match=r"no place called .San Salvador. in Bahamas.*name the country"):
-        compile_svg('#map(routes: ((name: "A", places: ("Lisbonne", "San Salvador, Bahamas")),))')
+        compile_svg('#map(routes: ((legend: "A", places: ("Lisbonne", "San Salvador, Bahamas")),))')
     compile_svg('#map(cities: ("Valencia, Venezuela",))')
 
 
 def test_an_ocean_is_all_its_parts():
     """An ocean the atlas holds in parts (north and south) is all of them: a route across the
     North Pacific stays in it, the ocean drawn whole."""
-    (way,) = _ways('(name: "A", places: ("Shanghai", "océan Pacifique", "Los Angeles"))')
+    (way,) = _ways('(legend: "A", places: ("Shanghai", "océan Pacifique", "Los Angeles"))')
     assert min(y for _, y in way) > 15
     one = compile_svg('#map(waters: ("North Pacific Ocean",))')
     whole = compile_svg('#map(waters: ("océan Pacifique",))')
@@ -513,13 +515,13 @@ def test_an_ocean_is_all_its_parts():
 def test_a_flow_from_a_region_named_tinted_and_from_its_nearest_place():
     """A flow from several places (a region the atlas lacks) is named, its places tinted, its
     arrow leaving from the place nearest where it goes."""
-    flow = '(from: ("Mexique", "Brésil", "Colombie"), from-name: "Amérique latine", to: "États-Unis")'
+    flow = '(from: (places: ("Mexique", "Brésil", "Colombie"), name: "Amérique latine"), to: "États-Unis")'
     ((start, end),) = _query("read-flows", (flow,), "(r.from.at, r.to.at)")
     folder, _ = _atlas_folder()
     ways = read_data(folder / "ways.json")
     assert start == ways["countries"]["MEX"]["at"] and end == ways["countries"]["USA"]["at"]
     # A region's name that is a city's too (Kuwait) is the country
-    gulf = '(from: "Inde", to: ("Arabie saoudite", "Koweït"), to-name: "Golfe")'
+    gulf = '(from: "Inde", to: (places: ("Arabie saoudite", "Koweït"), name: "Golfe"))'
     (kinds,) = _query("read-flows", (gulf,), "r.to.places.map(p => p.kind)")
     assert kinds == ["country", "country"]
     lone = compile_svg('#map(flows: ((from: "Mexique", to: "États-Unis"),), labels: false)')
@@ -562,14 +564,15 @@ def _labels(svg: str) -> list[tuple[float, float, float, float]]:
 @pytest.mark.parametrize("part", ["Europe de l’Est", "Asie du Sud-Est", "Afrique de l'Ouest"])
 def test_a_map_framed_on_a_part_of_the_world(part):
     """`frame` takes a part of the world, as its refusal said ("Europe de l'Est" was refused):
-    its countries framed, a sprawling one (Russia) on its part near the others; `names: true`
+    its countries framed, a sprawling one (Russia) on its part near the others; `labels: (countries: true)`
     with no country asked names the countries within the frame where their name fits (a map
     framed alone named none)."""
-    framed = compile_svg(f'#map(frame: "{part}", names: true)')
+    framed = compile_svg(f'#map(frame: "{part}", labels: (countries: true))')
     assert len(_labels(framed)) >= 2
-    assert _labels(compile_svg(f'#map(frame: "{part}", names: false)')) == []
+    assert _labels(compile_svg(f'#map(frame: "{part}", labels: (countries: false))')) == []
     assert framed != compile_svg(
-        f'#map(frame: "{"Afrique" if "Afrique" in part else "Asie" if "Asie" in part else "Europe"}", names: true)'
+        f'#map(frame: "{"Afrique" if "Afrique" in part else "Asie" if "Asie" in part else "Europe"}",'
+        " labels: (countries: true))"
     )
 
 
@@ -577,9 +580,9 @@ def test_names_never_cut_by_the_frame():
     """Every name stays whole within the map, the frame grown or the name moved in: a strait
     at the frame's edge too."""
     svg = compile_svg(
-        '#map(cities: ("Shanghai", "Rotterdam"), routes: ((name: "A", places: ("Shanghai", "Singapour",'
+        '#map(cities: ("Shanghai", "Rotterdam"), routes: ((legend: "A", places: ("Shanghai", "Singapour",'
         ' "détroit de Malacca", "canal de Suez", "détroit de Gibraltar", "Rotterdam")),'
-        ' (name: "B", places: ("Shanghai", "océan Pacifique", "Los Angeles"))))',
+        ' (legend: "B", places: ("Shanghai", "océan Pacifique", "Los Angeles"))))',
     )
     width, height = (
         float(v) for v in re.search(r'fill="#e8f1f8"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg).groups()[::-1]
@@ -593,7 +596,7 @@ def test_names_never_cut_by_the_frame():
 def test_a_sea_a_route_crosses_named_on_its_way():
     """A sea or an ocean a route crosses is named on itself, where the route crosses it
     (halfway from the place before to the place after), not where the route enters it."""
-    svg = compile_svg('#map(routes: ((name: "A", places: ("Séville", "océan Atlantique", "Rio de Janeiro")),))')
+    svg = compile_svg('#map(routes: ((legend: "A", places: ("Séville", "océan Atlantique", "Rio de Janeiro")),))')
     (sea,) = [
         (float(x), float(y))
         for x, y in re.findall(
@@ -723,8 +726,8 @@ def test_every_place_the_atlas_lacks_said_at_once():
     it, met the second and gave up (the Arctic's sea routes, drawn by hand). Every one said in
     one message, the next try fixes them all."""
     body = (
-        '#map(routes: ((name: "R", places: ("Mourmansk", "mer de Nulle-Part", "mer des Tchouktches"), by: "sea"),'
-        ' (name: "P", places: ("Halifax", "baie de Nulle-Part"), by: "sea")))'
+        '#map(routes: ((legend: "R", places: ("Mourmansk", "mer de Nulle-Part", "mer des Tchouktches"), by: "sea"),'
+        ' (legend: "P", places: ("Halifax", "baie de Nulle-Part"), by: "sea")))'
     )
     with pytest.raises(Refused, match='"mer de Nulle-Part", "baie de Nulle-Part"'):
         compile_svg(body)
@@ -801,9 +804,9 @@ def test_a_routes_passages_ringed_their_names_apart():
     each, as waters' are, and every name apart (« détroit de Gibraltar » was written against
     « détroit de Malacca », east of the Mediterranean, with no mark for either)."""
     svg = compile_svg(
-        '#map(cities: ("Shanghai", "Singapour", "Rotterdam", "Los Angeles"), routes: ((name: "A", places:'
+        '#map(cities: ("Shanghai", "Singapour", "Rotterdam", "Los Angeles"), routes: ((legend: "A", places:'
         ' ("Shanghai", "Singapour", "détroit de Malacca", "canal de Suez", "détroit de Gibraltar", "Rotterdam"),'
-        ' by: "sea"), (name: "B", places: ("Shanghai", "océan Pacifique", "Los Angeles"), by: "sea")))',
+        ' by: "sea"), (legend: "B", places: ("Shanghai", "océan Pacifique", "Los Angeles"), by: "sea")))',
     )
     assert _rings(svg) >= 3
     labels = _labels(svg)
@@ -918,7 +921,7 @@ def test_a_part_of_the_world_is_its_countries():
     countries: in a group, coloured; a flow's end, tinted and named ("Asie de l'Est" was
     refused as a place)."""
     group = lambda countries: compile_svg(  # noqa: E731
-        f'#map(groups: ((name: "A", countries: {countries}),), labels: false)'
+        f'#map(groups: ((legend: "A", countries: {countries}),), labels: false)'
     )
     assert group('("Maghreb",)') == group('("Maroc", "Algérie", "Tunisie")')
     assert group('("Asie de l\'Est",)') != group('("Chine",)')
@@ -960,7 +963,7 @@ def test_cities_sized_by_their_values():
     radius), the legend the largest's and a round one under it; population(), the atlas's
     own (Tokyo's larger than Paris's)."""
     svg = compile_svg(
-        '#map(cities: ("Paris", "Lyon"), values: ("Paris": 36, "Lyon": 9), unit: "millions", labels: false)'
+        '#map(cities: ("Paris", "Lyon"), circles: (values: ("Paris": 36, "Lyon": 9), unit: "millions"), labels: false)'
     )
     big, small, *legend = _bubbles(svg)
     assert big == pytest.approx(2 * small, rel=0.02)
@@ -969,21 +972,23 @@ def test_cities_sized_by_their_values():
     height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
     assert height(svg) > height(plain) and _bubbles(plain) == []
     tokyo, paris, *_ = _bubbles(
-        compile_svg('#map(values: population("Tokyo", "Paris"), unit: "millions", labels: false)')
+        compile_svg('#map(circles: (values: population("Tokyo", "Paris"), unit: "millions"), labels: false)')
     )
     assert tokyo > 1.5 * paris
-    with pytest.raises(Refused, match=r"values need their unit"):
-        compile_svg('#map(cities: ("Paris",), values: ("Paris": 2))')
+    with pytest.raises(Refused, match=r"circles is \(values: .*unit"):
+        compile_svg('#map(cities: ("Paris",), circles: (values: ("Paris": 2)))')
+    with pytest.raises(Refused, match=r"circles is \(values:"):
+        compile_svg('#map(cities: ("Paris",), circles: ("Paris": 2))')
 
 
 def test_the_atlas_populations_asked_by_name():
     """population(): each city's urban area in millions, as `cities` names it (in any of the
-    page's languages, "Name, Country" for one of several); the map's `values` never takes them
+    page's languages, "Name, Country" for one of several); the map's `circles` never takes them
     of itself: "population" refused, population() offered."""
     tokyo = compile_svg('#repr(population("Tokyo", "Séville").values())')
     assert compile_svg('#repr(population("TOKYO", "Seville").values())') == tokyo
-    with pytest.raises(Refused, match=r'values: "population" is no more.*population\("Tokyo"'):
-        compile_svg('#map(cities: ("Tokyo",), values: "population", unit: "millions")')
+    with pytest.raises(Refused, match=r'or population\("Tokyo", "Delhi"\)'):
+        compile_svg('#map(cities: ("Tokyo",), circles: (values: "population", unit: "millions"))')
     with pytest.raises(Refused, match=r'no city called "Atlantis"'):
         compile_svg('#population("Atlantis")')
 
@@ -1002,9 +1007,9 @@ def test_population_and_the_map_take_the_same_city(name, home, code, two):
     city = next(c for c in atlas["cities"] if name.lower() in c["k"] and c["c"] == code)
     value = max(0.1, round(city["p"] / 1_000_000, 1))
     qualified = f"{name}, {two}"
-    drawn = f'#map(countries: ("{home}",), values: population("{qualified}"), unit: "millions")'
+    drawn = f'#map(countries: ("{home}",), circles: (values: population("{qualified}"), unit: "millions"))'
     assert compile_svg(drawn) == compile_svg(
-        f'#map(countries: ("{home}",), values: ("{qualified}": {value}), unit: "millions")'
+        f'#map(countries: ("{home}",), circles: (values: ("{qualified}": {value}), unit: "millions"))'
     )
 
 
@@ -1022,13 +1027,13 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
     the border they share (one area: shorter than their two outlines); one spanning cities (a
     megalopolis) rounded around them; each named in the legend."""
     zone = lambda regions: compile_svg(  # noqa: E731
-        f'#map(countries: ("France",), zones: ((name: "Z", regions: ({regions})),), labels: false)'
+        f'#map(countries: ("France",), zones: ((legend: "Z", regions: ({regions})),), labels: false)'
     )
     both, meuse, marne = zone('"Meuse", "Haute-Marne"'), zone('"Meuse",'), zone('"Haute-Marne",')
     assert 0 < _dashed_length(both) < 0.95 * (_dashed_length(meuse) + _dashed_length(marne))
     plain = compile_svg('#map(countries: ("États-Unis",), labels: false)')
     megalopolis = compile_svg(
-        '#map(countries: ("États-Unis",), zones: ((name: "Mégalopolis", places: ("Boston", "New York",'
+        '#map(countries: ("États-Unis",), zones: ((legend: "Mégalopolis", places: ("Boston", "New York",'
         ' "Washington")),), labels: false)',
     )
     height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
@@ -1038,10 +1043,10 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
 @pytest.mark.parametrize(
     ("zones", "said"),
     [
-        ('((regions: ("Meuse",)),)', r"a zone is \(name"),
-        ('((name: "Z"),)', r"covers nothing"),
-        ('((name: "Z", regions: ("Meuse",), colour: red),)', r"not .colour."),
-        ('((name: "Z", regions: ("Atlantis",)),)', r"no region called .Atlantis."),
+        ('((regions: ("Meuse",)),)', r"a zone is \(legend"),
+        ('((legend: "Z"),)', r"covers nothing"),
+        ('((legend: "Z", regions: ("Meuse",), colour: red),)', r"not .colour."),
+        ('((legend: "Z", regions: ("Atlantis",)),)', r"no region called .Atlantis."),
     ],
 )
 def test_a_zone_wrongly_written_said(zones, said):
@@ -1051,10 +1056,10 @@ def test_a_zone_wrongly_written_said(zones, said):
 
 def test_countries_named_on_their_land_or_beside_it():
     """A map of several countries (Southern Africa's) names each: on its land where its name
-    fits (Angola, Namibia), beside it with a line where it doesn't (Zimbabwe); `names: false`
+    fits (Angola, Namibia), beside it with a line where it doesn't (Zimbabwe); `labels: (countries: false)`
     none; a single country is not named."""
     body = '#map(countries: ("Afrique du Sud", "Namibie", "Botswana", "Angola", "Zimbabwe", "Mozambique"){})'
-    named, bare = (compile_svg(body.format(extra)) for extra in ("", ", names: false"))
+    named, bare = (compile_svg(body.format(extra)) for extra in ("", ", labels: (countries: false)"))
     assert len(_labels(named)) == 6 and _labels(bare) == []
     assert re.search(r'<path[^>]*stroke="#5a5a5a"', named)  # a line to a name beside its country
     assert _labels(compile_svg('#map(countries: ("France",))')) == []
@@ -1088,7 +1093,7 @@ def test_a_circles_legend_writes_its_unit():
     glyphs = lambda unit: len(  # noqa: E731
         re.findall(
             r"<use",
-            compile_svg(f'#map(cities: ("Paris",), values: ("Paris": 2), unit: "{unit}", labels: false)'),
+            compile_svg(f'#map(cities: ("Paris",), circles: (values: ("Paris": 2), unit: "{unit}"), labels: false)'),
         )
     )
     assert glyphs("QQQQQ") - glyphs("Q") == 8
@@ -1098,7 +1103,7 @@ def test_a_part_of_the_world_shown_names_each_of_its_countries():
     """A part of the world in countries (the Maghreb) with another country: each of its
     countries named by its own name, as when listed one by one (the names were paired with
     the countries in order, "Maghreb" written on Morocco and "France" on Algeria)."""
-    svg = lambda countries: compile_svg(f"#map(countries: ({countries}), names: true)")  # noqa: E731
+    svg = lambda countries: compile_svg(f"#map(countries: ({countries}), labels: (countries: true))")  # noqa: E731
     assert svg('"Maghreb", "France"') == svg('"Maroc", "Algérie", "Tunisie", "France"')
 
 
@@ -1106,8 +1111,8 @@ def test_circles_zones_and_a_frame_on_a_country_with_far_parts():
     """A country with its far parts (France and Guadeloupe) and circles, a zone or a frame:
     one map with them (the map with insets took none of them: "unexpected argument")."""
     for extra in (
-        'cities: ("Paris",), values: ("Paris": 2), unit: "millions"',
-        'zones: ((name: "Z", regions: ("Bretagne",)),)',
+        'cities: ("Paris",), circles: (values: ("Paris": 2), unit: "millions")',
+        'zones: ((legend: "Z", regions: ("Bretagne",)),)',
         'frame: "France"',
     ):
         svg = compile_svg(f'#map(countries: ("France", "Guadeloupe"), {extra})')
@@ -1190,7 +1195,7 @@ def test_a_zone_by_its_outline():
     """A zone no region nor city makes, given by its outline (three points or more): tinted,
     its outline dashed, as the other zones."""
     svg = compile_svg(
-        '#map(countries: ("France",), labels: false, zones: ((name: "Z", around: ((48.6, 1.3), (48.5, 2.2),'
+        '#map(countries: ("France",), labels: false, zones: ((legend: "Z", around: ((48.6, 1.3), (48.5, 2.2),'
         " (48.0, 2.1), (47.9, 1.2))),))",
     )
     assert _dashed_length(svg) > 0
@@ -1200,10 +1205,10 @@ def test_a_zone_by_its_outline():
     ("asked", "said"),
     [
         ('points: ((name: "P", at: (95, 2)),)', r"a latitude is between -90 and 90"),
-        ('points: ((name: "P", at: "Paris"),)', r"a point is \(latitude, longitude\)"),
+        ('points: ((name: "P", at: "Paris"),)', r"named as the atlas names it"),
         ('lines: ((name: "L", through: ((48, 2),), style: "wall"),)', r"two points"),
         ('lines: ((name: "L", through: ((48, 2), (47, 3)), style: "zigzag"),)', r"a line's style is"),
-        ('zones: ((name: "Z", around: ((48, 2), (47, 3))),)', r"three points"),
+        ('zones: ((legend: "Z", around: ((48, 2), (47, 3))),)', r"three points"),
         ('cities: ("Atlantis",)', r"no city called .Atlantis."),
     ],
 )
@@ -1361,21 +1366,21 @@ def test_names_written_in_the_documents_language():
 
 
 def test_the_maps_own_icons():
-    """`icon: auto` (the default): each of the map's icons (Maki's) drawn by any word naming it;
+    """`icon-set: auto` (the default): each of the map's icons (Maki's) drawn by any word naming it;
     an unknown word refused, saying the words there are (not a silent dot); a function of the
     document's still draws them."""
     words = read_data(atlas_folder() / "icons.json")["words"]
-    icons = ", ".join(f'(icon: "{w}", at: "Paris")' for w in sorted(words))
-    assert compile_svg(f'#map(countries: ("France",), icons: ({icons},))').startswith("<svg")
-    harbor = compile_svg('#map(countries: ("France",), icons: ((icon: "harbor", at: "Marseille", label: "Port"),))')
+    icons = ", ".join(f'(at: "Paris", icon: "{w}")' for w in sorted(words))
+    assert compile_svg(f'#map(countries: ("France",), points: ({icons},))').startswith("<svg")
+    harbor = compile_svg('#map(countries: ("France",), points: ((at: "Marseille", icon: "harbor", legend: "Port"),))')
     assert harbor == compile_svg(
-        '#map(countries: ("France",), icons: ((icon: "Port", at: "Marseille", label: "Port"),))'
+        '#map(countries: ("France",), points: ((at: "Marseille", icon: "Port", legend: "Port"),))'
     )
     with pytest.raises(Refused, match=r'no icon called "spaceport" among the map.s \d+ .*"harbor"'):
-        compile_svg('#map(countries: ("France",), icons: ((icon: "spaceport", at: "Marseille"),))')
+        compile_svg('#map(countries: ("France",), points: ((at: "Marseille", icon: "spaceport"),))')
     own = "#let mine(word, size: 10pt) = box(width: size, height: size, fill: navy)\n"
     drawn = compile_svg(
-        own + '#map(countries: ("France",), icon: mine, icons: ((icon: "spaceport", at: "Marseille"),))'
+        own + '#map(countries: ("France",), icon-set: mine, points: ((at: "Marseille", icon: "spaceport"),))'
     )
     assert drawn != harbor and drawn.startswith("<svg")
 
@@ -1401,7 +1406,8 @@ def test_coordinates_across_the_180th_meridian_framed_the_short_way():
     from 179° west to 179° east, the whole world, the line drawn across it."""
     line = compile_svg('#map(lines: ((name: "L", through: ((-17, 178), (-17, -178))),))')
     zone = compile_svg(
-        '#map(countries: ("Fiji",), zones: ((name: "Z", around: ((-15, 175), (-15, -175), (-20, -175), (-20, 175))),))'
+        '#map(countries: ("Fiji",), zones: ((legend: "Z", around: ((-15, 175), (-15, -175), (-20, -175),'
+        " (-20, 175))),))"
     )
     points = compile_svg('#map(points: ((name: "A", at: (-17, 179)), (name: "B", at: (-17, -179))))')
     for svg in (line, zone, points):
@@ -1415,7 +1421,9 @@ def test_a_countrys_name_on_its_land_across_the_pacific():
     """A map across the 180th meridian (a route from Shanghai to Vancouver): each country's
     name on its own land, as on any map; the land was looked for a turn away from where it is
     drawn, the name put beside it with a line."""
-    svg = compile_svg('#map(countries: ("Canada", "China"), routes: ((name: "R", places: ("Shanghai", "Vancouver")),))')
+    svg = compile_svg(
+        '#map(countries: ("Canada", "China"), routes: ((legend: "R", places: ("Shanghai", "Vancouver")),))'
+    )
     assert svg.count('stroke="#5a5a5a"') == 0  # (a name's line to its place: none)
 
 
@@ -1424,20 +1432,22 @@ def test_a_country_out_of_the_frame_is_not_named():
     the frame leaves out is not named, as a city out of it is not; its name was moved into the
     frame's corner, or onto another land (the United States written on Canada)."""
     corsica = '#map(countries: ("France", "Spain", "Italy"), frame: "Corse"'
-    assert compile_svg(corsica + ")") == compile_svg(corsica + ", names: false)")
+    assert compile_svg(corsica + ")") == compile_svg(corsica + ", labels: (countries: false))")
     arctic = compile_svg('#map(pole: "north", countries: ("Canada", "United States", "Russia"))')
     assert len(_labels(arctic)) == 2  # (Canada, Russia)
 
 
 def test_a_part_of_the_world_alone_names_its_countries():
-    """`names: auto` names the countries asked when they are two or more: a part of the world
+    """`labels: (countries: auto)` names the countries asked when they are two or more: a part of the world
     alone (Europe) is many; it was counted as one name, its countries left unnamed."""
     europe = compile_svg('#map(countries: ("Europe",))')
-    assert europe != compile_svg('#map(countries: ("Europe",), names: false)')
-    # (those whose name fits on their land at this scale: Russia, Ukraine; all with names: true)
+    assert europe != compile_svg('#map(countries: ("Europe",), labels: (countries: false))')
+    # (those whose name fits on their land at this scale: Russia, Ukraine; all with labels: (countries: true))
     assert len(_labels(europe)) >= 2 and 'stroke="#5a5a5a"' not in europe
-    assert len(_labels(compile_svg('#map(countries: ("Europe",), names: true)'))) >= 30
-    assert compile_svg('#map(countries: ("France",))') == compile_svg('#map(countries: ("France",), names: false)')
+    assert len(_labels(compile_svg('#map(countries: ("Europe",), labels: (countries: true))'))) >= 30
+    assert compile_svg('#map(countries: ("France",))') == compile_svg(
+        '#map(countries: ("France",), labels: (countries: false))'
+    )
 
 
 def test_a_parameter_of_one_name_and_a_year_written_wrong():
@@ -1454,8 +1464,9 @@ def test_a_parameter_of_one_name_and_a_year_written_wrong():
 def test_a_value_under_another_spelling_of_a_city_is_that_city():
     """A city in cities and its value under another of its names ("Seville", "Séville"): one
     dot and one circle, the name as cities writes it; it was two of each, one over the other."""
-    svg = compile_svg('#map(countries: "Spain", cities: ("Seville",), values: ("Séville": 1.5), unit: "M")')
-    assert svg == compile_svg('#map(countries: "Spain", cities: ("Seville",), values: ("Seville": 1.5), unit: "M")')
+    spain = '#map(countries: "Spain", cities: ("Seville",), circles: (values: ("{}": 1.5), unit: "M"))'
+    svg = compile_svg(spain.replace("{}", "Séville"))
+    assert svg == compile_svg(spain.replace("{}", "Seville"))
     assert len(re.findall(r'<path fill="#d62f2f"', svg)) == 1
 
 
@@ -1467,7 +1478,9 @@ def test_a_legends_numbers_never_carry_float_noise_and_take_their_languages_deci
     assert rounded == ["0.000005", "0.05", "1000", "0.01"]
 
     def legend(lang: str) -> str:
-        return compile_svg(f'#set text(lang: "{lang}")\n#map(cities: ("Paris",), values: ("Paris": 2.5), unit: "u")')
+        return compile_svg(
+            f'#set text(lang: "{lang}")\n#map(cities: ("Paris",), circles: (values: ("Paris": 2.5), unit: "u"))'
+        )
 
     assert legend("nl") == legend("de") == legend("pl") != legend("en")
 
@@ -1552,7 +1565,7 @@ def test_a_flow_from_a_continent_leaves_from_its_side_nearest():
     """A flow from "Europe" (a continent, a relief of the atlas) left from its name's spot,
     the middle of Russia, toward West Africa, its name written there: from its spot nearest the
     other end now, its name there (a region's arrow so already: its country nearest)."""
-    (at,) = _query("read-flows", ('(from: "Europe", to: "Afrique de l\'Ouest", kind: "A")',), "r.from.at")
+    (at,) = _query("read-flows", ('(from: "Europe", to: "Afrique de l\'Ouest", legend: "A")',), "r.from.at")
     x, y = at[0] / 100, at[1] / 100
     assert x < 15 and y < 50, (x, y)  # (its south-west: Iberia, France)
 
@@ -1602,7 +1615,7 @@ def test_a_rivers_reservoirs_drawn_as_its_water():
 
 
 def test_a_world_map_names_the_countries_its_names_fit_quickly_and_apart():
-    """A world map of the five parts of the world (`names: auto`): some 250 countries, most
+    """A world map of the five parts of the world (`labels: (countries: auto)`): some 250 countries, most
     too small for their names at that scale (Niue, Pitcairn), were all named, piled with lines,
     in 26 s. Named now only those whose name fits on their land, none over another, none with a
     line, in about the time of the map without names."""
@@ -1610,7 +1623,7 @@ def test_a_world_map_names_the_countries_its_names_fit_quickly_and_apart():
 
     body = '#map(countries: ("Africa", "Americas", "Asia", "Europe", "Oceania"), width: 16cm, height: 9cm{})'
     started = time.monotonic()
-    compile_svg(body.format(", names: false"))
+    compile_svg(body.format(", labels: (countries: false)"))
     bare = time.monotonic() - started
     started = time.monotonic()
     svg = compile_svg(body.format(""))
@@ -1637,8 +1650,8 @@ def test_a_country_the_map_names_is_written_in_the_pages_language():
         ["Congo - Kinshasa", "Micronésie", "Terres australes françaises", "Chine"],
         ["Kongo-Kinshasa", "Mikronesien", "Französische Süd- und Antarktisgebiete", "China"],
     ]
-    svg = compile_svg('#map(countries: ("Middle Africa",), names: true)')
-    assert svg == compile_svg('#set text(lang: "en")\n#map(countries: ("Middle Africa",), names: true)')
+    svg = compile_svg('#map(countries: ("Middle Africa",), labels: (countries: true))')
+    assert svg == compile_svg('#set text(lang: "en")\n#map(countries: ("Middle Africa",), labels: (countries: true))')
 
 
 def _dots(svg: str) -> int:
@@ -1650,17 +1663,15 @@ def test_a_place_drawn_its_name_not_written():
     in: the city asked a dot alone, the others named); a whole kind's with `labels: (reliefs:
     false)`, the reliefs tinted but unnamed; `labels: true` and `false` as ever."""
     cities = '"Paris", "Lyon", "Marseille"'
-    named = compile_svg(f'#map(countries: ("France",), names: false, cities: ({cities}))')
+    named = compile_svg(f'#map(countries: ("France",), cities: ({cities}))')
     one_quiet = compile_svg(
-        '#map(countries: ("France",), names: false, cities: ("Paris", (name: "Lyon", label: false), "Marseille"))'
+        '#map(countries: ("France",), cities: ("Paris", (name: "Lyon", label: false), "Marseille"))'
     )
     assert _dots(one_quiet) == _dots(named) == 3
     assert len(_labels(one_quiet)) == len(_labels(named)) - 1
-    assert (
-        len(_labels(compile_svg(f'#map(countries: ("France",), names: false, cities: ({cities}), labels: false)'))) == 0
-    )
+    assert len(_labels(compile_svg(f'#map(countries: ("France",), cities: ({cities}), labels: false)'))) == 0
 
-    body = '#map(countries: ("France",), names: false, cities: ("Paris",), reliefs: ("Alpes", "Pyrénées"){})'
+    body = '#map(countries: ("France",), cities: ("Paris",), reliefs: ("Alpes", "Pyrénées"){})'
     every = compile_svg(body.format(""))
     unnamed_reliefs = compile_svg(body.format(", labels: (reliefs: false)"))
     assert len(_labels(unnamed_reliefs)) == len(_labels(every)) - 2
@@ -1717,3 +1728,161 @@ def test_a_locator_shows_where_the_map_lies_in_the_corner_it_hides_least():
     assert _locator_corner('#map(pole: "north", countries: ("Greenland",), labels: false, locator: true)') is None
     with pytest.raises(Refused, match="locator is true"):
         compile_svg('#map(countries: ("Kenya",), locator: "yes")')
+
+
+DENSE_FRANCE = (
+    '#map(countries: ("France", "Germany", "Spain"),'
+    ' cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Nantes", "Strasbourg", "Lille"),'
+    ' rivers: ("Seine", "Loire", "Garonne", "Rhône"),'
+    ' reliefs: ("Alps", "Pyrenees", "Massif Central", "Jura", "Vosges"))'
+)
+
+
+def test_a_dense_maps_names_never_on_one_another():
+    """France with eight cities, four rivers, five reliefs and two neighbours on 8 × 7 cm: a
+    relief's, a sea's or a river's name that finds no clear room is left out (the relief still
+    tinted, the river still drawn), never laid over the others (it was: unreadable); a city's
+    and a country's asked are always written."""
+    labels = _labels(compile_svg(DENSE_FRANCE))
+    assert _apart(labels)
+    cities_only = _labels(
+        compile_svg(DENSE_FRANCE.replace("rivers:", "labels: (rivers: false, reliefs: false), rivers:"))
+    )
+    assert len(labels) >= len(cities_only)  # (every city's and country's name kept)
+
+
+def _size(svg):
+    """An SVG's width and height in points, as Typst wrote them."""
+    found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
+    assert found, svg[:200]
+    return float(found.group(1)), float(found.group(2))
+
+
+def test_a_scale_bar_under_the_map_but_on_a_map_of_the_world():
+    """scale: true puts a scale bar under the map (the figure taller, as wide); none on a map
+    taller than 80° of latitude (the world's: no one scale holds there); refused when not
+    true or false."""
+    france = '#map(countries: ("France",), labels: false)'
+    (w, h), (ws, hs) = _size(compile_svg(france)), _size(compile_svg(france[:-1] + ", scale: true)"))
+    assert ws == w and hs > h + 10, (w, h, ws, hs)
+    world = '#map(countries: ("Brazil", "Russia", "Australia", "Canada"), labels: false)'
+    assert _size(compile_svg(world[:-1] + ", scale: true)")) == _size(compile_svg(world))
+    with pytest.raises(Refused, match="scale is true"):
+        compile_svg('#map(countries: ("France",), scale: "km")')
+
+
+def test_the_parallels_the_map_crosses_drawn_and_named():
+    """parallels: true draws the equator, the tropics and the polar circles the frame crosses
+    (Brazil: the equator and the Tropic of Capricorn; France: none, the map unchanged), named
+    in the map's language; centred on a pole, circles round it; refused when not true or
+    false."""
+    brazil = '#map(countries: ("Brazil",), labels: false)'
+    assert compile_svg(brazil[:-1] + ", parallels: true)") != compile_svg(brazil)
+    france = '#map(countries: ("France",), labels: false)'
+    assert compile_svg(france[:-1] + ", parallels: true)") == compile_svg(france)
+    arctic = '#map(pole: "north", countries: ("Greenland",), labels: false)'
+    assert compile_svg(arctic[:-1] + ", parallels: true)") != compile_svg(arctic)
+    names = internals("#metadata(PARALLELS.map(p => p.names.fr)) <found>\n")
+    assert names == [
+        "Équateur",
+        "Tropique du Cancer",
+        "Tropique du Capricorne",
+        "Cercle polaire arctique",
+        "Cercle polaire antarctique",
+    ]
+    with pytest.raises(Refused, match="parallels is true"):
+        compile_svg('#map(countries: ("France",), parallels: 1)')
+
+
+def test_groups_and_zones_hatched_for_a_page_in_grey():
+    """`print: "bw"`: each group and zone a black pattern in place of its colour (a page
+    printed in black and white), the legend's samples too; no group's colour left. A print
+    other than "colour" or "bw" said."""
+    body = (
+        '#map(groups: ((legend: "A", countries: ("France", "Spain")), (legend: "B", countries: ("Germany",))),'
+        ' zones: ((legend: "Z", regions: ("Bavaria",)),){})'
+    )
+    coloured = compile_svg(body.format(""))
+    hatched = compile_svg(body.format(', print: "bw"'))
+    assert "<pattern" in hatched and "<pattern" not in coloured
+
+    # (the groups' and zones' colours gone: what fills the hatched map and not the coloured one
+    # is black and white only)
+    def fills(svg):
+        return set(re.findall(r'fill="(#[0-9a-f]{6})', svg))
+
+    assert fills(coloured) - fills(hatched)
+    assert fills(hatched) - fills(coloured) <= {"#000000", "#ffffff"}
+    with pytest.raises(Refused, match='print is "colour" or "bw"'):
+        compile_svg('#map(countries: ("France",), print: "grey")')
+
+
+def test_points_at_a_place_or_by_coordinates_with_or_without_an_icon():
+    """One `points` for a mark at a place: at a city of the atlas (its dot and name, as cities
+    draws it), by coordinates (a dot and the name given), with an icon instead of the dot and a
+    legend saying what it stands for. A legend without an icon, a name for a place the atlas
+    names, a point by coordinates with nothing to show: said."""
+    city = compile_svg('#map(countries: "France", cities: "Rouen")')
+    assert compile_svg('#map(countries: "France", points: ((at: "Rouen"),))') == city
+    harbour = compile_svg('#map(countries: "France", points: ((at: "Rouen", icon: "harbor", legend: "Port"),))')
+    assert harbour != city and harbour.count("<path") > city.count("<path")
+    for body, said in [
+        ('points: ((at: "Rouen", legend: "Port"),)', "a point's legend says what its icon stands for"),
+        ('points: ((at: "Rouen", name: "R"),)', "named as the atlas names it"),
+        ("points: ((at: (49.4, 1.1)),)", "has a name, or an icon"),
+        ('points: ((at: "Rouen", label: "Port"),)', 'not "label"'),
+        ('points: ((at: "Rouen", icon: "harbor"),), icon-set: none', "icon-set: none draws no icon"),
+    ]:
+        with pytest.raises(Refused, match=re.escape(said)):
+            compile_svg(f'#map(countries: "France", {body})')
+
+
+def test_a_flows_end_of_several_places_and_the_region_they_make():
+    """A flow's end of several places is (places: (…), name: "…"): the region they make, its
+    name written; several places without it said; the legend is the kind's."""
+    gulf = compile_svg(
+        '#map(flows: ((from: "India", to: (places: ("Saudi Arabia", "Kuwait"), name: "Gulf"), legend: "Oil"),))'
+    )
+    assert gulf.startswith("<svg")
+    with pytest.raises(Refused, match=re.escape('to: (places: (…), name: "…")')):
+        compile_svg('#map(flows: ((from: "India", to: ("Saudi Arabia", "Kuwait")),))')
+    with pytest.raises(Refused, match='not "region"'):
+        compile_svg('#map(flows: ((from: "India", to: (places: ("Kuwait",), region: "G")),))')
+    with pytest.raises(Refused, match='not "kind"'):
+        compile_svg('#map(flows: ((from: "India", to: "Kuwait", kind: "Oil"),))')
+
+
+def test_labels_auto_true_or_false_each_kinds_and_insets_true_or_false():
+    """`labels` is auto (the default: the countries' names when two or more are shown), true,
+    false, or each kind's auto, true or false; `insets` true (the default) or false; anything
+    else said."""
+    two = '#map(countries: ("France", "Spain"){})'
+    assert compile_svg(two.format("")) == compile_svg(two.format(", labels: auto"))
+    assert compile_svg(two.format("")) == compile_svg(two.format(", labels: (countries: auto)"))
+    assert _labels(compile_svg(two.format(", labels: (countries: false)"))) == []
+    one = '#map(countries: "France"{})'
+    assert len(_labels(compile_svg(one.format(", labels: (countries: true)")))) > len(
+        _labels(compile_svg(one.format("")))
+    )
+    overseas = '#map(countries: ("France", "Martinique"), labels: false{})'
+    assert compile_svg(overseas.format("")) == compile_svg(overseas.format(", insets: true"))
+    assert compile_svg(overseas.format("")) != compile_svg(overseas.format(", insets: false"))
+    with pytest.raises(Refused, match="insets is true"):
+        compile_svg(overseas.format(", insets: auto"))
+    with pytest.raises(Refused, match="each auto, true or false"):
+        compile_svg('#map(countries: "France", labels: (countries: "yes"))')
+
+
+def test_a_name_over_a_line_or_a_dot_kept_left_out_only_over_another_name():
+    """The figure bench's United States (the AI's): the Mississippi's name, with no clear spot
+    beside the Appalachians, lay over a line or a dot only, readable; it was left out. A
+    relief's, a river's or a sea's name is left out only when it would lie over another name:
+    all eight written here."""
+    svg = compile_svg(
+        '#set text(lang: "fr")\n#map(countries: ("États-Unis",),'
+        ' cities: ("New York", "Chicago", "Los Angeles", "La Nouvelle-Orléans"),'
+        ' reliefs: ("montagnes Rocheuses", "Appalaches"), rivers: ("Mississippi", "Missouri"))'
+    )
+    labels = _labels(svg)
+    assert len(labels) == 8
+    assert _apart(labels)

@@ -3,7 +3,7 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  countries: ("Fiji",),
+  countries: "Fiji",
   lines: ((name: "Survey line", through: ((-16.0, 177.0), (-17.5, -178.5))),),
   points: ((name: "Suva", at: (-18.14, 178.44)),),
   width: 11cm, height: 8cm,

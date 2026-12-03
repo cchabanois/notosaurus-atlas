@@ -263,7 +263,8 @@ BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for t
 # public domain, and kept to the land OHM leaves to none (OHM's borders never moved); its
 # ruler, an EMPIRES name, when it was a colony; or that land joined to OHM's state that held it
 # (`join`: its Wikidata item or English name, the Ottoman Empire's Libya); `within`, a box of a
-# division's (west, south, east, north); `source`, what its borders and date were checked against
+# division's (west, south, east, north); `source`, what its borders and date were checked against;
+# `approximate`, a state made of today's divisions (its borders theirs, not its own: dashed)
 FILLS_FILE = ROOT / "tools" / "atlas-past-fills.json"
 # Each layer: the day its borders are taken on, and the years it stands for; another year has none
 LAYERS = {
@@ -451,6 +452,8 @@ TOLERANCE = 0.03  # degrees: a point closer than this to the line it would cut a
 SMALLEST = 0.02  # square degrees: smaller islands left out, unless they are the country itself
 SCALE = 100  # coordinates kept as integers, in hundredths of a degree (about 1 km)
 NEAR = 3  # degrees: a country's rings this near its largest one are framed with it (Corsica, not the Canaries)
+SLIVER = 0.03  # degrees: land left to none thinner than twice this, along a coast, is no state's border
+APPROXIMATE_NEAR = 0.01  # degrees: an approximate state's outline this near another's, or no state's, is shared
 FAR = 0.8  # degrees: a past state's land farther from its own, on another country, a land it ruled (Korea, Japan's)
 
 
@@ -1166,7 +1169,9 @@ def past_states(
         tags = {"wikidata": fill["item"], "name:en": fill["en"], "place": "country"}
         if fill.get("ruler"):
             tags |= {"colony_of": fill["ruler"], "place": "territory"}
-        states.append(name_state({"key": f"fill-{fill['item']}", "tags": tags, "shape": made}, year, named, today))
+        approximate = fill.get("approximate", False)
+        state = {"key": f"fill-{fill['item']}", "tags": tags, "shape": made, "approximate": approximate}
+        states.append(name_state(state, year, named, today))
     if empty:
         raise ValueError(f"{year}: no land OHM leaves to none for {', '.join(empty)} ({FILLS_FILE.name}): OHM has it?")
     # (what is still left to none, by today's country: a gap to fill, or land no state held)
@@ -1193,6 +1198,32 @@ def past_states(
         larger = state["is"] not in rulers or states[rulers[state["is"]]]["shape"].area < state["shape"].area
         if state["is"] is not None and larger:
             rulers[state["is"]] = i
+
+    # (an approximate state's approximate part: the borders it shares with the land left to none
+    # or with another approximate state, made of today's divisions; never its coast, nor a border
+    # of a state known: drawn whole)
+    # (their polygons: the land left to none may hold lines a difference left, a collection
+    # whose boundary is none)
+    def polygonal(shape):
+        return shapely.MultiPolygon(
+            [q for g in parts(shape) if g.geom_type in ("Polygon", "MultiPolygon") for q in parts(g)]
+        )
+
+    # (the land left to none without its slivers: the strip a division's coast, at 1:10m, leaves
+    # along the land's, at 1:50m, is no border)
+    guessing = [
+        polygonal(s["shape"].buffer(-SLIVER).buffer(SLIVER) if s["key"] == "~" else s["shape"])
+        for s in states
+        if s.get("approximate") or s["key"] == "~"
+    ]
+    guessing_tree = shapely.STRtree(guessing)
+
+    def approximate_part(shape):
+        near = [guessing[j].boundary for j in guessing_tree.query(shape) if not guessing[j].equals(shape)]
+        near = [b for b in near if b is not None]
+        shared = shape.boundary.intersection(shapely.union_all(near).buffer(APPROXIMATE_NEAR)) if near else None
+        return shapely.line_merge(shared) if shared is not None and not shared.is_empty else shapely.LineString()
+
     countries = {}
     for i in order:
         state = states[i]
@@ -1219,6 +1250,13 @@ def past_states(
         }
         if "of" in state:
             entry["o"] = codes[state["of"]]
+        if state.get("approximate"):  # (its borders made of today's divisions: the map dashes them)
+            entry["a"] = 1
+            guessed = approximate_part(polygonal(state["shape"]))
+            lines = [g for g in parts(guessed) if g.geom_type == "LineString" and g.length >= APPROXIMATE_NEAR]
+            entry["l"] = [
+                [[round(x * SCALE), round(y * SCALE)] for x, y in line.simplify(TOLERANCE).coords] for line in lines
+            ]
         empire = None if "of" in state else ruled_by(state, set(rulers))
         if empire is not None and rulers[empire] != i:
             entry["o"] = codes[rulers[empire]]

@@ -4,9 +4,9 @@
 
 #map(
   flows: (
-    (from: "Europe", to: "West Africa", kind: "Goods", label: "Cloth, weapons"),
-    (from: "West Africa", to: "Caribbean", kind: "People", value: 12, label: "Enslaved Africans"),
-    (from: "Caribbean", to: "Europe", kind: "Goods", label: "Sugar, cotton"),
+    (from: "Europe", to: "West Africa", legend: "Goods", label: "Cloth, weapons"),
+    (from: "West Africa", to: "Caribbean", legend: "People", value: 12, label: "Enslaved Africans"),
+    (from: "Caribbean", to: "Europe", legend: "Goods", label: "Sugar, cotton"),
   ),
   width: 14cm, height: 9cm,
 )

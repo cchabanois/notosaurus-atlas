@@ -3,7 +3,7 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  countries: ("Australia",),
+  countries: "Australia",
   rivers: ("Murray", "Darling", "Murrumbidgee", "Cooper Creek", "Diamantina", "Georgina"),
   cities: ("Sydney", "Melbourne", "Adelaide", "Brisbane"),
   width: 13cm, height: 11cm,

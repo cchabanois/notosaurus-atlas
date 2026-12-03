@@ -3,6 +3,6 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1914, groups: (
-  (name: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
-  (name: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
+  (legend: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
+  (legend: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
 ))

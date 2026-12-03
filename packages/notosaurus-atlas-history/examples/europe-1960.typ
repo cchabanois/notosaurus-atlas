@@ -3,9 +3,9 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1960, frame: "Europe", groups: (
-  (name: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "Belgium",
+  (legend: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "Belgium",
     "Netherlands", "Luxembourg", "Norway", "Denmark", "Iceland", "Portugal", "Italy", "Greece",
     "Turkey", "West Germany")),
-  (name: "Warsaw Pact", countries: ("Soviet Union", "Poland", "East Germany", "Czechoslovakia",
+  (legend: "Warsaw Pact", countries: ("Soviet Union", "Poland", "East Germany", "Czechoslovakia",
     "Hungary", "Romania", "Bulgaria", "Albania")),
 ))

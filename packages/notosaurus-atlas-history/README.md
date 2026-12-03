@@ -23,8 +23,8 @@ Two alliances in 1914:
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1914, groups: (
-  (name: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
-  (name: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
+  (legend: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
+  (legend: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
 ))
 ```
 
@@ -34,13 +34,13 @@ An empire and every land it ruled, framed on a continent:
 
 ```typ
 #map(year: 1900, frame: "Africa", groups: (
-  (name: "British Empire", empire: "United Kingdom"),
-  (name: "French Empire", empire: "France"),
-  (name: "German Empire", empire: "Germany"),
-  (name: "Portuguese Empire", empire: "Portugal"),
-  (name: "Congo Free State", countries: ("Congo Free State",)),
-  (name: "Italian Empire", empire: "Italy"),
-  (name: "Spanish Empire", empire: "Spain"),
+  (legend: "British Empire", empire: "United Kingdom"),
+  (legend: "French Empire", empire: "France"),
+  (legend: "German Empire", empire: "Germany"),
+  (legend: "Portuguese Empire", empire: "Portugal"),
+  (legend: "Congo Free State", countries: "Congo Free State"),
+  (legend: "Italian Empire", empire: "Italy"),
+  (legend: "Spanish Empire", empire: "Spain"),
 ))
 ```
 
@@ -50,10 +50,10 @@ States by their names at the time:
 
 ```typ
 #map(year: 1946, groups: (
-  (name: "American zone", countries: ("American occupation zone in Germany",)),
-  (name: "British zone", countries: ("British occupation zone in Germany",)),
-  (name: "French zone", countries: ("French occupation zone in Germany",)),
-  (name: "Soviet zone", countries: ("Soviet occupation zone of Germany",)),
+  (legend: "American zone", countries: "American occupation zone in Germany"),
+  (legend: "British zone", countries: "British occupation zone in Germany"),
+  (legend: "French zone", countries: "French occupation zone in Germany"),
+  (legend: "Soviet zone", countries: "Soviet occupation zone of Germany"),
 ), cities: ("Berlin", "Hamburg", "Munich", "Frankfurt"))
 ```
 
@@ -63,10 +63,10 @@ The Cold War's blocs:
 
 ```typ
 #map(year: 1960, frame: "Europe", groups: (
-  (name: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "Belgium",
+  (legend: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "Belgium",
     "Netherlands", "Luxembourg", "Norway", "Denmark", "Iceland", "Portugal", "Italy", "Greece",
     "Turkey", "West Germany")),
-  (name: "Warsaw Pact", countries: ("Soviet Union", "Poland", "East Germany", "Czechoslovakia",
+  (legend: "Warsaw Pact", countries: ("Soviet Union", "Poland", "East Germany", "Czechoslovakia",
     "Hungary", "Romania", "Bulgaria", "Albania")),
 ))
 ```
@@ -77,7 +77,7 @@ After the Congress of Vienna:
 
 ```typ
 #map(year: 1815, groups: (
-  (name: "Holy Alliance", countries: ("Russia", "Austria", "Prussia")),
+  (legend: "Holy Alliance", countries: ("Russia", "Austria", "Prussia")),
 ), cities: ("Vienna", "Paris", "London"))
 ```
 
@@ -94,7 +94,7 @@ systems. Then:
 ```typ
 #import "@preview/notosaurus-atlas-history:0.23.0": map
 
-#map(year: 1938, countries: ("Czechoslovakia",), cities: ("Prague",))
+#map(year: 1938, countries: "Czechoslovakia", cities: "Prague")
 ```
 
 ## The years

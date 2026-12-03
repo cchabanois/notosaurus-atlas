@@ -69,11 +69,11 @@
   v(1.2cm)
   set par(justify: false)
   align(center, grid(columns: 2, column-gutter: 14pt, align: horizon,
-    map(countries: ("France",), cities: ("Paris", "Lyon", "Marseille", "Bordeaux"), rivers: ("Seine", "Loire", "Rhône"),
+    map(countries: "France", cities: ("Paris", "Lyon", "Marseille", "Bordeaux"), rivers: ("Seine", "Loire", "Rhône"),
       width: 7cm, height: 7cm),
     history.map(year: 1914, width: 7cm, height: 7cm, groups: (
-      (name: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
-      (name: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
+      (legend: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
+      (legend: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
     )),
   ))
   v(1fr)
@@ -139,7 +139,7 @@ Then import one of them, not both:
 #import "@preview/notosaurus-atlas-history:0.23.0": map   // today's world and past years
 ```
 
-Both packages also export `population` (@values).
+Both packages also export `population` (@circles).
 
 A map is a block, like an image: put it in a figure, a grid, a page of its own. The examples of
 this manual are compiled on a page as large as the map
@@ -155,7 +155,7 @@ this manual are compiled on a page as large as the map
 + What is around is drawn grey, cut to the frame. Countries asked are white with a dark outline;
   the sea is pale blue.
 + Names are placed where they do not overlap one another, and never cut by the frame. The legend
-  under the map names the groups, zones, routes, kinds of flows, lines, icons and values.
+  under the map says what the groups, zones, routes, kinds of flows, lines, icons and circles are.
 
 Every parameter is optional, but a map shows at least one place. The sections that follow take
 them in turn; @summary sums them up in a table.
@@ -182,7 +182,7 @@ Names are a convenience: in any of the six languages, as an atlas writes them (`
 
 #example(```typ
 #map(
-  countries: ("US",),
+  countries: "US",
   regions: ("US-GA", "US-FL", "US-AL"),
   cities: ("Atlanta, US", "Q37043"),
   width: 6cm,
@@ -208,10 +208,10 @@ too small.
 A part of the world stands for its countries: `"East Asia"`, `"Latin America"`, `"Maghreb"`,
 `"Western Europe"`, `"Southeast Asia"`, `"Middle East"`… (the United Nations' regions, in the
 six languages, and a few names of usage). The countries are shown, but not named one by one
-unless `names: true` is given (@names).
+unless `labels: (countries: true)` is given (@names).
 
 #example(```typ
-#map(countries: ("Maghreb",), width: 6cm)
+#map(countries: "Maghreb", width: 6cm)
 ```)
 
 Some lands are places of their own in the atlas, though they belong to a country: France's
@@ -266,7 +266,7 @@ Scotland, Wales…). The country's other regions are outlined.
 
 #example(```typ
 #map(
-  countries: ("United Kingdom",),
+  countries: "United Kingdom",
   regions: ("Scotland", "Wales"),
   cities: ("London", "Edinburgh", "Cardiff"),
   width: 6cm,
@@ -297,10 +297,10 @@ reservoir of no known year, is drawn on every map.
 
 #example(```typ
 #map(
-  countries: ("Italy",),
+  countries: "Italy",
   reliefs: ("Alps", "Apennines"),
   waters: ("Adriatic Sea", "Tyrrhenian Sea"),
-  rivers: ("Po",),
+  rivers: "Po",
   width: 6.5cm,
 )
 ```)
@@ -310,7 +310,7 @@ and reliefs; with waters alone, on the smallest of them. A river, relief or wate
 out of the frame pulls the frame to it, so that its name has room.
 
 #example(```typ
-#map(rivers: ("Nile",), reliefs: ("Sahara",), width: 6cm)
+#map(rivers: "Nile", reliefs: "Sahara", width: 6cm)
 ```)
 
 The atlas has some 1,400 rivers (Natural Earth's, with Europe's smaller ones), 1,000 reliefs and
@@ -322,15 +322,15 @@ Hormuz, the Bosporus, the English Channel, the Suez and Panama canals…).
 == Groups <groups>
 
 #parameter("groups") colours countries or regions by group, one colour each, and names each group
-in the legend. A group is a dictionary: its `name`, for the legend, and its `countries`, its
-`regions`, or both. Countries in a group need not be in `countries`: the map is framed on all the
+in the legend. A group is a dictionary: its `legend`, what the legend says of it, and its
+`countries`, its `regions`, or both (a list, or one name alone: `countries: "Spain"`). Countries in a group need not be in `countries`: the map is framed on all the
 groups. A country belongs to one group at most.
 
 #example(```typ
 #map(groups: (
-  (name: "Benelux", countries: (
+  (legend: "Benelux", countries: (
     "Belgium", "Netherlands", "Luxembourg")),
-  (name: "Nordic Council", countries: ("Denmark",
+  (legend: "Nordic Council", countries: ("Denmark",
     "Norway", "Sweden", "Finland", "Iceland")),
 ), width: 6.5cm)
 ```)
@@ -340,8 +340,8 @@ eight: a map takes at most eight groups and zones together. A region in a group 
 country shown or grouped:
 
 #example(```typ
-#map(countries: ("Germany",), groups: (
-  (name: "Former East Germany", regions: (
+#map(countries: "Germany", groups: (
+  (legend: "Former East Germany", regions: (
     "Brandenburg", "Mecklenburg-Western Pomerania",
     "Saxony", "Saxony-Anhalt", "Thuringia", "Berlin")),
 ), width: 5.5cm)
@@ -350,27 +350,41 @@ country shown or grouped:
 On a map of a past year, a group can also take an `empire`: a state and every land it ruled that
 year (@past).
 
+For a page printed in black and white, #parameter("print") `"bw"` (`"colour"` by default) gives each group and zone a black
+pattern in place of its colour (lines at their own angle, a grid, crosses, dots), the legend's
+samples too: in grey, two colours can read the same; two patterns never do.
+
+#example(```typ
+#map(print: "bw", groups: (
+  (legend: "Founders", countries: (
+    "France", "Germany", "Italy",
+    "Belgium", "Netherlands", "Luxembourg")),
+  (legend: "1973", countries: (
+    "United Kingdom", "Ireland", "Denmark")),
+), width: 5.5cm)
+```)
+
 == Zones <zones>
 
 #parameter("zones") draws an area that is no country nor region: a basin, a country's emptiest
-part, a megalopolis. A zone is outlined, tinted, and named in the legend. It is made of the
+part, a megalopolis. A zone is outlined, tinted, and its `legend` says what it is. It is made of the
 `countries` or `regions` it covers, of the cities it spans (`places`: a rounded outline around
 them), or of its own outline (`around`: three points or more, each `(latitude, longitude)`).
 
 #example(```typ
 #map(zones: (
-  (name: "Blue Banana", places: ("London",
+  (legend: "Blue Banana", places: ("London",
     "Amsterdam", "Cologne", "Frankfurt", "Basel",
     "Milan")),
 ), cities: ("London", "Milan"), width: 5.5cm)
 ```)
 
-== Values <values>
+== Circles <circles>
 
-#parameter("values") sizes cities by a number: proportional circles, their area as the value. It
-is a dictionary from a city's name to its value; the cities valued are shown, whether in
-`cities` or not. #parameter("unit") says what the values are, as the legend writes it: values need
-one. The legend shows the largest value's circle and a round one below it.
+#parameter("circles") sizes cities by a number: proportional circles, their area as the value. It
+is `(values: …, unit: …)`: `values` a dictionary from a city's name to its value, the cities valued
+shown whether in `cities` or not; `unit` what the values are, as the legend writes it. The legend
+shows the largest value's circle and a round one below it.
 
 The values are yours, with their source. Below are the UN's figures for the largest urban
 agglomerations in 2018 (UN DESA, _World Urbanization Prospects: The 2018 Revision_), rounded
@@ -378,16 +392,16 @@ to a tenth of a million:
 
 #example(```typ
 #map(
-  values: ("São Paulo": 21.7,
+  circles: (values: ("São Paulo": 21.7,
     "Mexico City": 21.6, "New York": 18.8,
     "Buenos Aires": 15.0, "Lima": 10.4),
-  unit: "million people",
+  unit: "million people"),
   width: 6cm,
 )
 ```)
 
 The atlas has a population for each of its cities, and #parameter("population") gives them by
-name, as a dictionary for `values`: `population("Tokyo", "Delhi")`. They are each city's urban
+name, as a dictionary for `circles`' `values`: `population("Tokyo", "Delhi")`. They are each city's urban
 area in millions, rounded to a tenth, from Natural Earth's populated places (5.1.2, `POP_MAX`),
 and they date from *circa 2010*. For the 500 or so largest urban areas they are the UN's
 _World Urbanization Prospects_ (2007 revision) estimates, taken by Natural Earth in 2010; for
@@ -403,10 +417,10 @@ is that city's: one dot, one circle.
 #example(```typ
 #set text(lang: "fr")
 #map(
-  countries: ("France",),
-  values: population("Paris", "Lyon",
+  countries: "France",
+  circles: (values: population("Paris", "Lyon",
     "Marseille", "Toulouse", "Nantes"),
-  unit: "millions d'habitants",
+  unit: "millions d'habitants"),
   width: 6cm,
 )
 ```)
@@ -419,7 +433,7 @@ is that city's: one dot, one circle.
 == Routes <routes>
 
 #parameter("routes") draws journeys: a line with arrows from place to place, each route in its
-colour and named in the legend. A route is `(name: …, places: (…), by: "sea")`; `by` is
+colour and named in the legend. A route is `(legend: …, places: (…), by: "sea")`; `by` is
 `"sea"` (the default) or `"land"`. Its places, two at least, in their order, can be cities,
 capes, canals, seas and straits, countries, islands or parts of the world.
 
@@ -431,8 +445,8 @@ the Panama Canal.
 
 #example(```typ
 #map(routes: (
-  (name: "Round the Cape", places: ("Lisbon", "Cape of Good Hope", "Calicut")),
-  (name: "Through Suez", places: ("Marseille", "Suez Canal", "Mumbai")),
+  (legend: "Round the Cape", places: ("Lisbon", "Cape of Good Hope", "Calicut")),
+  (legend: "Through Suez", places: ("Marseille", "Suez Canal", "Mumbai")),
 ), width: 8cm)
 ```, beside: false)
 
@@ -440,7 +454,7 @@ By land, the route goes straight from place to place, dashed:
 
 #example(```typ
 #map(routes: (
-  (name: "Silk Road", by: "land", places: (
+  (legend: "Silk Road", by: "land", places: (
     "Xi'an", "Samarkand", "Baghdad", "Antioch")),
 ), width: 7cm)
 ```)
@@ -453,19 +467,19 @@ Routes and kinds of flows together take at most eight colours.
 == Flows <flows>
 
 #parameter("flows") draws curved arrows from a place to another, as wide as their value. A flow is
-a dictionary: `from` and `to` (a place each, or several), `kind` (one colour for each kind,
-named in the legend), `value` (a number: the arrow's width, relative to the others), `label`
-(written on the arrow). When an end is several places, name the region they make with
-`from-name` or `to-name`; the arrow leaves from its place nearest the other end. A part of the
+a dictionary: `from` and `to` (a place each), `legend` (what the legend says of its legend: one
+colour for each), `value` (a number: the arrow's width, relative to the others), `label`
+(written on the arrow). An end of several places is `(places: (…), name: "…")`, `name` the
+region they make, written on the map; the arrow leaves from its place nearest the other end. A part of the
 world the atlas has no place for (`"Latin America"`) is its countries, named as written.
 
 #example(```typ
 #map(flows: (
-  (from: ("Morocco", "Algeria", "Tunisia"),
-   from-name: "Maghreb", to: "France",
-   kind: "Migrants", value: 3, label: "3"),
+  (from: (places: ("Morocco", "Algeria",
+   "Tunisia"), name: "Maghreb"), to: "France",
+   legend: "Migrants", value: 3, label: "3"),
   (from: "Portugal", to: "France",
-   kind: "Migrants", value: 1, label: "1"),
+   legend: "Migrants", value: 1, label: "1"),
 ), width: 6cm)
 ```)
 
@@ -476,12 +490,13 @@ way and every flow's ends, and grows until the names of the places they pass fit
 
 == Points <points>
 
-#parameter("points") draws places the atlas lacks by their coordinates: a site, a camp, a town.
-A point is `(name: …, at: (latitude, longitude))`, in degrees, north and east positive; it can
-also take an `icon` and its `label` (@icons).
+#parameter("points") marks places: one of the atlas's (`at: "Rouen"`, its dot and name), or one it
+lacks by its coordinates, a site, a camp, a town (`at: (latitude, longitude)`, in degrees, north
+and east positive, and its `name`, written beside it). A point can take an `icon` instead of its
+dot and a `legend` saying what the icon stands for (@icons).
 
 #example(```typ
-#map(countries: ("France",), points: (
+#map(countries: "France", points: (
   (name: "Lascaux", at: (45.05, 1.17)),
   (name: "Chauvet", at: (44.39, 4.42)),
 ), width: 5.5cm)
@@ -513,28 +528,28 @@ a named line is in the legend.
 
 == Icons <icons>
 
-#parameter("icons") draws an icon at a place: `(icon: …, at: …, label: …)`, where `icon` is an
+A point's `icon` is drawn in place of its dot: `(at: …, icon: …, legend: …)`, where `icon` is an
 English word (`"harbor"`, `"factory"`), `at` a city of the atlas or `(latitude, longitude)`, and
-`label` its name in the legend. The map has its own icons: 45 of Maki's (Mapbox, CC0), each named
+`legend` what the legend says it stands for. The map has its own icons: 45 of Maki's (Mapbox, CC0), each named
 by a few words (`"harbor"`, `"harbour"`, `"port"` are one), all of them in @all-icons.
 
 #example(```typ
-#map(countries: ("France",), icons: (
-  (icon: "harbor", at: "Marseille", label: "Port"),
-  (icon: "port", at: "Le Havre", label: "Port"),
-  (icon: "factory", at: "Lyon", label: "Industry"),
-  (icon: "castle", at: (47.62, 1.52), label: "Château"),
+#map(countries: "France", points: (
+  (at: "Marseille", icon: "harbor", legend: "Port"),
+  (at: "Le Havre", icon: "port", legend: "Port"),
+  (at: "Lyon", icon: "factory", legend: "Industry"),
+  (at: (47.62, 1.52), icon: "castle", legend: "Château"),
 ), width: 5.5cm)
 ```)
 
-A word naming none of them stops the map with the words there are. #parameter("icon") is the
+A word naming none of them stops the map with the words there are. #parameter("icon-set") is the
 function drawing them: `auto` (the default) for the map's own, or one of yours, called as
-`icon(word, size: …)`; an icon yours draws as nothing (zero wide) leaves the place's dot.
+`icon-set(word, size: …)`; an icon yours draws as nothing (zero wide) leaves the place's dot.
 
 #example(```typ
 #let mine(word, size: 10pt) = box(width: size, height: size, radius: 2pt, fill: navy)
-#map(countries: ("France",), icon: mine, icons: (
-  (icon: "anything", at: "Marseille", label: "Mine"),
+#map(countries: "France", icon-set: mine, points: (
+  (at: "Marseille", icon: "anything", legend: "Mine"),
 ), width: 5.5cm)
 ```)
 
@@ -549,8 +564,8 @@ frame the map on them all.
 
 #example(```typ
 #map(
-  countries: ("Egypt",),
-  rivers: ("Nile",),
+  countries: "Egypt",
+  rivers: "Nile",
   frame: "Africa",
   width: 6cm,
 )
@@ -566,8 +581,8 @@ The polar circle is dashed.
 #example(```typ
 #map(
   pole: "south",
-  countries: ("Antarctica",),
-  waters: ("Southern Ocean",),
+  countries: "Antarctica",
+  waters: "Southern Ocean",
   width: 6cm,
 )
 ```)
@@ -577,21 +592,23 @@ The polar circle is dashed.
 A country asked with its far parts or lands (its overseas départements, its archipelagos across
 the sea) gets its map, with each far one in an inset under it, named, at its own scale, its
 cities in it. A city asked in a far part of a country shown (Cayenne with France) brings that
-part's inset too. #parameter("insets") is `auto` (the default); `insets: false` draws them where they
-lie, on one map. A map with routes, flows, groups, zones, values, points, lines, icons, a frame,
-a year or a pole is always one map.
+part's inset too. #parameter("insets") is `true` (the default); `insets: false` draws them where they
+lie, on one map. A map with routes, flows, groups, zones, circles, points, lines, a frame, a year
+or a pole is always one map.
 
 #example(```typ
 #map(
   countries: ("France", "Guadeloupe", "Martinique", "La Réunion"),
-  cities: ("Paris",),
+  cities: "Paris",
   width: 7cm,
 )
 ```, beside: false)
 
 == Names and labels <names>
 
-#parameter("names") says which countries are named on the map. With `auto` (the default), the
+#parameter("labels") says which names are written on the map, each kind's `auto` (the map's
+choice, the default), `true` or `false`: `labels: (countries: true, reliefs: false)`; or every
+kind's at once, `labels: false`. The countries' names, `countries`: with `auto`, the
 countries asked are named when there are two or more: each one listed by itself always, on its
 land, else beside it with a line; each one of a part of the world (`"Europe"`, `"Africa"`) only
 when its name fits on its land at the map's scale. A name fits when, on one line or two, it lies
@@ -606,14 +623,14 @@ A map of more than 60 places to name (cities, regions, waters, countries) is cro
 name that would need a line to its place is left out, the others kept readable.
 
 #example(```typ
-#map(names: true, groups: (
-  (name: "Benelux", countries: (
+#map(labels: (countries: true), groups: (
+  (legend: "Benelux", countries: (
     "Belgium", "Netherlands", "Luxembourg")),
 ), width: 5cm)
 ```)
 
-#parameter("labels") is `true` by default; `false` leaves every name off the map (the dots, lines
-and the legend stay): a map to fill in.
+`labels: false` leaves every name off the map (the dots, lines and the legend stay): a map to fill
+in.
 
 #example(```typ
 #map(
@@ -624,17 +641,43 @@ and the legend stay): a map to fill in.
 )
 ```)
 
+Names are placed apart, never on one another: a relief's, a river's or a sea's that could only
+lie over another name is left out (its place still drawn); over a line or a dot it stays. A
+city's, a region's and a country's asked are always written. A larger map, or fewer places,
+names them all.
+
 A kind's names alone left off: `labels: (reliefs: false)`, the reliefs still tinted (kinds:
 `countries`, `cities`, `regions`, `rivers`, `reliefs`, `waters`). One place's: asked as
 `(name: "…", label: false)`, drawn without its name, the others named: the city a question asks.
 
 #example(```typ
 #map(
-  countries: ("France",),
+  countries: "France",
   cities: ("Paris", (name: "Lyon", label: false), "Marseille"),
   reliefs: ("Alps", "Pyrenees"),
   labels: (reliefs: false),
   width: 5cm,
+)
+```)
+
+== Locator, scale and parallels <extras>
+
+#parameter("locator") `true` draws a small map of where the map lies in a corner: the world or its
+part around, the map's frame on it in red (a dot when too small to see), in the corner it hides
+least (the fewest names and dots, then the least of what is asked). #parameter("scale") `true`
+puts a bar in kilometres under the map, a round number, true at the map's middle latitude (none
+on a map of the world: no one scale holds there). #parameter("parallels") `true` draws the
+equator, the tropics and the polar circles the map crosses, dashed, each named in the document's
+language where its name hides nothing.
+
+#example(```typ
+#map(
+  countries: "Brazil",
+  cities: ("Brasília", "São Paulo", "Manaus"),
+  locator: true,
+  scale: true,
+  parallels: true,
+  width: 6cm,
 )
 ```)
 
@@ -643,6 +686,19 @@ A kind's names alone left off: `labels: (reliefs: false)`, the reliefs still tin
 #parameter("width") and #parameter("height") are the most room the map takes: `8cm` and `7cm` by
 default. The map keeps its proportions, so one of them is usually less; the legend and the insets
 come under it.
+
+== Your own defaults
+
+A Typst function has no `set` rule: give the map your settings once with `map.with`, and use
+that map throughout.
+
+#example(```typ
+#let my-map = map.with(print: "bw", width: 5cm)
+#my-map(groups: (
+  (legend: "Benelux", countries: (
+    "Belgium", "Netherlands", "Luxembourg")),
+))
+```)
 
 = Past years <past>
 
@@ -662,8 +718,8 @@ inland in 1900) reads as land, never as the sea.
 #example(```typ
 #map(
   year: 1938,
-  countries: ("Czechoslovakia",),
-  cities: ("Prague",),
+  countries: "Czechoslovakia",
+  cities: "Prague",
   width: 6cm,
 )
 ```, past: true)
@@ -713,8 +769,8 @@ protectorates, in its colour:
 
 #example(```typ
 #map(year: 1900, frame: "Africa", groups: (
-  (name: "British Empire", empire: "United Kingdom"),
-  (name: "French Empire", empire: "France"),
+  (legend: "British Empire", empire: "United Kingdom"),
+  (legend: "French Empire", empire: "France"),
 ), width: 6.5cm)
 ```, past: true)
 
@@ -730,7 +786,7 @@ documents:
 
 #example(```typ
 #let europe = (countries: ("FRA", "DEU"), cities: ("Q90", "Q1726"),
-  rivers: ("Rhine",), width: 4.2cm)
+  rivers: "Rhine", width: 4.2cm)
 #grid(columns: 2, column-gutter: 6pt,
   { set text(lang: "fr"); map(..europe) },
   { set text(lang: "de"); map(..europe) })
@@ -773,51 +829,51 @@ map never draws a place by guess. The messages below are the map's own.
 
 A name the atlas lacks, a letter or two from one it has:
 
-#refusal(`#map(rivers: ("Mississipi",))`, `no river called "Mississipi" in the atlas; it has "Mississippi": one of them when it is that place written otherwise, else leave it out`)
+#refusal(`#map(rivers: "Mississipi")`, `no river called "Mississipi" in the atlas; it has "Mississippi": one of them when it is that place written otherwise, else leave it out`)
 
-#refusal(`#map(waters: ("Strait of Hormus",))`, `no water called "Strait of Hormus" in the atlas; it has "Straße von Hormus": one of them when it is that place written otherwise, else leave it out`)
+#refusal(`#map(waters: "Strait of Hormus")`, `no water called "Strait of Hormus" in the atlas; it has "Straße von Hormus": one of them when it is that place written otherwise, else leave it out`)
 
 A name the atlas has as something else:
 
-#refusal(`#map(cities: ("Bretagne",))`, `no city called "Bretagne" in the atlas: "Bretagne" is a region of France: that country in countries, it in regions`)
+#refusal(`#map(cities: "Bretagne")`, `no city called "Bretagne" in the atlas: "Bretagne" is a region of France: that country in countries, it in regions`)
 
-#refusal(`#map(countries: ("France",), regions: ("Bavaria",))`, `no region called "Bavaria" in the atlas for FRA: "Bavaria" is a region of Allemagne: that country in countries, it in regions`)
+#refusal(`#map(countries: "France", regions: "Bavaria")`, `no region called "Bavaria" in the atlas for FRA: "Bavaria" is a region of Allemagne: that country in countries, it in regions`)
 
-#refusal(`#map(regions: ("Bretagne",))`, `a region ("Bretagne") is shown with its country: put it in countries`)
+#refusal(`#map(regions: "Bretagne")`, `a region ("Bretagne") is shown with its country: put it in countries`)
 
 A name it does not have at all:
 
-#refusal(`#map(countries: ("Atlantis",))`, `no country called "Atlantis" in the atlas: its usual name, or its three-letter code ("ESP")`)
+#refusal(`#map(countries: "Atlantis")`, `no country called "Atlantis" in the atlas: its usual name, or its three-letter code ("ESP")`)
 
-#refusal(`#map(countries: ("France",), cities: ("Carnac",))`, `no city called "Carnac" in the atlas (a country's capital, its regions' capitals, its largest cities, the places of history lessons): leave it out`)
+#refusal(`#map(countries: "France", cities: "Carnac")`, `no city called "Carnac" in the atlas (a country's capital, its regions' capitals, its largest cities, the places of history lessons): leave it out`)
 
 A past year, with notosaurus-atlas or out of the layers' years:
 
-#refusal(`#map(year: 1914, countries: ("France",))`, `a map of 1914 needs the borders of then, which this package lacks: draw it with the map of the package notosaurus-atlas-history (its version this one's), the same map with year`)
+#refusal(`#map(year: 1914, countries: "France")`, `a map of 1914 needs the borders of then, which this package lacks: draw it with the map of the package notosaurus-atlas-history (its version this one's), the same map with year`)
 
-#refusal(`#map(year: 1700, countries: ("France",))`, `no borders of 1700 in the atlas: it has those of 1815–1858, 1859–1870, 1871–1884, 1885–1913, 1914–1918, 1919–1937, 1938–1938, 1939–1944, 1945–1946, 1947–1948, 1949–1952, 1953–1955, 1956–1958, 1959–1960, 1961–1963, 1964–1966, 1967–1970, 1971–1973, 1974–1978, 1979–1991 and today's (from 1992); no year for another time`, past: true)
+#refusal(`#map(year: 1700, countries: "France")`, `no borders of 1700 in the atlas: it has those of 1815–1858, 1859–1870, 1871–1884, 1885–1913, 1914–1918, 1919–1937, 1938–1938, 1939–1944, 1945–1946, 1947–1948, 1949–1952, 1953–1955, 1956–1958, 1959–1960, 1961–1963, 1964–1966, 1967–1970, 1971–1973, 1974–1978, 1979–1991 and today's (from 1992); no year for another time`, past: true)
 
 A state of the past without its year, and today's country in a year it was not a state:
 
-#refusal(`#map(countries: ("Austria-Hungary",))`, `no country called "Austria-Hungary" in the atlas: "Austria-Hungary" is a state of the past in the atlas: year: a year of its time (the atlas has it in 1880, 1900, 1914); before 1815, today's countries on its land`, past: true)
+#refusal(`#map(countries: "Austria-Hungary")`, `no country called "Austria-Hungary" in the atlas: "Austria-Hungary" is a state of the past in the atlas: year: a year of its time (the atlas has it in 1880, 1900, 1914); before 1815, today's countries on its land`, past: true)
 
-#refusal(`#map(year: 1914, countries: ("Poland",))`, `no state called "Poland" in 1914 in the atlas: its land was then "Empire allemand", "Empire russe", "Autriche-Hongrie"; those, as they were named`, past: true)
+#refusal(`#map(year: 1914, countries: "Poland")`, `no state called "Poland" in 1914 in the atlas: its land was then "Empire allemand", "Empire russe", "Autriche-Hongrie"; those, as they were named`, past: true)
 
 A parameter given wrong:
 
-#refusal(`#map(cities: ("Paris", "Lyon"), values: ("Paris": 12, "Lyon": 2))`, `values need their unit, as the legend writes it (unit: "millions d'habitants")`)
+#refusal(`#map(cities: ("Paris", "Lyon"), circles: (values: ("Paris": 12, "Lyon": 2)))`, `circles is (values: ("Tokyo": 37.4, "Delhi": 32.9), unit: "million people"): each city's value, or population("Tokyo", "Delhi"), and its unit as the legend writes it`)
 
-#refusal(`#map(cities: ("Tokyo",), values: "population", unit: "millions")`, `values: "population" is no more: values are numbers with their source, ("Tokyo": 37.4, "Delhi": 32.9), or the atlas's own, population("Tokyo", "Delhi") (Natural Earth's urban areas, circa 2010)`)
+#refusal(`#map(points: ((at: "Rouen", legend: "Port"),))`, `a point's legend says what its icon stands for: (at: …, icon: "harbor", legend: "Port")`)
 
-#refusal(`#map(countries: ("Pakistan",), values: population("Hyderabad"), unit: "millions")`, `several cities called "Hyderabad" in the atlas: population needs the one meant, "Hyderabad, IN" or "Hyderabad, PK" (written so in values, the map draws that one)`)
+#refusal(`#map(countries: "Pakistan", circles: (values: population("Hyderabad"), unit: "millions"))`, `several cities called "Hyderabad" in the atlas: population needs the one meant, "Hyderabad, IN" or "Hyderabad, PK" (written so in circles' values, the map draws that one)`)
 
-#refusal(`#map(routes: ((name: "R", places: ("Madrid", "Lisbon")),))`, `"Madrid" is not by the sea: a sea route passes ports, capes, canals, seas and straits, countries or islands by the sea`)
+#refusal(`#map(routes: ((legend: "R", places: ("Madrid", "Lisbon")),))`, `"Madrid" is not by the sea: a sea route passes ports, capes, canals, seas and straits, countries or islands by the sea`)
 
-#refusal(`#map(countries: ("France",), cities: ("Minsk",))`, `no city called "Minsk" in the map's countries (FRA) in the atlas; it has one in Biélorussie: "Minsk, BY" if that one is meant, else leave it out`)
+#refusal(`#map(countries: "France", cities: "Minsk")`, `no city called "Minsk" in the map's countries (FRA) in the atlas; it has one in Biélorussie: "Minsk, BY" if that one is meant, else leave it out`)
 
-#refusal(`#map(countries: ("France",), icons: ((icon: "spaceport", at: "Paris"),))`, `no icon called "spaceport" among the map's 45 (Maki's), named "abbey", "aerodrome", "agriculture", "air base", "airfield", "airport", "antenna"`)
+#refusal(`#map(countries: "France", points: ((at: "Paris", icon: "spaceport"),))`, `no icon called "spaceport" among the map's 45 (Maki's), named "abbey", "aerodrome", "agriculture", "air base", "airfield", "airport", "antenna"`)
 
-#refusal(`#map(countries: ("France",), frame: "Atlantis")`, `no place called "Atlantis" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out`)
+#refusal(`#map(countries: "France", frame: "Atlantis")`, `no place called "Atlantis" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out`)
 
 The places a route or a flow passes are all checked before it is drawn: every one the atlas lacks
 is said at once.
@@ -884,19 +940,20 @@ derived in part from André Ourednik's historical-basemaps (GPL-3.0).
   [`cities`], [names, former names, `"Name, Country"`], [@cities],
   [`regions`], [regions of the countries shown], [@regions],
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
-  [`groups`], [`(name, countries, regions)`; `empire` with a year], [@groups],
-  [`zones`], [`(name, countries, regions, places, around)`], [@zones],
-  [`values`, `unit`], [`(city: number)`, yours or `population(…)`'s; the legend's unit], [@values],
-  [`routes`], [`(name, places, by: "sea" or "land")`], [@routes],
-  [`flows`], [`(from, to, from-name, to-name, kind, value, label)`], [@flows],
-  [`points`], [`(name, at: (lat, lon), icon, label)`], [@points],
+  [`groups`], [`(legend, countries, regions)`; `empire` with a year], [@groups],
+  [`zones`], [`(legend, countries, regions, places, around)`], [@zones],
+  [`print`], [`"colour"`, `"bw"`], [@groups],
+  [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
+  [`routes`], [`(legend, places, by: "sea" or "land")`], [@routes],
+  [`flows`], [`(from, to, legend, value, label)`; an end `(places, name)`], [@flows],
+  [`points`], [`(at: a place or (lat, lon), name, icon, legend)`], [@points],
   [`lines`], [`(name, through, style)`], [@lines],
-  [`icons`, `icon`], [`(icon, at, label)`; `auto` (the map's own) or a function], [@icons],
+  [`icon-set`], [`auto` (the map's own icons), `none` or a function], [@icons],
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
-  [`insets`], [`auto`, `false`], [@insets],
-  [`names`], [`auto`, `true`, `false`], [@names],
-  [`labels`], [`true`, `false`, each kind's: `(reliefs: false)`], [@names],
+  [`insets`], [`true`, `false`], [@insets],
+  [`labels`], [`auto`, `true`, `false`, or each kind's: `(countries: true, reliefs: false)`], [@names],
+  [`locator`, `scale`, `parallels`], [`false`, `true`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
   [`year`], [1815 to 1991 (history); from 1992, today], [@past],
   [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],
@@ -907,7 +964,7 @@ never sets it.
 
 = The map's icons <all-icons>
 
-The 45 icons of `icon: auto`, from Maki #map-icons.maki (Mapbox, CC0 1.0), each with the words
+The 45 icons of `icon-set: auto`, from Maki #map-icons.maki (Mapbox, CC0 1.0), each with the words
 that name it. Any case works, and hyphens count as spaces.
 
 #{

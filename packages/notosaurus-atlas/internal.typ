@@ -406,9 +406,35 @@
 // The groups' colours, one each in their order: Okabe and Ito's, told apart by those who see
 // colours differently, light enough for a name on them; the sky blue, nearest the sea's, last
 #let palette = ("#e69f00", "#0072b2", "#009e73", "#cc79a7", "#d55e00", "#f0e442", "#56b4e9", "#a6761d").map(rgb)
+// In black and white (`print: "bw"`, a page printed in grey): each group's or zone's pattern in
+// place of its colour, black on its background: lines at their own angle, a grid, crosses, dots
+#let hatched(i, background: white) = {
+  let s = 5pt
+  let ink = (paint: black, thickness: 0.45pt)
+  let marks = (
+    () => place(line(start: (0pt, s), end: (s, 0pt), stroke: ink)),
+    () => place(line(start: (0pt, s / 2), end: (s, s / 2), stroke: ink)),
+    () => place(line(start: (s / 2, 0pt), end: (s / 2, s), stroke: ink)),
+    () => place(line(start: (0pt, 0pt), end: (s, s), stroke: ink)),
+    () => {
+      place(line(start: (0pt, s / 2), end: (s, s / 2), stroke: ink))
+      place(line(start: (s / 2, 0pt), end: (s / 2, s), stroke: ink))
+    },
+    () => place(dx: s / 2 - 0.7pt, dy: s / 2 - 0.7pt, circle(radius: 0.7pt, fill: black)),
+    () => {
+      place(line(start: (0pt, s), end: (s, 0pt), stroke: ink))
+      place(line(start: (0pt, 0pt), end: (s, s), stroke: ink))
+    },
+    () => place(dx: s / 2 - 1pt, dy: s / 2 - 1pt, rect(width: 2pt, height: 2pt, fill: black)),
+  )
+  tiling(size: (s, s), {
+    if background != none { place(rect(width: s, height: s, fill: background)) }
+    marks.at(i)()
+  })
+}
 
-// Groups as asked, checked: (name, countries: their codes, names: as written, regions: their
-// names); a past
+// Groups as asked, checked: (name: its legend, countries: their codes, names: as written,
+// regions: their names); a past
 // year's `empire`: a state and every land it ruled then (its colonies, protectorates)
 #let read-groups(groups, all: atlas.countries, year: none, history: none) = {
   if type(groups) == dictionary { groups = (groups,) }  // a single group without its comma
@@ -418,14 +444,15 @@
   let seen = (:)
   let out = ()
   for g in groups {
-    if type(g) != dictionary or "name" not in g {
-      panic("a group is (name: \"…\", countries: (…), regions: (…)): its name, for the legend, and what it holds")
+    if type(g) != dictionary or "legend" not in g {
+      panic("a group is (legend: \"…\", countries: (…), regions: (…)): what the legend says of it, and what it holds")
     }
     for key in g.keys() {
-      if key not in ("name", "countries", "regions", "empire") {
-        panic("a group holds a name, countries and regions, not \"" + key + "\"")
+      if key not in ("legend", "countries", "regions", "empire") {
+        panic("a group holds a legend, countries and regions, not \"" + key + "\"")
       }
     }
+    let g = g + (name: g.legend)
     let listed(key) = {
       let v = g.at(key, default: ())
       if type(v) == str { (v,) } else { v }
@@ -670,18 +697,20 @@
   (merged.at(widest).at(0), merged.at(widest - 1).at(1) + if widest == 0 { 0 } else { full })
 }
 
-// Routes as asked, checked, their ways found: (name, by, stops: the places, way: its points)
+// Routes as asked, checked, their ways found: (name: its legend, by, stops: the places, way: its
+// points)
 #let read-routes(routes, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   if type(routes) == dictionary { routes = (routes,) }
   let names = routes.filter(r => type(r) == dictionary).map(r => r.at("places", default: ())).map(p => if type(p) == str { (p,) } else { p })
   all-said(names.join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
   routes.map(r => {
-    if type(r) != dictionary or "name" not in r or "places" not in r {
-      panic("a route is (name: \"…\", places: (…), by: \"sea\" or \"land\"): its name, for the legend, and the places it passes in their order")
+    if type(r) != dictionary or "legend" not in r or "places" not in r {
+      panic("a route is (legend: \"…\", places: (…), by: \"sea\" or \"land\"): what the legend says of it, and the places it passes in their order")
     }
     for key in r.keys() {
-      if key not in ("name", "places", "by") { panic("a route holds a name, places and by, not \"" + key + "\"") }
+      if key not in ("legend", "places", "by") { panic("a route holds a legend, places and by, not \"" + key + "\"") }
     }
+    let r = r + (name: r.legend)
     let by = r.at("by", default: "sea")
     if by not in ("sea", "land") { panic("a route goes by \"sea\" or by \"land\", not \"" + str(by) + "\"") }
     let names = if type(r.places) == str { (r.places,) } else { r.places }
@@ -804,19 +833,32 @@
   })
 }
 
+// A flow's end as asked: a place, several, or several and the region they make, (places: (…),
+// name: "…"): (names, name)
+#let flow-end(end) = {
+  if type(end) == str { return ((end,), none) }
+  if type(end) == dictionary {
+    for key in end.keys() {
+      if key not in ("places", "name") { panic("a flow's end is a place, several, or (places: (…), name: \"…\"): the region they make, written on the map; not \"" + key + "\"") }
+    }
+    let places = end.at("places", default: ())
+    return (if type(places) == str { (places,) } else { places }, end.at("name", default: none))
+  }
+  (end, none)
+}
 // Flows as asked, checked: (from, to: each its places, its middle `xy`, the point the arrow
-// leaves or reaches `at`, its name when several places make it; kind, value, label)
+// leaves or reaches `at`, its name when several places make it; kind: its legend, value, label)
 #let read-flows(flows, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   if type(flows) == dictionary { flows = (flows,) }
   let ends = flows.filter(f => type(f) == dictionary).map(f => (f.at("from", default: ()), f.at("to", default: ())))
-  all-said(ends.join(default: ()).map(e => if type(e) == str { (e,) } else { e }).join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
+  all-said(ends.join(default: ()).map(e => flow-end(e).at(0)).join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
   flows.map(f => {
     if type(f) != dictionary or "from" not in f or "to" not in f {
-      panic("a flow is (from: …, to: …, kind: \"…\", value: …, label: \"…\"): where it leaves and where it goes, a place or several, its kind for the legend, its size, what it carries")
+      panic("a flow is (from: …, to: …, legend: \"…\", value: …, label: \"…\"): where it leaves and where it goes, a place or several, what the legend says of its kind (one colour each), its size, what is written on it")
     }
     for key in f.keys() {
-      if key not in ("from", "to", "from-name", "to-name", "kind", "value", "label") {
-        panic("a flow holds from, to, from-name, to-name, kind, value and label, not \"" + key + "\"")
+      if key not in ("from", "to", "legend", "value", "label") {
+        panic("a flow holds from, to, legend, value and label, not \"" + key + "\"")
       }
     }
     let value = f.at("value", default: none)
@@ -824,10 +866,8 @@
       panic("a flow's value is a number (its size, the arrow's width), not \"" + repr(value) + "\"")
     }
     let side(end) = {
-      let names = f.at(end)
-      let names = if type(names) == str { (names,) } else { names }
+      let (names, name) = flow-end(f.at(end))
       if names.len() == 0 { panic("a flow leaves from a place and goes to a place: none given") }
-      let name = f.at(end + "-name", default: none)
       // A part of the world the atlas has no place for (East Asia, Latin America): its
       // countries, the region they make named as it was
       let part = if all == none and names.len() == 1 and type(names.first()) == str and area-codes(names.first()) != none and find-place(names.first(), shown, ways, waters-all, reliefs-all, history: history) == none { area-codes(names.first()) } else { none }
@@ -836,7 +876,7 @@
         names = part.map(c => name-in(atlas.countries.at(c), "en"))
       }
       if names.len() > 1 and name == none {
-        panic("a flow's " + end + " is several places (" + names.map(repr).join(", ") + "): name the region they make, " + end + "-name: \"…\", written on the map")
+        panic("a flow's " + end + " is several places (" + names.map(repr).join(", ") + "): name the region they make, " + end + ": (places: (…), name: \"…\"), written on the map")
       }
       // Several places making a region: a name that is a country's too is the country (Kuwait,
       // Singapore), not its city
@@ -859,7 +899,7 @@
     let to-at = nearest(to, from-at)
     let from-at = nearest(from, to-at)
     (from: from + (at: from-at), to: to + (at: to-at),
-     kind: f.at("kind", default: none), value: value, label: f.at("label", default: none))
+     kind: f.at("legend", default: none), value: value, label: f.at("label", default: none))
   })
 }
 
@@ -957,7 +997,7 @@
   out
 }
 
-// The map's own icons (`icon: auto`): Maki's (Mapbox, CC0 1.0; tools/icons.py), each by the
+// The map's own icons (`icon-set: auto`): Maki's (Mapbox, CC0 1.0; tools/icons.py), each by the
 // English words a lesson names it by ("harbor", "port"); `map-icons.words` lists them all
 #let map-icons = json("icons.json")
 // An icon of the map's own, by a word naming it (any case; hyphens as spaces): one colour on a
@@ -967,7 +1007,7 @@
   let name = map-icons.words.at(key, default: none)
   if name == none {
     let known = map-icons.words.keys().sorted().map(w => "\"" + w + "\"").join(", ")
-    panic("no icon called " + repr(word) + " among the map's " + str(map-icons.icons.len()) + " (Maki's), named " + known + "; or icon: a function of your own")
+    panic("no icon called " + repr(word) + " among the map's " + str(map-icons.icons.len()) + " (Maki's), named " + known + "; or icon-set: a function of your own")
   }
   let d = map-icons.icons.at(name)
   let halo = "<path d='" + d + "' fill='#ffffff' stroke='#ffffff' stroke-width='2.4' stroke-linejoin='round'/>"
@@ -976,7 +1016,7 @@
 }
 
 // The atlas's populations of cities, by their names (as `cities` takes them: "Tripoli, Libya"
-// for one of several), for `values`: each its urban area's, in millions, rounded to a tenth
+// for one of several), for `circles`' values: each its urban area's, in millions, rounded to a tenth
 // (0.1 at least). Natural Earth's POP_MAX (populated places, 5.1.2): for the some 500 largest
 // urban areas, the UN's World Urbanization Prospects (2007 revision) estimate as Natural Earth
 // took it in 2010; for the others, LandScan's of the same years. Circa 2010, then: write
@@ -993,7 +1033,7 @@
       let key = fold(bare)
       let homes = atlas.cities.filter(c => key in c.k).map(c => c.c).dedup()
       if homes.len() > 1 {
-        panic("several cities called \"" + name + "\" in the atlas: population needs the one meant, " + homes.map(h => "\"" + bare + ", " + short-code(h) + "\"").join(" or ") + " (written so in values, the map draws that one)")
+        panic("several cities called \"" + name + "\" in the atlas: population needs the one meant, " + homes.map(h => "\"" + bare + ", " + short-code(h) + "\"").join(" or ") + " (written so in circles' values, the map draws that one)")
       }
     }
     let c = find-city(name, ())
@@ -1009,6 +1049,23 @@
 // or "land"), each its way in its colour with arrows; flows: (from, to, kind, value, label),
 // a curved arrow each, its kind's colour, as wide as its value; routes and flows in the
 // legend, framed; each named when labels; width, height: the most the map takes
+// The parallels a map can draw (parallels: true): the equator, the tropics and the polar
+// circles, their latitude (the tropics' and circles' as the Earth's tilt puts them, 23.44°) and
+// their names in the page's languages
+#let PARALLELS = (
+  (at: 0, names: (fr: "Équateur", en: "Equator", de: "Äquator", es: "Ecuador", it: "Equatore", pt: "Equador")),
+  (at: 23.44, names: (fr: "Tropique du Cancer", en: "Tropic of Cancer", de: "Wendekreis des Krebses",
+    es: "Trópico de Cáncer", it: "Tropico del Cancro", pt: "Trópico de Câncer")),
+  (at: -23.44, names: (fr: "Tropique du Capricorne", en: "Tropic of Capricorn", de: "Wendekreis des Steinbocks",
+    es: "Trópico de Capricornio", it: "Tropico del Capricorno", pt: "Trópico de Capricórnio")),
+  (at: 66.56, names: (fr: "Cercle polaire arctique", en: "Arctic Circle", de: "Nördlicher Polarkreis",
+    es: "Círculo polar ártico", it: "Circolo polare artico", pt: "Círculo Polar Ártico")),
+  (at: -66.56, names: (fr: "Cercle polaire antarctique", en: "Antarctic Circle", de: "Südlicher Polarkreis",
+    es: "Círculo polar antártico", it: "Circolo polare antartico", pt: "Círculo Polar Antártico")),
+)
+// A degree of latitude in kilometres (the Earth's mean, a meridian's degree)
+#let KM-PER-DEGREE = 111.2
+
 // A locator map: where a map lies, the world or its part around the map's frame (`frame`: its
 // box in the atlas's units, as the map cut it), today's land grey, the frame's rectangle in
 // red (a dot when too small to see), `width` wide. Its extent: six times the frame's, 40° of
@@ -1059,9 +1116,11 @@
 
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
-  names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), locator: false) = context {
+  names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
+  lang: auto, silent: (:), locator: false, scale: false, parallels: false, hatch: false) = context {
   if type(locator) != bool { panic("locator is true (a small map of where the map lies, in a corner) or false, not " + repr(locator)) }
+  if type(scale) != bool { panic("scale is true (a scale bar in kilometres under the map) or false, not " + repr(scale)) }
+  if type(parallels) != bool { panic("parallels is true (the equator, the tropics and the polar circles the map crosses) or false, not " + repr(parallels)) }
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
   // The language names are written in: the document's (text.lang) when one of the page's
@@ -1075,7 +1134,7 @@
   let value-unit = unit
   // (what the map draws by coordinates, kept under their own names: `points` and `lines` are
   // the map's own words further on)
-  let (asked-points, asked-lines, asked-icons, draw-icon) = (points, lines, icons, icon)
+  let (asked-points, asked-lines, draw-icon) = (points, lines, icon)
   // (the map's own icons, unless a function of the document's draws them)
   let draw-icon = if draw-icon == auto { atlas-icon } else { draw-icon }
   // A point by its latitude and longitude in degrees (north and east positive), as the atlas
@@ -1114,14 +1173,15 @@
   // cities; outlined and tinted over the map, its name in the legend
   let zones = if type(zones) == dictionary { (zones,) } else { zones }
   let zone-sets = zones.map(z => {
-    if type(z) != dictionary or "name" not in z {
-      panic("a zone is (name: \"…\", regions: (…), countries: (…), places: (…), around: (…)): its name, for the legend, and what it covers")
+    if type(z) != dictionary or "legend" not in z {
+      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…)): what the legend says of it, and what it covers")
     }
     for key in z.keys() {
-      if key not in ("name", "countries", "regions", "places", "around") {
-        panic("a zone holds a name, countries, regions, places and around, not \"" + key + "\"")
+      if key not in ("legend", "countries", "regions", "places", "around") {
+        panic("a zone holds a legend, countries, regions, places and around, not \"" + key + "\"")
       }
     }
+    let z = z + (name: z.legend)
     let listed(key) = { let v = z.at(key, default: ()); if type(v) == str { (v,) } else { v } }
     // (around: its outline, by points of latitude and longitude, when no region nor city makes it)
     let around = z.at("around", default: ())
@@ -1146,14 +1206,8 @@
   // Values: a city's circle, its area as its value (proportional circles: the largest cities'
   // population, given with their source); the cities valued are shown. The atlas's own
   // populations are population()'s, asked by name: never taken for numbers of the map's own
-  if values == "population" {
-    panic("values: \"population\" is no more: values are numbers with their source, (\"Tokyo\": 37.4, \"Delhi\": 32.9), or the atlas's own, population(\"Tokyo\", \"Delhi\") (Natural Earth's urban areas, circa 2010)")
-  }
   if values != (:) and value-unit == none {
-    panic("values need their unit, as the legend writes it (unit: \"millions d'habitants\")")
-  }
-  if type(values) != dictionary {
-    panic("values is a dictionary, a city's name and its value: (\"Tokyo\": 37.4, \"Delhi\": 32.9), or population(\"Tokyo\", \"Delhi\")")
+    panic("circles need their unit, as the legend writes it: (values: …, unit: \"millions d'habitants\")")
   }
   for (name, v) in values {
     if type(v) not in (int, float) or v <= 0 { panic("a value is a number above 0: \"" + name + "\": " + repr(v)) }
@@ -1165,43 +1219,34 @@
   // "Seville": one dot, one circle), else shown too
   let valued = values.pairs().map(((n, v)) => (name: n, city: find-city(n, about, history: history, among: among), value: v))
   let towns = asked-towns + valued.filter(c => asked-towns.all(t => t.city != c.city)).map(c => (name: c.name, city: c.city))
-  // Points by their coordinates (a site, a camp, a town the atlas lacks), a dot each and its
-  // name, or an icon; icons at a place (a city of the atlas, a point) or by their coordinates.
-  // Each town's icon, if any: (word, label)
+  // Points: at a place of the atlas (a city: its dot and name) or by their coordinates (a site,
+  // a camp, a town the atlas lacks: a dot and its name); with an icon instead of the dot, the
+  // legend saying what it stands for. Each town's icon, if any: (word, label: its legend)
   let town-icons = towns.map(_ => none)
   let asked-points = if type(asked-points) == dictionary { (asked-points,) } else { asked-points }
+  let point-form = "a point is (at: \"Rouen\" or (latitude, longitude), name: \"…\", icon: \"harbor\", legend: \"…\"): where (a place of the atlas, or coordinates and the name written), its icon, what the legend says of it"
   for p in asked-points {
-    if type(p) != dictionary or "at" not in p {
-      panic("a point is (name: \"…\", at: (latitude, longitude)): a place the atlas lacks, by its coordinates")
-    }
+    if type(p) != dictionary or "at" not in p { panic(point-form) }
     for key in p.keys() {
-      if key not in ("name", "at", "icon", "label") { panic("a point holds a name, at, an icon and a label, not \"" + key + "\"") }
+      if key not in ("at", "name", "icon", "legend") { panic("a point holds at, a name, an icon and a legend, not \"" + key + "\"") }
     }
-    let name = p.at("name", default: none)
-    if name == none and p.at("icon", default: none) == none { panic("a point has a name, or an icon: what it shows") }
-    let (x, y) = geo(p.at, "the point " + repr(name))
-    towns.push((name: name, city: (x: x, y: y, cap: false)))
-    town-icons.push(if p.at("icon", default: none) == none { none } else { (word: p.icon, label: p.at("label", default: none)) })
-  }
-  let asked-icons = if type(asked-icons) == dictionary { (asked-icons,) } else { asked-icons }
-  if asked-icons.len() > 0 and draw-icon == none { panic("icon: none draws no icon: icon: auto (the map's own) or a function drawing them") }
-  for ic in asked-icons {
-    if type(ic) != dictionary or "icon" not in ic or "at" not in ic {
-      panic("an icon is (icon: \"harbor\", at: \"Rouen\", label: \"…\"): an English word, where (a place, or (latitude, longitude)), its legend")
-    }
-    for key in ic.keys() {
-      if key not in ("icon", "at", "label", "name") { panic("an icon holds icon, at, label and name, not \"" + key + "\"") }
-    }
-    let spec = (word: ic.icon, label: ic.at("label", default: none))
-    if type(ic.at) == str {
-      let i = towns.position(t => t.name == ic.at)
+    let icon = p.at("icon", default: none)
+    let legend = p.at("legend", default: none)
+    if legend != none and icon == none { panic("a point's legend says what its icon stands for: (at: …, icon: \"harbor\", legend: \"" + str(legend) + "\")") }
+    if icon != none and draw-icon == none { panic("icon-set: none draws no icon: icon-set: auto (the map's own) or a function drawing them") }
+    let spec = if icon == none { none } else { (word: icon, label: legend) }
+    if type(p.at) == str {
+      if "name" in p { panic("a point at a place of the atlas (\"" + p.at + "\") is named as the atlas names it: a name only for one by its coordinates") }
+      let i = towns.position(t => t.name == p.at)
       if i == none {
-        towns.push((name: ic.at, city: find-city(ic.at, about, history: history, among: among)))
+        towns.push((name: p.at, city: find-city(p.at, about, history: history, among: among)))
         town-icons.push(spec)
-      } else { town-icons.at(i) = spec }
+      } else if spec != none { town-icons.at(i) = spec }
     } else {
-      let (x, y) = geo(ic.at, "the icon " + repr(ic.icon))
-      towns.push((name: ic.at("name", default: none), city: (x: x, y: y, cap: false)))
+      let name = p.at("name", default: none)
+      if name == none and icon == none { panic("a point by its coordinates has a name, or an icon: what it shows") }
+      let (x, y) = geo(p.at, "the point " + repr(if name != none { name } else { icon }))
+      towns.push((name: name, city: (x: x, y: y, cap: false)))
       town-icons.push(spec)
     }
   }
@@ -1662,8 +1707,11 @@
     wanted.push((at: marks.at(i), dot: true, mark: if drawable.at(i) { icon-size / 2 + 0.5pt } else if mark == none { dot } else { calc.max(dot, mark.r) },
       body: text(8pt, weight: if t.city.cap { "bold" } else { "regular" }, label-of(t.name, t.city, lang))))
   }
-  let named(items, find, style) = items.map(it => (it, find(it))).filter(((_, p)) => p != none).map(((it, p)) => (
-    at: page(p), dot: false, body: style(label-of(it.name, it.at("item", default: none), lang)),
+  // (`yields`: a name left out where its least covering spot would lie over another name,
+  // never laid on it: a relief's, a river's, a sea's, whose place is seen without it; over a
+  // line or a dot as ever; a city's, a region's, a country's asked always written)
+  let named(items, find, style, yields: false) = items.map(it => (it, find(it))).filter(((_, p)) => p != none).map(((it, p)) => (
+    at: page(p), dot: false, yields: yields, body: style(label-of(it.name, it.at("item", default: none), lang)),
   ))
   // A region asked too small to see at this scale (Hawaii beside the United States, an
   // island far from its country): a circle around it, its name beside the circle
@@ -1685,7 +1733,7 @@
       wanted += named(((name: a.name, item: region(a), at: a.at),), a => place-of(a.item), n => text(7.5pt, fill: luma(40), n))
     }
   }
-  wanted += named(lands.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n))
+  wanted += named(lands.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n), yields: true)
   // A water too small to see at this scale (a strait, a canal, a lake on a world map: less
   // than 10pt across), or a point (a passage the atlas has no area for): a ring at its place,
   // its name beside it, further off if need be, a line leading to it
@@ -1695,10 +1743,11 @@
   let rings-at = sea-places.filter(((w, _)) => small-water(w.item)).map(((_, p)) => page(p))
   wanted += sea-places.filter(((w, _)) => not quiet("waters", w.name)).map(((w, p)) => {
     let small = small-water(w.item)
-    (at: page(p), dot: small, mark: if small { ring-size } else { dot }, crowd: small,
+    // (a water too small to see: its ring's name always written, the ring alone names nothing)
+    (at: page(p), dot: small, mark: if small { ring-size } else { dot }, crowd: small, yields: not small,
       body: text(8pt, style: "italic", fill: rgb("#1f5a8f"), label-of(w.name, w.item, lang)))
   })
-  wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n))
+  wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), yields: true)
   // Flows: a curved arrow each, from its start to its end (shortened by a dot), drawn where
   // its middle is seen; as wide as its value ranks among theirs (the least the thinnest, the
   // largest the widest: told apart at a glance); never shorter than its arrowhead's reach
@@ -1796,11 +1845,11 @@
     if p.kind == "cape" { ticks.push(page((x, y))) }
   }
   // The countries' names (a map of several countries: Southern Africa's; asked with
-  // `names: true`, the grouped ones too): on their land, else beside it with a line
+  // `labels: (countries: true)`, the grouped ones too): on their land, else beside it with a line
   let to-name = if names == false { () } else {
     // (a part of the world: each of its countries by its own name)
     // (each with whether it was asked by itself: a country listed alone, or every one with
-    // `names: true`, named even too small for its name, beside it with a line; one of a part
+    // `labels: (countries: true)`, named even too small for its name, beside it with a line; one of a part
     // of the world only where its name fits on its land)
     let listed = countries.zip(shown-by).map(((n, codes)) => if codes.len() == 1 { ((n, codes.first()),) } else {
       // (by its English name: written in the page's language, label-of)
@@ -2066,6 +2115,12 @@
         // (each spot's cost worked out once: a sort by key works it out at each comparison)
         let costed = (if whole.len() > 0 { whole } else { range(tries.len()) }).map(j => (cost(j), j))
         k = costed.sorted(key: c => c.at(0)).first().at(1)
+        // (a relief's, a river's, a sea's name over another name there: left out)
+        if want.at("yields", default: false) {
+          let (ax, ay) = within(tries.at(k))
+          let here = (ax, ay, lw, lh)
+          if near-in(taken-grid, here).any(m => overlap(here, taken.at(m)) > 0) { continue }
+        }
       }
       let at = within(tries.at(if k == none { 0 } else { k }))
       taken.push((at.at(0), at.at(1), lw, lh))
@@ -2081,12 +2136,39 @@
     plain: rgb(120, 180, 90, 80), land: rgb(240, 190, 90, 90),
   )
   let water = rgb("#e8f1f8")
-  let tint(i) = palette.at(i).lighten(35%)
+  let tint(i) = if hatch { hatched(i) } else { palette.at(i).lighten(35%) }
   // A zone's colours: those the groups leave, the blues and purple first (an orange zone
   // would read as a relief's tint)
   let zone-colours = (1, 3, 2, 4, 0, 5, 6, 7).filter(j => j >= sets.len())
-  let zone-ink(i) = palette.at(zone-colours.at(i)).darken(20%)
-  let zone-tint(i) = palette.at(zone-colours.at(i)).transparentize(60%)
+  let zone-ink(i) = if hatch { black } else { palette.at(zone-colours.at(i)).darken(20%) }
+  let zone-tint(i) = if hatch { hatched(zone-colours.at(i), background: none) } else {
+    palette.at(zone-colours.at(i)).transparentize(60%)
+  }
+  // A past state whose borders are approximate ("a": made of today's divisions, the history's
+  // tools/atlas-past-fills.json): the part of its outline they make ("l": not its coast, nor a
+  // border of a state known) drawn dashed over its outline, over a line of its own colour that
+  // hides it there; the legend says so
+  let approximate(code) = all.at(code).at("a", default: 0) == 1
+  let dashed(code, fill, thickness, paint) = {
+    let lines = all.at(code).at("l", default: ())
+    let all-runs = if pole != none { lines.map(p => runs(p.map(flat))).join(default: ()) } else {
+      spans.map(d => lines.map(p => runs(moved(p, d)))).join().join(default: ())
+    }
+    for run in all-runs {
+      let kept = thinned(run)
+      if kept.len() >= 2 {
+        let path = (curve.move(kept.first()), ..kept.slice(1).map(curve.line))
+        if fill != none { place(curve(stroke: (paint: fill, thickness: thickness * 3, cap: "round"), ..path)) }
+        place(curve(stroke: (paint: paint, thickness: thickness, dash: "dashed"), ..path))
+      }
+    }
+  }
+  let outlined = others.map(((code, _)) => code) + shown + sets.map(g => g.countries).join(default: ())
+  // (the legend's word only when a dashed line is seen: one of them within the frame)
+  let seen(q) = { let (x, y) = page(q); x >= 0pt and x <= bw and y >= 0pt and y <= bh }
+  let approximate-drawn = past and outlined.filter(approximate).any(code =>
+    all.at(code).at("l", default: ()).any(line => line.any(seen)))
+  let edge-sample = (paint: luma(110), thickness: 0.7pt, dash: "dashed")
   let drawn = box(width: bw, height: bh, clip: true, fill: water, {
     for w in seas {
       for points in w.item.r { ring(points, rgb("#b5d2ec"), none) }
@@ -2101,6 +2183,7 @@
     }
     for (code, c) in others {
       for points in drawn-of(code) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
+      if approximate(code) { dashed(code, luma(228), 0.4pt, luma(160)) }
     }
     for code in shown {
       for points in drawn-of(code) { ring(points, white, none, b: all.at(code).b) }
@@ -2109,6 +2192,7 @@
     for (i, g) in sets.enumerate() {
       for code in g.countries {
         for points in drawn-of(code) { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b) }
+        if approximate(code) { dashed(code, tint(i), 0.4pt, luma(110)) }
       }
     }
     // The regions asked coloured, their level's others outlined (a région among the régions)
@@ -2173,6 +2257,7 @@
     }
     for code in shown {
       for points in drawn-of(code) { ring(points, none, 0.7pt + black, b: all.at(code).b) }
+      if approximate(code) { dashed(code, white, 0.7pt, black) }
     }
     // Centred on a pole: its polar circle, dashed
     if pole != none {
@@ -2236,6 +2321,41 @@
           place(curve(stroke: (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round",
               dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }),
             curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
+        }
+      }
+    }
+    // The parallels asked: those the frame crosses, dashed, each named where it hides no name
+    // nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
+    // named below the pole, else above, left, right), none where all would
+    if parallels {
+      let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
+        ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
+      let free((x, y), m) = x >= 0pt and y >= 0pt and x + m.width <= bw and y + m.height <= bh and taken.all(b =>
+        b.at(2) < x or b.at(0) > x + m.width or b.at(3) < y or b.at(1) > y + m.height)
+      for par in PARALLELS {
+        let y = par.at * s
+        let name = text(6.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
+        let m = measure(name)
+        let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
+        if pole == none and (y < cy - h / 2 or y > cy + h / 2) { continue }
+        if pole != none and sign * par.at <= 0 { continue }
+        let (ox, oy) = (px(0), py(0))
+        let r = (90 - sign * par.at) * s * unit
+        if pole == none {
+          place(line(start: (0pt, py(y)), end: (bw, py(y)), stroke: line-style))
+        } else {
+          place(dx: ox - r, dy: oy - r, circle(radius: r, stroke: line-style))
+        }
+        let spots = if pole == none {
+          ((bw - m.width - 3pt, py(y) - m.height - 2pt), (3pt, py(y) - m.height - 2pt))
+        } else {
+          ((ox - m.width / 2, oy + r + 1pt), (ox - m.width / 2, oy - r - m.height - 1pt),
+            (ox - r - m.width - 2pt, oy - m.height / 2), (ox + r + 2pt, oy - m.height / 2))
+        }
+        let spot = spots.find(q => free(q, m))
+        if spot != none {
+          place(dx: spot.at(0), dy: spot.at(1), box(fill: white.transparentize(30%), name))
+          taken.push((spot.at(0), spot.at(1), spot.at(0) + m.width, spot.at(1) + m.height))
         }
       }
     }
@@ -2364,6 +2484,24 @@
     let (x, y) = corners.sorted(key: cost).first()
     box(width: bw, height: bh, { place(top, drawn); place(top, dx: x, dy: y, small) })
   }
+  // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
+  // width, true along the meridians and at the frame's middle latitude (none on a map taller
+  // than 80° of latitude, the world's: no one scale holds there)
+  let drawn = if not scale or (pole == none and h > 80 * s) { drawn } else {
+    let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
+    let wanted = bw / 1pt / 4 * km-per-pt
+    let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
+    let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
+    let length = km / km-per-pt * 1pt
+    let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
+    let bar = box(height: 14pt, width: length + 30pt, {
+      place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
+      place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
+      place(dx: -2pt, text(7pt, "0"))
+      place(dx: length - 4pt, text(7pt, km-text + " km"))
+    })
+    stack(spacing: 3pt, drawn, pad(left: 2pt, bar))
+  }
   let named-kinds = kinds.enumerate().filter(((_, k)) => k != none)
   // The icons' legend: each label once, its icon
   let icon-keys = ()
@@ -2373,7 +2511,8 @@
     }
   }
   let named-lines = traced.filter(l => l.name != none)
-  if sets.len() + zone-sets.len() + trips.len() + named-kinds.len() + values.len() + icon-keys.len() + named-lines.len() == 0 { drawn } else {
+  let any-key = sets.len() + zone-sets.len() + trips.len() + named-kinds.len() + values.len() + icon-keys.len()
+  if any-key + named-lines.len() == 0 and not approximate-drawn { drawn } else {
     // The legend under the map: each group's colour and its name, each route's line, each
     // kind of flow's arrow, in their order
     let key(sample, name) = box(inset: (right: 5pt), stack(dir: ltr, spacing: 3pt, sample, text(8pt, name)))
@@ -2381,13 +2520,21 @@
       place(dy: 3.5pt, line(length: 11pt, stroke: (paint: colour, thickness: thickness, dash: dash)))
       place(dx: 10pt, polygon(fill: colour, (0pt, 0.5pt), (6pt, 3.5pt), (0pt, 6.5pt)))
     })
-    let keys = sets.enumerate().map(((i, g)) => key(box(width: 10pt, height: 7pt, fill: tint(i), stroke: 0.5pt + luma(110)), g.name))
+    // (a pattern's sample larger: two of its lines seen at least)
+    let (sw, sh) = if hatch { (14pt, 11pt) } else { (10pt, 7pt) }
+    let keys = sets.enumerate().map(((i, g)) => key(box(width: sw, height: sh, fill: tint(i), stroke: 0.5pt + luma(110)), g.name))
     keys += trips.enumerate().map(((i, t)) => key(arrow(ink(i), 1.5pt, if t.by == "land" { "dashed" } else { none }), t.name))
     keys += named-kinds.map(((i, k)) => key(arrow(ink(trips.len() + i), 2pt, none), k))
-    keys += zone-sets.enumerate().map(((i, z)) => key(box(width: 10pt, height: 7pt, fill: zone-tint(i),
+    keys += zone-sets.enumerate().map(((i, z)) => key(box(width: sw, height: sh, fill: zone-tint(i),
       stroke: (paint: zone-ink(i), thickness: 1pt, dash: "dashed")), z.name))
     keys += named-lines.map(l => key(box(width: 16pt, height: 7pt, place(dy: 3.5pt, line(length: 16pt, stroke: line-styles.at(l.style)))), l.name))
     keys += icon-keys.map(k => key(box(height: 10pt, k.glyph), k.label))
+    if approximate-drawn {
+      let word = (fr: "frontière approximative", en: "approximate border", de: "ungefähre Grenze",
+        es: "frontera aproximada", it: "confine approssimativo", pt: "fronteira aproximada")
+      keys.push(key(box(width: 16pt, height: 7pt, place(dy: 3.5pt, line(length: 16pt, stroke: edge-sample))),
+        word.at(if lang == none { "en" } else { lang })))
+    }
     // The circles: the largest value's and a round one below it, each its number
     if values.len() > 0 {
       let written(v) = {
@@ -2412,26 +2559,27 @@
 }
 
 // The kinds of places asked by their names, each name written on the map unless `labels` says
-// otherwise: `labels` true (every name), false (none), or a kind's, (reliefs: false); a place
-// asked as (name: "…", label: false) drawn, its name not written (a map to fill in: the place
-// asked unnamed, the others named). Each kind's names as the map finds them, and those
-// not written ("silent", by kind)
+// otherwise: `labels` auto (the map's choice: every name, the countries' when two or more are
+// shown), true (every name, the grouped countries' too), false (none), or each kind's, auto,
+// true or false, (countries: true, reliefs: false); a place asked as (name: "…", label: false)
+// drawn, its name not written (a map to fill in: the place asked unnamed, the others named).
+// Each kind's names as the map finds them, those not written ("silent", by kind), whether any
+// is written (`on`) and the countries' names' choice (`countries`: auto, true, false)
 #let label-kinds = ("countries", "cities", "regions", "rivers", "reliefs", "waters")
 #let read-labels(labels, places) = {
+  let form = "labels is auto, true, false, or each kind's, (countries: true, reliefs: false): a kind is " + label-kinds.join(", ") + ", each auto, true or false"
   if type(labels) == dictionary {
     for (kind, v) in labels {
-      if kind not in label-kinds or type(v) != bool {
-        panic("labels is true, false, or each kind's, (reliefs: false): a kind is " + label-kinds.join(", ")
-          + ", each true or false, not " + repr(kind) + ": " + repr(v))
-      }
+      if kind not in label-kinds or (v != auto and type(v) != bool) { panic(form + ", not " + repr(kind) + ": " + repr(v)) }
     }
-  } else if type(labels) != bool {
-    panic("labels is true, false, or each kind's, (reliefs: false), not " + repr(labels))
+  } else if labels != auto and type(labels) != bool {
+    panic(form + ", not " + repr(labels))
   }
+  let of(kind) = if type(labels) == dictionary { labels.at(kind, default: auto) } else { labels }
   let names = (:)
   let silent = (:)
   for (kind, items) in places {
-    let written = if type(labels) == dictionary { labels.at(kind, default: true) } else { labels }
+    let written = of(kind) != false
     let all = ()
     let quiet = ()
     for item in items {
@@ -2449,7 +2597,7 @@
     names.insert(kind, all)
     silent.insert(kind, if written { quiet } else { all })
   }
-  (names: names, silent: silent, on: labels != false)
+  (names: names, silent: silent, on: labels != false, countries: of("countries"))
 }
 
 // A country with its far parts or lands (its overseas departments, its archipelagos across
@@ -2458,9 +2606,23 @@
 // world). Else, and with routes, flows, groups, zones, values, a frame, a year or a pole, one map.
 // `borders`: the past's, given by notosaurus-atlas-history's map (a past year drawn only with them)
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
-  routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
-  names: auto, frame: none, points: (), lines: (), icons: (), icon: auto, insets: auto, width: 8cm, height: 7cm,
-  borders: none, lang: auto, locator: false) = {
+  zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
+  labels: auto, insets: true, locator: false, scale: false, parallels: false, print: "colour", icon-set: auto,
+  width: 8cm, height: 7cm, lang: auto, borders: none) = {
+  if print not in ("colour", "bw") {
+    panic("print is \"colour\" or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
+  }
+  if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
+  // Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)
+  let circle-form = "circles is (values: (\"Tokyo\": 37.4, \"Delhi\": 32.9), unit: \"million people\"): each city's value, or population(\"Tokyo\", \"Delhi\"), and its unit as the legend writes it"
+  let (values, unit) = if circles == none { ((:), none) } else {
+    if type(circles) != dictionary or "values" not in circles or "unit" not in circles { panic(circle-form) }
+    for key in circles.keys() {
+      if key not in ("values", "unit") { panic("circles holds values and a unit, not \"" + key + "\"") }
+    }
+    if type(circles.values) != dictionary { panic(circle-form + "; values not " + repr(circles.values)) }
+    (circles.values, circles.unit)
+  }
   let countries = if type(countries) == str { (countries,) } else { countries }
   let regions = if type(regions) == str { (regions,) } else { regions }
   let cities = if type(cities) == str { (cities,) } else { cities }
@@ -2473,11 +2635,11 @@
     panic("year is a whole number, year: 1914, not " + repr(year))
   }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
-    flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: names, icon: icon, borders: borders, lang: lang,
-    silent: read.silent)
+    flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
+    lang: lang, silent: read.silent, parallels: parallels, hatch: print == "bw")
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
-    points: points, lines: lines, icons: icons, width: width, height: height, locator: locator)
-  if (insets == false or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() + icons.len() > 0
+    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale)
+  if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
     or values != (:) or frame != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
   // Far: a country's part ("t"), or a land it holds ("o") whose frame lies farther than 3° from
@@ -2517,7 +2679,7 @@
   let homes = cities.map(home)
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
-    locator: locator)
+    locator: locator, scale: scale)
   let columns = calc.min(far.len(), 3)
   let gutter = 4pt
   let iw = (width - gutter * (columns - 1)) / columns

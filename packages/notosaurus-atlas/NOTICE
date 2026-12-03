@@ -13,7 +13,7 @@ notosaurus-atlas: which file is under what.
     lacks (atlas.json), the sea's straits, channels and canals (waters.json, ways.json), the
     regions' and nations' names in each language (regions/, names.json).
 
-- icons.json (the map's own icons, `icon: auto`): Maki 8.0.1 by Mapbox
+- icons.json (the map's own icons, `icon-set: auto`): Maki 8.0.1 by Mapbox
   (https://github.com/mapbox/maki), CC0 1.0 Universal (its text in LICENSE-Maki, beside this
   file), its icons' outlines as they are, written by tools/icons.py.
 
