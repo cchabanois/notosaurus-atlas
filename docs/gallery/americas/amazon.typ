@@ -3,7 +3,7 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  countries: ("Brazil",),
+  countries: "Brazil",
   rivers: ("Amazon", "Madeira", "Negro", "Tocantins", "Xingu"),
   cities: ("Manaus", "Belém", "Brasília"),
   width: 13cm, height: 11cm,

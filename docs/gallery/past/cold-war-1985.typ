@@ -3,9 +3,9 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1985, groups: (
-  (name: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "West Germany",
+  (legend: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "West Germany",
     "Belgium", "Netherlands", "Luxembourg", "Norway", "Denmark", "Iceland", "Portugal", "Spain",
     "Italy", "Greece", "Turkey")),
-  (name: "Warsaw Pact", countries: ("Soviet Union", "Poland", "East Germany", "Czechoslovakia",
+  (legend: "Warsaw Pact", countries: ("Soviet Union", "Poland", "East Germany", "Czechoslovakia",
     "Hungary", "Romania", "Bulgaria")),
 ), width: 16cm, height: 9cm)

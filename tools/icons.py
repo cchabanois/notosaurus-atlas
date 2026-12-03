@@ -1,4 +1,4 @@
-"""The map's own icons (notosaurus-atlas's `icon: auto`): a few of Maki's (Mapbox, CC0 1.0), the
+"""The map's own icons (notosaurus-atlas's `icon-set: auto`): a few of Maki's (Mapbox, CC0 1.0), the
 ones school maps of geography and history show, at a fixed version, each by the English words
 a lesson names it by. Writes packages/notosaurus-atlas/icons.json (each icon's outline, as
 Maki draws it in its 15 × 15 box, and the words naming it) and LICENSE-Maki (Maki's licence,

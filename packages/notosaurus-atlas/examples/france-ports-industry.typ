@@ -3,14 +3,14 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  countries: ("France",),
-  icons: (
-    (icon: "harbor", at: "Marseille", label: "Port"),
-    (icon: "harbor", at: "Le Havre", label: "Port"),
-    (icon: "harbor", at: "Bordeaux", label: "Port"),
-    (icon: "industry", at: "Lyon", label: "Industry"),
-    (icon: "industry", at: "Lille", label: "Industry"),
-    (icon: "airport", at: "Toulouse", label: "Aircraft industry"),
+  countries: "France",
+  points: (
+    (at: "Marseille", icon: "harbor", legend: "Port"),
+    (at: "Le Havre", icon: "harbor", legend: "Port"),
+    (at: "Bordeaux", icon: "harbor", legend: "Port"),
+    (at: "Lyon", icon: "industry", legend: "Industry"),
+    (at: "Lille", icon: "industry", legend: "Industry"),
+    (at: "Toulouse", icon: "airport", legend: "Aircraft industry"),
   ),
-  cities: ("Paris",),
+  cities: "Paris",
 )

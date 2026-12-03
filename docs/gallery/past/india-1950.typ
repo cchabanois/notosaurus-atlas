@@ -3,6 +3,6 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1950, groups: (
-  (name: "India", countries: ("India",)),
-  (name: "Pakistan", countries: ("Pakistan",)),
+  (legend: "India", countries: "India"),
+  (legend: "Pakistan", countries: "Pakistan"),
 ), cities: ("New Delhi", "Karachi", "Lahore", "Calcutta", "Dacca", "Bombay"))

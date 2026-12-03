@@ -3,7 +3,7 @@
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
-  countries: ("Italy",),
+  countries: "Italy",
   reliefs: ("Alps", "Apennines"),
   waters: ("Adriatic Sea", "Tyrrhenian Sea", "Ionian Sea", "Ligurian Sea"),
   cities: ("Rome", "Milan", "Naples"),

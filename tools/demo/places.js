@@ -109,12 +109,12 @@ export function kindsAt(at) {
   const { param, holder: key } = at;
   if (key === "countries" || (param === "countries" && !key)) return ["countries", "areas"];
   if (key === "regions" || (param === "regions" && !key)) return ["regions"];
-  if (param === "cities" || param === "values") return ["cities"];
+  if (param === "cities" || (param === "circles" && key === "values")) return ["cities"];
   if (param === "rivers" || param === "reliefs" || param === "waters") return [param];
   if (param === "routes" && key === "places") return ["cities", "capes", "canals", "seas", "countries"];
-  if (param === "flows" && (key === "from" || key === "to")) return ["cities", "countries", "areas"];
+  if (param === "flows" && (key === "from" || key === "to" || key === "places")) return ["cities", "countries", "areas"];
   if (param === "zones" && (key === "places" || key === "around")) return ["cities", "reliefs", "waters", "rivers"];
-  if (param === "icons" && key === "at") return ["cities"];
+  if (param === "points" && key === "at") return ["cities"];
   if (param === "frame") return ["areas", "countries", "seas"];
   return [];
 }

@@ -4,8 +4,8 @@
 
 #map(
   routes: (
-    (name: "Through Suez", places: ("Marseille", "Suez Canal", "Mumbai")),
-    (name: "Through Panama", places: ("New York", "Panama Canal", "San Francisco")),
+    (legend: "Through Suez", places: ("Marseille", "Suez Canal", "Mumbai")),
+    (legend: "Through Panama", places: ("New York", "Panama Canal", "San Francisco")),
   ),
   width: 16cm, height: 8cm,
 )
