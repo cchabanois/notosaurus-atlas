@@ -4,6 +4,32 @@ From `#map(...)` in a Typst document to the map on the page: what is prepared on
 data), what happens as the document compiles (the map function), and what comes out. Each
 step names the function or the file that does it.
 
+```mermaid
+flowchart TD
+    subgraph build["1. Before: tools/atlas.py, once"]
+        S["Sources<br/>Natural Earth, Wikidata, CLDR, Maki, OpenHistoricalMap<br/>(release sources)"]
+        S --> SH["Shapes simplified together<br/>put on the grid, kept valid"]
+        S --> PRE["Worked out ahead<br/>sea ways, name points,<br/>coarse outlines, regions' outline"]
+        SH --> ARC[("Archive<br/>atlas.json, regions/, rivers.json,<br/>reliefs.json, waters.json, ways.json…")]
+        PRE --> ARC
+    end
+    subgraph compile["2. During compilation: map, in internal.typ"]
+        DOC["#35;map(countries: …, cities: …)"] --> P["Parameters in shape<br/>insets decided"]
+        P --> L["Language<br/>the document's or lang:"]
+        L --> F["Each name found<br/>refused with what to do"]
+        F --> R["Routes and flows<br/>A* over the sea ways"]
+        R --> FR["Frame"]
+        FR --> PJ["Projection"]
+        PJ --> D["Shapes, back to front<br/>cut, thinned, the right outline"]
+        D --> N["Names placed<br/>with their halo"]
+        N --> AR["Legend, locator,<br/>scale, parallels, insets"]
+    end
+    ARC -. "read when needed" .-> F
+    ARC -. "read when needed" .-> R
+    ARC -. "read when needed" .-> D
+    AR --> OUT["3. After: PDF, SVG, PNG<br/>Notosaurus: SVG for its cards"]
+```
+
 ## 1. Before: the data, built once
 
 Nothing is fetched when a map compiles: everything it reads is in the package's archive.
