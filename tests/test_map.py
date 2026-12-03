@@ -1888,6 +1888,25 @@ def test_a_name_over_a_line_or_a_dot_kept_left_out_only_over_another_name():
     assert _apart(labels)
 
 
+def test_a_border_two_countries_share_drawn_once_on_the_same_points():
+    """Two neighbours' common border was thinned by each on its own (a point within a point of
+    the last one kept skipped, from wherever its ring starts): each kept other points, the
+    border drawn twice a little apart, as if gone over again. Thinned now by the page's cells
+    (thin), the same point kept in a cell whoever draws it, whichever way: of their common
+    points, those one keeps the other keeps too, at a scale where most are left out."""
+    kept = internals(
+        """
+#let page(code) = atlas.countries.at(code).r.map(ring => ring.map(((x, y)) => (x * 0.02pt, -y * 0.02pt)))
+#let common = page("IRN").join().filter(q => page("IRQ").join().contains(q))
+#let kept(code) = page(code).map(ring => thin(ring, 1)).join().filter(q => common.contains(q))
+#metadata((common.len(), kept("IRN").filter(q => q not in kept("IRQ")).len(), kept("IRN").len())) <found>
+"""
+    )
+    common, apart, iran = kept
+    assert common > 20 and iran < common, kept  # (a scale where points are left out)
+    assert apart <= 1, kept  # (one at most: the cell at their border's end, a third country's there)
+
+
 def _vertices(svg: str, stroke: str) -> list[tuple[float, float]]:
     """The vertices of every path outlined in `stroke`, in points (Typst's relative m, l, h, v)."""
     found = []

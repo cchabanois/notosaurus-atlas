@@ -12,7 +12,8 @@ draws the legend, with icons of its own. A name it lacks stops the map, and the 
 places it has nearest. The map never guesses.
 
 Made for [Notosaurus](https://github.com/cchabanois/notosaurus), it works in any Typst document.
-The [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) teaches every parameter with a map drawn for each,
+The [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) teaches every parameter with a map drawn for each
+(notosaurus-atlas-history's [its own](https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf), the past's maps),
 and the [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html) shows every example
 with its code.
 
