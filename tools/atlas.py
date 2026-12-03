@@ -276,9 +276,19 @@ LAYERS = {
     1925: ("1925-07-01", 1919, 1937),  # between the wars
     1938: ("1938-07-01", 1938, 1938),  # after the Anschluss, before Munich
     1942: ("1942-07-01", 1939, 1944),  # Europe under Germany, Asia under Japan
-    1946: ("1946-07-01", 1945, 1948),  # Germany's four zones
-    1960: ("1960-07-01", 1949, 1974),  # the Cold War, Africa's independence
-    1985: ("1985-07-01", 1975, 1991),
+    1946: ("1946-07-01", 1945, 1946),  # Germany's four zones
+    # Decolonisation, its waves a layer each (a year drawn by its layer's day, a few years at most)
+    1948: ("1948-07-01", 1947, 1948),  # India and Pakistan, Burma, Ceylon, Israel
+    1950: ("1950-07-01", 1949, 1952),  # the two Germanies, the People's Republic of China, Indonesia
+    1955: ("1955-07-01", 1953, 1955),  # Indochina's states, the two Vietnams
+    1957: ("1957-07-01", 1956, 1958),  # Sudan, Morocco, Tunisia, Ghana
+    1960: ("1960-07-01", 1959, 1960),  # the Cold War, before Africa's independences of that summer
+    1963: ("1963-01-01", 1961, 1963),  # Africa's independences, Algeria
+    1965: ("1965-07-01", 1964, 1966),  # Kenya, Zambia, Malawi, the Gambia
+    1969: ("1969-01-01", 1967, 1970),  # Botswana, Lesotho, Mauritius, Swaziland, Equatorial Guinea
+    1972: ("1972-07-01", 1971, 1973),  # Bangladesh, the Gulf's emirates
+    1976: ("1976-07-01", 1974, 1978),  # the Portuguese Empire's end
+    1985: ("1985-07-01", 1979, 1991),
 }
 # The states that ruled others, each by the names a colony's sources give it (OHM's
 # colony_of, Wikidata's "part of" and "country", FILLS_FILE's ruler), the first word of a
@@ -346,6 +356,7 @@ SOVEREIGN = {"country", "nation", "kingdom", "empire", "republic", "grand_duchy"
 WHOLE = dict.fromkeys(("North Korea", "South Korea"), "Corée|Korea|Corea|Coreia")
 # OHM's colonies that say nowhere whose they were (no colony_of, no Wikidata item)
 RULED = {
+    "Federation of Nigeria": "United Kingdom",  # (an "autonomous federation", British until 1960)
     "Indochinese Union": "France",
     "Indochinese Federation": "France",
     "Philippine Executive Commission": "Japan",
@@ -872,7 +883,8 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
     # (each one's name in each of the page's languages: an item's "l", an article's "languages";
     # one kept before without them: those asked alone, the rest kept as it was)
     languages = kept.get("languages", {})
-    complete = all("l" in items[q] for q in ids & set(items)) and titles <= set(languages)
+    complete = all("l" in items[q] and ("until" in items[q] or not items[q].get("part")) for q in ids & set(items))
+    complete = complete and titles <= set(languages)
     if set(items) == ids and set(articles) == titles and complete:
         return {"items": items, "articles": articles, "languages": languages}
     items, articles = {q: items[q] for q in ids & set(items)}, {t: articles[t] for t in titles & set(articles)}
@@ -903,10 +915,32 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
         values = [c["mainsnak"].get("datavalue", {}).get("value", {}) for c in entity.get("claims", {}).get(prop, [])]
         return [v["id"] for v in values if isinstance(v, dict) and "id" in v]
 
+    def ended(entity: dict, prop: str) -> dict[str, str]:
+        """The day each of a property's values stopped being true (its "end time", P582), by
+        their items: Algeria part of France until 1962-07-05."""
+        found = {}
+        for claim in entity.get("claims", {}).get(prop, []):
+            value = claim["mainsnak"].get("datavalue", {}).get("value", {})
+            ends = [q.get("datavalue", {}).get("value", {}) for q in claim.get("qualifiers", {}).get("P582", [])]
+            days = [e["time"].lstrip("+")[:10] for e in ends if isinstance(e, dict) and "time" in e]
+            if isinstance(value, dict) and "id" in value and days:
+                found[value["id"]] = max(days)
+        return found
+
     unlabelled = sorted(q for q in items if "l" not in items[q])
     got = entities(unlabelled, "labels", "wikidata-state-languages") if unlabelled else {}
     for q in unlabelled:
         items[q]["l"] = wikidata_languages(got.get(q, {}))
+    # (the day each "part of" ended: one kept before without them, its claims asked alone, its
+    # parts' names kept as they were)
+    undated = sorted(q for q in items if items[q].get("part") and "until" not in items[q])
+    claims = entities(undated, "claims", "wikidata-state-parts") if undated else {}
+    parts_ended = {q: ended(claims.get(q, {}), "P361") for q in undated}
+    part_names = entities(sorted({p for e in parts_ended.values() for p in e}), "labels", "wikidata-parts-ended")
+    english_of = lambda p: part_names.get(p, {}).get("labels", {}).get("en", {}).get("value", "")  # noqa: E731
+    for q in undated:
+        dated = {english_of(p): day for p, day in parts_ended[q].items()}
+        items[q]["until"] = {n: day for n, day in dated.items() if n in items[q]["part"]}
     asked = sorted(ids - set(items))
     found = entities(asked, "labels|claims", "wikidata-states") if asked else {}
     linked = sorted({q for e in found.values() for p in ("P361", "P17") for q in claimed(e, p)})
@@ -922,6 +956,7 @@ def wikidata_items(folder: Path | None, refresh: bool, ids: set[str], titles: se
             "l": wikidata_languages(entity),
             "en": entity.get("labels", {}).get("en", {}).get("value", ""),
             "part": [n for n in map(in_english, claimed(entity, "P361")) if n],
+            "until": {in_english(p): day for p, day in ended(entity, "P361").items() if in_english(p)},
             "country": [n for n in map(in_english, claimed(entity, "P17")) if n and q not in claimed(entity, "P17")],
         }
     # ITEMS' articles: each one's item, past its redirect (Wikipedia's API)
@@ -982,8 +1017,12 @@ def name_state(state: dict, year: int, named: dict, today: dict) -> dict:
     # own: Wikidata's are often today's)
     sovereign = bool({tags.get("place"), tags.get("border_type")} & SOVEREIGN)
     free = tags.get("place") == "country" and tags.get("border_type") in (None, *SOVEREIGN)
-    state["said"] = [RULED.get(english(tags), ""), "" if free else tags.get("colony_of", "")]
-    state["said"] += [] if sovereign else item.get("part", [])
+    # (RULED's too: the Federation of Nigeria an "autonomous federation" until 1960, a country after)
+    state["said"] = ["" if free else RULED.get(english(tags), ""), "" if free else tags.get("colony_of", "")]
+    # (what it was part of on the layer's day: Algeria no longer France's in 1963)
+    day = LAYERS[year][0] if year in LAYERS else ""
+    parts = [p for p in item.get("part", []) if item.get("until", {}).get(p, "9999") >= day]
+    state["said"] += [] if sovereign else parts
     state["said"] += [own, english(tags), *([] if sovereign else item.get("country", []))]
     empire, until = DOMINIONS.get(tags.get("wikidata", ""), ("", 0))
     if year <= until:

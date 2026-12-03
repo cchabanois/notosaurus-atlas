@@ -1674,6 +1674,310 @@
    "source": "Mangyshlak, Soviet"
   }
  ],
+ "1948": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, with its territories of Alaska and Hawaii (states from 1959)"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "item": "Q223",
+   "en": "Greenland",
+   "land": [
+    "GRL"
+   ],
+   "ruler": "Denmark",
+   "source": "Greenland, Danish colony until 1953"
+  },
+  {
+   "item": "Q55300",
+   "en": "Soviet occupation zone in Germany",
+   "land": [
+    "DE-BB",
+    "DE-MV",
+    "DE-ST",
+    "DE-SN",
+    "DE-TH"
+   ],
+   "source": "Soviet occupation zone: the five Länder of the later GDR"
+  },
+  {
+   "item": "Q55309",
+   "en": "French occupation zone in Germany",
+   "land": [
+    "DE-RP",
+    "DE-BW",
+    "DE-SL"
+   ],
+   "source": "French occupation zone: Rhineland-Palatinate, the south of Baden and Württemberg, the Saar"
+  },
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  }
+ ],
+ "1950": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, with its territories of Alaska and Hawaii (states from 1959)"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "item": "Q223",
+   "en": "Greenland",
+   "land": [
+    "GRL"
+   ],
+   "ruler": "Denmark",
+   "source": "Greenland, Danish colony until 1953"
+  },
+  {
+   "item": "Q616221",
+   "en": "Trust Territory of Somalia",
+   "land": [
+    "SOM"
+   ],
+   "ruler": "Italy",
+   "source": "the Trust Territory of Somalia, under Italian administration 1950–1960"
+  },
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1955": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, with its territories of Alaska and Hawaii (states from 1959)"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "item": "Q616221",
+   "en": "Trust Territory of Somalia",
+   "land": [
+    "SOM"
+   ],
+   "ruler": "Italy",
+   "source": "the Trust Territory of Somalia, under Italian administration 1950–1960"
+  },
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1957": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, with its territories of Alaska and Hawaii (states from 1959)"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "item": "Q616221",
+   "en": "Trust Territory of Somalia",
+   "land": [
+    "SOM"
+   ],
+   "ruler": "Italy",
+   "source": "the Trust Territory of Somalia, under Italian administration 1950–1960"
+  },
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
  "1960": [
   {
    "item": "Q30",
@@ -1706,6 +2010,199 @@
     "OMN"
    ],
    "source": "Muscat and Oman: the imamate ended 1959"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1963": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, Alaska and Hawaii states from 1959"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OMN"
+   ],
+   "source": "Muscat and Oman: the imamate ended 1959"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1965": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, Alaska and Hawaii states from 1959"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OMN"
+   ],
+   "source": "Muscat and Oman: the imamate ended 1959"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1969": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, Alaska and Hawaii states from 1959"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OMN"
+   ],
+   "source": "Muscat and Oman: the imamate ended 1959"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1972": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, Alaska and Hawaii states from 1959"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1976": [
+  {
+   "item": "Q30",
+   "en": "United States",
+   "land": [
+    "USA"
+   ],
+   "source": "the United States, Alaska and Hawaii states from 1959"
+  },
+  {
+   "item": "Q1183",
+   "en": "Puerto Rico",
+   "land": [
+    "PRI"
+   ],
+   "ruler": "United States",
+   "source": "Puerto Rico, a United States territory"
+  },
+  {
+   "join": "Q35",
+   "land": [
+    "GRL"
+   ],
+   "source": "Greenland, a county of Denmark from 1953 (home rule in 1979)"
   },
   {
    "join": "Q15180",

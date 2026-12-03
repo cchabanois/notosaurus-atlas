@@ -128,7 +128,8 @@
    ],
    "part": [
     "Portuguese-speaking African countries"
-   ]
+   ],
+   "until": {}
   },
   "Q1013": {
    "country": [],
@@ -147,7 +148,8 @@
    ],
    "part": [
     "Southern Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q1014": {
    "country": [],
@@ -207,7 +209,8 @@
     "Common Market for Eastern and Southern Africa",
     "Organisation internationale de la Francophonie",
     "Southern African Development Community"
-   ]
+   ],
+   "until": {}
   },
   "Q1020": {
    "country": [],
@@ -227,7 +230,8 @@
    "part": [
     "Southern Africa",
     "Southeast Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q1025": {
    "country": [],
@@ -311,7 +315,8 @@
    "part": [
     "British Empire",
     "British West Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q1028848": {
    "country": [
@@ -355,7 +360,8 @@
    ],
    "part": [
     "Portuguese-speaking African countries"
-   ]
+   ],
+   "until": {}
   },
   "Q1032": {
    "country": [],
@@ -410,7 +416,8 @@
     "African Union",
     "East African Community",
     "Economic Community of the Great Lakes Countries"
-   ]
+   ],
+   "until": {}
   },
   "Q1039": {
    "country": [],
@@ -432,7 +439,8 @@
    ],
    "part": [
     "Portuguese-speaking African countries"
-   ]
+   ],
+   "until": {}
   },
   "Q1041": {
    "country": [],
@@ -469,7 +477,8 @@
    ],
    "part": [
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {}
   },
   "Q1044": {
    "country": [],
@@ -552,7 +561,8 @@
    "part": [
     "Africa",
     "Middle East and North Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q1050": {
    "country": [],
@@ -572,7 +582,8 @@
    ],
    "part": [
     "Southern Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q1050859": {
    "country": [
@@ -656,7 +667,8 @@
    ],
    "part": [
     "Hamburg Metropolitan Region"
-   ]
+   ],
+   "until": {}
   },
   "Q1061488": {
    "country": [],
@@ -736,6 +748,30 @@
    ],
    "part": []
   },
+  "Q1072362": {
+   "country": [
+    "South Vietnam",
+    "Vietnam"
+   ],
+   "en": "Provisional Revolutionary Government of the Republic of South Vietnam",
+   "l": {
+    "de": "Republik Südvietnam",
+    "en": "Provisional Revolutionary Government of the Republic of South Vietnam",
+    "es": "República de Vietnam del Sur",
+    "fr": "Gouvernement révolutionnaire provisoire de la République du Sud Viêt Nam",
+    "it": "Repubblica del Sud Vietnam",
+    "pt": "República do Vietname do Sul"
+   },
+   "n": [
+    "Gouvernement révolutionnaire provisoire de la République du Sud Viêt Nam",
+    "Provisional Revolutionary Government of the Republic of South Vietnam",
+    "Republik Südvietnam",
+    "República de Vietnam del Sur",
+    "Repubblica del Sud Vietnam",
+    "República do Vietname do Sul"
+   ],
+   "part": []
+  },
   "Q107457458": {
    "country": [],
    "en": "Colony of Cape Breton",
@@ -785,7 +821,8 @@
    ],
    "part": [
     "British North America"
-   ]
+   ],
+   "until": {}
   },
   "Q1078602": {
    "country": [],
@@ -970,6 +1007,23 @@
    ],
    "part": []
   },
+  "Q114415093": {
+   "country": [],
+   "en": "Democratic Republic of East Timor",
+   "l": {
+    "en": "Democratic Republic of East Timor",
+    "es": "República Democrática de Timor Oriental",
+    "fr": "République démocratique du Timor oriental",
+    "pt": "República Democrática de Timor-Leste"
+   },
+   "n": [
+    "République démocratique du Timor oriental",
+    "Democratic Republic of East Timor",
+    "República Democrática de Timor Oriental",
+    "República Democrática de Timor-Leste"
+   ],
+   "part": []
+  },
   "Q1147441": {
    "country": [
     "United Kingdom"
@@ -1025,7 +1079,8 @@
    ],
    "part": [
     "British Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q116288296": {
    "country": [
@@ -1040,7 +1095,8 @@
    ],
    "part": [
     "British Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q117": {
    "country": [],
@@ -1082,7 +1138,8 @@
     "Greater Antilles",
     "Latin America",
     "Caribbean"
-   ]
+   ],
+   "until": {}
   },
   "Q11876909": {
    "country": [
@@ -1103,7 +1160,10 @@
    ],
    "part": [
     "United Kingdom of Portugal, Brazil and the Algarves"
-   ]
+   ],
+   "until": {
+    "United Kingdom of Portugal, Brazil and the Algarves": "1822-00-00"
+   }
   },
   "Q1187978": {
    "country": [
@@ -1153,6 +1213,29 @@
    },
    "n": [
     "Mthwakazi"
+   ],
+   "part": []
+  },
+  "Q1193879": {
+   "country": [
+    "France"
+   ],
+   "en": "State of Vietnam",
+   "l": {
+    "de": "Staat Vietnam",
+    "en": "State of Vietnam",
+    "es": "Estado de Vietnam",
+    "fr": "État du Viêt-Nam",
+    "it": "Stato del Vietnam",
+    "pt": "Estado do Vietnã"
+   },
+   "n": [
+    "État du Viêt-Nam",
+    "State of Vietnam",
+    "Staat Vietnam",
+    "Estado de Vietnam",
+    "Stato del Vietnam",
+    "Estado do Vietnã"
    ],
    "part": []
   },
@@ -1292,6 +1375,28 @@
    ],
    "part": []
   },
+  "Q1240096": {
+   "country": [
+    "India",
+    "British Raj"
+   ],
+   "en": "Hyderabad State",
+   "l": {
+    "de": "Hyderabad",
+    "en": "Hyderabad State",
+    "es": "Hyderabad",
+    "fr": "principauté d'Hyderābād",
+    "it": "Hyderabad",
+    "pt": "Estado de Hiderabade"
+   },
+   "n": [
+    "principauté d'Hyderābād",
+    "Hyderabad State",
+    "Hyderabad",
+    "Estado de Hiderabade"
+   ],
+   "part": []
+  },
   "Q124881664": {
    "country": [],
    "en": "Kingdom of Niani",
@@ -1348,7 +1453,8 @@
    ],
    "part": [
     "Central Powers"
-   ]
+   ],
+   "until": {}
   },
   "Q1271523": {
    "country": [
@@ -1439,7 +1545,8 @@
    "part": [
     "British India",
     "British Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q1301901": {
    "country": [
@@ -1508,7 +1615,8 @@
    ],
    "part": [
     "French Mandate for Syria and the Lebanon"
-   ]
+   ],
+   "until": {}
   },
   "Q131404661": {
    "country": [
@@ -1588,7 +1696,8 @@
     "Leeward Islands",
     "Lesser Antilles",
     "Caribbean"
-   ]
+   ],
+   "until": {}
   },
   "Q13410267": {
    "country": [],
@@ -1661,7 +1770,8 @@
    ],
    "part": [
     "British Malaya"
-   ]
+   ],
+   "until": {}
   },
   "Q140359": {
    "country": [],
@@ -1744,7 +1854,8 @@
    ],
    "part": [
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q1421888": {
    "country": [
@@ -1858,7 +1969,10 @@
     "Northern Europe",
     "realm of the United Kingdom",
     "Europe"
-   ]
+   ],
+   "until": {
+    "European Union": "2020-01-31"
+   }
   },
   "Q14551680": {
    "country": [
@@ -2201,7 +2315,8 @@
    "part": [
     "China",
     "Asia"
-   ]
+   ],
+   "until": {}
   },
   "Q14905932": {
    "country": [],
@@ -2510,7 +2625,8 @@
    ],
    "part": [
     "German colonial empire"
-   ]
+   ],
+   "until": {}
   },
   "Q154195": {
    "country": [
@@ -2621,7 +2737,8 @@
     "Latin America",
     "Ibero-America",
     "Southern Cone"
-   ]
+   ],
+   "until": {}
   },
   "Q155570": {
    "country": [
@@ -2646,7 +2763,8 @@
    ],
    "part": [
     "Thuringian states"
-   ]
+   ],
+   "until": {}
   },
   "Q156418": {
    "country": [],
@@ -2690,7 +2808,8 @@
    ],
    "part": [
     "Thuringian states"
-   ]
+   ],
+   "until": {}
   },
   "Q157734": {
    "country": [],
@@ -2755,7 +2874,8 @@
    ],
    "part": [
     "Thuringian states"
-   ]
+   ],
+   "until": {}
   },
   "Q158290": {
    "country": [],
@@ -2921,7 +3041,8 @@
    ],
    "part": [
     "North America"
-   ]
+   ],
+   "until": {}
   },
   "Q161062": {
    "country": [
@@ -2943,7 +3064,8 @@
    ],
    "part": [
     "German colonial empire"
-   ]
+   ],
+   "until": {}
   },
   "Q161215": {
    "country": [],
@@ -2963,6 +3085,26 @@
     "Mecklemburgo-Strelitz",
     "Granducato di Meclemburgo-Strelitz",
     "Grão-Ducado de Mecklemburgo-Strelitz"
+   ],
+   "part": []
+  },
+  "Q1637975": {
+   "country": [],
+   "en": "Saint Christopher-Nevis-Anguilla",
+   "l": {
+    "de": "St. Christopher-Nevis-Anguilla",
+    "en": "Saint Christopher-Nevis-Anguilla",
+    "es": "San Cristóbal-Nevis-Anguila",
+    "fr": "Saint-Christophe-Niévès-Anguilla",
+    "it": "Saint Christopher-Nevis-Anguilla",
+    "pt": "São Cristóvão-Neves-Anguila"
+   },
+   "n": [
+    "Saint-Christophe-Niévès-Anguilla",
+    "Saint Christopher-Nevis-Anguilla",
+    "St. Christopher-Nevis-Anguilla",
+    "San Cristóbal-Nevis-Anguila",
+    "São Cristóvão-Neves-Anguila"
    ],
    "part": []
   },
@@ -2988,7 +3130,11 @@
    "part": [
     "personal union of Great Britain and Hanover",
     "German Confederation"
-   ]
+   ],
+   "until": {
+    "German Confederation": "1866-09-20",
+    "personal union of Great Britain and Hanover": "1837-06-20"
+   }
   },
   "Q16410": {
    "country": [],
@@ -3011,7 +3157,8 @@
    ],
    "part": [
     "Cold War Europe"
-   ]
+   ],
+   "until": {}
   },
   "Q1643555": {
    "country": [
@@ -3274,7 +3421,8 @@
    ],
    "part": [
     "Allied administration of Libya"
-   ]
+   ],
+   "until": {}
   },
   "Q16957": {
    "country": [],
@@ -3383,7 +3531,8 @@
    "part": [
     "Crown of Castile",
     "Spanish Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q17070": {
    "country": [
@@ -3410,7 +3559,8 @@
     "Overseas France",
     "Mascarene Islands",
     "South Indian Ocean Defense and Security Zone"
-   ]
+   ],
+   "until": {}
   },
   "Q171203": {
    "country": [
@@ -3457,7 +3607,10 @@
    "part": [
     "Allies of the First World War",
     "Triple Alliance"
-   ]
+   ],
+   "until": {
+    "Triple Alliance": "1915-04-26"
+   }
   },
   "Q173065": {
    "country": [],
@@ -3557,6 +3710,22 @@
    ],
    "part": []
   },
+  "Q178469": {
+   "country": [],
+   "en": "Biafra",
+   "l": {
+    "de": "Biafra",
+    "en": "Biafra",
+    "es": "Biafra",
+    "fr": "Biafra",
+    "it": "Biafra",
+    "pt": "Biafra"
+   },
+   "n": [
+    "Biafra"
+   ],
+   "part": []
+  },
   "Q1796551": {
    "country": [
     "United Kingdom"
@@ -3625,7 +3794,8 @@
    ],
    "part": [
     "Caribbean"
-   ]
+   ],
+   "until": {}
   },
   "Q183032": {
    "country": [
@@ -3686,7 +3856,8 @@
    "part": [
     "Windward Islands",
     "Lesser Antilles"
-   ]
+   ],
+   "until": {}
   },
   "Q1852345": {
    "country": [
@@ -3755,7 +3926,8 @@
    "part": [
     "Confederation of the Rhine",
     "German Confederation"
-   ]
+   ],
+   "until": {}
   },
   "Q1865132": {
    "country": [
@@ -3846,7 +4018,8 @@
    ],
    "part": [
     "Dutch Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q1885093": {
    "country": [
@@ -3908,7 +4081,8 @@
    ],
    "part": [
     "Malaysia"
-   ]
+   ],
+   "until": {}
   },
   "Q188953": {
    "country": [
@@ -3949,7 +4123,8 @@
    ],
    "part": [
     "Nordic countries"
-   ]
+   ],
+   "until": {}
   },
   "Q189701": {
    "country": [
@@ -4007,7 +4182,8 @@
    ],
    "part": [
     "Baltic states"
-   ]
+   ],
+   "until": {}
   },
   "Q191077": {
    "country": [],
@@ -4030,7 +4206,8 @@
    ],
    "part": [
     "Yugoslavia"
-   ]
+   ],
+   "until": {}
   },
   "Q192184": {
    "country": [
@@ -4143,7 +4320,8 @@
    ],
    "part": [
     "Portuguese colonization of Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q1978": {
    "country": [
@@ -4242,7 +4420,8 @@
    "part": [
     "European Economic Area",
     "Nordic countries"
-   ]
+   ],
+   "until": {}
   },
   "Q2001966": {
    "country": [
@@ -4265,7 +4444,8 @@
    ],
    "part": [
     "British India"
-   ]
+   ],
+   "until": {}
   },
   "Q2007": {
    "country": [
@@ -4337,7 +4517,8 @@
    "part": [
     "French colonial empire",
     "French North Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q20312596": {
    "country": [
@@ -4377,7 +4558,8 @@
    ],
    "part": [
     "Rupert's Land"
-   ]
+   ],
+   "until": {}
   },
   "Q203493": {
    "country": [],
@@ -4400,7 +4582,27 @@
    ],
    "part": [
     "Allies of the First World War"
-   ]
+   ],
+   "until": {}
+  },
+  "Q2051582": {
+   "country": [],
+   "en": "All-Palestine Government",
+   "l": {
+    "de": "Gesamtpalästinensische Regierung",
+    "en": "All-Palestine Government",
+    "es": "Gobierno del Protectorado de Toda Palestina",
+    "fr": "gouvernement de toute la Palestine",
+    "it": "Governo di tutta la Palestina"
+   },
+   "n": [
+    "gouvernement de toute la Palestine",
+    "All-Palestine Government",
+    "Gesamtpalästinensische Regierung",
+    "Gobierno del Protectorado de Toda Palestina",
+    "Governo di tutta la Palestina"
+   ],
+   "part": []
   },
   "Q205662": {
    "country": [
@@ -4508,7 +4710,8 @@
    ],
    "part": [
     "history of Poland"
-   ]
+   ],
+   "until": {}
   },
   "Q207521": {
    "country": [
@@ -4555,7 +4758,8 @@
    "part": [
     "Allies of the First World War",
     "Allies of World War II"
-   ]
+   ],
+   "until": {}
   },
   "Q210682": {
    "country": [
@@ -4582,7 +4786,8 @@
     "French colonial empire",
     "French Union",
     "French Colonial Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q211": {
    "country": [],
@@ -4607,7 +4812,8 @@
    "part": [
     "Baltic states",
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q211274": {
    "country": [],
@@ -4630,7 +4836,8 @@
    ],
    "part": [
     "history of Poland"
-   ]
+   ],
+   "until": {}
   },
   "Q211435": {
    "country": [
@@ -4655,7 +4862,8 @@
    ],
    "part": [
     "Crown of Castile"
-   ]
+   ],
+   "until": {}
   },
   "Q212056": {
    "country": [],
@@ -4755,7 +4963,8 @@
    "part": [
     "Belgian Empire",
     "European colonies in Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q213893": {
    "country": [
@@ -4833,6 +5042,26 @@
    ],
    "part": []
   },
+  "Q217169": {
+   "country": [],
+   "en": "Rhodesia",
+   "l": {
+    "de": "Rhodesien",
+    "en": "Rhodesia",
+    "es": "Rodesia",
+    "fr": "Rhodésie",
+    "it": "Rhodesia",
+    "pt": "Rodésia"
+   },
+   "n": [
+    "Rhodésie",
+    "Rhodesia",
+    "Rhodesien",
+    "Rodesia",
+    "Rodésia"
+   ],
+   "part": []
+  },
   "Q217230": {
    "country": [],
    "en": "Empire of Brazil",
@@ -4875,7 +5104,8 @@
    ],
    "part": [
     "Schengen Area"
-   ]
+   ],
+   "until": {}
   },
   "Q218023": {
    "country": [],
@@ -4983,7 +5213,8 @@
    "part": [
     "Kingdom of Denmark",
     "North America"
-   ]
+   ],
+   "until": {}
   },
   "Q2257830": {
    "country": [
@@ -5038,7 +5269,8 @@
    ],
    "part": [
     "Catalan countries"
-   ]
+   ],
+   "until": {}
   },
   "Q229": {
    "country": [],
@@ -5062,7 +5294,8 @@
     "Middle East",
     "West Asia",
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q23022146": {
    "country": [
@@ -5113,7 +5346,10 @@
    "part": [
     "Commonwealth of Nations",
     "European Economic Area"
-   ]
+   ],
+   "until": {
+    "Commonwealth of Nations": "1964-00-00"
+   }
   },
   "Q2340665": {
    "country": [
@@ -5174,7 +5410,8 @@
    ],
    "part": [
     "Europe"
-   ]
+   ],
+   "until": {}
   },
   "Q23635": {
    "country": [
@@ -5197,7 +5434,10 @@
    "part": [
     "European Union tax haven blacklist",
     "Caribbean"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2019-05-17"
+   }
   },
   "Q237": {
    "country": [],
@@ -5277,7 +5517,8 @@
    ],
    "part": [
     "Latin America"
-   ]
+   ],
+   "until": {}
   },
   "Q241748": {
    "country": [],
@@ -5300,7 +5541,8 @@
    ],
    "part": [
     "Allies of the First World War"
-   ]
+   ],
+   "until": {}
   },
   "Q242": {
    "country": [],
@@ -5319,7 +5561,10 @@
    ],
    "part": [
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2019-11-08"
+   }
   },
   "Q244": {
    "country": [],
@@ -5342,7 +5587,10 @@
     "European Union tax haven blacklist",
     "European Union tax haven blacklist",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2023-02-00"
+   }
   },
   "Q2444884": {
    "country": [],
@@ -5383,7 +5631,8 @@
    ],
    "part": [
     "Czechoslovakia"
-   ]
+   ],
+   "until": {}
   },
   "Q2464621": {
    "country": [
@@ -5446,7 +5695,8 @@
    ],
    "part": [
     "Uttar Pradesh"
-   ]
+   ],
+   "until": {}
   },
   "Q2510000": {
    "country": [],
@@ -5489,7 +5739,8 @@
     "United Nations",
     "ASEAN",
     "Asia-Pacific Economic Cooperation"
-   ]
+   ],
+   "until": {}
   },
   "Q25228": {
    "country": [
@@ -5513,7 +5764,8 @@
     "Lesser Antilles",
     "Caribbean",
     "Windward Islands"
-   ]
+   ],
+   "until": {}
   },
   "Q25230": {
    "country": [
@@ -5536,7 +5788,8 @@
     "British Islands",
     "Channel Islands",
     "Northern Europe"
-   ]
+   ],
+   "until": {}
   },
   "Q252580": {
    "country": [],
@@ -5600,7 +5853,8 @@
    ],
    "part": [
     "Central Vietnam"
-   ]
+   ],
+   "until": {}
   },
   "Q25305": {
    "country": [
@@ -5629,7 +5883,8 @@
     "Caribbean",
     "European Union tax haven blacklist",
     "Virgin Islands"
-   ]
+   ],
+   "until": {}
   },
   "Q2538511": {
    "country": [
@@ -5675,7 +5930,8 @@
    ],
    "part": [
     "Southern Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q2594899": {
    "country": [
@@ -5716,7 +5972,8 @@
    ],
    "part": [
     "British Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q262": {
    "country": [],
@@ -5738,7 +5995,10 @@
    ],
    "part": [
     "France"
-   ]
+   ],
+   "until": {
+    "France": "1962-07-03"
+   }
   },
   "Q26234937": {
    "country": [],
@@ -5964,7 +6224,8 @@
    ],
    "part": [
     "Communist Romania"
-   ]
+   ],
+   "until": {}
   },
   "Q26887143": {
    "country": [],
@@ -5999,7 +6260,8 @@
    ],
    "part": [
     "Realm of New Zealand"
-   ]
+   ],
+   "until": {}
   },
   "Q27": {
    "country": [],
@@ -6021,7 +6283,8 @@
    ],
    "part": [
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q271894": {
    "country": [
@@ -6048,7 +6311,8 @@
     "French colonial empire",
     "European colonies in Africa",
     "French Colonial Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q2721139": {
    "country": [
@@ -6072,7 +6336,8 @@
    ],
    "part": [
     "Spanish East Indies"
-   ]
+   ],
+   "until": {}
   },
   "Q27306": {
    "country": [
@@ -6097,7 +6362,8 @@
    ],
    "part": [
     "Prussia"
-   ]
+   ],
+   "until": {}
   },
   "Q2753015": {
    "country": [
@@ -6200,7 +6466,8 @@
    ],
    "part": [
     "Portuguese colonization of Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q28401203": {
    "country": [
@@ -6242,7 +6509,8 @@
    ],
    "part": [
     "Central Powers"
-   ]
+   ],
+   "until": {}
   },
   "Q29": {
    "country": [],
@@ -6265,7 +6533,8 @@
    ],
    "part": [
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q298": {
    "country": [],
@@ -6285,7 +6554,8 @@
    ],
    "part": [
     "Southern Cone"
-   ]
+   ],
+   "until": {}
   },
   "Q2980922": {
    "country": [
@@ -6325,7 +6595,8 @@
    ],
    "part": [
     "British North America"
-   ]
+   ],
+   "until": {}
   },
   "Q29999": {
    "country": [],
@@ -6348,7 +6619,8 @@
    ],
    "part": [
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q30": {
    "country": [],
@@ -6370,7 +6642,8 @@
    ],
    "part": [
     "North America"
-   ]
+   ],
+   "until": {}
   },
   "Q30059027": {
    "country": [
@@ -6395,7 +6668,8 @@
    ],
    "part": [
     "British West Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q3023340": {
    "country": [
@@ -6422,7 +6696,8 @@
    "part": [
     "Portuguese Empire",
     "Portuguese colonization of Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q3038": {
    "country": [
@@ -6443,7 +6718,8 @@
    ],
    "part": [
     "North Frisian Islands"
-   ]
+   ],
+   "until": {}
   },
   "Q3045696": {
    "country": [],
@@ -6479,7 +6755,8 @@
    ],
    "part": [
     "German colonial empire"
-   ]
+   ],
+   "until": {}
   },
   "Q30623": {
    "country": [],
@@ -6523,7 +6800,8 @@
    ],
    "part": [
     "Overseas France"
-   ]
+   ],
+   "until": {}
   },
   "Q31": {
    "country": [],
@@ -6542,6 +6820,27 @@
     "Belgien",
     "Bélgica",
     "Belgio"
+   ],
+   "part": []
+  },
+  "Q310293": {
+   "country": [],
+   "en": "Saar Protectorate",
+   "l": {
+    "de": "Saarprotektorat",
+    "en": "Saar Protectorate",
+    "es": "Protectorado del Sarre",
+    "fr": "Sarre",
+    "it": "Protettorato della Saar",
+    "pt": "Protectorado de Sarre"
+   },
+   "n": [
+    "Sarre",
+    "Saar Protectorate",
+    "Saarprotektorat",
+    "Protectorado del Sarre",
+    "Protettorato della Saar",
+    "Protectorado de Sarre"
    ],
    "part": []
   },
@@ -6640,7 +6939,8 @@
    ],
    "part": [
     "history of Southeast Asia"
-   ]
+   ],
+   "until": {}
   },
   "Q319984": {
    "country": [
@@ -6665,7 +6965,8 @@
    ],
    "part": [
     "Italian Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q32": {
    "country": [],
@@ -6712,7 +7013,8 @@
     "India",
     "First Portuguese Republic",
     "Estado Novo"
-   ]
+   ],
+   "until": {}
   },
   "Q326029": {
    "country": [],
@@ -6735,7 +7037,10 @@
    "part": [
     "German Reich",
     "German Confederation"
-   ]
+   ],
+   "until": {
+    "German Confederation": "1866-01-01"
+   }
   },
   "Q3298759": {
    "country": [
@@ -6758,7 +7063,8 @@
    ],
    "part": [
     "Banana Wars"
-   ]
+   ],
+   "until": {}
   },
   "Q33": {
    "country": [],
@@ -6782,7 +7088,8 @@
     "Fennoscandia",
     "Nordic countries",
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q33203529": {
    "country": [],
@@ -6799,7 +7106,8 @@
    ],
    "part": [
     "German colonial empire"
-   ]
+   ],
+   "until": {}
   },
   "Q3324486": {
    "country": [],
@@ -6883,7 +7191,8 @@
    ],
    "part": [
     "Overseas France"
-   ]
+   ],
+   "until": {}
   },
   "Q33946": {
    "country": [],
@@ -6929,7 +7238,8 @@
    "part": [
     "Nordic countries",
     "Scandinavia"
-   ]
+   ],
+   "until": {}
   },
   "Q34020": {
    "country": [],
@@ -6949,7 +7259,10 @@
     "Polynesia",
     "Realm of New Zealand",
     "New Zealand"
-   ]
+   ],
+   "until": {
+    "New Zealand": "1974-10-19"
+   }
   },
   "Q34266": {
    "country": [],
@@ -7037,7 +7350,8 @@
    ],
    "part": [
     "Thuringian states"
-   ]
+   ],
+   "until": {}
   },
   "Q347": {
    "country": [],
@@ -7056,7 +7370,10 @@
    "part": [
     "German Confederation",
     "European Economic Area"
-   ]
+   ],
+   "until": {
+    "German Confederation": "1866-01-01"
+   }
   },
   "Q3482103": {
    "country": [],
@@ -7134,7 +7451,27 @@
     "Nordic countries",
     "Kingdom of Denmark",
     "Scandinavia"
-   ]
+   ],
+   "until": {}
+  },
+  "Q3511905": {
+   "country": [
+    "Nigeria"
+   ],
+   "en": "First Nigerian Republic",
+   "l": {
+    "de": "I. Republik (Nigeria)",
+    "en": "First Nigerian Republic",
+    "fr": "Première République nigériane",
+    "pt": "Primeira República da Nigéria"
+   },
+   "n": [
+    "Première République nigériane",
+    "First Nigerian Republic",
+    "I. Republik (Nigeria)",
+    "Primeira República da Nigéria"
+   ],
+   "part": []
   },
   "Q3518791": {
    "country": [],
@@ -7170,7 +7507,8 @@
    ],
    "part": [
     "Libya"
-   ]
+   ],
+   "until": {}
   },
   "Q35555": {
    "country": [
@@ -7320,6 +7658,25 @@
    ],
    "part": []
   },
+  "Q370372": {
+   "country": [],
+   "en": "Emirate of Cyrenaica",
+   "l": {
+    "en": "Emirate of Cyrenaica",
+    "es": "Emirato de Cirenaica",
+    "fr": "émirat de Cyrénaïque",
+    "it": "Emirato di Cirenaica",
+    "pt": "Emirado de Cirenaica"
+   },
+   "n": [
+    "émirat de Cyrénaïque",
+    "Emirate of Cyrenaica",
+    "Emirato de Cirenaica",
+    "Emirato di Cirenaica",
+    "Emirado de Cirenaica"
+   ],
+   "part": []
+  },
   "Q370736": {
    "country": [
     "British Empire",
@@ -7346,7 +7703,8 @@
    ],
    "part": [
     "Southern Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q37102": {
    "country": [],
@@ -7411,7 +7769,8 @@
    ],
    "part": [
     "Pakistan"
-   ]
+   ],
+   "until": {}
   },
   "Q37362": {
    "country": [
@@ -7459,7 +7818,8 @@
    ],
    "part": [
     "British Malaya"
-   ]
+   ],
+   "until": {}
   },
   "Q3769": {
    "country": [
@@ -7486,7 +7846,8 @@
    "part": [
     "South America",
     "Latin America"
-   ]
+   ],
+   "until": {}
   },
   "Q38": {
    "country": [],
@@ -7508,7 +7869,8 @@
    ],
    "part": [
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q38610": {
    "country": [],
@@ -7552,7 +7914,8 @@
    ],
    "part": [
     "Allies of the First World War"
-   ]
+   ],
+   "until": {}
   },
   "Q39": {
    "country": [],
@@ -7575,7 +7938,8 @@
    ],
    "part": [
     "Central Europe"
-   ]
+   ],
+   "until": {}
   },
   "Q39072717": {
    "country": [
@@ -7595,7 +7959,8 @@
    ],
    "part": [
     "French colonial empire"
-   ]
+   ],
+   "until": {}
   },
   "Q39074482": {
    "country": [
@@ -7616,7 +7981,8 @@
    ],
    "part": [
     "French West Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q3916279": {
    "country": [
@@ -7642,7 +8008,33 @@
    "part": [
     "Portuguese Empire",
     "People's Republic of China"
-   ]
+   ],
+   "until": {
+    "Portuguese Empire": "1999-12-20"
+   }
+  },
+  "Q391980": {
+   "country": [
+    "Italy"
+   ],
+   "en": "Free Territory of Trieste",
+   "l": {
+    "de": "Freies Territorium Triest",
+    "en": "Free Territory of Trieste",
+    "es": "Territorio libre de Trieste",
+    "fr": "Territoire libre de Trieste",
+    "it": "Territorio Libero di Trieste",
+    "pt": "Território Livre de Trieste"
+   },
+   "n": [
+    "Territoire libre de Trieste",
+    "Free Territory of Trieste",
+    "Freies Territorium Triest",
+    "Territorio libre de Trieste",
+    "Territorio Libero di Trieste",
+    "Território Livre de Trieste"
+   ],
+   "part": []
   },
   "Q3929733": {
    "country": [],
@@ -7689,7 +8081,8 @@
     "Middle East",
     "West Asia",
     "Israeli-occupied territories"
-   ]
+   ],
+   "until": {}
   },
   "Q398": {
    "country": [],
@@ -7714,7 +8107,10 @@
     "European Union tax haven blacklist",
     "West Asia",
     "Gulf States"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-03-13"
+   }
   },
   "Q40": {
    "country": [],
@@ -7736,7 +8132,8 @@
    "part": [
     "Central Europe",
     "European Economic Area"
-   ]
+   ],
+   "until": {}
   },
   "Q404774": {
    "country": [
@@ -7802,7 +8199,8 @@
     "Australia and New Zealand",
     "Australasia",
     "Commonwealth of Nations"
-   ]
+   ],
+   "until": {}
   },
   "Q41": {
    "country": [],
@@ -7843,7 +8241,8 @@
    "part": [
     "Latin America",
     "Southern Cone"
-   ]
+   ],
+   "until": {}
   },
   "Q4154364": {
    "country": [
@@ -7885,7 +8284,8 @@
    ],
    "part": [
     "Latin America"
-   ]
+   ],
+   "until": {}
   },
   "Q422065": {
    "country": [],
@@ -7954,7 +8354,26 @@
     "Mediterranean Basin",
     "Black Sea Basin",
     "Eurasia"
-   ]
+   ],
+   "until": {}
+  },
+  "Q431731": {
+   "country": [],
+   "en": "Tanganyika",
+   "l": {
+    "de": "Tanganjika",
+    "en": "Tanganyika",
+    "es": "Tanganica",
+    "fr": "Tanganyika",
+    "it": "Tanganica",
+    "pt": "Tanganica"
+   },
+   "n": [
+    "Tanganyika",
+    "Tanganjika",
+    "Tanganica"
+   ],
+   "part": []
   },
   "Q43287": {
    "country": [],
@@ -8038,7 +8457,8 @@
    ],
    "part": [
     "South-West Europe"
-   ]
+   ],
+   "until": {}
   },
   "Q45670": {
    "country": [],
@@ -8060,7 +8480,10 @@
    ],
    "part": [
     "United Kingdom of Portugal, Brazil and the Algarves"
-   ]
+   ],
+   "until": {
+    "United Kingdom of Portugal, Brazil and the Algarves": "1822-00-00"
+   }
   },
   "Q467627": {
    "country": [],
@@ -8368,7 +8791,8 @@
    ],
    "part": [
     "French West Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q5148517": {
    "country": [
@@ -8460,6 +8884,27 @@
    ],
    "part": []
   },
+  "Q523435": {
+   "country": [],
+   "en": "United States of Indonesia",
+   "l": {
+    "de": "Vereinigte Staaten von Indonesien",
+    "en": "United States of Indonesia",
+    "es": "Estados Unidos de Indonesia",
+    "fr": "République des États-Unis d'Indonésie",
+    "it": "Stati Uniti d'Indonesia",
+    "pt": "Estados Unidos da Indonésia"
+   },
+   "n": [
+    "République des États-Unis d'Indonésie",
+    "United States of Indonesia",
+    "Vereinigte Staaten von Indonesien",
+    "Estados Unidos de Indonesia",
+    "Stati Uniti d'Indonesia",
+    "Estados Unidos da Indonésia"
+   ],
+   "part": []
+  },
   "Q5255160": {
    "country": [],
    "en": "Demerara-Essequibo",
@@ -8514,7 +8959,10 @@
    ],
    "part": [
     "German Confederation"
-   ]
+   ],
+   "until": {
+    "German Confederation": "1866-00-00"
+   }
   },
   "Q531783": {
    "country": [],
@@ -8536,7 +8984,8 @@
    ],
    "part": [
     "Thuringian states"
-   ]
+   ],
+   "until": {}
   },
   "Q5362837": {
    "country": [],
@@ -8575,6 +9024,27 @@
     "Imperio de Tukulor",
     "impero Tekrur",
     "Império Tuculor"
+   ],
+   "part": []
+  },
+  "Q540194": {
+   "country": [],
+   "en": "United Nations Temporary Executive Authority",
+   "l": {
+    "de": "United Nations Security Force in West New Guinea",
+    "en": "United Nations Temporary Executive Authority",
+    "es": "UNTEA",
+    "fr": "Autorité exécutive temporaire des Nations unies",
+    "it": "UNSF",
+    "pt": "Autoridade Executiva Temporária das Nações Unidas"
+   },
+   "n": [
+    "Autorité exécutive temporaire des Nations unies",
+    "United Nations Temporary Executive Authority",
+    "United Nations Security Force in West New Guinea",
+    "UNTEA",
+    "UNSF",
+    "Autoridade Executiva Temporária das Nações Unidas"
    ],
    "part": []
   },
@@ -8722,7 +9192,8 @@
    "part": [
     "Bizone",
     "Trizone"
-   ]
+   ],
+   "until": {}
   },
   "Q55306": {
    "country": [],
@@ -8881,7 +9352,8 @@
    "part": [
     "European Union tax haven blacklist",
     "Caribbean"
-   ]
+   ],
+   "until": {}
   },
   "Q5788450": {
    "country": [
@@ -8960,7 +9432,8 @@
    ],
    "part": [
     "British Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q5864743": {
    "country": [],
@@ -8979,7 +9452,8 @@
    ],
    "part": [
     "history of Haiti"
-   ]
+   ],
+   "until": {}
   },
   "Q5900156": {
    "country": [
@@ -8996,7 +9470,8 @@
    ],
    "part": [
     "history of Peru"
-   ]
+   ],
+   "until": {}
   },
   "Q590743": {
    "country": [
@@ -9016,7 +9491,8 @@
    ],
    "part": [
     "European colonies in Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q600018": {
    "country": [
@@ -9113,6 +9589,29 @@
     "Deuxième République (République dominicaine)",
     "Second Republic",
     "Segunda República (República Dominicana)"
+   ],
+   "part": []
+  },
+  "Q616221": {
+   "country": [
+    "Italian Somaliland"
+   ],
+   "en": "Trust Territory of Somalia",
+   "l": {
+    "de": "Italienisches Treuhandgebiet Somalia",
+    "en": "Trust Territory of Somalia",
+    "es": "Fideicomiso de Somalia",
+    "fr": "territoire sous tutelle de la Somalie sous administration italienne",
+    "it": "Amministrazione fiduciaria italiana della Somalia",
+    "pt": "Protetorado da Somalilândia"
+   },
+   "n": [
+    "territoire sous tutelle de la Somalie sous administration italienne",
+    "Trust Territory of Somalia",
+    "Italienisches Treuhandgebiet Somalia",
+    "Fideicomiso de Somalia",
+    "Amministrazione fiduciaria italiana della Somalia",
+    "Protetorado da Somalilândia"
    ],
    "part": []
   },
@@ -9220,7 +9719,8 @@
    ],
    "part": [
     "Thuringian states"
-   ]
+   ],
+   "until": {}
   },
   "Q63158027": {
    "country": [],
@@ -9265,7 +9765,8 @@
    ],
    "part": [
     "Thuringian states"
-   ]
+   ],
+   "until": {}
   },
   "Q6420545": {
    "country": [
@@ -9453,7 +9954,8 @@
     "Australasia",
     "Australia and New Zealand",
     "Realm of New Zealand"
-   ]
+   ],
+   "until": {}
   },
   "Q666893": {
    "country": [
@@ -9511,7 +10013,8 @@
    "part": [
     "German West Africa",
     "German colonial empire"
-   ]
+   ],
+   "until": {}
   },
   "Q672": {
    "country": [],
@@ -9529,7 +10032,8 @@
    ],
    "part": [
     "Polynesia"
-   ]
+   ],
+   "until": {}
   },
   "Q6740997": {
    "country": [],
@@ -9590,7 +10094,8 @@
    ],
    "part": [
     "German colonial empire"
-   ]
+   ],
+   "until": {}
   },
   "Q675322": {
    "country": [
@@ -9627,7 +10132,8 @@
    ],
    "part": [
     "Polynesia"
-   ]
+   ],
+   "until": {}
   },
   "Q684030": {
    "country": [],
@@ -9671,7 +10177,8 @@
    ],
    "part": [
     "Melanesia"
-   ]
+   ],
+   "until": {}
   },
   "Q686": {
    "country": [],
@@ -9690,7 +10197,8 @@
    "part": [
     "Melanesia",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {}
   },
   "Q686965": {
    "country": [
@@ -9733,7 +10241,8 @@
    "part": [
     "Oceania",
     "Melanesia"
-   ]
+   ],
+   "until": {}
   },
   "Q693669": {
    "country": [
@@ -9760,7 +10269,8 @@
    ],
    "part": [
     "Oldenburg"
-   ]
+   ],
+   "until": {}
   },
   "Q694269": {
    "country": [],
@@ -9799,7 +10309,10 @@
    "part": [
     "Micronesia",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-02-10"
+   }
   },
   "Q695316": {
    "country": [],
@@ -9821,7 +10334,8 @@
    ],
    "part": [
     "Thuringian states"
-   ]
+   ],
+   "until": {}
   },
   "Q696241": {
    "country": [],
@@ -9862,7 +10376,8 @@
    ],
    "part": [
     "Micronesia"
-   ]
+   ],
+   "until": {}
   },
   "Q69808": {
    "country": [
@@ -9933,7 +10448,8 @@
    ],
    "part": [
     "German colonial empire"
-   ]
+   ],
+   "until": {}
   },
   "Q701914": {
    "country": [],
@@ -9956,7 +10472,8 @@
    ],
    "part": [
     "Axis occupation of Serbia"
-   ]
+   ],
+   "until": {}
   },
   "Q704300": {
    "country": [
@@ -10002,7 +10519,8 @@
    ],
    "part": [
     "Palestine"
-   ]
+   ],
+   "until": {}
   },
   "Q70802": {
    "country": [
@@ -10051,7 +10569,10 @@
     "European Union tax haven blacklist",
     "European Union tax haven blacklist",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-03-13"
+   }
   },
   "Q710": {
    "country": [],
@@ -10071,7 +10592,8 @@
    "part": [
     "Micronesia",
     "Polynesia"
-   ]
+   ],
+   "until": {}
   },
   "Q71092": {
    "country": [
@@ -10117,7 +10639,8 @@
    "part": [
     "European Union tax haven blacklist",
     "Melanesia"
-   ]
+   ],
+   "until": {}
   },
   "Q713750": {
    "country": [],
@@ -10141,7 +10664,8 @@
    "part": [
     "history of Germany (1945–1990)",
     "history of Germany"
-   ]
+   ],
+   "until": {}
   },
   "Q713768": {
    "country": [],
@@ -10313,7 +10837,8 @@
    "part": [
     "Latin America",
     "Southern Cone"
-   ]
+   ],
+   "until": {}
   },
   "Q734": {
    "country": [],
@@ -10352,7 +10877,8 @@
     "Americas",
     "Hispanic America",
     "Latin America"
-   ]
+   ],
+   "until": {}
   },
   "Q738144": {
    "country": [],
@@ -10418,7 +10944,8 @@
    "part": [
     "Latin America",
     "Ibero-America"
-   ]
+   ],
+   "until": {}
   },
   "Q746558": {
    "country": [
@@ -10486,7 +11013,8 @@
    "part": [
     "Latin America",
     "Andean Community"
-   ]
+   ],
+   "until": {}
   },
   "Q750583": {
    "country": [
@@ -10558,7 +11086,8 @@
    "part": [
     "Lesser Antilles",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {}
   },
   "Q7559152": {
    "country": [
@@ -10602,7 +11131,8 @@
    ],
    "part": [
     "Lesser Antilles"
-   ]
+   ],
+   "until": {}
   },
   "Q760": {
    "country": [],
@@ -10626,7 +11156,10 @@
     "Lesser Antilles",
     "Windward Islands",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-03-13"
+   }
   },
   "Q76048": {
    "country": [],
@@ -10726,7 +11259,10 @@
    "part": [
     "Lesser Antilles",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-05-25"
+   }
   },
   "Q763141": {
    "country": [
@@ -10765,7 +11301,8 @@
    "part": [
     "Dutch Empire",
     "Dutch Guiana"
-   ]
+   ],
+   "until": {}
   },
   "Q766": {
    "country": [],
@@ -10786,7 +11323,10 @@
    ],
    "part": [
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2023-02-00"
+   }
   },
   "Q769": {
    "country": [],
@@ -10808,7 +11348,10 @@
     "Lesser Antilles",
     "Windward Antilles",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-01-23"
+   }
   },
   "Q77": {
    "country": [],
@@ -10829,7 +11372,10 @@
     "Latin America",
     "Southern Cone",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2023-02-00"
+   }
   },
   "Q770833": {
    "country": [
@@ -10854,7 +11400,8 @@
    ],
    "part": [
     "European colonies in Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q778": {
    "country": [],
@@ -10873,7 +11420,10 @@
    ],
    "part": [
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-05-25"
+   }
   },
   "Q779011": {
    "country": [],
@@ -10917,7 +11467,8 @@
    "part": [
     "Commonwealth of Nations",
     "Lesser Antilles"
-   ]
+   ],
+   "until": {}
   },
   "Q784": {
    "country": [],
@@ -10938,7 +11489,10 @@
     "Lesser Antilles",
     "Windward Islands",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2019-06-14"
+   }
   },
   "Q785": {
    "country": [],
@@ -10953,7 +11507,8 @@
    "part": [
     "British Islands",
     "Northern Europe"
-   ]
+   ],
+   "until": {}
   },
   "Q7855428": {
    "country": [],
@@ -10986,7 +11541,8 @@
    ],
    "part": [
     "Latin America"
-   ]
+   ],
+   "until": {}
   },
   "Q7886026": {
    "country": [],
@@ -11048,7 +11604,8 @@
    "part": [
     "Middle East",
     "West Asia"
-   ]
+   ],
+   "until": {}
   },
   "Q790": {
    "country": [],
@@ -11068,7 +11625,8 @@
    ],
    "part": [
     "Latin America"
-   ]
+   ],
+   "until": {}
   },
   "Q792": {
    "country": [],
@@ -11087,7 +11645,8 @@
    ],
    "part": [
     "Latin America"
-   ]
+   ],
+   "until": {}
   },
   "Q794": {
    "country": [],
@@ -11108,7 +11667,8 @@
    ],
    "part": [
     "Middle East"
-   ]
+   ],
+   "until": {}
   },
   "Q795427": {
    "country": [
@@ -11151,7 +11711,8 @@
    ],
    "part": [
     "Middle East"
-   ]
+   ],
+   "until": {}
   },
   "Q796583": {
    "country": [],
@@ -11218,6 +11779,27 @@
    ],
    "part": []
   },
+  "Q798431": {
+   "country": [],
+   "en": "Republic of Dahomey",
+   "l": {
+    "de": "Republik Dahomey",
+    "en": "Republic of Dahomey",
+    "es": "República de Dahomey",
+    "fr": "République du Dahomey",
+    "it": "Repubblica del Dahomey",
+    "pt": "República do Dahomey"
+   },
+   "n": [
+    "République du Dahomey",
+    "Republic of Dahomey",
+    "Republik Dahomey",
+    "República de Dahomey",
+    "Repubblica del Dahomey",
+    "República do Dahomey"
+   ],
+   "part": []
+  },
   "Q800": {
    "country": [],
    "en": "Costa Rica",
@@ -11235,7 +11817,8 @@
    "part": [
     "Latin America",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {}
   },
   "Q800236": {
    "country": [
@@ -11278,7 +11861,8 @@
     "Middle East",
     "West Asia",
     "Asia"
-   ]
+   ],
+   "until": {}
   },
   "Q804": {
    "country": [],
@@ -11300,7 +11884,10 @@
     "Continental Central America",
     "European Union tax haven blacklist",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-01-23"
+   }
   },
   "Q807068": {
    "country": [
@@ -11344,7 +11931,8 @@
    "part": [
     "Middle East",
     "Arab world"
-   ]
+   ],
+   "until": {}
   },
   "Q816709": {
    "country": [],
@@ -11385,7 +11973,8 @@
    "part": [
     "Middle East",
     "Gulf States"
-   ]
+   ],
+   "until": {}
   },
   "Q822": {
    "country": [],
@@ -11409,7 +11998,8 @@
     "Middle East",
     "West Asia",
     "Asia"
-   ]
+   ],
+   "until": {}
   },
   "Q825489": {
    "country": [
@@ -11496,7 +12086,31 @@
    ],
    "part": [
     "Yugoslavia"
-   ]
+   ],
+   "until": {}
+  },
+  "Q834486": {
+   "country": [
+    "South Arabia"
+   ],
+   "en": "Federation of South Arabia",
+   "l": {
+    "de": "Südarabische Föderation",
+    "en": "Federation of South Arabia",
+    "es": "Federación de Arabia del Sur",
+    "fr": "Fédération d'Arabie du Sud",
+    "it": "Federazione dell'Arabia Meridionale",
+    "pt": "Federação da Arábia do Sul"
+   },
+   "n": [
+    "Fédération d'Arabie du Sud",
+    "Federation of South Arabia",
+    "Südarabische Föderation",
+    "Federación de Arabia del Sur",
+    "Federazione dell'Arabia Meridionale",
+    "Federação da Arábia do Sul"
+   ],
+   "part": []
   },
   "Q83572": {
    "country": [
@@ -11619,7 +12233,8 @@
     "European Union tax haven blacklist",
     "West Asia",
     "Gulf States"
-   ]
+   ],
+   "until": {}
   },
   "Q842794": {
    "country": [],
@@ -11642,7 +12257,8 @@
    ],
    "part": [
     "Communist Romania"
-   ]
+   ],
+   "until": {}
   },
   "Q846": {
    "country": [],
@@ -11664,7 +12280,8 @@
     "West Asia",
     "Middle East",
     "Gulf States"
-   ]
+   ],
+   "until": {}
   },
   "Q849623": {
    "country": [],
@@ -11711,7 +12328,8 @@
     "West Asia",
     "Arab states of the Persian Gulf",
     "Arab world"
-   ]
+   ],
+   "until": {}
   },
   "Q853348": {
    "country": [],
@@ -11844,7 +12462,8 @@
    ],
    "part": [
     "China"
-   ]
+   ],
+   "until": {}
   },
   "Q869": {
    "country": [],
@@ -11866,7 +12485,8 @@
    "part": [
     "Mainland Southeast Asia",
     "ASEAN"
-   ]
+   ],
+   "until": {}
   },
   "Q8733": {
    "country": [],
@@ -11890,7 +12510,8 @@
    "part": [
     "Ming Qing",
     "Late Imperial China"
-   ]
+   ],
+   "until": {}
   },
   "Q876185": {
    "country": [
@@ -11915,7 +12536,8 @@
    ],
    "part": [
     "European colonies in Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q878": {
    "country": [],
@@ -11942,7 +12564,10 @@
     "European Union tax haven blacklist",
     "West Asia",
     "Gulf States"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-01-23"
+   }
   },
   "Q878461": {
    "country": [
@@ -11977,7 +12602,8 @@
    ],
    "part": [
     "Mainland Southeast Asia"
-   ]
+   ],
+   "until": {}
   },
   "Q884": {
    "country": [],
@@ -12001,7 +12627,10 @@
    "part": [
     "MIKTA",
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-01-23"
+   }
   },
   "Q887803": {
    "country": [],
@@ -12066,7 +12695,8 @@
    ],
    "part": [
     "Portuguese colonization of Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q889884": {
    "country": [],
@@ -12228,7 +12858,8 @@
    ],
    "part": [
     "Portuguese-speaking African countries"
-   ]
+   ],
+   "until": {}
   },
   "Q917": {
    "country": [],
@@ -12272,7 +12903,8 @@
    ],
    "part": [
     "British West Indies"
-   ]
+   ],
+   "until": {}
   },
   "Q918132": {
    "country": [],
@@ -12295,7 +12927,8 @@
    ],
    "part": [
     "Napoleonic Wars"
-   ]
+   ],
+   "until": {}
   },
   "Q918153": {
    "country": [
@@ -12320,7 +12953,8 @@
    ],
    "part": [
     "British Empire"
-   ]
+   ],
+   "until": {}
   },
   "Q918861": {
    "country": [
@@ -12362,7 +12996,8 @@
    ],
    "part": [
     "Borneo"
-   ]
+   ],
+   "until": {}
   },
   "Q924": {
    "country": [],
@@ -12534,7 +13169,10 @@
    ],
    "part": [
     "European Union tax haven blacklist"
-   ]
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-01-23"
+   }
   },
   "Q950240": {
    "country": [
@@ -12578,7 +13216,8 @@
    ],
    "part": [
     "Southern Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q953432": {
    "country": [],
@@ -12639,7 +13278,32 @@
    ],
    "part": [
     "Southern Africa"
-   ]
+   ],
+   "until": {}
+  },
+  "Q955457": {
+   "country": [
+    "Dominican Republic"
+   ],
+   "en": "Dominican Civil War",
+   "l": {
+    "de": "Dominikanischer Bürgerkrieg",
+    "en": "Dominican Civil War",
+    "es": "guerra civil dominicana",
+    "fr": "guerre civile dominicaine de 1965",
+    "pt": "Guerra Civil na República Dominicana de 1965"
+   },
+   "n": [
+    "guerre civile dominicaine de 1965",
+    "Dominican Civil War",
+    "Dominikanischer Bürgerkrieg",
+    "guerra civil dominicana",
+    "Guerra Civil na República Dominicana de 1965"
+   ],
+   "part": [
+    "Cold War"
+   ],
+   "until": {}
   },
   "Q956357": {
    "country": [],
@@ -12704,7 +13368,8 @@
    "part": [
     "Latin America",
     "MIKTA"
-   ]
+   ],
+   "until": {}
   },
   "Q96028967": {
    "country": [],
@@ -12761,7 +13426,8 @@
    ],
    "part": [
     "Southern Africa"
-   ]
+   ],
+   "until": {}
   },
   "Q96372444": {
    "country": [],
@@ -12810,7 +13476,8 @@
    ],
    "part": [
     "Economic Community of the Great Lakes Countries"
-   ]
+   ],
+   "until": {}
   },
   "Q967246": {
    "country": [],
@@ -12853,7 +13520,8 @@
     "British Islands",
     "Celtic nations",
     "Northern Europe"
-   ]
+   ],
+   "until": {}
   },
   "Q970": {
    "country": [],
@@ -12937,7 +13605,10 @@
    ],
    "part": [
     "French colonial empire"
-   ]
+   ],
+   "until": {
+    "French colonial empire": "1977-06-23"
+   }
   },
   "Q97704156": {
    "country": [],
@@ -12984,7 +13655,12 @@
     "Portuguese Empire",
     "Spanish Empire",
     "Portuguese-speaking African countries"
-   ]
+   ],
+   "until": {
+    "European colonies in Africa": "1968-00-00",
+    "Portuguese Empire": "1778-00-00",
+    "Spanish Empire": "1968-00-00"
+   }
   },
   "Q986822": {
    "country": [],
@@ -13018,7 +13694,8 @@
    ],
    "part": [
     "British North America"
-   ]
+   ],
+   "until": {}
   }
  },
  "languages": {
