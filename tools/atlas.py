@@ -3624,7 +3624,15 @@ def build(
     names = cache.step(_names, all_regions, whole, *states.values()).get()
     present = shipped(PRESENT)
     # (every outline stored by delta: encoded; ways.json's nodes are no line, names.json none)
-    present |= {"atlas.json": _outlines({k: v for k, v in world_data.items() if k != "years"})}
+    # (each country's name point, ways.json's, in atlas.json too: a map naming its countries reads
+    # no ways.json, three times larger, unless it has routes or flows)
+    points = {code: c["at"] for code, c in made["ways.json"].get()["countries"].items()}
+    countries = {
+        code: c | ({"at": points[code]} if code in points else {}) for code, c in world_data["countries"].items()
+    }
+    present |= {
+        "atlas.json": _outlines({k: v for k, v in world_data.items() if k != "years"} | {"countries": countries})
+    }
     present |= {
         name: (_text if name == "ways.json" else _outlines)(step.get())
         for name, step in made.items()

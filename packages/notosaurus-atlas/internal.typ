@@ -1891,7 +1891,6 @@
     if names == auto and shown-by.join(default: ()).dedup().len() < 2 { () } else { listed.dedup(key: ((_, c, _)) => c) }
   }
   if to-name.len() > 0 {
-    let inmost = if past { none } else { json("ways.json").countries }
     for (name, code, asked) in to-name {
       if asked and quiet("countries", name) { continue }
       let c = all.at(code)
@@ -1899,7 +1898,9 @@
       // (a past state's name, as Wikidata's French writes it, "royaume de Saxe": on the map
       // with a capital, as every name there)
       let name = if past and name.len() > 0 { let cs = name.clusters(); upper(cs.first()) + cs.slice(1).join(default: "") } else { name }
-      let at = if past { c.at } else if inmost != none and code in inmost { inmost.at(code).at } else {
+      // (its name's point: atlas.json's, a past state's alike; ways.json, three times larger, read
+      // only for routes and flows)
+      let at = if "at" in c { c.at } else {
         ((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)
       }
       // (its place out of the frame, a frame cut on another place or a map centred on a pole:

@@ -1975,3 +1975,18 @@ def test_the_countries_are_drawn_at_1_10m_on_valid_outlines():
     kazakhstan = shapely.union_all([shapely.Polygon([(x / 100, y / 100) for x, y in r]) for r in countries["KAZ"]["r"]])
     assert kazakhstan.contains(shapely.Point(63.3, 45.9))  # (Baikonur)
     assert read_data(folder / "ways.json")["joined"]
+
+
+def test_a_countrys_name_point_is_in_atlas_json():
+    """A map naming its countries read ways.json (its largest file, 2.7 MB) for their name
+    points alone: France and Spain named took 2.8 s, 1 s without. Each country's point is in
+    atlas.json too, ways.json's own; a map with no route nor flow never reads ways.json."""
+    folder, _ = _atlas_folder()
+    countries = read_data(folder / "atlas.json")["countries"]
+    ways = read_data(folder / "ways.json")["countries"]
+    assert all("at" in c for c in countries.values())
+    assert {code: c["at"] for code, c in countries.items() if code in ways} == {
+        code: w["at"] for code, w in ways.items() if code in countries
+    }
+    internal = (ROOT / "packages" / "notosaurus-atlas" / "internal.typ").read_text(encoding="utf-8")
+    assert internal.count('json("ways.json")') == 1  # (read-routes' and read-flows' only)
