@@ -30,11 +30,13 @@
 }
 // A file of places (rivers.json, reliefs.json, waters.json), read back
 #let places-file(name) = json(name).map(unpack)
-// A country's regions (regions/<code>.json), read back
+// A country's regions (regions/<code>.json), read back; its outline as they draw it (their
+// union's outer rings: "outline"), none in a file made before it
 #let regions-file(code) = {
   let file = json("regions/" + code + ".json")
   file.units = file.units.map(unpack)
   file.groups = file.groups.map(unpack)
+  file.outline = unpack(file.at("outline", default: (r: ()))).r
   file
 }
 // Outlines by code (coarse.json, a past layer's coarse), read back
@@ -1633,7 +1635,13 @@
   // its neighbours'; its full one else (a country, a region, an inset)
   let coarse = pole != none or fx1 - fx0 >= COARSE * s
   let coarse-of = if coarse { coarse-outlines(year, history) } else { (:) }
-  let outline(code) = coarse-of.at(code, default: all.at(code).r)
+  // (a country whose regions are drawn: the outline they make, their edges' own points; its
+  // own, another source's coarser line, ran beside them, the regions over it here and there)
+  let regioned = if past or coarse { () } else { (areas + group-areas).map(a => a.at.code).dedup() }
+  let outline(code) = {
+    let own = if code in regioned { regions-file(code).outline } else { () }
+    if own.len() > 0 { own } else { coarse-of.at(code, default: all.at(code).r) }
+  }
   // A country as the map draws it: its outline without its own copy of a far part the atlas
   // has as a place of its own (France's La Réunion, Portugal's Azores: Natural Earth's
   // countries hold them, coarse), and those parts on their own outline instead, in its style:

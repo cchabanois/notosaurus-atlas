@@ -1905,3 +1905,39 @@ def test_a_border_two_countries_share_drawn_once_on_the_same_points():
     common, apart, iran = kept
     assert common > 20 and iran < common, kept  # (a scale where points are left out)
     assert apart <= 1, kept  # (one at most: the cell at their border's end, a third country's there)
+
+
+def _vertices(svg: str, stroke: str) -> list[tuple[float, float]]:
+    """The vertices of every path outlined in `stroke`, in points (Typst's relative m, l, h, v)."""
+    found = []
+    for d in re.findall(rf'<path[^>]*stroke="{stroke}"[^>]*\sd="([^"]+)"', svg):
+        x = y = 0.0
+        command = ""
+        tokens = re.findall(r"[MmLlHhVvZz]|-?[\d.]+(?:e-?\d+)?", d)
+        i = 0
+        while i < len(tokens):
+            if tokens[i].isalpha():
+                command, i = tokens[i], i + 1
+                continue
+            if command in "MmLl":
+                dx, dy = float(tokens[i]), float(tokens[i + 1])
+                x, y = (x + dx, y + dy) if command.islower() else (dx, dy)
+                i += 2
+            elif command in "Hh":
+                x, i = (x if command == "h" else 0) + float(tokens[i]), i + 1
+            else:
+                y, i = (y if command == "v" else 0) + float(tokens[i]), i + 1
+            found.append((round(x, 2), round(y, 2)))
+    return found
+
+
+def test_a_country_whose_regions_are_drawn_outlined_as_they_make_it():
+    """France's regions drawn, its black outline was its own (Natural Earth's 1:50m country,
+    simplified alone): a coarser line beside the regions' (1:10m, simplified together), the
+    regions over it here and there. Its outline now the one its regions make (their union's
+    outer rings, regions/<code>.json's "outline"): its points theirs."""
+    svg = compile_svg('#map(countries: "France", regions: ("Bretagne", "Normandie"), labels: false)')
+    outline = _vertices(svg, "#000000")
+    regions = set(_vertices(svg, "#969696"))
+    shared = sum(1 for v in outline if v in regions)
+    assert len(outline) > 100 and shared / len(outline) > 0.9, (len(outline), shared)
