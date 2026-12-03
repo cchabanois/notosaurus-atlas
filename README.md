@@ -76,6 +76,9 @@ The packages are not on Typst Universe yet.
 
 ## Documentation
 
+- [How a map is made](docs/how-it-works.md): from `#map(...)` to the map on the page, step by
+  step (the data built once, then the map function: names found, frame, projection, shapes,
+  names placed), each step with the function that does it.
 - Each package's README: [notosaurus-atlas](packages/notosaurus-atlas/README.md) (every
   parameter in a table), [notosaurus-atlas-history](packages/notosaurus-atlas-history/README.md)
   (the years it has).
