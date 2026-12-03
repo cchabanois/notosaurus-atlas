@@ -492,3 +492,25 @@ def test_a_past_states_coast_is_todays_not_its_waters():
         corsica = next(g for g in land.values() if g.contains(shapely.Point(9.15, 42.2)))
         sardinia = next(g for g in land.values() if g.contains(shapely.Point(9.0, 40.0)))
         assert corsica.intersection(strait).distance(sardinia.intersection(strait)) > 0.05, layer.name
+
+
+def test_two_past_states_share_their_border_on_the_same_points():
+    """A year's states were simplified each alone: France's and Italy's border in 1914, cut to
+    today's coast, drawn as two lines a little apart where it meets the sea (Menton). The
+    year's states simplified together now: France's points along its border with Italy are
+    Italy's."""
+    import shapely
+
+    states = read_data(atlas_folder(PAST) / "borders" / "1914.json")["countries"]
+
+    def named(name):
+        return next(s for s in states.values() if name in s["n"])
+
+    france, italy = named("French Third Republic"), named("Kingdom of Italy")
+    italy_points = {(x, y) for r in italy["r"] for x, y in r}
+    italy_land = shapely.union_all([shapely.Polygon(r) for r in italy["r"] if len(r) >= 3])
+    # (France's points on Italy's outline: on its border, not its coast nearby)
+    on_border = [(x, y) for r in france["r"] for x, y in r if italy_land.boundary.distance(shapely.Point(x, y)) < 0.5]
+    assert len(on_border) > 10
+    shared = sum(1 for q in on_border if q in italy_points)
+    assert shared / len(on_border) > 0.95, (shared, len(on_border))
