@@ -325,7 +325,8 @@ def _land():
             for r in c["r"]
         ]
     )
-    parts = [shapely.Polygon(g.exterior) for g in getattr(land, "geoms", [land]) if g.area >= atlas.SEA_ISLAND]
+    # (a land's holes water: its lakes, a sea a closed passage leads into, the Black Sea)
+    parts = [g for g in getattr(land, "geoms", [land]) if g.area >= atlas.SEA_ISLAND]
     whole = shapely.union_all(parts)
     return shapely.union_all([shapely.affinity.translate(whole, dx) for dx in (-360, 0, 360)])
 
@@ -357,22 +358,30 @@ def _land():
 )
 def test_a_sea_route_goes_by_sea(route, check):
     """A sea route's way is computed over the sea: none of its legs crosses land, but a port's
-    way in from its coast (a city a little inland, up its river's mouth)."""
+    way in from its coast (a city a little inland, up its river's mouth: to its port, and from
+    there to the nodes it sees) and a passage the land closes, joined (the Bosporus at 1:10m:
+    ways.json's "joined")."""
     import shapely
 
     land = _land()
     (way,) = _ways(route)
     folder, _ = _atlas_folder()
     cities = {(c["x"] / 100, c["y"] / 100) for c in read_data(folder / "atlas.json")["cities"]}
+    ways = read_data(folder / "ways.json")
+    cities |= {(p[0] / 100, p[1] / 100) for p in ways["cities"] if p}
+    joined = {
+        frozenset((ways["p"][i][0] / 100, ways["p"][i][1] / 100) for i in pair) for pair in ways.get("joined", [])
+    }
     # (a port's way in, a canal's from end to end: over land)
     seen = lambda p: (round((p[0] + 180) % 360 - 180, 2), p[1])  # noqa: E731  (across the 180th meridian)
     legs = [
         shapely.LineString((a, b))
         for a, b in itertools.pairwise(way)
-        if seen(a) not in cities and seen(b) not in cities
+        if seen(a) not in cities and seen(b) not in cities and frozenset((seen(a), seen(b))) not in joined
     ]
     assert len(legs) > 3
-    assert not any(leg.crosses(land) or leg.within(land) for leg in legs)
+    # (a leg touching a coast at a point, shorter over it than the atlas's grid: not over land)
+    assert not any(leg.within(land) or leg.intersection(land).length > 0.01 for leg in legs)
     assert check(way)
 
 
@@ -1431,7 +1440,9 @@ def test_a_country_out_of_the_frame_is_not_named():
     """A frame cut on another place (Corsica) or a map centred on a pole: a country whose place
     the frame leaves out is not named, as a city out of it is not; its name was moved into the
     frame's corner, or onto another land (the United States written on Canada)."""
-    corsica = '#map(countries: ("France", "Spain", "Italy"), frame: "Corse"'
+    # (France's and Spain's points out of a frame on Corsica; Italy's, central Italy's, within
+    # it at 1:10m: named there, on its land)
+    corsica = '#map(countries: ("France", "Spain"), frame: "Corse"'
     assert compile_svg(corsica + ")") == compile_svg(corsica + ", labels: (countries: false))")
     arctic = compile_svg('#map(pole: "north", countries: ("Canada", "United States", "Russia"))')
     assert len(_labels(arctic)) == 2  # (Canada, Russia)
@@ -1941,3 +1952,26 @@ def test_a_country_whose_regions_are_drawn_outlined_as_they_make_it():
     regions = set(_vertices(svg, "#969696"))
     shared = sum(1 for v in outline if v in regions)
     assert len(outline) > 100 and shared / len(outline) > 0.9, (len(outline), shared)
+
+
+def test_the_countries_are_drawn_at_1_10m_on_valid_outlines():
+    """The countries on Natural Earth's 1:10m shapes (1:50m's list): their outlines, on the
+    atlas's grid, never cross themselves (each point rounded alone made 30 of them do,
+    Norway's and Canada's among them); a unit 1:10m alone cuts out is its country's
+    (Baikonur, Kazakhstan's); a passage the grid closes is joined for the sea routes (the
+    Bosporus: the Black Sea's ports reached)."""
+    import shapely
+
+    folder, _ = _atlas_folder()
+    countries = read_data(folder / "atlas.json")["countries"]
+    crossing = [
+        code
+        for code, c in countries.items()
+        if any(len(r) >= 3 and not shapely.Polygon([(x / 100, y / 100) for x, y in r]).is_valid for r in c["r"])
+    ]
+    assert crossing == []
+    norway = sum(len(r) for r in countries["NOR"]["r"])
+    assert norway > 2000  # (1:50m's: some 900)
+    kazakhstan = shapely.union_all([shapely.Polygon([(x / 100, y / 100) for x, y in r]) for r in countries["KAZ"]["r"]])
+    assert kazakhstan.contains(shapely.Point(63.3, 45.9))  # (Baikonur)
+    assert read_data(folder / "ways.json")["joined"]

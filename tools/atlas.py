@@ -101,7 +101,11 @@ PACKAGES = {name: ROOT / "packages" / name for name in (PRESENT, PAST)}
 TOMLS = {name: (folder / "typst.toml").read_text(encoding="utf-8") for name, folder in PACKAGES.items()}
 VERSION = tomllib.loads(TOMLS[PRESENT])["package"]["version"]
 SOURCE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/"
-COUNTRIES = "ne_50m_admin_0_countries.geojson"  # 1:50m: a country's shape, light enough
+# The countries: 1:50m's list (which, their names and codes), 1:10m's shapes (finer_countries),
+# the same scale as the regions, lakes and rivers drawn with them
+COUNTRIES = "ne_50m_admin_0_countries.geojson"
+COUNTRIES_10M = "ne_10m_admin_0_countries.geojson"
+SHARE_HELD = 0.25  # a 1:10m unit 1:50m lacks goes to the country holding this much of it there
 PLACES = "ne_10m_populated_places.geojson"  # 1:10m: the cities, their names in many languages
 RIVERS = "ne_10m_rivers_lake_centerlines.geojson"  # the world's rivers, their names in English only
 RIVERS_EUROPE = "ne_10m_rivers_europe.geojson"  # Europe's smaller ones (the Saône, the Somme), named in many languages
@@ -504,21 +508,32 @@ def area(ring: list) -> float:
     return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1], strict=True))) / 2
 
 
-def outline(geometry: dict) -> list:
-    """A country's outer rings, simplified, its tiny islands left out (all of them kept for
-    an island country, its largest at least)."""
+def outline(geometry: dict, simplified_already: bool = False) -> list:
+    """A country's outer rings, simplified (unless `simplified_already`: finer_countries' are,
+    together), its tiny islands left out (all of them kept for an island country, its largest at
+    least). A ring the simplification makes cross itself (Iceland's fjords at 1:10m) simplified
+    again keeping its shape valid."""
     polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
-    rings = one_side([polygon[0] for polygon in polygons])
+    rings = one_side([polygon[0] for polygon in polygons if polygon and polygon[0]])
+    if not rings:
+        return []
     largest = max(area(r) for r in rings)
     kept = []
     for ring in rings:
         if area(ring) < SMALLEST and area(ring) < largest:
             continue
-        # The ring split at its farthest point from its start: both halves simplified
-        far = max(range(len(ring)), key=lambda i: math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]))
-        points = simplified(ring[: far + 1], TOLERANCE)[:-1] + simplified(ring[far:], TOLERANCE)
+        if simplified_already:
+            points = ring if ring[0] == ring[-1] else [*ring, ring[0]]
+        else:
+            # The ring split at its farthest point from its start: both halves simplified
+            far = max(range(len(ring)), key=lambda i: math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]))
+            points = simplified(ring[: far + 1], TOLERANCE)[:-1] + simplified(ring[far:], TOLERANCE)
+            if len(points) >= 4 and not shapely.Polygon(points).is_valid:
+                kept_shape = shapely.Polygon(ring).simplify(TOLERANCE, preserve_topology=True)
+                points = list(kept_shape.exterior.coords) if kept_shape.geom_type == "Polygon" else []
         if len(points) >= 4:
-            kept.append([[round(x * SCALE), round(y * SCALE)] for x, y in points[:-1]])
+            # (on the grid, kept valid: a ring the rounding flattens, a few points to and fro, none)
+            kept += [ints(r) for r in on_grid(shapely.Polygon(points))]
     return kept
 
 
@@ -1114,8 +1129,12 @@ def past_states(
         # Sahara, not on the cape of Morocco it reaches)
         on_nation: dict[int, list] = defaultdict(list)
         for g in far:
-            # (the smallest of those holding most of it: Natural Earth's Morocco holds Western Sahara)
-            holding = [n for n in nations_tree.query(g) if nations[n][1].intersection(g).area >= g.area / 2]
+            # (the smallest of those holding most of it: Natural Earth's Morocco holds Western Sahara;
+            # most of its land, not of the piece: OHM's Korea, a little sea and its islands in it,
+            # half North Korea's land at 1:10m, its piece beyond)
+            shares = {n: nations[n][1].intersection(g).area for n in nations_tree.query(g)}
+            land_under = sum(shares.values())
+            holding = [n for n, a in shares.items() if land_under and a >= land_under / 2]
             best = min(holding, key=lambda n: nations[n][1].area, default=home)
             if best != home:
                 on_nation[best].append(g)
@@ -1264,6 +1283,45 @@ def past_states(
     return {"year": year, "countries": countries}
 
 
+def finer_countries(coarse: dict, fine: dict) -> dict:
+    """The countries the atlas has, 1:50m's (`coarse`: which, their names, codes and properties),
+    on 1:10m's shapes (`fine`), the scale of the regions, lakes and rivers drawn with them: a
+    border one line with a region's, a coast as the regions draw it. A unit 1:10m alone cuts out
+    (a lease, a land no one claims, a base area: Baikonur, Guantánamo, Bir Tawil, Akrotiri) goes
+    to the country holding it at 1:50m (SHARE_HELD of it at least), the country whole as ever; one
+    no country holds there (a reef, an islet at sea) is left out, as 1:50m leaves it."""
+    held = {f["properties"]["ADM0_A3"]: f for f in coarse["features"]}
+    coarse_shapes = {code: shapely.make_valid(shape(f["geometry"])) for code, f in held.items() if f["geometry"]}
+    shapes: dict = defaultdict(list)
+    for f in fine["features"]:
+        if not f["geometry"]:
+            continue
+        code, g = f["properties"]["ADM0_A3"], shapely.make_valid(shape(f["geometry"]))
+        if code not in held:
+            share = {c: g.intersection(s).area / g.area for c, s in coarse_shapes.items() if g.area and s.intersects(g)}
+            code = max(share, key=share.get, default=None)
+            if code is None or share[code] < SHARE_HELD:
+                continue
+        shapes[code].append(g)
+    # (simplified together, as the regions are: a border two countries share one line, each
+    # outline valid)
+    codes = [code for code in held if shapes.get(code)]
+    simple = shapely.coverage_simplify([shapely.union_all(shapes[code]) for code in codes], TOLERANCE)
+    # (on the atlas's grid, its hundredth of a degree, kept valid: rounding each point alone made
+    # rings cross themselves, Norway's fjords, Canada's islands)
+    simple = shapely.set_precision(simple, 1 / SCALE)
+    finer = dict(zip(codes, simple, strict=True))
+    features = []
+    for code, f in held.items():
+        geometry = json.loads(shapely.to_geojson(finer[code])) if code in finer and not finer[code].is_empty else None
+        # (a country the simplification leaves no ring of, the Vatican, Tuvalu: 1:50m's shape, as
+        # ever)
+        if geometry and outline(geometry, simplified_already=True):
+            f = {**f, "geometry": geometry, "properties": {**f["properties"], "_simplified": True}}
+        features.append(f)
+    return {**coarse, "features": features}
+
+
 def two_letters(properties: dict) -> str:
     """A country's two-letter code (ISO 3166-1), Natural Earth's own when it gives none."""
     code = properties.get("ISO_A2")
@@ -1275,7 +1333,7 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
     for feature in countries["features"]:
         p = feature["properties"]
         code = p["ADM0_A3"]
-        rings = outline(feature["geometry"])
+        rings = outline(feature["geometry"], simplified_already=feature["properties"].get("_simplified", False))
         if not rings:
             continue
         all_names = names(p, p["NAME"])
@@ -1696,9 +1754,22 @@ def ints(points) -> list:
     return [[round(x * SCALE), round(y * SCALE)] for x, y in points]
 
 
+def on_grid(polygon) -> list:
+    """A polygon's outer rings on the atlas's grid (its hundredth of a degree), kept valid: each
+    point rounded alone made a small land's sides cross (Bermuda, Kiribati, Norway's fjords at
+    1:10m), a name's or a corner's test on its land then wrong there."""
+    snapped = shapely.set_precision(shapely.make_valid(polygon), 1 / SCALE)
+    return [list(g.exterior.coords)[:-1] for g in parts(snapped) if g.geom_type == "Polygon" and g.area > 0]
+
+
 def parts(geometry) -> list:
-    """A shapely geometry's single parts (its polygons, its lines)."""
-    return list(getattr(geometry, "geoms", [geometry])) if not geometry.is_empty else []
+    """A shapely geometry's single parts (its polygons, its lines), at any depth: a collection's
+    multipolygon's too (make_valid's, of a small outline its points' rounding made cross itself)."""
+    if geometry.is_empty:
+        return []
+    if not hasattr(geometry, "geoms"):
+        return [geometry]
+    return [part for g in geometry.geoms for part in parts(g)]
 
 
 def tolerance(*geometries) -> float:
@@ -1718,8 +1789,10 @@ def area_of(geometry, simplify: float | None = None) -> dict:
     if not polygons:
         return {}
     kept = [g for g in polygons if g.area >= (3 * detail) ** 2] or polygons[:1]
-    rings = one_side([list(g.exterior.coords)[:-1] for g in kept])
+    rings = one_side([ring for g in kept for ring in on_grid(g)])
     rings = [ints(r) for r in rings if len(r) >= 3]
+    if not rings:  # (smaller than the grid: nothing to draw)
+        return {}
     # Where its name goes: each part's point farthest inside; a large one's, in each tile too
     # (an ocean named wherever a map shows it)
     pieces = list(kept[:8])
@@ -2222,11 +2295,11 @@ def waters(marine: dict, lakes: dict, passages: list | None = None) -> list:
 
 def lake_rings(lakes: dict) -> list:
     """Every map's lakes (Geneva's, the Great Lakes): drawn as water, nothing more; a
-    reservoir's year ("y"): a past map before it doesn't draw it."""
+    reservoir's year ("y"): a past map before it doesn't draw it; one smaller than the atlas's
+    grid, none."""
+    drawn = [(area_of(shape(f["geometry"])), f) for f in lakes["features"] if f["geometry"]]
     return [
-        area_of(shape(f["geometry"])) | ({"y": f["properties"]["_year"]} if f["properties"].get("_year") else {})
-        for f in lakes["features"]
-        if f["geometry"]
+        lake | ({"y": f["properties"]["_year"]} if f["properties"].get("_year") else {}) for lake, f in drawn if lake
     ]
 
 
@@ -2396,7 +2469,7 @@ def outer_rings(simple: list, detail: float) -> list:
     union = shapely.union_all(simple)
     polygons = sorted((g for g in parts(union) if g.geom_type == "Polygon"), key=lambda g: -g.area)
     kept = [g for g in polygons if g.area >= (3 * detail) ** 2] or polygons[:1]
-    rings = one_side([list(g.exterior.coords)[:-1] for g in kept])
+    rings = one_side([ring for g in kept for ring in on_grid(g)])
     return [ints(r) for r in rings if len(r) >= 3]
 
 
@@ -2425,7 +2498,7 @@ def fine_rings(geometry) -> list:
         a0, b0, a1, b1 = g.bounds
         g = g.simplify(max(FINE, max(a1 - a0, b1 - b0) / DETAIL))
         if g.geom_type == "Polygon" and not g.is_empty:
-            simple.append(list(g.exterior.coords)[:-1])
+            simple += on_grid(g)
     rings = []
     for ring in one_side(simple):
         points = ints(ring)
@@ -2788,6 +2861,34 @@ def _east(dx):
     return (dx + 180) % 360 - 180
 
 
+NAME_INSIDE = 0.6  # a country's name point: among its points this far inside, of its farthest's
+
+
+def name_point(land):
+    """Where a land's name goes: of its points nearly as far inside as its farthest (NAME_INSIDE
+    of it), the nearest its middle. The farthest alone jumps from one wide part to another as
+    a coast changes a little (Ukraine's, its land less the Dnieper's reservoirs, to its west;
+    Italy's, less its lakes, into a frame on Corsica)."""
+    deepest = polylabel(land, tolerance=0.05)
+    far = shapely.distance(deepest, land.exterior)
+    middle = land.centroid
+    x0, y0, x1, y1 = land.bounds
+    step = max(far / 2, 0.05)
+    grid = shapely.points(
+        [
+            (x0 + i * step, y0 + j * step)
+            for i in range(int((x1 - x0) / step) + 1)
+            for j in range(int((y1 - y0) / step) + 1)
+        ]
+    )
+    shapely.prepare(land)
+    inside = grid[shapely.contains(land, grid)]
+    deep = inside[shapely.distance(inside, land.boundary) >= NAME_INSIDE * far] if len(inside) else inside
+    if not len(deep):
+        return deepest
+    return min(deep, key=lambda q: q.distance(middle))
+
+
 def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
     """The sea ways: the nodes ("p"), each one's neighbours and how far ("a": node, distance,
     …, in hundredths of a degree, a degree of longitude shortened by its latitude's cosine);
@@ -2803,7 +2904,32 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
         for ring in c["r"]
     ]
     land = shapely.union_all(polygons)
-    obstacles = [shapely.Polygon(g.exterior) for g in parts(land) if g.geom_type == "Polygon" and g.area >= SEA_ISLAND]
+    # The passages the land closes: a strait narrower than the atlas's hundredth of a degree, its
+    # shores joined by their points' rounding (the Bosporus, some 700 m wide at 1:10m: the Black
+    # Sea a lake, Odessa inland). A passage (PASSAGES) whose water the land cuts in pieces: the
+    # sea beyond it kept a sea (not a lake filled), its two largest pieces joined (below)
+    passage_names = {fold(n) for english, more in PASSAGES for n in (english, *more)}
+    closed = []
+    for w in marine:
+        if w["lake"] or not w["r"] or not any(fold(n) in passage_names for n in w["n"]):
+            continue
+        water = shapely.union_all(
+            [shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in r])) for r in w["r"] if len(r) >= 3]
+        )
+        pieces = sorted((g for g in parts(water.difference(land)) if g.geom_type == "Polygon"), key=lambda g: -g.area)
+        if len(pieces) >= 2 and pieces[1].area >= water.area * 0.05:
+            closed.append(pieces[:2])
+    beyond = [piece for pair in closed for piece in pair]
+
+    def open_sea_holes(g) -> list:
+        """A land's holes a closed passage leads into (the Black Sea): seas, not lakes."""
+        return [hole for hole in g.interiors if any(shapely.Polygon(hole).intersects(p) for p in beyond)]
+
+    obstacles = [
+        shapely.Polygon(g.exterior, open_sea_holes(g))
+        for g in parts(land)
+        if g.geom_type == "Polygon" and g.area >= SEA_ISLAND
+    ]
     whole = shapely.union_all(obstacles)
     # The land on a cylinder: a way across the 180th meridian sees what lies beyond
     wrapped = shapely.union_all([shapely.affinity.translate(whole, dx) for dx in (-360, 0, 360)])
@@ -2852,6 +2978,13 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
                 out.append((x1, y1, nx / length, ny / length, (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1) < 0))
         return out
 
+    def inward(g) -> list:
+        """A sea's points within a land (its hole: the Black Sea), each with its direction into
+        it, and whether it is a corner (the sea inside: outward's turned round)."""
+        return [(x, y, -nx, -ny, not corner) for x, y, nx, ny, corner in outward(g)]
+
+    # (the seas a land holds, a closed passage's: their coasts as the others')
+    held_seas = [shapely.Polygon(hole) for g in obstacles for hole in g.interiors]
     found = []
     # The coasts' corners, a little off (less where the water is narrower)
     corners = [
@@ -2860,11 +2993,17 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
         if g.simplify(SEA_CORNERS).geom_type == "Polygon"
         for p in outward(g.simplify(SEA_CORNERS))
         if p[4]
+    ] + [
+        p[:4]
+        for g in held_seas
+        if g.simplify(SEA_CORNERS).geom_type == "Polygon"
+        for p in inward(g.simplify(SEA_CORNERS))
+        if p[4]
     ]
     for (x, y, nx, ny), h in zip(corners, across(corners), strict=True):
         found.append((x + nx * min(SEA_OFF, h / 2), y + ny * min(SEA_OFF, h / 2), False))
     # The channels narrower than 2 SEA_OFF (a strait, the Bosporus): a node in their middle
-    shores = [p[:4] for g in obstacles for p in outward(g)]
+    shores = [p[:4] for g in obstacles for p in outward(g)] + [p[:4] for g in held_seas for p in inward(g)]
     for (x, y, nx, ny), h in zip(shores, across(shores), strict=True):
         if h < 2 * SEA_OFF:
             found.append((x + nx * h / 2, y + ny * h / 2, True))
@@ -2933,9 +3072,29 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
     for i, seen_from in enumerate(toward(nodes)):
         for j, d in seen_from:
             edges[(min(i, j), max(i, j))] = d
+
+    def apart(a, b) -> float:
+        """How far two points are, as the sea ways measure it (a degree of longitude shortened)."""
+        return math.hypot(_east(b[0] - a[0]) * math.cos(math.radians((a[1] + b[1]) / 2)), b[1] - a[1])
+
+    # A closed passage's two pieces joined: each its nearest node that sees it, a way through
+    # (over the land the map draws: ways.json's "joined", as a canal's)
+    joined = []
+    for pair in closed:
+        ends = []
+        for piece in pair:
+            q = piece.representative_point()
+            near = sorted(range(len(nodes)), key=lambda j: apart(nodes[j], (q.x, q.y)))[:SEA_SEEN]
+            free = [j for j, b in zip(near, blocked([[nodes[j], (q.x, q.y)] for j in near]), strict=True) if not b]
+            if free:
+                ends.append(free[0])
+        if len(ends) == 2 and ends[0] != ends[1]:
+            edges[(min(ends), max(ends))] = apart(nodes[ends[0]], nodes[ends[1]])
+            joined.append((min(ends), max(ends)))
     # The nodes joined to the others only (an island's bay seeing nothing left out)
     linked = sorted({i for pair in edges for i in pair})
     number = {old: new for new, old in enumerate(linked)}
+    joined = [[number[i], number[j]] for i, j in joined]
     nodes = [nodes[i] for i in linked]
     adjacent: list = [[] for _ in nodes]
     for (i, j), d in sorted(edges.items()):
@@ -2998,10 +3157,24 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
     # Countries: where a route or a flow from them is drawn from (their largest part's
     # inmost point), the nodes off their coast
     countries = {}
+    # (the lakes a map draws: a country's point, where its name goes, never on one of them: the
+    # Dnieper's reservoirs, at 1:10m, took Ukraine's name off a map of Europe)
+    drawn_lakes = shapely.union_all(
+        [
+            shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in r]))
+            for lake in world.get("lakes", [])
+            for r in lake.get("r", [])
+            if len(r) >= 3
+        ]
+    )
     for code, c in sorted(world["countries"].items()):
         shapes = [shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in r])) for r in c["r"]]
-        largest = max((g for s in shapes for g in parts(s) if g.geom_type == "Polygon"), key=lambda g: g.area)
-        inmost = polylabel(largest, tolerance=0.05)
+        polygons = [g for s in shapes for g in parts(s) if g.geom_type == "Polygon"]
+        if not polygons:
+            raise ValueError(f"{code}: no land in its outline ({len(c['r'])} rings: {str(c['r'])[:300]})")
+        largest = max(polygons, key=lambda g: g.area)
+        dry = [g for g in parts(largest.difference(drawn_lakes)) if g.geom_type == "Polygon"]
+        inmost = name_point(max(dry, key=lambda g: g.area) if dry else largest)
         seen, way_in = by(shapely.union_all(shapes))
         countries[code] = {"at": [round(inmost.x * SCALE), round(inmost.y * SCALE)], "s": seen}
         if way_in:  # (an island in the open sea: routes go to it)
@@ -3048,6 +3221,7 @@ def seaways(world: dict, marine: list, relief: list, points: dict) -> dict:
         "reliefs": reliefs_nodes,
         "capes": capes,
         "canals": canals,
+        "joined": joined,
     }
 
 
@@ -3363,10 +3537,11 @@ def build(
         return cache.source(name, lambda: read(path.read_bytes()), cache.file_key(path))
 
     files = (COUNTRIES, PLACES, RIVERS, RIVERS_EUROPE, RELIEFS, WATERS, LAKES, LAKES_10M, REGIONS, CAPES)
-    files += (RIVERS_NORTH_AMERICA, RIVERS_AUSTRALIA)
+    files += (RIVERS_NORTH_AMERICA, RIVERS_AUSTRALIA, COUNTRIES_10M)
     with ThreadPoolExecutor() as pool:  # all at once
-        (countries, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes,
-         north_america, australia) = pool.map(source, files)  # fmt: skip
+        (countries_50m, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes,
+         north_america, australia, countries_10m) = pool.map(source, files)  # fmt: skip
+    countries = cache.step(finer_countries, countries_50m, countries_10m)
     # (the reservoirs' years: Natural Earth's, else Wikidata's, kept in RESERVOIRS_FILE)
     reservoirs = cache.value(
         "reservoirs", reservoir_facts(reservoir_items(lakes_50m.get(), lakes_10m.get()), refresh_history)
