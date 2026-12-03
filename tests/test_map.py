@@ -565,7 +565,7 @@ def test_flows_long_enough_to_see_and_their_widths_apart():
 def _labels(svg: str) -> list[tuple[float, float, float, float]]:
     """The names' boxes on the map: x, y, width, height."""
     found = re.findall(
-        r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffffb2"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg
+        r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffff00"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg
     )
     return [(float(x), float(y), float(w), float(h)) for x, y, h, w in found]
 
@@ -609,7 +609,7 @@ def test_a_sea_a_route_crosses_named_on_its_way():
     (sea,) = [
         (float(x), float(y))
         for x, y in re.findall(
-            r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffffb2"'
+            r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffff00"'
             r'[^<]*<g[^>]*><use[^>]*fill="#1f5a8f"',
             svg,
         )
@@ -1999,3 +1999,13 @@ def test_a_city_asked_twice_drawn_once(asked, once):
     written twice)."""
     drawn = lambda asked: compile_svg(f'#set text(lang: "en")\n#map(countries: ("Spain", "France"), {asked})')  # noqa: E731
     assert drawn(asked) == drawn(once)
+
+
+def test_a_name_has_a_halo_not_a_pale_box():
+    """A name was laid on a white box at 70 %: on a coloured region, a pale rectangle round it
+    (Normandy's orange under its name). Its letters now drawn first in white, 1 pt thick, then
+    in their colour over them: no box seen, the name still legible over a border."""
+    svg = compile_svg('#map(countries: "France", regions: ("Normandie", "Bretagne"), cities: "Paris")')
+    assert "#ffffffb2" not in svg
+    assert re.search(r'<use [^>]*stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"', svg)
+    assert len(_labels(svg)) >= 3  # (the names' places: Paris, Normandie, Bretagne)
