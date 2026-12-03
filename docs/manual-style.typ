@@ -3,6 +3,12 @@
 // they show
 #let accent = rgb("#0b6aa8")
 
+// Natural Earth's credit, its long text and its logo (both as its terms of use suggest:
+// https://www.naturalearthdata.com/about/terms-of-use/; it asks none, its data public domain)
+#let natural-earth-credit = [Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.]
+#let natural-earth-logo(width) = link("https://www.naturalearthdata.com/",
+  image("natural-earth.png", width: width, alt: "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com."))
+
 // A manual: `package` its name, `version` the packages', `cover` the title page's maps
 #let manual(package: "", tagline: "", version: "", cover: none, body) = {
   set document(title: package + ": the manual", author: "Chabanois Cédric")
@@ -46,9 +52,12 @@
     align(center, cover)
     v(1fr)
     set text(9.5pt, fill: luma(70))
-    [Every map in this manual is drawn by the code printed beside it, when the manual is compiled.\
-    Source, releases and gallery: #link("https://github.com/cchabanois/notosaurus-atlas") ·
-    #link("https://cchabanois.github.io/notosaurus-atlas/")]
+    grid(columns: (1fr, auto), column-gutter: 12pt, align: bottom,
+      [#set par(justify: false)
+      Every map in this manual is drawn by the code printed beside it, when the manual is compiled.\
+      Source, releases and gallery: #link("https://github.com/cchabanois/notosaurus-atlas") ·
+      #link("https://cchabanois.github.io/notosaurus-atlas/")],
+      natural-earth-logo(4.2cm))
   })
 
   outline(depth: 2, indent: 1.2em)

@@ -219,6 +219,8 @@ The package is under `MIT AND Unicode-3.0 AND CC0-1.0`:
 - The icons (`icons.json`) are [Maki](https://github.com/mapbox/maki)'s 8.0.1, by Mapbox, under
   CC0 1.0 (`LICENSE-Maki`).
 
+Made with Natural Earth. Free vector and raster map data @ [naturalearthdata.com](https://www.naturalearthdata.com/).
+
 `NOTICE` says which file is under what. Versions up to 0.19.0 (one package then) were
 AGPL-3.0-or-later.
 

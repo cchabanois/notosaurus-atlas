@@ -3,7 +3,7 @@
 // against Typst's own message). Everything else the map does is notosaurus-atlas's manual's,
 // docs/manual.typ; their style docs/manual-style.typ
 #import "@preview/notosaurus-atlas-history:0.23.0": map, population
-#import "manual-style.typ": manual, refusal, parameter
+#import "manual-style.typ": manual, refusal, parameter, natural-earth-credit, natural-earth-logo
 #import "manual-style.typ" as style
 #let version = "0.23.0"
 #let atlas-manual = "https://cchabanois.github.io/notosaurus-atlas/manual.pdf"
@@ -169,6 +169,13 @@ file once.
   [#link("https://www.wikidata.org/")[Wikidata]], [the past states' names], [CC0],
   [the package's `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
 )
+
+#grid(columns: (1fr, auto), column-gutter: 12pt, align: horizon,
+  [#set par(justify: false)
+  #natural-earth-credit Natural Earth's data is in the public domain: it asks no credit, and is
+  given this one, as its #link("https://www.naturalearthdata.com/about/terms-of-use/")[terms of
+  use] suggest.],
+  natural-earth-logo(4.5cm))
 
 notosaurus-atlas-history is under `MIT AND CC0-1.0`: its code MIT, its borders CC0 and public
 domain. Its `NOTICE` says which of its files is under what, and the licences' texts ship with it.

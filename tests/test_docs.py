@@ -207,3 +207,18 @@ def test_the_live_demo_completes_places_from_the_atlas():
     )
     assert run.returncode == 0, run.stdout + run.stderr
     assert "# skip 0" in run.stdout or "ℹ skipped 0" in run.stdout, run.stdout
+
+
+def test_natural_earth_credited_as_its_terms_suggest():
+    """Natural Earth, most of the data, credited with its long text (its terms of use's) in each
+    package's README, the repository's (its logo too) and each manual (its logo on the title
+    page, from the shared style)."""
+    credit = "Made with Natural Earth. Free vector and raster map data @"
+    for name in (PRESENT, PAST):
+        assert credit in (ROOT / "packages" / name / "README.md").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert credit in readme and "(docs/natural-earth.png)" in readme
+    assert (ROOT / "docs" / "natural-earth.png").is_file()
+    style = (ROOT / "docs" / "manual-style.typ").read_text(encoding="utf-8")
+    assert credit in style and "natural-earth-logo(" in style.split("outline(")[0].split("page(numbering")[1]
+    assert all("#natural-earth-credit" in text for text in MANUALS.values())
