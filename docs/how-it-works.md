@@ -1,0 +1,127 @@
+# How a map is made
+
+From `#map(...)` in a Typst document to the map on the page: what is prepared once (the
+data), what happens as the document compiles (the map function), and what comes out. Each
+step names the function or the file that does it.
+
+```mermaid
+flowchart TD
+    subgraph build["1. Before: tools/atlas.py, once"]
+        S["Sources<br/>Natural Earth, Wikidata, CLDR, Maki, OpenHistoricalMap<br/>(release sources)"]
+        S --> SH["Shapes simplified together<br/>put on the grid, kept valid"]
+        S --> PRE["Worked out ahead<br/>sea ways, name points,<br/>coarse outlines, regions' outline"]
+        SH --> ARC[("Archive<br/>atlas.json, regions/, rivers.json,<br/>reliefs.json, waters.json, ways.json…")]
+        PRE --> ARC
+    end
+    subgraph compile["2. During compilation: map, in internal.typ"]
+        DOC["#35;map(countries: …, cities: …)"] --> P["Parameters in shape<br/>insets decided"]
+        P --> L["Language<br/>the document's or lang:"]
+        L --> F["Each name found<br/>refused with what to do"]
+        F --> R["Routes and flows<br/>A* over the sea ways"]
+        R --> FR["Frame"]
+        FR --> PJ["Projection"]
+        PJ --> D["Shapes, back to front<br/>cut, thinned, the right outline"]
+        D --> N["Names placed<br/>with their halo"]
+        N --> AR["Legend, locator,<br/>scale, parallels, insets"]
+    end
+    ARC -. "read when needed" .-> F
+    ARC -. "read when needed" .-> R
+    ARC -. "read when needed" .-> D
+    AR --> OUT["3. After: PDF, SVG, PNG<br/>Notosaurus: SVG for its cards"]
+```
+
+## 1. Before: the data, built once
+
+Nothing is fetched when a map compiles: everything it reads is in the package's archive.
+
+1. **The sources** (`tools/atlas.py`, its docstring lists them all): Natural Earth (countries
+   at 1:10m on 1:50m's list, first-level regions, cities, rivers, lakes, reliefs, seas),
+   Wikidata (names in the six languages, reservoirs' years, straits and places of history),
+   Unicode CLDR (countries' usual names), Maki (the icons), OpenHistoricalMap (the past's
+   borders). Each is pinned in the release `sources`, one archive per source
+   (`tools/atlas_sources.py`), so that the same atlas is built any day.
+2. **Shapes made light and valid**
+   - Countries are simplified together (`finer_countries`, `coverage_simplify`): a border two
+     countries share is one line. Each country's regions are simplified together too
+     (`regions`).
+   - Every point is put on the atlas's grid, a hundredth of a degree (`SCALE`), keeping each
+     outline valid (`on_grid`: rounding each point alone made rings cross themselves).
+   - Rings are stored by delta (`delta`): each point as its difference to the one before.
+3. **What would be slow in Typst, worked out here**
+   - The sea ways (`seaways`, `ways.json`): nodes off the coasts' corners, in narrow
+     channels and over the open sea, each joined to those it sees; each city's port; each
+     country's nodes and its name point (`name_point`); the canals; the straits the grid
+     closes, joined (`joined`).
+   - The countries' coarse outlines for world maps (`coarse.json`).
+   - A country's outline as its regions make it (each `regions/<code>.json`'s `outline`).
+4. **The archive's files**: `atlas.json` (countries, cities, lakes, parts of the world),
+   `regions/<code>.json`, `rivers.json`, `reliefs.json`, `waters.json`, `ways.json`,
+   `coarse.json`, `names.json` (which country a region's name belongs to), `icons.json`. The
+   history's archive adds `history.json` and `borders/<year>.json`.
+
+## 2. During compilation: what `map` does
+
+All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
+`population`, `atlas-icon` and `map-icons`.
+
+1. **The data read.** `atlas.json` is read with the first map (`atlas`) and kept by Typst's
+   memo for the others; every other file only when a map needs it: `regions/FRA.json` for
+   France's regions (`regions-file`), `ways.json` for a route or a country's name, `coarse.json`
+   for a wide frame.
+2. **`map` puts its parameters in shape.** A single place becomes a list (`countries:
+   "France"`); places asked as `(name: …, label: false)` are read (`read-labels`); `labels`,
+   `circles`, `print` and `insets` are checked. It decides on insets: a country asked with
+   far lands (France with Guadeloupe) is one map for the country and a small one for each far
+   land, each drawn by `one-map`.
+3. **The language.** `one-map` takes the document's (`text.lang`) or `lang:`. Every name is
+   written in it (`label-of`, `name-in`), however it was typed.
+4. **Each name found in the atlas, never guessed**
+   - A country by any of its names in the six languages or its ISO code (`find-country`).
+   - A city among the map's countries first (`city-indices`, `find-city`); a homonym far from
+     them is refused ("Brest" on a map of France is Brittany's).
+   - A region among the countries shown (`region-of`).
+   - Rivers, reliefs and waters by their names, the nearest the countries shown first.
+   - A name the atlas lacks stops the map with what to do instead: the nearest names, the
+     country to add, the right parameter (`what-is`).
+5. **Routes and flows** (`read-routes`, `read-flows`). A sea route is the shortest way over
+   the sea ways' graph (A\*) from port to port through the places asked; a canal only when
+   it is named. A land route goes straight from place to place. A flow is a curved arrow
+   from one end to the other, as wide as its value.
+6. **The frame.** The boxes of everything asked are joined, a margin added (a tenth, a few
+   degrees at least), the frame never a thin strip; `frame:` imposes its own; with routes, the
+   frame grows until the names of the places they pass fit.
+7. **The projection.** Equirectangular around the frame's middle latitude (longitudes
+   shortened by its cosine: true enough for a country); with `pole:`, azimuthal equidistant
+   around the pole. One scale, points per atlas unit, fits the frame in `width` × `height`.
+8. **The shapes, from the back to the front**: the sea; the land around in grey; the
+   countries asked in white; groups, regions and zones in colour; lakes; reliefs tinted;
+   rivers; routes and flows; proportional circles; points, icons and cities. Every outline:
+   - cut to the frame, a little beyond (what isn't seen isn't drawn);
+   - thinned (`thin`): one point for each point-square cell of the page, the same whoever
+     draws it, so that two neighbours' common border is drawn on the same points;
+   - the right one: the coarse outline on a frame of 120° or more (`COARSE`); the regions'
+     outline when the country's regions are drawn; a far land drawn once, on its own outline.
+9. **The names.** Each place offers a few dozen positions (beside a city's dot, on a
+   country's land…); the first that touches no other name, dot or stroke is kept, a grid on
+   the page comparing a name with its neighbours only. Cities', regions' and the countries
+   asked's names are always written; a relief's, a river's or a sea's that would lie over
+   another name is left out. Each name is drawn with a white halo (`haloed`).
+10. **Around the map**: the legend under it (groups, zones, routes, flows, lines, icons,
+    circles); if asked, a locator map in a corner (`locator-map`), a scale bar, the
+    parallels; the insets under the main map.
+
+## 3. After: what comes out
+
+- For Typst, a map is plain content (shapes and text) a document places like an image: a
+  PDF, an SVG or a PNG.
+- Notosaurus compiles each map figure to SVG for its cards, the atlas pinned in its
+  `atlas.lock.json`.
+- notosaurus-atlas-history draws nothing of its own: its `map` is today's given the borders
+  of the year asked (`year:`, `borders`); everything else is the same.
+
+## Where to look next
+
+- Every parameter: [the package's README](../packages/notosaurus-atlas/README.md) and the
+  [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf).
+- Every source and build step: `tools/atlas.py`'s docstring.
+- The functions above, their comments: `packages/notosaurus-atlas/internal.typ`.

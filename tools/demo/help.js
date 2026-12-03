@@ -21,8 +21,11 @@ export const VALUES = {
 // the nearest key holding it under the parameter (`holder`), whether in a string
 export function where(text, pos) {
   const before = text.slice(0, pos);
-  for (let start = before.lastIndexOf("map("); start >= 0; start = before.lastIndexOf("map(", start - 1)) {
-    if ((start > 0 && /[\w-]/.test(before[start - 1])) || commented(text, start)) continue;
+  // (from the last map( back to the first: one at 0 the last tried, lastIndexOf's from -1
+  // finding it again)
+  for (let start = before.lastIndexOf("map("); start >= 0; start = start > 0 ? before.lastIndexOf("map(", start - 1) : -1) {
+    // (never another name's end, nor a method's: an array's .map(…))
+    if ((start > 0 && /[\w.-]/.test(before[start - 1])) || commented(text, start)) continue;
     const found = scan(before, start + 4);
     if (found) return found;
   }
@@ -71,17 +74,36 @@ function scan(text, from) {
   return { depth: keys.length - 1, param: keys[0], key: keys.at(-1), holder, string: quote };
 }
 
+// The parameters taking one dictionary, not a list of them: their keys right inside it
+// (circles: (values: …, unit: …)); the others' keys in each of their list's dictionaries
+export const ONE = ["circles", "labels"];
+// The keys whose value may be a dictionary of the form after the first (a flow's end:
+// from: (places: (…), name: "…"))
+export const ENDS = ["from", "to"];
+
 // The README's row of a parameter, by any of its names
 export const rowOf = (params, name) => params.find(p => p.names.includes(name)) || null;
 
 // The keys a parameter's dictionaries hold: those its "takes" names, `(name: …, places: …)`
-// (a row of two parameters, `points`, `lines`, their forms split by ";")
-export function keysOf(row, name) {
+// (a row of two parameters, `points`, `lines`, their forms split by ";"); `end`: those of the
+// form after the first (a flow's end), else the first's
+export function keysOf(row, name, end = false) {
   if (!row) return [];
   const forms = row.takes.split(";");
   const form = forms.length === row.names.length ? forms[row.names.indexOf(name)] : row.takes;
-  const keys = [...form.matchAll(/`\(([^`]*)\)`/g)].flatMap(m => [...m[1].matchAll(/(?:^|[(,]\s*)([a-z]+):/g)].map(k => k[1]));
+  const tuples = [...form.matchAll(/`\(([^`]*)\)`/g)].map(m => [...m[1].matchAll(/(?:^|[(,]\s*)([a-z]+):/g)].map(k => k[1]));
+  const keys = end ? tuples.slice(1).flat() : (tuples[0] || []);
   return [...new Set(keys)];
+}
+
+// The keys offered where `at` is (where()'s): a dictionary's own, at the depth its parameter
+// holds them; else none
+export function keysAt(params, at) {
+  const row = rowOf(params, at.param);
+  if (at.depth === (ONE.includes(at.param) ? 1 : 2)) return keysOf(row, at.param);
+  // (an end: the dictionary of a key of ENDS, in a list's dictionary)
+  if (at.depth === 3 && ENDS.includes(at.holder)) return keysOf(row, at.param, true);
+  return [];
 }
 
 // The help of the name at `pos` (a word followed by ":" or map itself): { row, name, of }
@@ -99,7 +121,7 @@ export function helpAt(text, pos, params) {
   if (!at || at.string || at.comment) return null;
   if (at.depth === 0) { const row = rowOf(params, name); return row ? { from, to, name, row } : null; }
   const row = rowOf(params, at.param);
-  return row && keysOf(row, at.param).includes(name) ? { from, to, name, row, of: at.param } : null;
+  return row && keysAt(params, at).includes(name) ? { from, to, name, row, of: at.param } : null;
 }
 
 // What to complete at `pos`: { from, to?, options: [{ label, apply, row?, type }] }, or none
@@ -109,10 +131,12 @@ export function completeAt(text, pos, params, explicit = false) {
   const before = text.slice(0, pos);
   // A key's value, when it takes few
   const value = /([A-Za-z_][\w-]*)\s*:\s*("?[\w-]*)$/.exec(before);
-  if (value && VALUES[value[1]] && (at.depth === 0 || value[1] === "by")) {
+  // (labels' kinds take labels' values: labels: (reliefs: false))
+  const few = value && (at.depth === 0 || value[1] === "by" ? VALUES[value[1]] : at.param === "labels" && at.depth === 1 ? VALUES.labels : null);
+  if (few) {
     // (the closing quote the editor has put after an opening one, replaced too)
     const to = value[2].startsWith('"') && text[pos] === '"' ? pos + 1 : pos;
-    return { from: pos - value[2].length, to, options: VALUES[value[1]].map(v => ({ label: v, apply: v, type: "constant" })) };
+    return { from: pos - value[2].length, to, options: few.map(v => ({ label: v, apply: v, type: "constant" })) };
   }
   if (at.string) return null;
   // A parameter's or a key's name, where an argument starts
@@ -123,7 +147,7 @@ export function completeAt(text, pos, params, explicit = false) {
     return { from: pos - word.length, options: params.flatMap(row => row.names.map(n => ({ label: n, apply: n + ": ", row, type: "property" }))) };
   }
   const row = rowOf(params, at.param);
-  const keys = at.depth === 2 ? keysOf(row, at.param) : [];
+  const keys = keysAt(params, at);
   if (!keys.length) return null;
   return { from: pos - word.length, options: keys.map(k => ({ label: k, apply: k + ": ", row, of: at.param, type: "property" })) };
 }

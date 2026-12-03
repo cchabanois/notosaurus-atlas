@@ -176,15 +176,43 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
     assert found["intro"].startswith("Every parameter is optional")
     internal = (ROOT / "packages" / "notosaurus-atlas" / "internal.typ").read_text(encoding="utf-8")
     signature = internal.split("#let map(", 1)[1].split(") = {", 1)[0]
-    taken = set(re.findall(r"([a-z]+):", signature))
+    # (a name whole, its hyphens too: icon-set, never set)
+    taken = set(re.findall(r"(?<![\w-])([a-z][a-z-]*):", signature))
     names = [n for row in found["rows"] for n in row["names"]]
     assert names and set(names) <= taken and all(row["takes"] and row["draws"] for row in found["rows"])
+    # (every parameter of map's in the table: one the table lacks has no help; but year and
+    # borders, notosaurus-atlas-history's)
+    assert taken - {"borders", "year"} == set(names), (taken - {"borders", "year"}) ^ set(names)
+    # (labels' keys, as the table gives them, the kinds the map takes)
+    labels = next(row for row in found["rows"] if row["names"] == ["labels"])
+    kinds = re.search(r"#let label-kinds = \(([^)]*)\)", internal)
+    assert kinds and re.findall(r"([a-z]+):", labels["takes"]) == re.findall(r'"([a-z]+)"', kinds[1])
     routes = next(row for row in found["rows"] if "routes" in row["names"])
     assert "places:" in routes["takes"]
     node = shutil.which("node")
     if node is None:
         pytest.skip("no Node.js for help.test.mjs")
-    run = subprocess.run([node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True)
+    # (a where() that never ends fails there in a second; the timeout if Node itself hangs)
+    run = subprocess.run(
+        [node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_the_live_demo_shows_no_link_that_runs_script():
+    """A shared map's code is anyone's (#code=…) and Typst writes its links as written: the map
+    the page shows (innerHTML) has its links not http(s) left out (links.js, links.test.mjs)
+    before anyone can click one, #link("javascript:…") never the page's script."""
+    demo = (ROOT / "tools" / "demo" / "demo.js").read_text(encoding="utf-8")
+    # (the statement after each, its comments passed)
+    shown = re.findall(r"\$\(\"map\"\)\.innerHTML = [^;]+;\n(?:\s*//.*\n)*(.*)", demo)
+    assert shown and all('dropUnsafeLinks($("map"))' in line for line in shown), shown
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no Node.js for links.test.mjs")
+    run = subprocess.run(
+        [node, "--test", "tools/demo/links.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60
+    )
     assert run.returncode == 0, run.stdout + run.stderr
 
 

@@ -7,6 +7,7 @@ import { EditorView, basicSetup } from "codemirror";
 import { EditorState, Compartment } from "@codemirror/state";
 import { keymap, hoverTooltip } from "@codemirror/view";
 import { helpAt, completeAt, where } from "./help.js";
+import { dropUnsafeLinks } from "./links.js";
 import { untar, indexOf, placesAt } from "./places.js";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { StreamLanguage, HighlightStyle, syntaxHighlighting } from "@codemirror/language";
@@ -184,6 +185,8 @@ async function draw() {
   try {
     lastSvg = await $typst.svg({ mainContent: source() });
     $("map").innerHTML = lastSvg;
+    // (a link of the code's own, javascript:…, never the page's: links.js)
+    dropUnsafeLinks($("map"));
     $("error").className = ""; $("error").textContent = "";
     status(`Drawn in ${((performance.now() - t) / 1000).toFixed(2)} s`, "ok");
     $("svg").disabled = $("png").disabled = false;
