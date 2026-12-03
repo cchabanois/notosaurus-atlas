@@ -772,6 +772,22 @@ def test_a_region_that_is_a_country_shown_as_one():
     assert compile_svg(body).startswith("<svg")
 
 
+def test_a_region_that_is_a_country_named_and_in_its_inset():
+    """A region the atlas has as a country (Greenland among Denmark's regions, the Faroes):
+    named like any region asked, and drawn in the inset it has when asked among the countries;
+    an ordinary region (Brittany) named as ever, in no inset."""
+    asked = '#map(countries: ("Danemark",), regions: ("Groenland",){})'
+    assert compile_svg(asked.format(", labels: false")) == compile_svg(
+        '#map(countries: ("Danemark", "Groenland"), labels: false)'
+    )
+    assert len(_labels(compile_svg(asked.format(", insets: false")))) == 1
+    assert _labels(compile_svg(asked.format(", insets: false, labels: (regions: false)"))) == []
+    assert len(_labels(compile_svg('#map(countries: ("Danemark",), regions: ("îles Féroé",), insets: false)'))) == 1
+    ordinary = '#map(countries: ("France",), regions: ("Bretagne",){})'
+    assert len(_labels(compile_svg(ordinary.format("")))) == 1
+    assert compile_svg(ordinary.format("")) == compile_svg(ordinary.format(", insets: false"))
+
+
 def test_a_name_the_atlas_lacks_answered_at_once():
     """The nearest names to one the atlas lacks were measured against every name of every
     water, each folded again: 9 seconds a figure, past the compile's limit under load (the
@@ -1342,14 +1358,14 @@ def test_a_homonym_afar_is_refused_not_taken():
 def test_a_far_land_asked_as_a_region_is_drawn():
     """Greenland among Denmark's regions framed the map westward, on the sea, Greenland itself
     left out (the frame's crop for a land far larger than the others, meant for Russia beside
-    Europe, cut it to its part nearest Denmark: sea). A land away from the others is framed
-    whole: the map as wide as Greenland and Denmark."""
+    Europe, cut it to its part nearest Denmark: sea). On one map (`insets: false`), a land away
+    from the others is framed whole: the map as wide as Greenland and Denmark."""
 
     def aspect(svg):
         w, h = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
         return w, h
 
-    both = compile_svg('#map(countries: ("Danemark",), regions: ("Groenland",), labels: false)')
+    both = compile_svg('#map(countries: ("Danemark",), regions: ("Groenland",), insets: false, labels: false)')
     width, height = aspect(both)
     assert height > 0.8 * width  # (Greenland's 30 degrees of latitude, not a band of sea)
     assert both == compile_svg('#map(countries: ("Danemark", "Groenland"), insets: false, labels: false)')

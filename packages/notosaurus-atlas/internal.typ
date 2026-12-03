@@ -1890,6 +1890,10 @@
     // (`auto`: the countries asked, two or more, a part of the world counting its own)
     if names == auto and shown-by.join(default: ()).dedup().len() < 2 { () } else { listed.dedup(key: ((_, c, _)) => c) }
   }
+  // (a region asked that the atlas has as a country, shown as one: named as any region asked,
+  // whatever the countries' names, unless the regions' are not written)
+  let to-name = (to-name + as-country.filter(n => not quiet("regions", n)).map(n => (n, country-code(n), true)))
+    .dedup(key: ((_, c, _)) => c)
   if to-name.len() > 0 {
     let inmost = if past { none } else { json("ways.json").countries }
     for (name, code, asked) in to-name {
@@ -2674,8 +2678,10 @@
     let (a, b) = (c.f, atlas.countries.at(of).f)
     calc.max(a.at(0) - b.at(2), b.at(0) - a.at(2), a.at(1) - b.at(3), b.at(1) - a.at(3)) > 3 * atlas.scale
   }
-  // (a region of a country shown stays one, coloured among the others: Hawaii among the states)
-  let asked = countries + regions.filter(n => type(n) == str and region-of(n, held) == none and country-code(n) != none and "t" in atlas.countries.at(country-code(n)))
+  // (a region of a country shown stays one, coloured among the others: Hawaii among the states;
+  // one the atlas has as a country, a part or a land of one shown, is far as it would be among
+  // the countries: Greenland among Denmark's regions)
+  let asked = countries + regions.filter(n => type(n) == str and region-of(n, held) == none and country-code(n) != none)
   let far = asked.filter(n => type(n) == str and country-code(n) != none and far-from(country-code(n)))
   // (and a far part a city asked is in, a degree around it: Cayenne's French Guiana beside
   // France, never the main map stretched across the ocean to it)
