@@ -214,4 +214,10 @@ the same name: Notosaurus unpacks archives once, into a cache named after them.
     borders derived in part from André Ourednik's historical-basemaps (GPL-3.0); they stay so.
 
   Each package's `NOTICE` says which of its files comes from where.
+
+  [![Made with Natural Earth](docs/natural-earth.png)](https://www.naturalearthdata.com/)
+
+  Made with Natural Earth. Free vector and raster map data @ [naturalearthdata.com](https://www.naturalearthdata.com/). Natural Earth asks no credit; it is given as its
+  [terms of use](https://www.naturalearthdata.com/about/terms-of-use/) suggest (its logo
+  `docs/natural-earth.png`, on the manuals' title page too).
 - `tests/fonts/DejaVuSans.ttf`: DejaVu fonts licence ([its text](tests/fonts/DejaVuSans-LICENSE.txt)).

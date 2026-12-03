@@ -152,6 +152,8 @@ The package is under `MIT AND CC0-1.0`:
   domain).
 - The states' names come from [Wikidata](https://www.wikidata.org/) (CC0).
 
+Made with Natural Earth. Free vector and raster map data @ [naturalearthdata.com](https://www.naturalearthdata.com/).
+
 `NOTICE` says which file is under what. Versions up to 0.23.0 were under `MIT AND GPL-3.0-only`,
 their borders derived in part from André Ourednik's historical-basemaps (GPL-3.0); they stay so.
 

@@ -3,7 +3,7 @@
 // message). notosaurus-atlas-history's is docs/manual-history.typ; their style
 // docs/manual-style.typ
 #import "@preview/notosaurus-atlas:0.23.0": map, population, atlas-icon, map-icons
-#import "manual-style.typ": manual, refusal, parameter
+#import "manual-style.typ": manual, refusal, parameter, natural-earth-credit, natural-earth-logo
 #import "manual-style.typ" as style
 #let version = "0.23.0"
 #let history-manual = "https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf"
@@ -769,6 +769,13 @@ leaves a kind's off.
   [places of history, straits, canals, the names of regions and nations], [CC0],
   [the package's `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
 )
+
+#grid(columns: (1fr, auto), column-gutter: 12pt, align: horizon,
+  [#set par(justify: false)
+  #natural-earth-credit Natural Earth's data is in the public domain: it asks no credit, and is
+  given this one, as its #link("https://www.naturalearthdata.com/about/terms-of-use/")[terms of
+  use] suggest.],
+  natural-earth-logo(4.5cm))
 
 notosaurus-atlas is under `MIT AND Unicode-3.0`. Its `NOTICE` says which of its files is under
 what, and the licences' texts ship with it. Versions up to 0.19.0 were released under the GNU
