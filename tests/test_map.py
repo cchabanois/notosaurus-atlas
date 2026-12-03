@@ -1975,3 +1975,27 @@ def test_the_countries_are_drawn_at_1_10m_on_valid_outlines():
     kazakhstan = shapely.union_all([shapely.Polygon([(x / 100, y / 100) for x, y in r]) for r in countries["KAZ"]["r"]])
     assert kazakhstan.contains(shapely.Point(63.3, 45.9))  # (Baikonur)
     assert read_data(folder / "ways.json")["joined"]
+
+
+_SEVILLE_VALUED = 'circles: (values: ("Seville": 1), unit: "millions")'
+
+
+@pytest.mark.parametrize(
+    ("asked", "once"),
+    [
+        ('cities: ("Paris", "Paris")', 'cities: ("Paris",)'),  # the same name twice
+        ('cities: ("Seville", "Séville")', 'cities: ("Seville",)'),  # two names of one city
+        ('cities: ("Seville",), circles: (values: ("Séville": 1), unit: "millions")', _SEVILLE_VALUED),
+        ('cities: ("Seville",), points: ((at: "Séville"),)', 'cities: ("Seville",)'),
+        (f'{_SEVILLE_VALUED}, points: ((at: "Séville"),)', _SEVILLE_VALUED),
+        ('circles: (values: ("Seville": 1, "Séville": 1), unit: "millions")', _SEVILLE_VALUED),
+        ('points: ((at: "Seville"), (at: "Séville"))', 'cities: ("Seville",)'),
+    ],
+)
+def test_a_city_asked_twice_drawn_once(asked, once):
+    """A city asked twice, by one name or two ("Seville", "Séville"), in `cities`, a circle's
+    values or `points`, or by several of them: one dot and one name, its first asking's, as
+    asked once (each way kept its own cities apart, by the name written: two dots, the name
+    written twice)."""
+    drawn = lambda asked: compile_svg(f'#set text(lang: "en")\n#map(countries: ("Spain", "France"), {asked})')  # noqa: E731
+    assert drawn(asked) == drawn(once)
