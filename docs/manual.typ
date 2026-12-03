@@ -1,89 +1,27 @@
-// The manual of notosaurus-atlas and notosaurus-atlas-history: every map in it drawn as it is
-// read, by the code beside it (tools/docs.py manual; tests/test_docs.py checks each refusal it
-// quotes against Typst's own message)
+// The manual of notosaurus-atlas: every map in it drawn as it is read, by the code beside it
+// (tools/docs.py manual; tests/test_docs.py checks each refusal it quotes against Typst's own
+// message). notosaurus-atlas-history's is docs/manual-history.typ; their style
+// docs/manual-style.typ
 #import "@preview/notosaurus-atlas:0.23.0": map, population, atlas-icon, map-icons
-#import "@preview/notosaurus-atlas-history:0.23.0" as history
-
+#import "manual-style.typ": manual, refusal, parameter
+#import "manual-style.typ" as style
 #let version = "0.23.0"
-#let accent = rgb("#0b6aa8")
+#let history-manual = "https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf"
+#let example = style.example.with(scope: (map: map, population: population))
 
-#set document(title: "notosaurus-atlas: the manual", author: "Chabanois Cédric")
-#set page(
-  paper: "a4",
-  margin: (x: 2cm, top: 2cm, bottom: 2.2cm),
-  numbering: "1",
-  footer: context if counter(page).get().first() > 1 {
-    set text(8.5pt, fill: luma(110))
-    [notosaurus-atlas #version — the manual #h(1fr) #counter(page).display()]
-  },
-)
-#set text(font: "Libertinus Serif", size: 10.5pt, lang: "en")
-#set par(justify: true, leading: 0.62em)
-#set heading(numbering: "1.1")
-#show heading: set text(font: "DejaVu Sans", weight: "bold")
-#show heading.where(level: 1): it => {
-  pagebreak(weak: true)
-  set text(17pt, fill: accent)
-  block(below: 1em, it)
-}
-#show heading.where(level: 2): set text(12pt)
-#show heading.where(level: 3): set text(10.5pt)
-#show raw: set text(font: "DejaVu Sans Mono", size: 8.5pt)
-#show raw.where(block: true): it => block(
-  fill: luma(246), stroke: 0.5pt + luma(220), radius: 3pt, inset: 7pt, width: 100%, it,
-)
-#show link: it => text(fill: accent, it)
-#set table(stroke: 0.5pt + luma(200), inset: 5pt)
-#show table.cell.where(y: 0): set text(weight: "bold")
-
-// An example: its code, and the map it draws (the same text, evaluated). `past`: drawn with
-// notosaurus-atlas-history's map; `beside`: the map to the right of the code, else under it
-#let example(code, past: false, beside: true) = {
-  set par(justify: false)
-  let drawn = eval(code.text, mode: "markup", scope: (map: if past { history.map } else { map }, population: population))
-  let source = raw(code.text, lang: "typ", block: true)
-  block(breakable: false, above: 1.1em, below: 1.3em, if beside {
-    grid(columns: (1fr, auto), column-gutter: 10pt, align: top, source, drawn)
-  } else {
-    stack(spacing: 8pt, source, align(center, drawn))
-  })
-}
-
-// A refusal: the code, and the message Typst stops with (the test checks it is the map's own)
-#let refusal(code, message, past: false) = block(breakable: false, above: 0.9em, below: 0.9em, {
-  set par(justify: false)
-  raw(code.text, lang: "typ", block: true)
-  block(inset: (left: 10pt), stroke: (left: 2pt + rgb("#b52020")), text(9pt, message.text))
-})
-
-#let parameter(name) = raw(name)
-
-// ─── Title ───────────────────────────────────────────────────────────────────────────────────
-#page(numbering: none, {
-  v(2.5cm)
-  text(font: "DejaVu Sans", 30pt, weight: "bold", fill: accent)[notosaurus-atlas]
-  v(4pt)
-  text(14pt)[School maps for Typst, drawn from names only]
-  v(6pt)
-  text(11pt, fill: luma(90))[The manual of notosaurus-atlas and notosaurus-atlas-history, version #version]
-  v(1.2cm)
-  set par(justify: false)
-  align(center, grid(columns: 2, column-gutter: 14pt, align: horizon,
+#show: manual.with(
+  package: "notosaurus-atlas",
+  tagline: [School maps for Typst, drawn from names only],
+  version: version,
+  cover: grid(columns: 2, column-gutter: 14pt, align: horizon,
     map(countries: "France", cities: ("Paris", "Lyon", "Marseille", "Bordeaux"), rivers: ("Seine", "Loire", "Rhône"),
       width: 7cm, height: 7cm),
-    history.map(year: 1914, width: 7cm, height: 7cm, groups: (
-      (legend: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
-      (legend: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
+    map(frame: "Europe", width: 7cm, height: 7cm, groups: (
+      (legend: "Founders", countries: ("France", "Germany", "Italy", "Belgium", "Netherlands", "Luxembourg")),
+      (legend: "1973", countries: ("United Kingdom", "Ireland", "Denmark")),
     )),
-  ))
-  v(1fr)
-  set text(9.5pt, fill: luma(70))
-  [Every map in this manual is drawn by the code printed beside it, when the manual is compiled.\
-  Source, releases and gallery: #link("https://github.com/cchabanois/notosaurus-atlas") ·
-  #link("https://cchabanois.github.io/notosaurus-atlas/")]
-})
-
-#outline(depth: 2, indent: 1.2em)
+  ),
+)
 
 = Introduction
 
@@ -104,8 +42,9 @@ It comes as two packages, built together at one version:
 
 - *notosaurus-atlas* draws today's world. Its licence is `MIT AND Unicode-3.0`.
 - *notosaurus-atlas-history* draws the same map with the borders of a past year, from 1815 to
-  1991 (@past). Its `map` is notosaurus-atlas's, given those borders; it imports notosaurus-atlas
-  at the same version. Its licence is `MIT AND CC0-1.0` (@licences).
+  1991. Its `map` is notosaurus-atlas's, given those borders and a `year`; it has a
+  #link(history-manual)[manual of its own], about the past only: this one teaches every other
+  parameter.
 
 The atlas was made for #link("https://github.com/cchabanois/notosaurus")[Notosaurus], which turns
 a lesson into flashcards: its AI writes a figure's names, and this atlas draws the map. That is
@@ -130,9 +69,9 @@ tar -xzf notosaurus-atlas-history-0.23.0.tar.gz -C $dir/notosaurus-atlas-history
 Then import one of them, not both:
 
 - For maps of today's world only, import *notosaurus-atlas*.
-- For maps of past years, import *notosaurus-atlas-history*. Its `map` replaces the atlas's and
-  draws today's world too (without `year`, or with a year from 1992 on): a document needs no other
-  import. Its borders are CC0 and public domain, its code MIT (@licences).
+- For maps of past years, import *notosaurus-atlas-history* (its
+  #link(history-manual)[manual]). Its `map` replaces the atlas's and draws today's world too: a
+  document needs no other import.
 
 ```typ
 #import "@preview/notosaurus-atlas:0.23.0": map           // today's world
@@ -348,7 +287,7 @@ country shown or grouped:
 ```)
 
 On a map of a past year, a group can also take an `empire`: a state and every land it ruled that
-year (@past).
+year (notosaurus-atlas-history's #link(history-manual)[manual]).
 
 For a page printed in black and white, #parameter("print") `"bw"` (`"colour"` by default) gives each group and zone a black
 pattern in place of its colour (lines at their own angle, a grid, crosses, dots), the legend's
@@ -511,11 +450,10 @@ a named line is in the legend.
 
 #example(```typ
 #map(
-  year: 1916,
   countries: ("France", "Belgium"),
   cities: ("Paris", "Verdun"),
   lines: ((
-    name: "Western Front (approximate)",
+    name: "Western Front, 1916 (approximate)",
     style: "front",
     through: ((51.13, 2.75), (50.85, 2.88),
       (50.29, 2.78), (49.58, 3.0), (49.25, 4.03),
@@ -524,7 +462,7 @@ a named line is in the legend.
   ),),
   width: 6cm,
 )
-```, past: true)
+```)
 
 == Icons <icons>
 
@@ -700,83 +638,6 @@ that map throughout.
 ))
 ```)
 
-= Past years <past>
-
-#block(fill: rgb("#eef5fb"), stroke: 0.6pt + accent, radius: 3pt, inset: 9pt, width: 100%, {
-  set par(justify: false)
-  [*Import notosaurus-atlas-history* for maps of past years:
-  `#import "@preview/notosaurus-atlas-history:0.23.0": map`. Its `map` replaces notosaurus-atlas's
-  (import one or the other, not both): it takes `year`, and draws today's world as well.]
-})
-
-notosaurus-atlas-history's `map` is notosaurus-atlas's, with #parameter("year") drawing the states
-of that year: their borders, their names, the colonies with their empire. Everything else is the
-same. A year is a whole number (`year: 1914`); `"1914"` is refused, said. Under the year's
-states, today's land is drawn grey: a land the sources leave to no state (the Gold Coast's
-inland in 1900) reads as land, never as the sea.
-
-#example(```typ
-#map(
-  year: 1938,
-  countries: "Czechoslovakia",
-  cities: "Prague",
-  width: 6cm,
-)
-```, past: true)
-
-== The years
-
-`year` is any year from 1815 to 1991. The atlas has twenty layers of borders, nine of them for
-decolonisation, each taken on one day of its year (the 1st of July; the 1st of January for 1866,
-1963 and 1969) and standing for the years around it, a few at most since 1945.
-A year from 1992 on draws today's countries, as notosaurus-atlas does.
-
-#table(
-  columns: (auto, auto, 1fr),
-  table.header[Layer][Stands for][What it shows],
-  [1815], [1815–1858], [the Congress of Vienna's Europe],
-  [1866], [1859–1870], [Italy made, Germany not yet],
-  [1880], [1871–1884], [after Germany's unity, before Africa's partition],
-  [1900], [1885–1913], [Africa partitioned],
-  [1914], [1914–1918], [the First World War's Europe],
-  [1925], [1919–1937], [between the wars],
-  [1938], [1938], [after the Anschluss, before Munich],
-  [1942], [1939–1944], [Europe under Germany, Asia under Japan],
-  [1946], [1945–1946], [Germany's four zones],
-  [1948], [1947–1948], [India and Pakistan, Burma, Ceylon, Israel],
-  [1950], [1949–1952], [the two Germanies, the People's Republic of China, Indonesia],
-  [1955], [1953–1955], [Indochina's states, the two Vietnams],
-  [1957], [1956–1958], [Sudan, Morocco, Tunisia, Ghana],
-  [1960], [1959–1960], [the Cold War, before Africa's independences of that summer],
-  [1963], [1961–1963], [Africa's independences, Algeria],
-  [1965], [1964–1966], [Kenya, Zambia, Malawi, the Gambia],
-  [1969], [1967–1970], [Botswana, Lesotho, Mauritius, Swaziland, Equatorial Guinea],
-  [1972], [1971–1973], [Bangladesh, the Gulf's emirates],
-  [1976], [1974–1978], [the Portuguese Empire's end],
-  [1985], [1979–1991], [the Cold War's last years],
-)
-
-== States and empires
-
-A state is named as it was then, in any of the six languages: `"Austria-Hungary"`,
-`"Autriche-Hongrie"`, `"Soviet Union"`, `"West Germany"`, `"American occupation zone in Germany"`.
-The usual name of today's country on its land also finds it when the state was that country then
-(`"Russia"` for the Russian Empire, `"France"` for the Third Republic). When it was another
-state's land, the map says which states were there (@refusals).
-
-A group's #parameter("empire") holds a state and every land it ruled that year, its colonies and
-protectorates, in its colour:
-
-#example(```typ
-#map(year: 1900, frame: "Africa", groups: (
-  (legend: "British Empire", empire: "United Kingdom"),
-  (legend: "French Empire", empire: "France"),
-), width: 6.5cm)
-```, past: true)
-
-A map of a past year takes no `regions` (the atlas's regions are today's), and no zones of
-regions. Its cities, rivers, reliefs, waters, routes and flows are the present's.
-
 = Names in six languages <languages>
 
 Every place is found by its code or by its name in English, French, German, Spanish, Italian or
@@ -793,7 +654,7 @@ documents:
 ```, beside: false)
 
 The rule is one, for every place (countries, cities, regions, rivers, reliefs, waters, the places
-routes and flows pass, the past's states):
+routes and flows pass):
 
 - a code (`"DEU"`, `"FR-BRE"`, `"Q1726"`) is written as the place's name in the document's language;
 - a name the place has in another of the six languages is replaced by its name in the document's
@@ -807,8 +668,7 @@ routes and flows pass, the past's states):
   English, else in the first of French, German, Spanish, Italian and Portuguese the atlas has,
   else as its source gives it. The atlas has every country's name in all six (CLDR), every
   relief's, nearly every city's and water's; rivers' names outside Europe and some 230 groups of
-  regions in English only, and some past states in only some of the six: their sources have no
-  more.
+  regions in English only: their sources have no more.
 
 #example(```typ
 #set text(lang: "de")
@@ -847,17 +707,10 @@ A name it does not have at all:
 
 #refusal(`#map(countries: "France", cities: "Carnac")`, `no city called "Carnac" in the atlas (a country's capital, its regions' capitals, its largest cities, the places of history lessons): leave it out`)
 
-A past year, with notosaurus-atlas or out of the layers' years:
+A past year: notosaurus-atlas has no borders of then (the past's refusals are in
+#link(history-manual)[notosaurus-atlas-history's manual]):
 
 #refusal(`#map(year: 1914, countries: "France")`, `a map of 1914 needs the borders of then, which this package lacks: draw it with the map of the package notosaurus-atlas-history (its version this one's), the same map with year`)
-
-#refusal(`#map(year: 1700, countries: "France")`, `no borders of 1700 in the atlas: it has those of 1815–1858, 1859–1870, 1871–1884, 1885–1913, 1914–1918, 1919–1937, 1938–1938, 1939–1944, 1945–1946, 1947–1948, 1949–1952, 1953–1955, 1956–1958, 1959–1960, 1961–1963, 1964–1966, 1967–1970, 1971–1973, 1974–1978, 1979–1991 and today's (from 1992); no year for another time`, past: true)
-
-A state of the past without its year, and today's country in a year it was not a state:
-
-#refusal(`#map(countries: "Austria-Hungary")`, `no country called "Austria-Hungary" in the atlas: "Austria-Hungary" is a state of the past in the atlas: year: a year of its time (the atlas has it in 1880, 1900, 1914); before 1815, today's countries on its land`, past: true)
-
-#refusal(`#map(year: 1914, countries: "Poland")`, `no state called "Poland" in 1914 in the atlas: its land was then "Empire allemand", "Empire russe", "Autriche-Hongrie"; those, as they were named`, past: true)
 
 A parameter given wrong:
 
@@ -880,8 +733,7 @@ is said at once.
 
 = Performance <performance>
 
-The atlas is some 2.3 MB of data in notosaurus-atlas (7 MB unpacked) and 1.6 MB in
-notosaurus-atlas-history (4.7 MB), its outlines stored by delta (a ring's first point, then each
+The atlas is some 2.3 MB of data (7 MB unpacked), its outlines stored by delta (a ring's first point, then each
 point's difference to the one before: a third lighter, read back as its file is read). A map
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
 
@@ -892,9 +744,7 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
   countries;
 - `regions/<code>.json` (a country's regions, up to 100 kB) only for the countries a region is
   looked for in: each country's regions are a file of their own;
-- `coarse.json` (lighter outlines) for a frame wider than 120° of longitude;
-- with notosaurus-atlas-history, `borders/<year>.json` (some 0.35 MB a layer) for the year's layer
-  only.
+- `coarse.json` (lighter outlines) for a frame wider than 120° of longitude.
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
 A document of many maps reads each file once.
@@ -916,20 +766,14 @@ leaves a kind's off.
   [#link("https://cldr.unicode.org/")[Unicode CLDR] 46], [the countries' usual names in six languages],
   [Unicode License v3],
   [#link("https://www.wikidata.org/")[Wikidata]],
-  [places of history, straits, canals, the names of regions, nations and past states], [CC0],
-  [#link("https://www.openhistoricalmap.org/")[OpenHistoricalMap]], [past borders (history)], [CC0],
-  [#link("https://www.naturalearthdata.com/")[Natural Earth]],
-  [the states OpenHistoricalMap lacks (history), made of today's countries and divisions],
-  [public domain],
-  [the packages' `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
+  [places of history, straits, canals, the names of regions and nations], [CC0],
+  [the package's `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
 )
 
-notosaurus-atlas is under `MIT AND Unicode-3.0`. notosaurus-atlas-history is under
-`MIT AND CC0-1.0`: the states OpenHistoricalMap lacks are made of Natural Earth's countries and
-divisions. Each package's `NOTICE` says which of its files is under what, and the licences' texts
-ship with them. Versions up to 0.19.0 were released under the GNU Affero General Public License
-v3.0 or later; notosaurus-atlas-history up to 0.23.0 under `MIT AND GPL-3.0-only`, its borders
-derived in part from André Ourednik's historical-basemaps (GPL-3.0).
+notosaurus-atlas is under `MIT AND Unicode-3.0`. Its `NOTICE` says which of its files is under
+what, and the licences' texts ship with it. Versions up to 0.19.0 were released under the GNU
+Affero General Public License v3.0 or later. notosaurus-atlas-history's sources and licence are
+in #link(history-manual)[its manual].
 
 = All the parameters <summary>
 
@@ -940,7 +784,7 @@ derived in part from André Ourednik's historical-basemaps (GPL-3.0).
   [`cities`], [names, former names, `"Name, Country"`], [@cities],
   [`regions`], [regions of the countries shown], [@regions],
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
-  [`groups`], [`(legend, countries, regions)`; `empire` with a year], [@groups],
+  [`groups`], [`(legend, countries, regions)`], [@groups],
   [`zones`], [`(legend, countries, regions, places, around)`], [@zones],
   [`print`], [`"colour"`, `"bw"`], [@groups],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
@@ -955,12 +799,12 @@ derived in part from André Ourednik's historical-basemaps (GPL-3.0).
   [`labels`], [`auto`, `true`, `false`, or each kind's: `(countries: true, reliefs: false)`], [@names],
   [`locator`, `scale`, `parallels`], [`false`, `true`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
-  [`year`], [1815 to 1991 (history); from 1992, today], [@past],
+  [`year`], [from 1992, today's world; before, notosaurus-atlas-history's], [#link(history-manual)[history]],
   [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],
 )
 
-`borders` is how notosaurus-atlas-history gives its borders to notosaurus-atlas's map; a document
-never sets it.
+`borders` is how notosaurus-atlas-history gives its borders to this map; a document never sets
+it.
 
 = The map's icons <all-icons>
 

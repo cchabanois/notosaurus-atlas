@@ -1,0 +1,193 @@
+// The manual of notosaurus-atlas-history: the past's maps, every one drawn as it is read, by
+// the code beside it (tools/docs.py manual; tests/test_docs.py checks each refusal it quotes
+// against Typst's own message). Everything else the map does is notosaurus-atlas's manual's,
+// docs/manual.typ; their style docs/manual-style.typ
+#import "@preview/notosaurus-atlas-history:0.23.0": map, population
+#import "manual-style.typ": manual, refusal, parameter
+#import "manual-style.typ" as style
+#let version = "0.23.0"
+#let atlas-manual = "https://cchabanois.github.io/notosaurus-atlas/manual.pdf"
+#let example = style.example.with(scope: (map: map, population: population))
+
+#show: manual.with(
+  package: "notosaurus-atlas-history",
+  tagline: [School maps of a past year for Typst, from 1815 to 1991],
+  version: version,
+  cover: grid(columns: 2, column-gutter: 14pt, align: horizon,
+    map(year: 1914, width: 7cm, height: 7cm, groups: (
+      (legend: "Triple Entente", countries: ("France", "United Kingdom", "Russia")),
+      (legend: "Triple Alliance", countries: ("Germany", "Austria-Hungary", "Italy")),
+    )),
+    map(year: 1900, frame: "Africa", width: 7cm, height: 7cm, groups: (
+      (legend: "British Empire", empire: "United Kingdom"),
+      (legend: "French Empire", empire: "France"),
+    )),
+  ),
+)
+
+= Introduction
+
+notosaurus-atlas-history draws the maps of
+#link("https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas")[notosaurus-atlas]
+with the borders of a past year, from 1815 to 1991. Its `map` is notosaurus-atlas's, the same in
+every way, given those borders and a #parameter("year"). This manual teaches what the past adds:
+the years, the states and empires, the past's refusals, its data and licences. Everything else
+(cities, rivers, groups, zones, routes, flows, points, lines, frames, names and languages) is
+taught by #link(atlas-manual)[notosaurus-atlas's manual], and works the same on a past year's map.
+
+== Installing
+
+The packages are not on Typst Universe. notosaurus-atlas-history imports notosaurus-atlas at its
+own version: download both archives of a
+#link("https://github.com/cchabanois/notosaurus-atlas/releases")[release] and unpack each as a
+local package, in `{data-dir}/typst/packages/preview/<name>/<version>/`. On Linux `{data-dir}`
+is `~/.local/share`; #link("https://github.com/typst/packages#local-packages")[Typst's packages]
+give it for other systems.
+
+```sh
+dir=~/.local/share/typst/packages/preview
+mkdir -p $dir/notosaurus-atlas/0.23.0 $dir/notosaurus-atlas-history/0.23.0
+tar -xzf notosaurus-atlas-0.23.0.tar.gz -C $dir/notosaurus-atlas/0.23.0
+tar -xzf notosaurus-atlas-history-0.23.0.tar.gz -C $dir/notosaurus-atlas-history/0.23.0
+```
+
+Then import notosaurus-atlas-history alone: its `map` replaces notosaurus-atlas's and draws
+today's world too (without `year`, or with a year from 1992 on). It also exports `population`.
+
+```typ
+#import "@preview/notosaurus-atlas-history:0.23.0": map
+```
+
+= A past year's map <past>
+
+notosaurus-atlas-history's `map` is notosaurus-atlas's, with #parameter("year") drawing the states
+of that year: their borders, their names, the colonies with their empire. Everything else is the
+same. A year is a whole number (`year: 1914`); `"1914"` is refused, said. Under the year's
+states, today's land is drawn grey: a land the sources leave to no state (the Gold Coast's
+inland in 1900) reads as land, never as the sea.
+
+#example(```typ
+#map(
+  year: 1938,
+  countries: "Czechoslovakia",
+  cities: "Prague",
+  width: 6cm,
+)
+```)
+
+= The years <years>
+
+`year` is any year from 1815 to 1991. The atlas has twenty layers of borders, nine of them for
+decolonisation, each taken on one day of its year (the 1st of July; the 1st of January for 1866,
+1963 and 1969) and standing for the years around it, a few at most since 1945.
+A year from 1992 on draws today's countries, as notosaurus-atlas does.
+
+#table(
+  columns: (auto, auto, 1fr),
+  table.header[Layer][Stands for][What it shows],
+  [1815], [1815–1858], [the Congress of Vienna's Europe],
+  [1866], [1859–1870], [Italy made, Germany not yet],
+  [1880], [1871–1884], [after Germany's unity, before Africa's partition],
+  [1900], [1885–1913], [Africa partitioned],
+  [1914], [1914–1918], [the First World War's Europe],
+  [1925], [1919–1937], [between the wars],
+  [1938], [1938], [after the Anschluss, before Munich],
+  [1942], [1939–1944], [Europe under Germany, Asia under Japan],
+  [1946], [1945–1946], [Germany's four zones],
+  [1948], [1947–1948], [India and Pakistan, Burma, Ceylon, Israel],
+  [1950], [1949–1952], [the two Germanies, the People's Republic of China, Indonesia],
+  [1955], [1953–1955], [Indochina's states, the two Vietnams],
+  [1957], [1956–1958], [Sudan, Morocco, Tunisia, Ghana],
+  [1960], [1959–1960], [the Cold War, before Africa's independences of that summer],
+  [1963], [1961–1963], [Africa's independences, Algeria],
+  [1965], [1964–1966], [Kenya, Zambia, Malawi, the Gambia],
+  [1969], [1967–1970], [Botswana, Lesotho, Mauritius, Swaziland, Equatorial Guinea],
+  [1972], [1971–1973], [Bangladesh, the Gulf's emirates],
+  [1976], [1974–1978], [the Portuguese Empire's end],
+  [1985], [1979–1991], [the Cold War's last years],
+)
+
+= States and empires <states>
+
+A state is named as it was then, in any of the six languages: `"Austria-Hungary"`,
+`"Autriche-Hongrie"`, `"Soviet Union"`, `"West Germany"`, `"American occupation zone in Germany"`.
+The usual name of today's country on its land also finds it when the state was that country then
+(`"Russia"` for the Russian Empire, `"France"` for the Third Republic). When it was another
+state's land, the map says which states were there (@refusals).
+
+A group's #parameter("empire") holds a state and every land it ruled that year, its colonies and
+protectorates, in its colour:
+
+#example(```typ
+#map(year: 1900, frame: "Africa", groups: (
+  (legend: "British Empire", empire: "United Kingdom"),
+  (legend: "French Empire", empire: "France"),
+), width: 6.5cm)
+```)
+
+A map of a past year takes no `regions` (the atlas's regions are today's), and no zones of
+regions. Its cities, rivers, reliefs, waters, routes and flows are the present's.
+
+== Names
+
+A state is found by its name in any of the six languages, and written in the document's, as
+every place (#link(atlas-manual)[notosaurus-atlas's manual], "Names in six languages"). Its
+names come from Wikidata and OpenHistoricalMap: some states have them in only some of the six,
+and keep the name given when the document's is lacking. A former name of a city (Königsberg,
+Constantinople) is written as given.
+
+= When a name is refused <refusals>
+
+A name the atlas does not have stops the document, with a message saying what to write instead.
+The messages below are the map's own; notosaurus-atlas's manual has the others.
+
+A year out of the layers' years:
+
+#refusal(`#map(year: 1700, countries: "France")`, `no borders of 1700 in the atlas: it has those of 1815–1858, 1859–1870, 1871–1884, 1885–1913, 1914–1918, 1919–1937, 1938–1938, 1939–1944, 1945–1946, 1947–1948, 1949–1952, 1953–1955, 1956–1958, 1959–1960, 1961–1963, 1964–1966, 1967–1970, 1971–1973, 1974–1978, 1979–1991 and today's (from 1992); no year for another time`)
+
+A state of the past without its year, and today's country in a year it was not a state:
+
+#refusal(`#map(countries: "Austria-Hungary")`, `no country called "Austria-Hungary" in the atlas: "Austria-Hungary" is a state of the past in the atlas: year: a year of its time (the atlas has it in 1880, 1900, 1914); before 1815, today's countries on its land`)
+
+#refusal(`#map(year: 1914, countries: "Poland")`, `no state called "Poland" in 1914 in the atlas: its land was then "Empire allemand", "Empire russe", "Autriche-Hongrie"; those, as they were named`)
+
+= Performance <performance>
+
+notosaurus-atlas-history is some 1.6 MB of data (4.7 MB unpacked), on top of notosaurus-atlas's
+2.3 MB. A map of a past year reads `borders/<year>.json` (some 0.35 MB a layer) for its year's
+layer only, besides the files notosaurus-atlas's map reads; a document of many maps reads each
+file once.
+
+= Data and licences <licences>
+
+#table(
+  columns: (auto, 1fr, auto),
+  table.header[Source][What][Licence],
+  [#link("https://www.openhistoricalmap.org/")[OpenHistoricalMap]], [the past's borders], [CC0],
+  [#link("https://www.naturalearthdata.com/")[Natural Earth] 5.1.2],
+  [the states OpenHistoricalMap lacks, made of today's countries and divisions], [public domain],
+  [#link("https://www.wikidata.org/")[Wikidata]], [the past states' names], [CC0],
+  [the package's `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
+)
+
+notosaurus-atlas-history is under `MIT AND CC0-1.0`: its code MIT, its borders CC0 and public
+domain. Its `NOTICE` says which of its files is under what, and the licences' texts ship with it.
+notosaurus-atlas, which it imports, is under `MIT AND Unicode-3.0`. Versions up to 0.19.0 were
+released under the GNU Affero General Public License v3.0 or later; notosaurus-atlas-history up
+to 0.23.0 under `MIT AND GPL-3.0-only`, its borders derived in part from André Ourednik's
+historical-basemaps (GPL-3.0).
+
+= Its parameters <summary>
+
+notosaurus-atlas-history's `map` takes every parameter of notosaurus-atlas's
+(#link(atlas-manual)[its manual], "All the parameters"), and these:
+
+#table(
+  columns: (auto, 1fr, auto),
+  table.header[Parameter][Takes][See],
+  [`year`], [a whole number, 1815 to 1991; from 1992, today's world], [@years],
+  [`groups`' `empire`], [a state of that year: it and every land it ruled], [@states],
+)
+
+`borders` is how this package gives its borders to notosaurus-atlas's map; a document never sets
+it.
