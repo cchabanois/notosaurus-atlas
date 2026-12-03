@@ -235,7 +235,7 @@ def test_a_federation_keeps_its_colonies_land():
     then = _past_states(1914)
     for city, lon, lat in (
         ("Dakar", -17.44, 14.69),
-        ("Conakry", -13.68, 9.51),
+        ("Conakry", -13.68, 9.53),  # (the atlas's Conakry, on land: 9.51 is at sea, its coast exact)
         ("Bamako", -8.0, 12.65),
         ("Niamey", 2.11, 13.51),
     ):
@@ -470,3 +470,25 @@ def _below_frame(svg: str) -> float:
 def _length(points: list) -> float:
     """A line's or a ring's length, in the atlas's units."""
     return sum(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 for (x0, y0), (x1, y1) in itertools.pairwise(points))
+
+
+def test_a_past_states_coast_is_todays_not_its_waters():
+    """OpenHistoricalMap's states reach into the sea (their waters); they were cut to the land
+    and a margin of 0.1° around it (to find what each holds), never to the land itself:
+    Corsica's and Sardinia's coasts, 11 km out each, joined across the Strait of Bonifacio
+    (11 km) on every past map. Each state now cut to today's land: the two islands apart."""
+    import shapely
+
+    folder = atlas_folder(PAST)
+    strait = shapely.box(7.5, 38.5, 10.5, 43.5)
+    for layer in sorted(folder.glob("borders/[0-9][0-9][0-9][0-9].json")):
+        states = read_data(layer)["countries"]
+        land = {
+            code: shapely.union_all(
+                [shapely.make_valid(shapely.Polygon([(x / 100, y / 100) for x, y in r])) for r in s["r"] if len(r) >= 3]
+            )
+            for code, s in states.items()
+        }
+        corsica = next(g for g in land.values() if g.contains(shapely.Point(9.15, 42.2)))
+        sardinia = next(g for g in land.values() if g.contains(shapely.Point(9.0, 40.0)))
+        assert corsica.intersection(strait).distance(sardinia.intersection(strait)) > 0.05, layer.name

@@ -1246,7 +1246,12 @@ def past_states(
     countries = {}
     for i in order:
         state = states[i]
-        polygons = [g for g in parts(state["shape"]) if g.geom_type in ("Polygon", "MultiPolygon")]
+        # (cut to today's land, exactly: OHM's states reach into the sea, their waters, and the
+        # coast's margin they were cut to above (to find what each holds) is no coast: Corsica's
+        # and Sardinia's, 11 km each, joined across the Strait of Bonifacio)
+        near = [nations[n][1] for n in nations_tree.query(state["shape"])]
+        on_land = shapely.make_valid(state["shape"].intersection(shapely.union_all(near))) if near else state["shape"]
+        polygons = [g for g in parts(on_land) if g.geom_type in ("Polygon", "MultiPolygon")]
         flat = shapely.MultiPolygon([p for g in polygons for p in parts(g)])  # (no line left of a difference)
         rings = outline(json.loads(shapely.to_geojson(flat))) if not flat.is_empty else []
         if not rings:
