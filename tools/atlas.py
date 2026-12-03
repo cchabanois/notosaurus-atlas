@@ -549,6 +549,18 @@ def one_side(rings: list) -> list:
     return rings
 
 
+def on_side(x: float, frame: list[int]) -> float:
+    """A longitude (degrees) on its frame's side of the 180th meridian: moved by 360° when the
+    frame lies across it on the other side (one_side's: the Bering Sea's frame west of -180°, a
+    point of its part east of 180° moved there too); a point already within it, never."""
+    (left, _, right, _) = frame
+    if x * SCALE < left - 180 * SCALE:
+        return x + 360
+    if x * SCALE > right + 180 * SCALE:
+        return x - 360
+    return x
+
+
 def box(rings: list) -> list[int]:
     xs = [x for ring in rings for x, _ in ring]
     ys = [y for ring in rings for _, y in ring]
@@ -1427,11 +1439,7 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
         chosen = list({id(p): p for p in capitals + found[:CITIES] + notable + regional + large}.values())
         for p in chosen:
             x, y = p["_xy"]
-            (left, _, right, _) = out_countries[code]["b"]
-            if x * SCALE < left - 180 * SCALE:  # on its country's side of the 180th meridian
-                x += 360
-            elif x * SCALE > right + 180 * SCALE:
-                x -= 360
+            x = on_side(x, out_countries[code]["b"])  # (on its country's side of the 180th meridian)
             all_names = names(p, p["NAME"])
             # (its Wikidata item a key too: "Q90", a city never mistaken)
             item = [fold(p["WIKIDATAID"])] if re.fullmatch(r"Q\d+", p.get("WIKIDATAID") or "") else []
@@ -1806,12 +1814,12 @@ def area_of(geometry, simplify: float | None = None) -> dict:
                 piece = max(parts(kept[0].intersection(square)), key=lambda g: g.area, default=None)
                 if piece is not None and piece.geom_type == "Polygon" and piece.area >= tile * tile / 8:
                     pieces.append(piece)
+    frame = box(rings)
     places = []
     for g in pieces:
         point = polylabel(g, tolerance=0.05)
-        x = point.x + (360 if point.x < min(x for x, _ in rings[0]) / SCALE - 180 else 0)
-        places.append([round(x * SCALE), round(point.y * SCALE)])
-    return {"b": box(rings), "r": rings, "at": places}
+        places.append([round(on_side(point.x, frame) * SCALE), round(point.y * SCALE)])
+    return {"b": frame, "r": rings, "at": places}
 
 
 def named(all_names: list[str], extra: dict) -> dict:

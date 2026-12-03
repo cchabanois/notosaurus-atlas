@@ -1442,6 +1442,28 @@ def test_coordinates_across_the_180th_meridian_framed_the_short_way():
     assert _dashed_length(zone) < 4 * _width(zone)  # (its outline once round, never across the page)
 
 
+def test_every_name_placed_in_its_places_frame():
+    """Every sea's, relief's, lake's and region's name places within its frame: across the 180th
+    meridian (the Bering Sea, the Aleutians, the Ross Sea), on its larger part's side as its
+    outline is. Its larger part west of the meridian, its smaller part's place was left 360°
+    away, the name put on the other edge of the world."""
+    folder = atlas_folder()
+    found = [*read_data(folder / "waters.json"), *read_data(folder / "reliefs.json")]
+    world = read_data(folder / "atlas.json")
+    found += [*world["lakes"], *world["areas"]]
+    for path in sorted((folder / "regions").glob("*.json")):
+        regions = read_data(path)
+        found += [*regions["units"], *regions["groups"]]
+    astray = [
+        (place["n"][0], place["b"], at)
+        for place in found
+        if place.get("b") and place.get("at")
+        for at in place["at"]
+        if not place["b"][0] <= at[0] <= place["b"][2]
+    ]
+    assert not astray, astray[:10]
+
+
 def test_a_countrys_name_on_its_land_across_the_pacific():
     """A map across the 180th meridian (a route from Shanghai to Vancouver): each country's
     name on its own land, as on any map; the land was looked for a turn away from where it is
