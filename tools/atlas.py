@@ -2417,7 +2417,8 @@ def regions(admin1: dict, wikidata: dict | None = None, nations: dict | None = N
         # Alaska and the Aleutians across the Pacific: Rhode Island stays itself)
         detail = tolerance(max((g for shape_ in shapes for g in parts(shape_)), key=lambda g: g.area))
         units = []
-        for f, g in zip(features, shapely.coverage_simplify(shapes, detail), strict=True):
+        simple = list(shapely.coverage_simplify(shapes, detail))
+        for f, g in zip(features, simple, strict=True):
             p = f["properties"]
             drawn = area_of(g, simplify=detail)
             if drawn:
@@ -2456,8 +2457,20 @@ def regions(admin1: dict, wikidata: dict | None = None, nations: dict | None = N
                     more = country_parts["names"].get(n, {})
                     groups.append(tagged(named(list(dict.fromkeys([*more.values(), n])), drawn), more))
         if units:
-            out[code] = {"units": units, "groups": groups}
+            out[code] = {"units": units, "groups": groups, "outline": {"r": outer_rings(simple, detail)}}
     return out
+
+
+def outer_rings(simple: list, detail: float) -> list:
+    """A country's outline as its regions draw it: the outer rings of their union (simplified
+    together, a border shared one line: their outer edges' own points), its parts too small to
+    see left out as a region's are. The map draws the country so when it draws its regions: its
+    outline (Natural Earth's 1:50m country, simplified alone) would be another, coarser line."""
+    union = shapely.union_all(simple)
+    polygons = sorted((g for g in parts(union) if g.geom_type == "Polygon"), key=lambda g: -g.area)
+    kept = [g for g in polygons if g.area >= (3 * detail) ** 2] or polygons[:1]
+    rings = one_side([ring for g in kept for ring in on_grid(g)])
+    return [ints(r) for r in rings if len(r) >= 3]
 
 
 # A country's far parts (its overseas departments, its archipelagos across the sea): places

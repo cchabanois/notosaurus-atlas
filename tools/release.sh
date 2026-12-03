@@ -1,8 +1,9 @@
 #!/bin/sh
 # A release of the atlas: its two archives built (tools/atlas.py, its arguments given to it: a
 # sources' folder, --refresh-history), checked (the archives' own files the checkout's), tested,
-# the manual (docs/manual.typ) compiled on them; then a draft GitHub release at the checkout's
-# commit, the archives and the manual attached, downloaded back and their sha256 compared, and
+# the manuals (docs/manual.typ, docs/manual-history.typ) compiled on them; then a draft GitHub
+# release at the checkout's commit, the archives and the manuals attached, downloaded back and
+# their sha256 compared, and
 # only then published: the tag v<version> (the packages' typst.toml, one version for both) is
 # made by that publication, never pushed before a whole release. Run from a clean checkout of
 # main as origin has it, gh signed in. The sources are kept in the machine's sources folder
@@ -94,10 +95,13 @@ done
 "$python" tools/release_check.py "$present" "$past"
 ATLAS_DIST=$dist "$python" -m pytest -n auto -q
 manual=$dist/notosaurus-atlas-manual-$version.pdf
-ATLAS_DIST=$dist "$python" tools/docs.py manual "$manual"
-sums=$(cd "$dist" && sha256sum "notosaurus-atlas-$version.tar.gz" "notosaurus-atlas-history-$version.tar.gz" "notosaurus-atlas-manual-$version.pdf")
+past_manual=$dist/notosaurus-atlas-history-manual-$version.pdf
+ATLAS_DIST=$dist "$python" tools/docs.py manual notosaurus-atlas "$manual"
+ATLAS_DIST=$dist "$python" tools/docs.py manual notosaurus-atlas-history "$past_manual"
+sums=$(cd "$dist" && sha256sum "notosaurus-atlas-$version.tar.gz" "notosaurus-atlas-history-$version.tar.gz" \
+  "notosaurus-atlas-manual-$version.pdf" "notosaurus-atlas-history-manual-$version.pdf")
 title="notosaurus-atlas $version${rc:+ (release candidate $rc)}"
-notes="The Typst packages notosaurus-atlas $version (today's maps) and notosaurus-atlas-history $version (maps of a past year): unpack each in a packages folder as preview/<name>/$version/. The manual: notosaurus-atlas-manual-$version.pdf.
+notes="The Typst packages notosaurus-atlas $version (today's maps) and notosaurus-atlas-history $version (maps of a past year): unpack each in a packages folder as preview/<name>/$version/. The manuals: notosaurus-atlas-manual-$version.pdf and notosaurus-atlas-history-manual-$version.pdf.
 
 sha256:
 \`\`\`
@@ -119,7 +123,7 @@ if [ -n "$draft" ]; then
       if [ "$other" != "$tag" ]; then github release delete "$other" --yes; fi
     done
 fi
-github release create "$tag" "$present" "$past" "$manual" --draft --target "$sha" --title "$title" \
+github release create "$tag" "$present" "$past" "$manual" "$past_manual" --draft --target "$sha" --title "$title" \
   --notes "$notes" ${rc:+--prerelease}
 # Its assets downloaded back, each the one built
 if [ -z "$dry" ]; then

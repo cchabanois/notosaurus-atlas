@@ -7,8 +7,9 @@ with the borders of any year from 1815 to 1991.
 Its `map` is notosaurus-atlas's, the same in every way. `year` draws the states of that year:
 their borders, their names, and the colonies with their empire. Made for
 [Notosaurus](https://github.com/cchabanois/notosaurus), it works in any Typst document. The
-[manual's chapter "Past years"](https://cchabanois.github.io/notosaurus-atlas/manual.pdf#past)
-teaches it, and the
+[manual](https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf) teaches what the past
+adds (every other parameter is in
+[notosaurus-atlas's](https://cchabanois.github.io/notosaurus-atlas/manual.pdf)), and the
 [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html) shows every example with its
 code.
 
@@ -150,6 +151,8 @@ The package is under `MIT AND CC0-1.0`:
 - The borders are cut to the land of [Natural Earth](https://www.naturalearthdata.com/) (public
   domain).
 - The states' names come from [Wikidata](https://www.wikidata.org/) (CC0).
+
+Made with Natural Earth. Free vector and raster map data @ [naturalearthdata.com](https://www.naturalearthdata.com/).
 
 `NOTICE` says which file is under what. Versions up to 0.23.0 were under `MIT AND GPL-3.0-only`,
 their borders derived in part from André Ourednik's historical-basemaps (GPL-3.0); they stay so.

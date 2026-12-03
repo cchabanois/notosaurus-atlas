@@ -79,9 +79,12 @@ The packages are not on Typst Universe yet.
 - Each package's README: [notosaurus-atlas](packages/notosaurus-atlas/README.md) (every
   parameter in a table), [notosaurus-atlas-history](packages/notosaurus-atlas-history/README.md)
   (the years it has).
-- The [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) (PDF, from `docs/manual.typ`): every parameter taught with a map drawn
-  for each, the data, the refusals, performance, licences. Each release has it attached from
-  0.22.0 on.
+- The manuals (PDF), one per package, their style `docs/manual-style.typ`:
+  [notosaurus-atlas's](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) (`docs/manual.typ`):
+  every parameter taught with a map drawn for each, the data, the refusals, performance,
+  licences; [notosaurus-atlas-history's](https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf)
+  (`docs/manual-history.typ`): what the past adds, its years, states and empires, refusals, data
+  and licence. Each release has them attached (one manual for both packages before, from 0.22.0).
 - The [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html): every example
   with its code, on the documentation site (GitHub Pages).
 - The function's comments (`packages/notosaurus-atlas/internal.typ`, `one-map` and `map`), and
@@ -105,8 +108,8 @@ The packages are not on Typst Universe yet.
   `tools/atlas_cache.py` keeps its steps.
 - `tools/atlas-*.json`: what Wikidata gave (places of history, straits, regions', nations', rivers' and
   past states' names), committed so that the same atlas is built whatever day it is made.
-- `tools/docs.py`: the examples' images (`images`), the manual (`manual`, from
-  `docs/manual.typ`) and the documentation site (`site`), its style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to
+- `tools/docs.py`: the examples' images (`images`), each package's manual (`manual`,
+  from `docs/manual.typ` and `docs/manual-history.typ`) and the documentation site (`site`), its style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to
   GitHub Pages from main.
 - `tests/`: the build tool's cache, each package's map on built archives' data, the examples
   (`test_docs.py`).
@@ -163,7 +166,7 @@ the images again and commit them.
 
 ```sh
 .venv/bin/python tools/docs.py images           # each example's PNG beside it
-.venv/bin/python tools/docs.py manual manual.pdf  # the manual
+.venv/bin/python tools/docs.py manual notosaurus-atlas manual.pdf  # a package's manual
 .venv/bin/python tools/docs.py site _site       # the documentation site, as Pages serves it
 ```
 
@@ -171,10 +174,10 @@ the images again and commit them.
 
 Releases are made by CI. After every merge on `main`, `.github/workflows/draft-release.yml` keeps a
 draft GitHub release ready for the packages' version: both archives built from `main` (from the
-release `sources`, no server asked), checked to hold the commit's own files, tested, the manual
-compiled, the three attached with their sha256 in the notes, downloaded back and compared
+release `sources`, no server asked), checked to hold the commit's own files, tested, the manuals
+compiled, the four attached with their sha256 in the notes, downloaded back and compared
 (`tools/release.sh --draft`). To release: raise `version` in both `typst.toml` (and the version
-the history's `lib.typ` imports, the examples', the manual's and the READMEs' imports) in a pull
+the history's `lib.typ` imports, the examples', the manuals' and the READMEs' imports) in a pull
 request; once it is merged and the draft made, publish the draft on GitHub, which tags
 `v<version>` at that commit. Once a version is published, nothing is drafted until it is raised.
 
@@ -211,4 +214,10 @@ the same name: Notosaurus unpacks archives once, into a cache named after them.
     borders derived in part from André Ourednik's historical-basemaps (GPL-3.0); they stay so.
 
   Each package's `NOTICE` says which of its files comes from where.
+
+  [![Made with Natural Earth](docs/natural-earth.png)](https://www.naturalearthdata.com/)
+
+  Made with Natural Earth. Free vector and raster map data @ [naturalearthdata.com](https://www.naturalearthdata.com/). Natural Earth asks no credit; it is given as its
+  [terms of use](https://www.naturalearthdata.com/about/terms-of-use/) suggest (its logo
+  `docs/natural-earth.png`, on the manuals' title page too).
 - `tests/fonts/DejaVuSans.ttf`: DejaVu fonts licence ([its text](tests/fonts/DejaVuSans-LICENSE.txt)).

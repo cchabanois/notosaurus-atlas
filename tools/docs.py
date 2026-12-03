@@ -6,8 +6,8 @@ what it shows. They are compiled as the tests compile maps (tests/atlas_typst.py
 checkout's packages, the data of dist/'s archives, Typst's own fonts and DejaVu Sans only).
 
   python tools/docs.py images         # each example's PNG beside it (the READMEs show them)
-  python tools/docs.py manual <pdf>   # the manual (docs/manual.typ), its maps drawn as it compiles
-  python tools/docs.py site <folder>  # the site GitHub Pages serves: index, gallery, live demo, the manual
+  python tools/docs.py manual <package> <pdf>  # a package's manual (MANUALS), its maps drawn as it compiles
+  python tools/docs.py site <folder>  # the site GitHub Pages serves: index, gallery, live demo, the manuals
 
 The gallery shows today's maps by region of the world: the packages' examples (their region in
 EXAMPLE_REGIONS) and docs/gallery/<region>/<map>.typ, maps of its own (drawn as the site is
@@ -210,14 +210,17 @@ near the countries shown: show the country of the one meant.</li>
 </ul>
 """
 
-MANUAL = ROOT / "docs" / "manual.typ"
+# Each package's manual (their style docs/manual-style.typ): notosaurus-atlas's teaches the map,
+# notosaurus-atlas-history's what the past adds to it; and the site's name for its PDF
+MANUALS = {PRESENT: ROOT / "docs" / "manual.typ", PAST: ROOT / "docs" / "manual-history.typ"}
+MANUAL_PDFS = {PRESENT: "manual.pdf", PAST: "manual-history.pdf"}
 
 
-def manual(pdf: Path) -> None:
-    """The manual as a PDF (its examples' maps drawn as it compiles; it reads nothing outside
-    the repository)."""
+def manual(package: str, pdf: Path) -> None:
+    """A package's manual as a PDF (its examples' maps drawn as it compiles; it reads nothing
+    outside the repository)."""
     pdf.parent.mkdir(parents=True, exist_ok=True)
-    out = compile_document(MANUAL, format="pdf", root=ROOT)
+    out = compile_document(MANUALS[package], format="pdf", root=ROOT)
     assert isinstance(out, bytes)
     pdf.write_bytes(out)
 
@@ -256,7 +259,7 @@ def demo_parameters() -> dict:
 def site(folder: Path) -> None:
     """The documentation site in `folder` (made anew): index.html, gallery.html, demo.html (its
     maps.json, params.json, the packages' archives it mounts), style.css, images/ (every
-    example's), manual.pdf."""
+    example's), manual.pdf and manual-history.pdf (MANUAL_PDFS)."""
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "images").mkdir(parents=True)
@@ -264,7 +267,8 @@ def site(folder: Path) -> None:
     found = examples() + gallery_maps()
     for example, png in zip(found, render_all(found), strict=True):
         (folder / "images" / f"{example.stem}.png").write_bytes(png)
-    manual(folder / "manual.pdf")
+    for package, name in MANUAL_PDFS.items():
+        manual(package, folder / name)
     # The live demo: its page, its maps, the archives of both packages it mounts (the ones the
     # site's maps are drawn with)
     for name in (PRESENT, PAST):
@@ -283,7 +287,7 @@ def site(folder: Path) -> None:
             "No tools/demo/dist for the live demo: npm ci --prefix tools/demo && npm run build --prefix tools/demo"
         )
     shutil.copytree(DEMO_BUILD, folder / "demo")
-    nav = '<a href="manual.pdf">Manual (PDF)</a>'
+    nav = '<a href="manual.pdf">Manual (PDF)</a><a href="manual-history.pdf">History manual (PDF)</a>'
 
     def page(name: str, heading: str, body: str) -> None:
         text = PAGE.format(title=heading, manual=nav, repository=REPOSITORY, body=body, version=VERSION)
@@ -308,7 +312,10 @@ def site(folder: Path) -> None:
             third=third.stem,
             third_title=html.escape(title(third)),
             start=html.escape(start),
-            manual_line=', the <a href="manual.pdf">manual</a> (PDF)',
+            manual_line=(
+                ', the manuals (PDF) of <a href="manual.pdf">notosaurus-atlas</a> and of '
+                '<a href="manual-history.pdf">notosaurus-atlas-history</a>'
+            ),
         ),
     )
 
@@ -340,8 +347,8 @@ def site(folder: Path) -> None:
 def main(argv: list[str]) -> None:
     if argv[:1] == ["images"] and len(argv) == 1:
         images()
-    elif argv[:1] == ["manual"] and len(argv) == 2:
-        manual(Path(argv[1]))
+    elif argv[:1] == ["manual"] and len(argv) == 3 and argv[1] in MANUALS:
+        manual(argv[1], Path(argv[2]))
     elif argv[:1] == ["site"] and len(argv) == 2:
         site(Path(argv[1]))
     else:

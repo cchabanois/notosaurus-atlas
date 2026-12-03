@@ -1899,6 +1899,61 @@ def test_a_name_over_a_line_or_a_dot_kept_left_out_only_over_another_name():
     assert _apart(labels)
 
 
+def test_a_border_two_countries_share_drawn_once_on_the_same_points():
+    """Two neighbours' common border was thinned by each on its own (a point within a point of
+    the last one kept skipped, from wherever its ring starts): each kept other points, the
+    border drawn twice a little apart, as if gone over again. Thinned now by the page's cells
+    (thin), the same point kept in a cell whoever draws it, whichever way: of their common
+    points, those one keeps the other keeps too, at a scale where most are left out."""
+    kept = internals(
+        """
+#let page(code) = atlas.countries.at(code).r.map(ring => ring.map(((x, y)) => (x * 0.02pt, -y * 0.02pt)))
+#let common = page("IRN").join().filter(q => page("IRQ").join().contains(q))
+#let kept(code) = page(code).map(ring => thin(ring, 1)).join().filter(q => common.contains(q))
+#metadata((common.len(), kept("IRN").filter(q => q not in kept("IRQ")).len(), kept("IRN").len())) <found>
+"""
+    )
+    common, apart, iran = kept
+    assert common > 20 and iran < common, kept  # (a scale where points are left out)
+    assert apart <= 1, kept  # (one at most: the cell at their border's end, a third country's there)
+
+
+def _vertices(svg: str, stroke: str) -> list[tuple[float, float]]:
+    """The vertices of every path outlined in `stroke`, in points (Typst's relative m, l, h, v)."""
+    found = []
+    for d in re.findall(rf'<path[^>]*stroke="{stroke}"[^>]*\sd="([^"]+)"', svg):
+        x = y = 0.0
+        command = ""
+        tokens = re.findall(r"[MmLlHhVvZz]|-?[\d.]+(?:e-?\d+)?", d)
+        i = 0
+        while i < len(tokens):
+            if tokens[i].isalpha():
+                command, i = tokens[i], i + 1
+                continue
+            if command in "MmLl":
+                dx, dy = float(tokens[i]), float(tokens[i + 1])
+                x, y = (x + dx, y + dy) if command.islower() else (dx, dy)
+                i += 2
+            elif command in "Hh":
+                x, i = (x if command == "h" else 0) + float(tokens[i]), i + 1
+            else:
+                y, i = (y if command == "v" else 0) + float(tokens[i]), i + 1
+            found.append((round(x, 2), round(y, 2)))
+    return found
+
+
+def test_a_country_whose_regions_are_drawn_outlined_as_they_make_it():
+    """France's regions drawn, its black outline was its own (Natural Earth's 1:50m country,
+    simplified alone): a coarser line beside the regions' (1:10m, simplified together), the
+    regions over it here and there. Its outline now the one its regions make (their union's
+    outer rings, regions/<code>.json's "outline"): its points theirs."""
+    svg = compile_svg('#map(countries: "France", regions: ("Bretagne", "Normandie"), labels: false)')
+    outline = _vertices(svg, "#000000")
+    regions = set(_vertices(svg, "#969696"))
+    shared = sum(1 for v in outline if v in regions)
+    assert len(outline) > 100 and shared / len(outline) > 0.9, (len(outline), shared)
+
+
 def test_the_countries_are_drawn_at_1_10m_on_valid_outlines():
     """The countries on Natural Earth's 1:10m shapes (1:50m's list): their outlines, on the
     atlas's grid, never cross themselves (each point rounded alone made 30 of them do,

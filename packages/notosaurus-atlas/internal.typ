@@ -30,11 +30,13 @@
 }
 // A file of places (rivers.json, reliefs.json, waters.json), read back
 #let places-file(name) = json(name).map(unpack)
-// A country's regions (regions/<code>.json), read back
+// A country's regions (regions/<code>.json), read back; its outline as they draw it (their
+// union's outer rings: "outline"), none in a file made before it
 #let regions-file(code) = {
   let file = json("regions/" + code + ".json")
   file.units = file.units.map(unpack)
   file.groups = file.groups.map(unpack)
+  file.outline = unpack(file.at("outline", default: (r: ()))).r
   file
 }
 // Outlines by code (coarse.json, a past layer's coarse), read back
@@ -1114,6 +1116,26 @@
   })
 }
 
+// Points as drawn on the page (lengths), one a cell (`step` points square) for each run of
+// points in it: a small scale draws no more than the eye sees. Of a run, its point nearest the
+// cell's top left (the least x, then y): the one a neighbour keeps too, whichever way its ring
+// goes, their common border drawn on the same points (thinned from the last point kept, each
+// kept others: the border drawn twice a little apart, as if gone over again)
+#let thin(points, step) = {
+  let kept = ()
+  let cell = none
+  for (x, y) in points {
+    let here = (calc.floor(x / 1pt / step), calc.floor(y / 1pt / step))
+    if here != cell {
+      kept.push((x, y))
+      cell = here
+    } else if (x / 1pt, y / 1pt) < (kept.last().at(0) / 1pt, kept.last().at(1) / 1pt) {
+      kept.last() = (x, y)
+    }
+  }
+  kept
+}
+
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
@@ -1550,20 +1572,10 @@
     if p.len() > 0 { p = cut(p, q => q.at(1) <= fy1, (a, b) => at-y(a, b, fy1)) }
     p
   }
-  // Points as drawn, one less than a point from the last kept skipped: a small scale draws
-  // no more than the eye sees
+  // Points as drawn (thin), a point square of the page its cell
   // (centred on a pole, every coast of the Arctic in the frame: a point and a half)
   let step = if pole != none { 1.6 } else { 1 }
-  let thinned(points) = {
-    let kept = ()
-    for q in points {
-      let (x, y) = (px(q.at(0)), py(q.at(1)))
-      if kept.len() == 0 or calc.abs((x - kept.last().at(0)) / 1pt) + calc.abs((y - kept.last().at(1)) / 1pt) >= step {
-        kept.push((x, y))
-      }
-    }
-    kept
-  }
+  let thinned(points) = thin(points.map(q => (px(q.at(0)), py(q.at(1)))), step)
   // A river's lines: the runs of points within the frame (a little beyond), one point past
   let runs(points) = {
     let out = ()
@@ -1623,7 +1635,13 @@
   // its neighbours'; its full one else (a country, a region, an inset)
   let coarse = pole != none or fx1 - fx0 >= COARSE * s
   let coarse-of = if coarse { coarse-outlines(year, history) } else { (:) }
-  let outline(code) = coarse-of.at(code, default: all.at(code).r)
+  // (a country whose regions are drawn: the outline they make, their edges' own points; its
+  // own, another source's coarser line, ran beside them, the regions over it here and there)
+  let regioned = if past or coarse { () } else { (areas + group-areas).map(a => a.at.code).dedup() }
+  let outline(code) = {
+    let own = if code in regioned { regions-file(code).outline } else { () }
+    if own.len() > 0 { own } else { coarse-of.at(code, default: all.at(code).r) }
+  }
   // A country as the map draws it: its outline without its own copy of a far part the atlas
   // has as a place of its own (France's La Réunion, Portugal's Azores: Natural Earth's
   // countries hold them, coarse), and those parts on their own outline instead, in its style:
