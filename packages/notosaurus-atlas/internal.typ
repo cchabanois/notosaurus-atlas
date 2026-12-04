@@ -1323,17 +1323,51 @@
 // Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
 // megalopolis, a basin), made of the countries or regions it covers, or spanning a few
 // cities; outlined and tinted over the map, its name in the legend
+// A shape of one's own (a range, a site, a zone of the lesson), as GeoJSON gives it (the
+// document reads its file: json("range.geojson")): a FeatureCollection, a Feature or a
+// geometry, its parts of the kinds `kinds` asked ("Polygon"…): (kind, coordinates) each
+#let geojson-parts(g, what, kinds) = {
+  let form = (what + ": a shape is GeoJSON, json(\"….geojson\"): a FeatureCollection, a Feature or a geometry ("
+    + kinds.join(", ") + "), longitudes then latitudes in degrees")
+  if type(g) != dictionary or "type" not in g { panic(form + "; not " + repr(g).slice(0, calc.min(80, repr(g).len()))) }
+  if g.type == "FeatureCollection" {
+    g.at("features", default: ()).map(f => geojson-parts(f, what, kinds)).join(default: ())
+  } else if g.type == "Feature" {
+    let geometry = g.at("geometry", default: none)
+    if geometry == none { () } else { geojson-parts(geometry, what, kinds) }
+  } else if g.type == "GeometryCollection" {
+    g.at("geometries", default: ()).map(x => geojson-parts(x, what, kinds)).join(default: ())
+  } else if g.type in kinds {
+    ((g.type, g.coordinates),)
+  } else {
+    panic(form + "; not a " + repr(g.type))
+  }
+}
+// A GeoJSON position (longitude, latitude) as the atlas keeps points
+#let geojson-point(q, what) = {
+  if type(q) != array or q.len() < 2 { panic(what + ": a GeoJSON position is (longitude, latitude), not " + repr(q)) }
+  geo((q.at(1), q.at(0)), what)
+}
+// A shape's polygons: each its rings, the outer first then its holes, the atlas's points
+#let geojson-polygons(g, what) = geojson-parts(g, what, ("Polygon", "MultiPolygon")).map(((kind, c)) =>
+  if kind == "Polygon" { (c,) } else { c }).join(default: ()).map(polygon => polygon.map(ring =>
+    unwrapped(ring.map(q => geojson-point(q, what))))).filter(polygon => polygon.len() > 0 and polygon.first().len() >= 3)
+// A shape's lines: each its points
+#let geojson-lines(g, what) = geojson-parts(g, what, ("LineString", "MultiLineString")).map(((kind, c)) =>
+  if kind == "LineString" { (c,) } else { c }).join(default: ()).map(line =>
+    unwrapped(line.map(q => geojson-point(q, what)))).filter(line => line.len() >= 2)
+
 #let read-zones(m, zones) = {
   let (past, year, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
   let zones = if type(zones) == dictionary { (zones,) } else { zones }
   let zone-sets = zones.map(z => {
     if type(z) != dictionary or "legend" not in z {
-      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), colour: \"…\"): what the legend says of it, what it covers, its colour if the lesson says one")
+      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), colour: \"…\"): what the legend says of it, what it covers, its colour if the lesson says one")
     }
     for key in z.keys() {
-      if key not in ("legend", "countries", "regions", "places", "around", "colour") {
-        panic("a zone holds a legend, countries, regions, places, around and a colour, not \"" + key + "\"")
+      if key not in ("legend", "countries", "regions", "places", "around", "shape", "colour") {
+        panic("a zone holds a legend, countries, regions, places, around, a shape and a colour, not \"" + key + "\"")
       }
     }
     let z = z + (name: z.legend)
@@ -1343,12 +1377,14 @@
     if type(around) != array or (around.len() > 0 and around.len() < 3) {
       panic("the zone \"" + z.name + "\": around is its outline, three points (latitude, longitude) at least")
     }
-    if listed("countries").len() + listed("regions").len() + listed("places").len() + around.len() == 0 {
-      panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around)")
+    // (shape: its own outline, GeoJSON's polygons, holes and all)
+    let shape = if "shape" in z { geojson-polygons(z.shape, "the zone \"" + z.name + "\"") } else { () }
+    if listed("countries").len() + listed("regions").len() + listed("places").len() + around.len() + shape.len() == 0 {
+      panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around, or a shape of polygons)")
     }
     (name: z.name, countries: listed("countries").map(n => find-country(n, all: all, year: if past { year }, history: history)),
       regions: listed("regions"), places: listed("places"), around: unwrapped(around.map(q => geo(q, "the zone \"" + z.name + "\""))),
-      colour: colour-of(z.at("colour", default: none), "the zone \"" + z.name + "\""))
+      shape: shape, colour: colour-of(z.at("colour", default: none), "the zone \"" + z.name + "\""))
   })
   zone-sets
 }
@@ -1440,21 +1476,29 @@
 #let read-lines(asked-lines) = {
   let asked-lines = if type(asked-lines) == dictionary { (asked-lines,) } else { asked-lines }
   let traced = asked-lines.map(l => {
-    if type(l) != dictionary or "through" not in l {
-      panic("a line is (name: \"…\", through: ((latitude, longitude), …), style: \"wall\"): its name, its points in their order, its style")
+    if type(l) != dictionary or ("through" not in l and "shape" not in l) {
+      panic("a line is (name: \"…\", through: ((latitude, longitude), …), style: \"wall\"): its name, its points in their order, its style; or its shape, json(\"….geojson\"), in place of through")
     }
     for key in l.keys() {
-      if key not in ("name", "through", "style") { panic("a line holds a name, through and a style, not \"" + key + "\"") }
+      if key not in ("name", "through", "shape", "style") { panic("a line holds a name, through or a shape, and a style, not \"" + key + "\"") }
     }
+    if "through" in l and "shape" in l { panic("a line goes through its points or has a shape, not both") }
     let style = l.at("style", default: "line")
     if style not in line-styles {
       panic("a line's style is " + line-styles.keys().map(repr).join(", ") + ", not " + repr(style))
     }
+    let name = l.at("name", default: none)
+    // (a shape: GeoJSON's lines, each a line of that style, the legend naming the first)
+    if "shape" in l {
+      let parts = geojson-lines(l.shape, "the line " + repr(name))
+      if parts.len() == 0 { panic("the line " + repr(name) + "'s shape holds no line of two points") }
+      return parts.enumerate().map(((i, at)) => (name: if i == 0 { name }, style: style, at: at))
+    }
     if type(l.through) != array or l.through.len() < 2 { panic("a line goes through two points (latitude, longitude) at least") }
     // (each point on the side of the 180th meridian nearest the one before: a line across the
     // Pacific the short way, as a way is)
-    (name: l.at("name", default: none), style: style, at: unwrapped(l.through.map(q => geo(q, "the line " + repr(l.at("name", default: none))))))
-  })
+    ((name: name, style: style, at: unwrapped(l.through.map(q => geo(q, "the line " + repr(name))))),)
+  }).join(default: ())
   traced
 }
 
@@ -1591,6 +1635,7 @@
     boxes += z.countries.map(code => all.at(code).f) + zas.map(a => region(a).b)
     boxes += zts.map(c => (c.x, c.y, c.x, c.y))
     boxes += z.around.map(((x, y)) => (x, y, x, y))
+    boxes += z.shape.map(polygon => bounds(polygon))
   }
   // Every line framed whole
   for l in traced { boxes += l.at.map(((x, y)) => (x, y, x, y)) }
@@ -2574,6 +2619,12 @@
       place(polygon(fill: zone-tint(i), stroke: line, ..outline))
     }
     if z.around.len() >= 3 { place(polygon(fill: zone-tint(i), stroke: line, ..shape-page(curved(z.around)))) }
+    // (its shape: each polygon with its holes, one path, the holes left out)
+    for polygon in z.shape {
+      let rings = polygon.map(r => shape-page(curved(r)))
+      place(curve(fill: zone-tint(i), fill-rule: "even-odd", stroke: line,
+        ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
+    }
   }
 }
 
