@@ -2718,6 +2718,30 @@
 // named, at its own scale (an island seen, half a degree around it at least), its cities in it; `insets: false` draws them where they are (the
 // world). Else, and with routes, flows, groups, zones, values, a frame, a year or a pole, one map.
 // `borders`: the past's, given by notosaurus-atlas-history's map (a past year drawn only with them)
+// The largest cities of the map's countries, asked among its cities ((largest: 5), or
+// (largest: 3, each: true) each country's): the atlas's most populated (Natural Earth's
+// POP_MAX), by their names with their country ("Lyon, FR": never a homonym), in their order
+#let largest-cities(asked, codes) = {
+  let form = "the largest cities are (largest: 5), or (largest: 3, each: true) each country's: how many of the map's countries'"
+  for key in asked.keys() {
+    if key not in ("largest", "each") { panic(form + ", not " + repr(key)) }
+  }
+  let n = asked.largest
+  let each = asked.at("each", default: false)
+  if type(n) != int or n < 1 or type(each) != bool { panic(form + ", not " + repr(asked)) }
+  if codes.len() == 0 {
+    panic("the largest cities are the map's countries': name them (countries, groups or zones), or name the cities")
+  }
+  let theirs = atlas.cities.filter(c => c.c in codes).sorted(key: c => -c.p)
+  let first(cs) = cs.slice(0, calc.min(n, cs.len()))
+  let picked = if each { codes.map(code => first(theirs.filter(c => c.c == code))).join(default: ()) } else { first(theirs) }
+  // (its English name, one of its six the map writes in the document's language; else its first)
+  picked.map(c => {
+    let en = c.ln.at(languages.position(l => l == "en"), default: -1)
+    c.n.at(if en >= 0 { en } else { 0 }) + ", " + short-code(c.c)
+  })
+}
+
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, locator: false, scale: false, parallels: false, print: "colour", icon-set: auto,
@@ -2738,7 +2762,21 @@
   }
   let countries = if type(countries) == str { (countries,) } else { countries }
   let regions = if type(regions) == str { (regions,) } else { regions }
-  let cities = if type(cities) == str { (cities,) } else { cities }
+  // (the largest cities asked: (largest: 5) alone or among the cities named, those of the
+  // countries shown, grouped or in a zone; today's countries': a past year's map names its own)
+  let largest(item) = type(item) == dictionary and "largest" in item
+  let cities = if largest(cities) { (cities,) } else if type(cities) == str { (cities,) } else { cities }
+  if cities.any(largest) {
+    if year != none and year < today-from {
+      panic("the largest cities are today's countries': on a map of " + str(year) + ", name the cities")
+    }
+    let listed(v) = if type(v) in (str, dictionary) { (v,) } else { v }
+    let of-each(v) = (if type(v) == dictionary { (v,) } else { v }).map(g => listed(g.at("countries", default: ()))).join(default: ())
+    let named = countries + of-each(groups) + of-each(zones)
+    let codes = named.map(n => if type(n) == dictionary { n.at("name", default: none) } else { n }).filter(n => type(n) == str)
+      .map(n => { let c = country-code(n); if c != none { (c,) } else { area-codes(n) } }).filter(c => c != none).join(default: ()).dedup()
+    cities = cities.map(c => if largest(c) { largest-cities(c, codes) } else { (c,) }).join(default: ())
+  }
   // (one river, relief or water by its name alone, as one country: rivers: "Loire")
   let (rivers, reliefs, waters) = (rivers, reliefs, waters).map(v => if type(v) == str { (v,) } else { v })
   let read = read-labels(labels, (countries: countries, cities: cities, regions: regions, rivers: rivers,
