@@ -1919,7 +1919,7 @@ def test_labels_auto_true_or_false_each_kinds_and_insets_true_or_false():
     assert compile_svg(overseas.format("")) != compile_svg(overseas.format(", insets: false"))
     with pytest.raises(Refused, match="insets is true"):
         compile_svg(overseas.format(", insets: auto"))
-    with pytest.raises(Refused, match="each auto, true or false"):
+    with pytest.raises(Refused, match=r"each auto, true, false or .numbers."):
         compile_svg('#map(countries: "France", labels: (countries: "yes"))')
 
 
@@ -2132,5 +2132,53 @@ def test_a_colour_not_the_palettes_or_asked_twice_said(asked, said):
     """A colour the palette doesn't name (a name always read on its colours, every one told
     apart by those who see colours differently), or one colour for two marks drawn together:
     refused, said."""
+    with pytest.raises(Refused, match=said):
+        compile_svg(f"#map({asked})")
+
+
+def test_places_marked_by_numbers_in_place_of_their_names():
+    """An exercise's map ("what is river 2?"): labels: "numbers" (or a kind's) marks each place
+    by the next number, in the kinds' order (countries, cities, regions, rivers, reliefs,
+    waters) then the places', in place of its name; the same map as each asked its number
+    (label: 2); a number asked kept, the others the ones left; never the names."""
+    numbered = compile_svg(
+        '#map(countries: "France", cities: ("Paris", "Lyon"), rivers: ("Seine", "Loire"), labels: "numbers")'
+    )
+    by_hand = compile_svg(
+        '#map(countries: (name: "France", label: 1), cities: ((name: "Paris", label: 2), (name: "Lyon", label: 3)),'
+        ' rivers: ((name: "Seine", label: 4), (name: "Loire", label: 5)))'
+    )
+    named = compile_svg('#map(countries: "France", cities: ("Paris", "Lyon"), rivers: ("Seine", "Loire"))')
+    assert numbered == by_hand != named
+    assert len(_labels(numbered)) == 5  # (France's mark too: a single country never named by its name)
+    # A kind's numbers, a number asked kept, the next left to the others
+    kind = compile_svg('#map(rivers: ((name: "Loire", label: 1), "Seine", "Rhône"), labels: (rivers: "numbers"))')
+    hand = compile_svg(
+        '#map(rivers: ((name: "Loire", label: 1), (name: "Seine", label: 2), (name: "Rhône", label: 3)))'
+    )
+    assert kind == hand
+    # A letter, and a place left unwritten (label: false) numbered by no kind's
+    letters = compile_svg('#map(cities: ((name: "Paris", label: "A"), (name: "Lyon", label: false), "Lille"))')
+    assert len(_labels(letters)) == 2
+
+
+def test_marks_never_left_out_on_a_dense_map():
+    """The dense France (whose reliefs' and rivers' names yield to the others'), numbered: a
+    mark is the question, every place's written, apart."""
+    labels = _labels(compile_svg(DENSE_FRANCE.replace("))", '), labels: "numbers")', 1)))
+    assert len(labels) == 3 + 8 + 4 + 5
+    assert _apart(labels)
+
+
+@pytest.mark.parametrize(
+    ("asked", "said"),
+    [
+        ('cities: ((name: "Paris", label: 0),)', r"label: 2\): a number or a letter in its place"),
+        ('cities: ((name: "Paris", label: "Paris"),)', r"label: 2\): a number or a letter in its place"),
+        ('cities: "Paris", labels: "number"', r"labels is auto, true, false, .numbers."),
+        ('cities: "Paris", labels: (cities: "letters")', r"each auto, true, false or .numbers."),
+    ],
+)
+def test_marks_wrongly_asked_said(asked, said):
     with pytest.raises(Refused, match=said):
         compile_svg(f"#map({asked})")
