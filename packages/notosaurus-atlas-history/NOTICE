@@ -4,8 +4,23 @@ notosaurus-atlas-history: which file is under what.
   its text in LICENSE.
 - The data (history.json, borders/<year>.json, borders/<year>-coarse.json), made by tools/atlas.py
   (https://github.com/cchabanois/notosaurus-atlas), the states of each year:
-  - from OpenHistoricalMap (https://www.openhistoricalmap.org/, its contributors, CC0), as its
-    database stood on the day tools/atlas.py fixes;
+  - from OpenHistoricalMap (https://www.openhistoricalmap.org/, its contributors), as its
+    database stood on the day tools/atlas.py fixes: "Map data courtesy of the OpenHistoricalMap
+    project, in the public domain unless otherwise noted." CC0, but for parts of borders its
+    contributors took from sources of other licences (OHM's license tags,
+    tools/atlas-ohm-licences.json), simplified, credited here:
+    - under Creative Commons Attribution 4.0 International (CC BY 4.0), its text in LICENSE-CC-BY-4.0:
+      - Instituto Geográfico Nacional (IGN) and Centro Nacional de Información Geográfica (CNIG), Spain: Límites municipales, provinciales y autonómicos (https://centrodedescargas.cnig.es/CentroDescargas/catalogo.do?Serie=LILIM);
+      - Surveying and Mapping Authority of the Republic of Slovenia (GURS): National border record (https://ipi.eprostor.gov.si/jgp/data);
+      - Kartverket (Norwegian Mapping Authority): Administrative units (https://kartkatalog.geonorge.no/metadata/administrative-units-municipalities/041f1e6e-bdbc-4091-b48f-8a5990f3cc5b);
+      - Flanders Marine Institute (2023). Maritime Boundaries Geodatabase: Territorial Seas (12NM), version 4 (https://doi.org/10.14284/633);
+      - Istituto Nazionale di Statistica (ISTAT), Italy: Confini delle unità amministrative (https://www.istat.it/note-legali/);
+    - under Creative Commons Attribution 3.0 IGO (CC BY-IGO), its text in LICENSE-CC-BY-3.0-IGO:
+      - Costa Rica's National Statistics Office (INEC), through OCHA's Common Operational Datasets (HDX, cod-ab-cri) (https://data.humdata.org/dataset/cod-ab-cri);
+      - Instituto Nacional de Estadística y Censos (INEC), Ecuador, through OCHA's Common Operational Datasets (HDX, cod-ab-ecu) (https://data.humdata.org/dataset/cod-ab-ecu);
+      - UNHCR, through OCHA's Common Operational Datasets (HDX, cod-ab-kaz) (https://data.humdata.org/dataset/cod-ab-kaz);
+      - State Scientific Production Enterprise "Kartographia", Ukraine, through OCHA's Common Operational Datasets (HDX, cod-ab-ukr) (https://data.humdata.org/dataset/cod-ab-ukr);
+      - South African Municipal Demarcation Board, through OCHA's Common Operational Datasets (HDX, cod-ab-zaf) (https://data.humdata.org/dataset/cod-ab-zaf);
   - the land it leaves to no state: the states OpenHistoricalMap lacks (tools/atlas-past-fills.json),
     made of today's countries and first-level divisions of Natural Earth;
   - cut to the land of Natural Earth (https://www.naturalearthdata.com/, public domain);
