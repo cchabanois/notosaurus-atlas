@@ -1,0 +1,95 @@
+{
+ "_": "OpenHistoricalMap's data is CC0 unless a feature says otherwise (its license or source:license tag: https://www.openhistoricalmap.org/copyright). Each way of the layers' states that carries such a tag is read (tools/atlas.py ohm_credits): one whose source tags (source, source:name, source:geometry, source:url, attribution) hold a source's `match` takes that source's real licence (an SPDX id: the history package's typst.toml names it, its text shipped as LICENSE-<id>) and its credit (written in the history package's NOTICE), whatever its tag says (HDX's COD-AB tagged CC0 are CC BY-IGO); one of no source here, its tag CC0 (`cc0`): OHM's CC0; any other stops the build until its source is here.",
+ "cc0": [
+  "cc0",
+  "cc0 / public domain",
+  "cc0-1.0",
+  "pd",
+  "public domain"
+ ],
+ "sources": [
+  {
+   "credit": "Instituto Geográfico Nacional (IGN) and Centro Nacional de Información Geográfica (CNIG), Spain: Límites municipales, provinciales y autonómicos",
+   "licence": "CC-BY-4.0",
+   "url": "https://centrodedescargas.cnig.es/CentroDescargas/catalogo.do?Serie=LILIM",
+   "match": [
+    "centrodedescargas.cnig.es",
+    "IGN CNIG: Límites municipales"
+   ]
+  },
+  {
+   "credit": "Surveying and Mapping Authority of the Republic of Slovenia (GURS): National border record",
+   "licence": "CC-BY-4.0",
+   "url": "https://ipi.eprostor.gov.si/jgp/data",
+   "match": [
+    "ipi.eprostor.gov.si",
+    "National border record"
+   ]
+  },
+  {
+   "credit": "Kartverket (Norwegian Mapping Authority): Administrative units",
+   "licence": "CC-BY-4.0",
+   "url": "https://kartkatalog.geonorge.no/metadata/administrative-units-municipalities/041f1e6e-bdbc-4091-b48f-8a5990f3cc5b",
+   "match": [
+    "Kartverket"
+   ]
+  },
+  {
+   "credit": "Flanders Marine Institute (2023). Maritime Boundaries Geodatabase: Territorial Seas (12NM), version 4",
+   "licence": "CC-BY-4.0",
+   "url": "https://doi.org/10.14284/633",
+   "match": [
+    "10.14284/633",
+    "Flanders Marine Institute"
+   ]
+  },
+  {
+   "credit": "Istituto Nazionale di Statistica (ISTAT), Italy: Confini delle unità amministrative",
+   "licence": "CC-BY-4.0",
+   "url": "https://www.istat.it/note-legali/",
+   "match": [
+    "istat.it"
+   ]
+  },
+  {
+   "credit": "Costa Rica's National Statistics Office (INEC), through OCHA's Common Operational Datasets (HDX, cod-ab-cri)",
+   "licence": "CC-BY-3.0-IGO",
+   "url": "https://data.humdata.org/dataset/cod-ab-cri",
+   "match": [
+    "data.humdata.org/dataset/cod-ab-cri"
+   ]
+  },
+  {
+   "credit": "Instituto Nacional de Estadística y Censos (INEC), Ecuador, through OCHA's Common Operational Datasets (HDX, cod-ab-ecu)",
+   "licence": "CC-BY-3.0-IGO",
+   "url": "https://data.humdata.org/dataset/cod-ab-ecu",
+   "match": [
+    "data.humdata.org/dataset/cod-ab-ecu"
+   ]
+  },
+  {
+   "credit": "UNHCR, through OCHA's Common Operational Datasets (HDX, cod-ab-kaz)",
+   "licence": "CC-BY-3.0-IGO",
+   "url": "https://data.humdata.org/dataset/cod-ab-kaz",
+   "match": [
+    "data.humdata.org/dataset/cod-ab-kaz"
+   ]
+  },
+  {
+   "credit": "State Scientific Production Enterprise \"Kartographia\", Ukraine, through OCHA's Common Operational Datasets (HDX, cod-ab-ukr)",
+   "licence": "CC-BY-3.0-IGO",
+   "url": "https://data.humdata.org/dataset/cod-ab-ukr",
+   "match": [
+    "data.humdata.org/dataset/cod-ab-ukr"
+   ]
+  },
+  {
+   "credit": "South African Municipal Demarcation Board, through OCHA's Common Operational Datasets (HDX, cod-ab-zaf)",
+   "licence": "CC-BY-3.0-IGO",
+   "url": "https://data.humdata.org/dataset/cod-ab-zaf",
+   "match": [
+    "data.humdata.org/dataset/cod-ab-zaf"
+   ]
+  }
+ ]
+}

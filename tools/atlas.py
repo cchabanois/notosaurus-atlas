@@ -885,6 +885,74 @@ def english(tags: dict) -> str:
     return bare(tags.get("name:en") or tags.get("name") or "")
 
 
+# OpenHistoricalMap is CC0 unless a feature says otherwise: its `license` or `source:license`
+# tag (https://www.openhistoricalmap.org/copyright), its source's licence; OHM_LICENCES_FILE
+# names each such source and its real licence, and the history package credits it
+OHM_LICENCES_FILE = ROOT / "tools" / "atlas-ohm-licences.json"
+OHM_LICENCE_TAGS = ("license", "source:license")
+OHM_SOURCE_TAGS = ("source", "source:name", "source:geometry", "source:url", "attribution")
+
+
+def ohm_licences() -> dict:
+    """OHM_LICENCES_FILE: the spellings of CC0 (`cc0`), the sources credited (`sources`)."""
+    return json.loads(OHM_LICENCES_FILE.read_text(encoding="utf-8"))
+
+
+def ohm_ways_licensed_query(layers: dict[int, str]) -> str:
+    """The Overpass query for the ways of the layers' states (their ids, `_asked_states`') that
+    carry a licence tag: their tags only (a layer's geometry, `out geom`, gives no way's)."""
+    ids = ",".join(sorted({i for asked in layers.values() for i in asked.split(",") if i}, key=int))
+    found = "".join(f'way(r.s)["{tag}"];' for tag in OHM_LICENCE_TAGS)
+    return f"rel(id:{ids})->.s;({found});out tags;"
+
+
+def ohm_credits(ways: dict, known: dict, *layers: dict) -> list[tuple[str, str]]:
+    """The licences and credits the layers' data owes (OHM_LICENCES_FILE's sources, by their
+    licence, then credit): each state and each way of theirs with a licence tag, its source
+    found by its source tags (that source's licence, whatever its tag says: HDX's COD-AB tagged
+    CC0 are CC BY-IGO); of no source known, its tag CC0 (OHM's own); else the build stops,
+    saying which (its source credited in OHM_LICENCES_FILE first)."""
+    cc0 = {c.casefold() for c in known["cc0"]}
+    used, unknown = set(), []
+    for data in (*layers, ways):
+        for element in data["elements"]:
+            tags = element.get("tags", {})
+            value = next((tags[t] for t in OHM_LICENCE_TAGS if t in tags), None)
+            if value is None:
+                continue
+            said = [tags[t] for t in OHM_SOURCE_TAGS if t in tags]
+            source = next((s for s in known["sources"] if any(m in v for m in s["match"] for v in said)), None)
+            if source is not None:
+                used.add((source["licence"], source["credit"]))
+            elif value.strip().casefold() not in cc0:
+                name = tags.get("name:en") or tags.get("name")
+                said_of = f" (source {said[0]!r})" if said else ""
+                unknown.append(f"{element['type']} {element['id']}{f' {name!r}' if name else ''}: {value}{said_of}")
+    if unknown:
+        raise ValueError(
+            "OpenHistoricalMap data under a licence of its own and of no source credited"
+            " (tools/atlas-ohm-licences.json): " + "; ".join(sorted(set(unknown)))
+        )
+    return sorted(used)
+
+
+def check_ohm_credited(used: list[tuple[str, str]]) -> None:
+    """The history package owning what its data owes: each licence in its typst.toml, its text
+    shipped (LICENSE-<id>, in SHIPPED), each credit in its NOTICE; else the build stops."""
+    package = PACKAGES[PAST]
+    notice = (package / "NOTICE").read_text(encoding="utf-8")
+    declared = tomllib.loads(TOMLS[PAST])["package"]["license"].split(" AND ")
+    lacking = [f"{licence}: in typst.toml's license" for licence in {u[0] for u in used} if licence not in declared]
+    lacking += [
+        f"LICENSE-{licence}: shipped"
+        for licence in {u[0] for u in used}
+        if not (package / f"LICENSE-{licence}").is_file() or f"LICENSE-{licence}" not in SHIPPED[PAST]
+    ]
+    lacking += [f"{credit!r}: in NOTICE" for _, credit in used if credit not in " ".join(notice.split())]
+    if lacking:
+        raise SystemExit("notosaurus-atlas-history doesn't credit what its data owes: " + "; ".join(lacking))
+
+
 def ohm_shapes(data: dict) -> list[tuple[dict, object]]:
     """Each OHM state's tags and shape: its outer ways' polygons, its inner ones taken away,
     simplified to a tenth of what the atlas keeps."""
@@ -3387,7 +3455,7 @@ def canal_ways(world: dict, cities: list) -> list:
 # in its folder
 SHIPPED = {
     PRESENT: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-CLDR", "icons.json", "LICENSE-Maki"),
-    PAST: ("lib.typ", "internal.typ", "README.md", "NOTICE"),
+    PAST: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-CC-BY-4.0", "LICENSE-CC-BY-3.0-IGO"),
 }
 
 
@@ -3774,6 +3842,10 @@ def build(
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
+        # (their licences: each state's, each of its ways' (asked apart: their tags), credited)
+        licensed = source("ohm-ways-licensed.json", query=ohm_ways_licensed_query(asked.get()))
+        known = cache.value("ohm licences", ohm_licences())
+        check_ohm_credited(cache.step(ohm_credits, licensed, known, *ohm.values()).get())
         fills = cache.value("fills", past_fills())
         pieces = cache.step(_fill_pieces, countries, admin1, fills)
         ids = cache.step(_state_items, ever, fills, *ohm.values())

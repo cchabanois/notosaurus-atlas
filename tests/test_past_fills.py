@@ -27,7 +27,7 @@ def test_the_history_package_free_of_historical_basemaps():
 
     package = atlas.PACKAGES[atlas.PAST]
     manifest = tomllib.loads((package / "typst.toml").read_text(encoding="utf-8"))
-    assert manifest["package"]["license"] == "MIT AND CC0-1.0"
+    assert manifest["package"]["license"] == "MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO"
     assert not (package / "LICENSE-historical-basemaps").exists()
     assert all("historical-basemaps" not in name for name in atlas.SHIPPED[atlas.PAST])
     source = (Path(atlas.__file__)).read_text(encoding="utf-8")
@@ -100,3 +100,56 @@ def test_a_fill_on_land_ohm_holds_says_so():
             fills,
             {"AAA": shapely.box(0, 0, 2, 2)},
         )
+
+
+def _tagged(kind: str, ident: int, **tags: str) -> dict:
+    return {"type": kind, "id": ident, "tags": {"name:en": f"{kind} {ident}", **tags}}
+
+
+KNOWN = {
+    "cc0": ["cc0", "cc0-1.0"],
+    "sources": [
+        {"credit": "Agency A", "licence": "CC-BY-4.0", "url": "https://a.example", "match": ["a.example"]},
+        {"credit": "Board B via HDX", "licence": "CC-BY-3.0-IGO", "url": "https://hdx", "match": ["cod-ab-b"]},
+    ],
+}
+
+
+def test_ohm_data_of_a_licence_of_its_own_credited_by_its_source():
+    """OpenHistoricalMap is CC0 unless a feature says otherwise (its license or source:license
+    tag): a way of a source credited takes that source's licence and credit whatever its tag
+    says (HDX's COD-AB tagged "CCO 4.0" are CC BY-IGO); CC0 of no source known, and no tag,
+    owe nothing; another licence of no source known stops the build, saying which."""
+    layer = {"elements": [_tagged("relation", 1, license="CC0-1.0"), _tagged("relation", 2)]}
+    ways = {
+        "elements": [
+            _tagged("way", 10, license="CC-BY 4.0", source="https://a.example/limits"),
+            _tagged("way", 11, license="CCO 4.0", **{"source:geometry": "https://hdx/dataset/cod-ab-b"}),
+            _tagged("way", 12, license="cc0"),
+        ]
+    }
+    assert atlas.ohm_credits(ways, KNOWN, layer) == [("CC-BY-3.0-IGO", "Board B via HDX"), ("CC-BY-4.0", "Agency A")]
+    assert atlas.ohm_credits({"elements": []}, KNOWN, layer) == []
+    unknown = {"elements": [_tagged("way", 13, license="CC-BY-SA-4.0", source="Somewhere")]}
+    with pytest.raises(ValueError, match=r"way 13 'way 13': CC-BY-SA-4.0 \(source 'Somewhere'\)"):
+        atlas.ohm_credits(unknown, KNOWN, layer)
+
+
+def test_the_ways_licences_asked_of_every_layers_states():
+    """The ways' licences asked once for every layer's states (their ids, each once, in order),
+    their tags only."""
+    query = atlas.ohm_ways_licensed_query({1815: "12,3", 1866: "3,7"})
+    assert query == 'rel(id:3,7,12)->.s;(way(r.s)["license"];way(r.s)["source:license"];);out tags;'
+
+
+def test_the_history_package_credits_every_source_its_data_owes():
+    """Every source tools/atlas-ohm-licences.json credits: its licence in the history package's
+    typst.toml, its text shipped (LICENSE-<id>), its credit in its NOTICE; the build checks the
+    same of the sources its data uses (check_ohm_credited), stopping when one is lacking."""
+    known = atlas.ohm_licences()
+    used = sorted({(s["licence"], s["credit"]) for s in known["sources"]})
+    atlas.check_ohm_credited(used)
+    with pytest.raises(SystemExit, match=r"'Nobody': in NOTICE"):
+        atlas.check_ohm_credited([*used, ("CC-BY-4.0", "Nobody")])
+    with pytest.raises(SystemExit, match=r"CC-BY-SA-4.0: in typst.toml's license"):
+        atlas.check_ohm_credited([("CC-BY-SA-4.0", known["sources"][0]["credit"])])

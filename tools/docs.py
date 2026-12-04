@@ -132,7 +132,8 @@ PAGE = """<!doctype html>
 {body}
 </main>
 <footer>notosaurus-atlas {version}: code under the MIT License; data from Natural Earth (public domain),
-Unicode CLDR (Unicode License v3), Wikidata (CC0) and OpenHistoricalMap (CC0):
+Unicode CLDR (Unicode License v3), Wikidata (CC0) and OpenHistoricalMap (map data courtesy of the
+OpenHistoricalMap project, in the public domain unless otherwise noted: parts CC BY, credited):
 <a href="{repository}#licences">licences</a>.</footer>
 <script>
 for (const button of document.querySelectorAll("button.copy")) {{

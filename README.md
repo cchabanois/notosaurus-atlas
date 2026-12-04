@@ -210,7 +210,10 @@ the same name: Notosaurus unpacks archives once, into a cache named after them.
     `tools/icons.py`): CC0 1.0 ([LICENSE-Maki](packages/notosaurus-atlas/LICENSE-Maki)).
   - [Wikidata](https://www.wikidata.org/) (places of history, straits, names, rivers' names): CC0.
   - [OpenHistoricalMap](https://www.openhistoricalmap.org/) (past borders, in
-    notosaurus-atlas-history): CC0.
+    notosaurus-atlas-history): CC0, map data courtesy of the OpenHistoricalMap project, in the
+    public domain unless otherwise noted; parts of some borders under CC BY 4.0 and CC BY-IGO,
+    their sources' (OHM's `license` tags): each credited in the history package's `NOTICE`
+    (`tools/atlas-ohm-licences.json`, the build stopping on a source it doesn't credit).
   - The states OpenHistoricalMap lacks (in notosaurus-atlas-history) are made of Natural Earth's
     countries and divisions (`tools/atlas-past-fills.json`), named by Wikidata.
     Versions of notosaurus-atlas-history up to 0.23.0 were under `MIT AND GPL-3.0-only`, their
