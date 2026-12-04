@@ -686,13 +686,15 @@ The answer's map is the same map without them.
 )
 ```)
 
-== Locator, scale and parallels <extras>
+== Locator, scale, north and parallels <extras>
 
 #parameter("locator") `true` draws a small map of where the map lies in a corner: the world or its
 part around, the map's frame on it in red (a dot when too small to see), in the corner it hides
 least (the fewest names and dots, then the least of what is asked). #parameter("scale") `true`
 puts a bar in kilometres under the map, a round number, true at the map's middle latitude (none
-on a map of the world: no one scale holds there). #parameter("parallels") `true` draws the
+on a map of the world: no one scale holds there). #parameter("north") `true` puts a north arrow
+under the map, on its right (refused on a map centred on a pole: its north lies toward the pole,
+a different way at each place). #parameter("parallels") `true` draws the
 equator, the tropics and the polar circles the map crosses, dashed, each named in the document's
 language where its name hides nothing.
 
@@ -702,6 +704,7 @@ language where its name hides nothing.
   cities: ("Brasília", "São Paulo", "Manaus"),
   locator: true,
   scale: true,
+  north: true,
   parallels: true,
   width: 6cm,
 )
@@ -893,7 +896,7 @@ in #link(history-manual)[its manual].
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
   [`insets`], [`true`, `false`], [@insets],
   [`labels`], [`auto`, `true`, `false`, `"numbers"`, or each kind's: `(countries: true, rivers: "numbers")`; a place's `(name, label: false or 2)`], [@names],
-  [`locator`, `scale`, `parallels`], [`false`, `true`], [@extras],
+  [`locator`, `scale`, `north`, `parallels`], [`false`, `true`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
   [`year`], [from 1992, today's world; before, notosaurus-atlas-history's], [#link(history-manual)[history]],
   [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],

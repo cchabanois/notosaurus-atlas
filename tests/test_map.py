@@ -2374,3 +2374,21 @@ def test_a_line_of_ones_own_shape_is_the_line_through_its_points():
 def test_a_shape_wrongly_given_said(asked, said):
     with pytest.raises(Refused, match=said):
         compile_svg(f'#map(countries: "France", {asked})')
+
+
+def test_a_north_arrow_under_the_map_beside_its_scale():
+    """north: true, a north arrow under the map, on its right (beside the scale when asked): the
+    map itself unchanged, its scale alone as ever; refused on a map centred on a pole (its north
+    toward the pole), and anything but true or false."""
+    body = '#map(countries: "France", labels: false{})'
+    plain, north = compile_svg(body.format("")), compile_svg(body.format(", north: true"))
+    scale, both = compile_svg(body.format(", scale: true")), compile_svg(body.format(", scale: true, north: true"))
+    height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
+    assert height(north) > height(plain) and north != plain
+    assert both not in (scale, north) and height(both) >= height(scale)
+    # (the scale alone: as before north was)
+    assert scale.count("<path") == compile_svg(body.format(", scale: true, north: false")).count("<path")
+    with pytest.raises(Refused, match=r"no one north"):
+        compile_svg('#map(countries: "Norway", pole: "north", north: true)')
+    with pytest.raises(Refused, match=r"north is true .* or false, not .yes."):
+        compile_svg('#map(countries: "France", north: "yes")')
