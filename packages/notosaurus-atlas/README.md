@@ -194,6 +194,7 @@ place is that place alone: `countries: "France"`.
 | `insets` | `true`, `false` | far lands in insets, or where they lie |
 | `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least |
 | `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map of the world) |
+| `north` | `true`, `false` | a north arrow under the map, on its right (none on a map centred on a pole) |
 | `parallels` | `true`, `false` | the equator, the tropics and the polar circles the map crosses, dashed and named |
 | `print` | `"colour"`, `"bw"` | `"bw"`: groups and zones in black patterns, for a page printed in black and white |
 | `icon-set` | `auto` (the map's own 45), `none`, or your function | what draws the points' icons |

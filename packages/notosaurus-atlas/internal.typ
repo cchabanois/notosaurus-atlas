@@ -2887,21 +2887,37 @@
 // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
 // width, true along the meridians and at the frame's middle latitude (none on a map taller
 // than 80° of latitude, the world's: no one scale holds there)
-#let add-scale(drawn, m) = {
+// The north arrow: an arrowhead, its left half black, pointing up, an N above it (the same
+// letter in the page's six languages); the map's north is up wherever it is not centred on a pole
+#let north-arrow = box(width: 10pt, height: 22pt, {
+  place(dx: 5pt - 2.5pt, text(7pt, weight: "bold", "N"))
+  place(dy: 9pt, polygon(fill: black, stroke: 0.5pt + black, (5pt, 0pt), (0pt, 12pt), (5pt, 9pt)))
+  place(dy: 9pt, polygon(fill: white, stroke: 0.5pt + black, (5pt, 0pt), (10pt, 12pt), (5pt, 9pt)))
+})
+
+// Under the map: its scale bar (`scale`, left), its north arrow (`north`, right)
+#let add-scale(drawn, m, scale: true, north: false) = {
   let (s, unit, bw, ..) = m
-  let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
-  let wanted = bw / 1pt / 4 * km-per-pt
-  let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
-  let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
-  let length = km / km-per-pt * 1pt
-  let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
-  let bar = box(height: 14pt, width: length + 30pt, {
-    place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
-    place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
-    place(dx: -2pt, text(7pt, "0"))
-    place(dx: length - 4pt, text(7pt, km-text + " km"))
-  })
-  stack(spacing: 3pt, drawn, pad(left: 2pt, bar))
+  let bar = if scale {
+    let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
+    let wanted = bw / 1pt / 4 * km-per-pt
+    let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
+    let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
+    let length = km / km-per-pt * 1pt
+    let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
+    let bar = box(height: 14pt, width: length + 30pt, {
+      place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
+      place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
+      place(dx: -2pt, text(7pt, "0"))
+      place(dx: length - 4pt, text(7pt, km-text + " km"))
+    })
+    bar
+  } else { none }
+  // (the scale alone as ever, under the map's left edge)
+  if not north { return stack(spacing: 3pt, drawn, pad(left: 2pt, bar)) }
+  let row = grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
+    if bar == none { [] } else { pad(left: 2pt, bar) }, if north { pad(right: 2pt, north-arrow) } else { [] })
+  stack(spacing: 3pt, drawn, block(width: bw, row))
 }
 
 // The legend under the map, when it has anything to say (add-legend's keys); the map alone else
@@ -2981,7 +2997,11 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, parallels: false, hatch: false, shades: none) = context {
+  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, hatch: false, shades: none) = context {
+  if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
+  if north and pole != none {
+    panic("a map centred on a pole has no one north (it lies toward the pole, or away from it): north: false")
+  }
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
   // (a place asked marked: its number or letter in a white box, in place of its name, always
@@ -3043,7 +3063,9 @@
   })
   // Around the map: the locator, the scale, the legend
   let drawn = if not locator or pole != none { drawn } else { add-locator(drawn, m) }
-  let drawn = if not scale or (pole == none and m.h > 80 * m.s) { drawn } else { add-scale(drawn, m) }
+  // (a scale on a map of less than 80° of latitude, or centred on a pole; a north arrow asked)
+  let scaled = scale and not (pole == none and m.h > 80 * m.s)
+  let drawn = if not scaled and not north { drawn } else { add-scale(drawn, m, scale: scaled, north: north) }
   add-legend(drawn, m)
 }
 
@@ -3141,7 +3163,7 @@
 
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
-  labels: auto, insets: true, locator: false, scale: false, parallels: false, print: "colour", icon-set: auto,
+  labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, print: "colour", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none) = {
   if print not in ("colour", "bw") {
     panic("print is \"colour\" or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
@@ -3223,7 +3245,7 @@
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
-    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale)
+    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
     or values != (:) or frame != none or shades != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
@@ -3266,7 +3288,7 @@
   let homes = cities.map(home)
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
-    locator: locator, scale: scale)
+    locator: locator, scale: scale, north: north)
   let columns = calc.min(far.len(), 3)
   let gutter = 4pt
   let iw = (width - gutter * (columns - 1)) / columns
