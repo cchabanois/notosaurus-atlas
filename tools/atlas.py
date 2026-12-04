@@ -1086,13 +1086,25 @@ def past_states(
     FILLS_FILE (`fills`, made of `fill_land`: today's countries and divisions by their codes),
     or joined to OHM's that held it; the rest drawn, nameless.
     `nations`: today's countries' names and land (Natural Earth's)."""
+    land = shapely.union_all([nation for _, nation in nations])
+    nations_tree = shapely.STRtree([nation for _, nation in nations])
+    states = ohm_states(year, data, named, today, land)
+    states = taken_from_larger(states)
+    far_lands(states, nations, nations_tree)
+    left = filled(year, states, land, nations, named, today, fills, fill_land)
+    named_as_today(states, nations, nations_tree)
+    states.append({"key": "~", "n": [], "shape": left, "said": []})  # (the land no state was given)
+    return {"year": year, "countries": states_written(year, states, nations, nations_tree)}
+
+
+def ohm_states(year: int, data: dict, named: dict, today: dict, land) -> list[dict]:
+    """The states OHM has on LAYERS' day of `year` (`data`), one each (its parts joined by their
+    Wikidata item), cut to the land and its coast's margin, named (`name_state`)."""
     day = LAYERS[year][0]
     by_key: dict[str, list] = defaultdict(list)
     for tags, made in ohm_shapes(data):
         if on(tags, day):
             by_key[tags.get("wikidata") or english(tags)].append((tags, made))
-    land = shapely.union_all([nation for _, nation in nations])
-    nations_tree = shapely.STRtree([nation for _, nation in nations])
     coast = land.buffer(0.1)  # (OHM's states reach into the sea, some: their waters)
     states = []
     for key, found in by_key.items():
@@ -1102,6 +1114,12 @@ def past_states(
             states.append({"key": key, "tags": tags, "shape": made, "size": made.area})
     for state in states:
         name_state(state, year, named, today)
+    return states
+
+
+def taken_from_larger(states: list[dict]) -> list[dict]:
+    """The states, each less the smaller ones lying in it (`past_states`), those left too small
+    left out."""
     # a state lying in a larger one taken from it (Manchukuo from China), unless both are the
     # same empire's lands: a colony in the federation it belonged to (Upper Senegal and Niger,
     # Mauritania in French West Africa) leaves the federation whole
@@ -1116,7 +1134,12 @@ def past_states(
         ]
         if inside:
             state["shape"] = shapely.make_valid(state["shape"].difference(shapely.union_all(inside)))
-    states = [s for s in states if s["shape"].area > max(SMALLEST, s["size"] / 50)]
+    return [s for s in states if s["shape"].area > max(SMALLEST, s["size"] / 50)]
+
+
+def far_lands(states: list[dict], nations: list, nations_tree) -> None:
+    """Each state's land far from its own on another of today's countries, a state of its own
+    added to `states` (`past_states`), taken from the state's."""
     # a state's land far from its own (beyond FAR of its largest part) on another of today's countries
     for i, state in enumerate(list(states)):
         pieces = [g for g in parts(state["shape"]) if g.geom_type == "Polygon"]
@@ -1170,6 +1193,20 @@ def past_states(
                 land_names = [] if taken or more else [*whole[0].split("|"), *names_now] if whole else names_now
                 states.append({"key": f"{state['key']}-{n}", "n": land_names, "shape": piece, "of": i, "said": []})
                 state["shape"] = shapely.make_valid(state["shape"].difference(piece))
+
+
+def filled(
+    year: int,
+    states: list[dict],
+    land,
+    nations: list,
+    named: dict,
+    today: dict,
+    fills: list | None,
+    fill_land: dict | None,
+):
+    """The land left to none by `states`, less FILLS_FILE's (`fills`, made of `fill_land`):
+    each a state added to `states`, or joined to OHM's that held it (`past_states`)."""
     # the land left to none: FILLS_FILE's states, or OHM's they were part of
     left = land.difference(shapely.union_all([s["shape"] for s in states]))
     # the states OHM lacks, from FILLS_FILE, and the land it left out of its own states: each
@@ -1179,9 +1216,7 @@ def past_states(
         land = shapely.union_all([fill_land[code] for code in fill["land"]])
         if "within" in fill:  # (west, south, east, north: a part of a division)
             land = land.intersection(shapely.box(*fill["within"]))
-        made = shapely.make_valid(land.intersection(left))
-        polygons = [g for g in parts(made) if g.geom_type in ("Polygon", "MultiPolygon")]
-        made = shapely.MultiPolygon([p for g in polygons for p in parts(g)])
+        made = polygonal(shapely.make_valid(land.intersection(left)))
         said = fill.get("en") or fill["join"]
         if made.area < SMALLEST:
             empty.append(said)
@@ -1210,6 +1245,11 @@ def past_states(
     gaps = sorted(((left.intersection(nation).area, names[0]) for names, nation in nations if names), reverse=True)
     said = [f"{name} {area:.1f}" for area, name in gaps if area >= 0.5]
     print(f"  {year}: land left to none (square degrees): {', '.join(said) or 'none'}")
+    return left
+
+
+def named_as_today(states: list[dict], nations: list, nations_tree) -> None:
+    """Each state that is most of a country of today named as it too (`past_states`)."""
     # a state that is most of a country of today, and that country most of it, named as it too
     # (« Hongrie » the kingdom of Hungary of 1942, « Éthiopie » the Ethiopian Empire), unless
     # another state goes by that name
@@ -1220,7 +1260,11 @@ def past_states(
             mostly = common >= 0.7 * nation.area and nation.area >= 0.5 * state["shape"].area
             if mostly and not any(set(names_now) & set(other["n"]) for other in states if other is not state):
                 state["n"] = list(dict.fromkeys([*state["n"], *names_now]))
-    states.append({"key": "~", "n": [], "shape": left, "said": []})  # (the land no state was given)
+
+
+def states_written(year: int, states: list[dict], nations: list, nations_tree) -> dict:
+    """The year's states as the atlas's countries, by code (`past_states`): cut to today's land,
+    simplified together, an approximate state's approximate part marked."""
     for state in states:
         state.setdefault("is", None)
     order = sorted(range(len(states)), key=lambda i: states[i]["key"])
@@ -1252,7 +1296,7 @@ def past_states(
         return shapely.line_merge(shared) if shared is not None and not shared.is_empty else shapely.LineString()
 
     # Each state cut to today's land, exactly: OHM's states reach into the sea, their waters, and
-    # the coast's margin they were cut to above (to find what each holds) is no coast (Corsica's
+    # the coast's margin they were cut to (`ohm_states`, to find what each holds) is no coast (Corsica's
     # and Sardinia's, 11 km each, joined across the Strait of Bonifacio). Then the year's states
     # simplified together, as today's countries are: a border two share one line (each simplified
     # alone, two neighbours drew theirs a little apart where it meets the coast: Menton's)
@@ -1300,7 +1344,7 @@ def past_states(
         if empire is not None and rulers[empire] != i:
             entry["o"] = codes[rulers[empire]]
         countries[codes[i]] = tagged(entry, *state.get("l", []))
-    return {"year": year, "countries": countries}
+    return countries
 
 
 def finer_countries(coarse: dict, fine: dict) -> dict:
