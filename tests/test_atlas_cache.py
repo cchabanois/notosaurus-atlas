@@ -72,6 +72,19 @@ def test_a_step_is_read_back_when_nothing_changed(tmp_path):
     assert made == ["double"] and made_again == [] and key == key_again
 
 
+def test_a_step_made_is_timed_without_its_inputs(tmp_path):
+    """Each step made has its own time (where a build's time goes), not the time of the steps
+    it reads, made first."""
+    import time as clock
+
+    cache = atlas_cache.Cache(tmp_path / "cache", salt="test")
+    slow = cache.step(lambda: clock.sleep(0.3) or [1], name="slow")
+    quick = cache.step(lambda data: data * 2, slow, name="quick")
+    assert quick.get() == [1, 1]
+    assert cache.made == ["slow", "quick"]
+    assert cache.seconds["slow"] >= 0.3 and cache.seconds["quick"] < 0.1
+
+
 def test_a_step_is_made_again_when_its_input_changes(tmp_path):
     module = steps(tmp_path)
     build(tmp_path / "cache", module, [1, 2])

@@ -22,7 +22,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 45  # a cold build some 11 minutes, the tests, the manuals
+    timeout-minutes: 150  # a cold build some 70 minutes at 1:10m, the tests, the manuals
     env:
       GH_TOKEN: ${{ github.token }}
       PYTHON: python
