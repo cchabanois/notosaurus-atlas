@@ -1256,12 +1256,25 @@ def past_states(
         shared = shape.boundary.intersection(shapely.union_all(near).buffer(APPROXIMATE_NEAR)) if near else None
         return shapely.line_merge(shared) if shared is not None and not shared.is_empty else shapely.LineString()
 
+    # Each state cut to today's land, exactly: OHM's states reach into the sea, their waters, and
+    # the coast's margin they were cut to above (to find what each holds) is no coast (Corsica's
+    # and Sardinia's, 11 km each, joined across the Strait of Bonifacio). Then the year's states
+    # simplified together, as today's countries are: a border two share one line (each simplified
+    # alone, two neighbours drew theirs a little apart where it meets the coast: Menton's)
+    def on_land(state):
+        near = [nations[n][1] for n in nations_tree.query(state["shape"])]
+        cut = shapely.make_valid(state["shape"].intersection(shapely.union_all(near))) if near else state["shape"]
+        polygons = [g for g in parts(cut) if g.geom_type in ("Polygon", "MultiPolygon")]
+        return shapely.MultiPolygon([p for g in polygons for p in parts(g)])  # (no line left of a difference)
+
+    flats = {i: on_land(states[i]) for i in order}
+    drawn = [i for i in order if not flats[i].is_empty]
+    together = dict(zip(drawn, shapely.coverage_simplify([flats[i] for i in drawn], TOLERANCE), strict=True))
     countries = {}
     for i in order:
         state = states[i]
-        polygons = [g for g in parts(state["shape"]) if g.geom_type in ("Polygon", "MultiPolygon")]
-        flat = shapely.MultiPolygon([p for g in polygons for p in parts(g)])  # (no line left of a difference)
-        rings = outline(json.loads(shapely.to_geojson(flat))) if not flat.is_empty else []
+        flat = together.get(i, shapely.MultiPolygon())
+        rings = outline(json.loads(shapely.to_geojson(flat)), simplified_already=True) if not flat.is_empty else []
         if not rings:
             continue
         shapes = [shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in r])) for r in rings]
