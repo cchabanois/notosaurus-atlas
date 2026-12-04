@@ -9,7 +9,7 @@ import re
 import sys
 
 import pytest
-from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, internals, read_data, to_png
+from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, internals, land, read_data, to_png
 from atlas_typst import compile_svg as _compile
 from PIL import Image
 from test_map import _apart, _labels
@@ -515,14 +515,9 @@ def test_a_past_states_coast_is_todays_not_its_waters():
     strait = shapely.box(7.5, 38.5, 10.5, 43.5)
     for layer in sorted(folder.glob("borders/[0-9][0-9][0-9][0-9].json")):
         states = read_data(layer)["countries"]
-        land = {
-            code: shapely.union_all(
-                [shapely.make_valid(shapely.Polygon([(x / 100, y / 100) for x, y in r])) for r in s["r"] if len(r) >= 3]
-            )
-            for code, s in states.items()
-        }
-        corsica = next(g for g in land.values() if g.contains(shapely.Point(9.15, 42.2)))
-        sardinia = next(g for g in land.values() if g.contains(shapely.Point(9.0, 40.0)))
+        lands = [land(s["r"]) for s in states.values()]
+        corsica = next(g for g in lands if g.contains(shapely.Point(9.15, 42.2)))
+        sardinia = next(g for g in lands if g.contains(shapely.Point(9.0, 40.0)))
         assert corsica.intersection(strait).distance(sardinia.intersection(strait)) > 0.05, layer.name
 
 
@@ -540,9 +535,11 @@ def test_two_past_states_share_their_border_on_the_same_points():
 
     france, italy = named("French Third Republic"), named("Kingdom of Italy")
     italy_points = {(x, y) for r in italy["r"] for x, y in r}
-    italy_land = shapely.union_all([shapely.Polygon(r) for r in italy["r"] if len(r) >= 3])
+    italy_outline = land(italy["r"]).boundary
     # (France's points on Italy's outline: on its border, not its coast nearby)
-    on_border = [(x, y) for r in france["r"] for x, y in r if italy_land.boundary.distance(shapely.Point(x, y)) < 0.5]
+    on_border = [
+        (x, y) for r in france["r"] for x, y in r if italy_outline.distance(shapely.Point(x / 100, y / 100)) < 0.005
+    ]
     assert len(on_border) > 10
     shared = sum(1 for q in on_border if q in italy_points)
     assert shared / len(on_border) > 0.95, (shared, len(on_border))
