@@ -41,11 +41,12 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
    borders). Each is pinned in the release `sources`, one archive per source
    (`tools/atlas_sources.py`), so that the same atlas is built any day.
 2. **Shapes made light and valid**
-   - Countries are simplified together (`finer_countries`, `coverage_simplify`): a border two
-     countries share is one line. Each country's regions are simplified together too
-     (`regions`).
-   - Every point is put on the atlas's grid, a hundredth of a degree (`SCALE`), keeping each
-     outline valid (`on_grid`: rounding each point alone made rings cross themselves).
+   - Shapes that tile the land are simplified together, then put on the atlas's grid together
+     (`simplified_together`): today's countries (`finer_countries`), each country's regions
+     (`regions`), each past year's states (`past_states`), the coarse outlines (`coarsen`). A
+     border two share is one line, on the same points.
+   - Every point is on the atlas's grid, a hundredth of a degree (`SCALE`), each outline kept
+     valid (`set_precision`, `on_grid`: rounding each point alone made rings cross themselves).
    - Rings are stored by delta (`delta`): each point as its difference to the one before.
 3. **What would be slow in Typst, worked out here**
    - The sea ways (`seaways`, `ways.json`): nodes off the coasts' corners, in narrow
