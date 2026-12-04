@@ -551,6 +551,17 @@ def one_side(rings: list) -> list:
     return rings
 
 
+def extent(geometry) -> tuple[float, float, float, float]:
+    """A geometry's bounds (degrees) on one side of the 180th meridian (one_side's): Alaska's,
+    its Aleutians west of -180°, not the whole world's width (shapely's bounds, -179° to 180°)."""
+    rings = one_side([list(g.exterior.coords) for g in parts(geometry) if g.geom_type == "Polygon"])
+    if not rings:
+        return geometry.bounds
+    xs = [x for r in rings for x, _ in r]
+    ys = [y for r in rings for _, y in r]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
 def on_side(x: float, frame: list[int]) -> float:
     """A longitude (degrees) on its frame's side of the 180th meridian: moved by 360° when the
     frame lies across it on the other side (one_side's: the Bering Sea's frame west of -180°, a
@@ -2668,8 +2679,9 @@ def fine_rings(geometry) -> list:
     """A small land's rings as an inset magnifies it: Natural Earth's 1:10m outline, each part
     simplified by its own size (a 400th of it, FINE at least), not the countries' scale (La
     Réunion an island, not a heptagon; Saint Helena beside Ascension); the parts too small to
-    see beside the largest left out, but the largest."""
-    x0, y0, x1, y1 = geometry.bounds
+    see beside the largest left out, but the largest (beside its size on one side of the 180th
+    meridian: Alaska's islands kept)."""
+    x0, y0, x1, y1 = extent(geometry)
     least = (3 * max(FINE, max(x1 - x0, y1 - y0) / DETAIL)) ** 2
     polygons = sorted((g for g in parts(geometry) if g.geom_type == "Polygon"), key=lambda g: -g.area)
     kept = [g for g in polygons if g.area >= least] or polygons[:1]
@@ -2717,7 +2729,8 @@ def territories(admin1: dict, countries: dict, usual: dict, relief: dict) -> dic
     group is (the Canaries, not their two provinces), or those of one ISO code (the Caribbean
     Netherlands: Bonaire, Saba, Sint Eustatius): their names (Natural Earth's, CLDR's by
     their code, an archipelago's that covers them), the country's rings on them (else their
-    own), "o" the country's code, "t" a part of it."""
+    own), "o" the country's code, "t" a part of it, "w" one drawn whenever its country is (in a
+    region of the country's main land: Alaska and Hawaii among the West's states)."""
     islands = [
         (names(p, p["NAME"], p.get("NAMEALT") or ""), shapely.make_valid(shape(f["geometry"])))
         for f in relief["features"]
@@ -2733,7 +2746,9 @@ def territories(admin1: dict, countries: dict, usual: dict, relief: dict) -> dic
         (x0, y0, x1, y1) = countries[code]["f"]
 
         def far(g, x0=x0, y0=y0, x1=x1, y1=y1) -> bool:
-            (a0, b0, a1, b1) = (round(v * SCALE) for v in g.bounds)
+            # (its bounds on one side of the 180th meridian: Alaska's across it were the whole
+            # world's width, never far from the contiguous states)
+            (a0, b0, a1, b1) = (round(v * SCALE) for v in extent(g))
             gaps = [max(a0 - x1, x0 - a1, b0 - y1, y0 - b1)]
             gaps += [max(a0 + d - x1, x0 - a1 - d, b0 - y1, y0 - b1) for d in (-360 * SCALE, 360 * SCALE)]
             return min(gaps) > NEAR * SCALE
@@ -2766,6 +2781,16 @@ def territories(admin1: dict, countries: dict, usual: dict, relief: dict) -> dic
 
         if not any(apart(g, p) for p, g in units):
             continue
+
+        # (the country's own regions, Natural Earth's groups of its divisions, its main land's,
+        # each with its divisions' kind: a far part of a kind in one of them is a part of the
+        # country like its main land, a state among the West's states, drawn whenever the
+        # country is; one in a region of its own or none, or of another kind (an overseas or
+        # autonomous land, an outlying island), only when asked)
+        def kind(p: dict) -> tuple[str, str]:
+            return ((p.get("region") or "").strip(), (p.get("type_en") or "").strip())
+
+        home = {kind(p) for p, g in units if not apart(g, p) and all(kind(p))}
         pieces = []  # (names, CLDR code or "", properties, geometry, a single division)
         members: dict = defaultdict(list)
         for p, g in units:
@@ -2833,7 +2858,7 @@ def territories(admin1: dict, countries: dict, usual: dict, relief: dict) -> dic
                 "r": rings,
                 "o": code,
                 "t": 1,
-            }
+            } | ({"w": 1} if single and kind(p) in home else {})
             tagged(out[name], usual_in_languages(usual, iso) if more else {}, in_languages(p))
             taken |= keys
     return out

@@ -5,6 +5,8 @@ geographic map from names only. You never give an outline, a coordinate or a pos
 atlas has the places, the map frames them, colours them, places their names and draws its legend.
 
 **[Try the live demo →](https://cchabanois.github.io/notosaurus-atlas/demo.html)** (Typst in your browser: edit a map and see it drawn)
+· [Website](https://cchabanois.github.io/notosaurus-atlas/) · [Gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html)
+· [Manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) · [History manual](https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf)
 
 ![France with eight cities, four rivers and its mountains](packages/notosaurus-atlas/examples/france.png)
 ![Europe in 1914: the two alliances](packages/notosaurus-atlas-history/examples/europe-1914.png)

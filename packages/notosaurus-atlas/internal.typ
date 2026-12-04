@@ -3228,8 +3228,9 @@
 
 // A country with its far parts or lands (its overseas departments, its archipelagos across
 // the sea, Greenland beside Denmark): the country's map, each far one in an inset under it,
-// named, at its own scale (an island seen, half a degree around it at least), its cities in it; `insets: false` draws them where they are (the
-// world). Else, and with routes, flows, groups, zones, values, a frame, a year or a pole, one map.
+// named, at its own scale (an island seen, half a degree around it at least), its cities in it;
+// a far part like its main land (Alaska, Hawaii: "w") whenever the country is shown. `insets:
+// false` draws them where they are (the world). Else, and with routes, flows, groups, zones, values, a frame, a year or a pole, one map.
 // `borders`: the past's, given by notosaurus-atlas-history's map (a past year drawn only with them)
 // The largest cities of the map's countries, asked among its cities ((largest: 5), or
 // (largest: 3, each: true) each country's): the atlas's most populated (Natural Earth's
@@ -3343,15 +3344,19 @@
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
     or values != (:) or frame != none or shades != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
-  // Far: a country's part ("t"), or a land it holds ("o") whose frame lies farther than 3° from
-  // the country's (the Faroes, not Jersey), the country shown too; asked in countries, or in
-  // regions (Guadeloupe among France's)
+  // Far: a country's part ("t") its country's frame does not nearly reach (taken in, that
+  // frame would grow by more than a tenth one way: Hawaii, not Kaliningrad beside Russia), or a
+  // land it holds ("o") whose frame lies farther than 3° from the country's (the Faroes, not
+  // Jersey), the country shown too; asked in countries, or in regions (Guadeloupe among France's)
   let far-from(code) = {
     let c = atlas.countries.at(code)
     let of = c.at("o", default: none)
     if of == none or of not in held { return false }
-    if "t" in c { return true }
     let (a, b) = (c.f, atlas.countries.at(of).f)
+    if "t" in c {
+      let grown(i, j) = (calc.max(a.at(j), b.at(j)) - calc.min(a.at(i), b.at(i))) / calc.max(b.at(j) - b.at(i), 1)
+      return grown(0, 2) > 1.1 or grown(1, 3) > 1.1
+    }
     calc.max(a.at(0) - b.at(2), b.at(0) - a.at(2), a.at(1) - b.at(3), b.at(1) - a.at(3)) > 3 * atlas.scale
   }
   // (a region of a country shown stays one, coloured among the others: Hawaii among the states;
@@ -3359,6 +3364,11 @@
   // the countries: Greenland among Denmark's regions)
   let asked = countries + regions.filter(n => type(n) == str and region-of(n, held) == none and country-code(n) != none)
   let far = asked.filter(n => type(n) == str and country-code(n) != none and far-from(country-code(n)))
+  // (and a far part drawn whenever its country is ("w": a part like its main land, Alaska and
+  // Hawaii among the states), asked or not, as a school atlas draws the United States)
+  for (code, c) in atlas.countries.pairs() {
+    if "w" in c and far-from(code) and not far.any(n => country-code(n) == code) { far.push(name-in(c, "en")) }
+  }
   // (and a far part a city asked is in, a degree around it: Cayenne's French Guiana beside
   // France, never the main map stretched across the ocean to it)
   let within-of(c, code) = {
@@ -3380,19 +3390,48 @@
     far.find(n => within-of(atlas.cities.at(i), country-code(n)))
   }
   let homes = cities.map(home)
+  // Each river, relief or water in the inset whose land holds it (its box within the land's, a
+  // degree around: the Yukon in Alaska's), else the main map's: an inset given the main map's
+  // (the Mississippi) was framed on them, its land a speck
+  let held-boxes = held.map(code => atlas.countries.at(code).b)
+  let near = (calc.min(..held-boxes.map(b => b.at(0))), calc.min(..held-boxes.map(b => b.at(1))),
+    calc.max(..held-boxes.map(b => b.at(2))), calc.max(..held-boxes.map(b => b.at(3))))
+  let place-homes(names, file, what) = {
+    if names.len() == 0 { return () }
+    let all = places-file(file)
+    names.map(name => if type(name) != str { none } else {
+      let b = find-in(all, name, what, near).b
+      far.find(n => {
+        let l = atlas.countries.at(country-code(n)).b
+        (b.at(0) >= l.at(0) - atlas.scale and b.at(2) <= l.at(2) + atlas.scale
+          and b.at(1) >= l.at(1) - atlas.scale and b.at(3) <= l.at(3) + atlas.scale)
+      })
+    })
+  }
+  let in-place(names, homes, n) = names.zip(homes).filter(((_, h)) => h == n).map(((x, _)) => x)
+  let (river-homes, relief-homes, water-homes) = (
+    place-homes(rivers, "rivers.json", "river"), place-homes(reliefs, "reliefs.json", "relief"),
+    place-homes(waters, "waters.json", "water"))
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
-    locator: locator, scale: scale, north: north)
+    locator: locator, scale: scale, north: north, rivers: in-place(rivers, river-homes, none),
+    reliefs: in-place(reliefs, relief-homes, none), waters: in-place(waters, water-homes, none))
   let columns = calc.min(far.len(), 3)
   let gutter = 4pt
-  let iw = (width - gutter * (columns - 1)) / columns
-  let insets = far.map(n => block(stroke: 0.5pt + luma(110), inset: 2pt, breakable: false, stack(spacing: 2pt,
-    context {
-      let lang = if lang == auto { text.lang } else { lang }
-      text(7.5pt, weight: "bold", label-of(n, atlas.countries.at(country-code(n)), if lang in languages { lang }))
-    },
-    one(countries: (n,), cities: cities.zip(homes).filter(((_, h)) => h == n).map(((c, _)) => c),
-      width: iw - 4pt, height: (iw - 4pt) * 0.75, least: 0.5),
-  )))
-  stack(spacing: 6pt, main, grid(columns: columns, gutter: gutter, ..insets))
+  // (each inset half the map's width at most, and half its main map's height: one alone, Hawaii
+  // under the United States, was as large as the map, taller than it)
+  let iw = (width - gutter * (columns - 1)) / calc.max(columns, 2)
+  context {
+    let ih = calc.min((iw - 4pt) * 0.75, measure(main).height / 2)
+    let insets = far.map(n => block(stroke: 0.5pt + luma(110), inset: 2pt, breakable: false, stack(spacing: 2pt,
+      context {
+        let lang = if lang == auto { text.lang } else { lang }
+        text(7.5pt, weight: "bold", label-of(n, atlas.countries.at(country-code(n)), if lang in languages { lang }))
+      },
+      one(countries: (n,), cities: cities.zip(homes).filter(((_, h)) => h == n).map(((c, _)) => c),
+        rivers: in-place(rivers, river-homes, n), reliefs: in-place(reliefs, relief-homes, n),
+        waters: in-place(waters, water-homes, n), width: iw - 4pt, height: ih, least: 0.5),
+    )))
+    stack(spacing: 6pt, main, grid(columns: columns, gutter: gutter, ..insets))
+  }
 }
