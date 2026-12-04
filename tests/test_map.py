@@ -8,7 +8,7 @@ import json
 import re
 
 import pytest
-from atlas_typst import ROOT, VERSION, Refused, atlas_folder, compile_svg, internals, read_data, to_png
+from atlas_typst import ROOT, VERSION, Refused, atlas_folder, compile_svg, internals, land, polygons, read_data, to_png
 
 
 def test_a_map_finds_its_places_by_any_name():
@@ -318,15 +318,9 @@ def _land():
 
     folder, _ = _atlas_folder()
     countries = read_data(folder / "atlas.json")["countries"]
-    land = shapely.union_all(
-        [
-            shapely.make_valid(shapely.Polygon([(x / 100, y / 100) for x, y in r]))
-            for c in countries.values()
-            for r in c["r"]
-        ]
-    )
+    world = land([r for c in countries.values() for r in c["r"]])
     # (a land's holes water: its lakes, a sea a closed passage leads into, the Black Sea)
-    parts = [g for g in getattr(land, "geoms", [land]) if g.area >= atlas.SEA_ISLAND]
+    parts = [g for g in getattr(world, "geoms", [world]) if g.area >= atlas.SEA_ISLAND]
     whole = shapely.union_all(parts)
     return shapely.union_all([shapely.affinity.translate(whole, dx) for dx in (-360, 0, 360)])
 
@@ -394,12 +388,7 @@ def test_an_island_in_the_open_sea_is_a_sea_routes_place():
     folder, _ = _atlas_folder()
     countries = read_data(folder / "atlas.json")["countries"]
     ways = read_data(folder / "ways.json")["countries"]
-    areas = {
-        code: shapely.union_all(
-            [shapely.make_valid(shapely.Polygon([(x / 100, y / 100) for x, y in r])) for r in c["r"] if len(r) >= 3]
-        )
-        for code, c in countries.items()
-    }
+    areas = {code: land(c["r"]) for code, c in countries.items()}
     # (an island: each piece of land it is on no larger than itself; Baikonur, within Kazakhstan's,
     # none)
     pieces = list(shapely.union_all(list(areas.values())).geoms)
@@ -1562,12 +1551,7 @@ def _rivers_and_lakes():
     atlas = read_data(folder / "atlas.json")
     rivers = read_data(folder / "rivers.json")
     s = atlas["scale"]
-    lakes = [
-        shapely.make_valid(shapely.Polygon([(x / s, y / s) for x, y in ring]))
-        for lake in atlas["lakes"]
-        for ring in lake["r"]
-        if len(ring) >= 3
-    ]
+    lakes = [g for lake in atlas["lakes"] for g in polygons(lake["r"], s)]
     lines = {
         i: shapely.MultiLineString([[(x / s, y / s) for x, y in line] for line in r["l"] if len(line) >= 2])
         for i, r in enumerate(rivers)
@@ -2011,7 +1995,7 @@ def test_the_countries_are_drawn_at_1_10m_on_valid_outlines():
     assert crossing == []
     norway = sum(len(r) for r in countries["NOR"]["r"])
     assert norway > 2000  # (1:50m's: some 900)
-    kazakhstan = shapely.union_all([shapely.Polygon([(x / 100, y / 100) for x, y in r]) for r in countries["KAZ"]["r"]])
+    kazakhstan = land(countries["KAZ"]["r"])
     assert kazakhstan.contains(shapely.Point(63.3, 45.9))  # (Baikonur)
     assert read_data(folder / "ways.json")["joined"]
 

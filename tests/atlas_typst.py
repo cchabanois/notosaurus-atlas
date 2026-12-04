@@ -217,6 +217,21 @@ def _unpacked(data, outlines: bool = False):
     return data
 
 
+def polygons(rings: list, scale: int = 100) -> list:
+    """An outline's rings (in hundredths of a degree, as read_data gives them) as shapely
+    polygons in degrees, each made valid; a ring of fewer than three points left out."""
+    import shapely
+
+    return [shapely.make_valid(shapely.Polygon([(x / scale, y / scale) for x, y in r])) for r in rings if len(r) >= 3]
+
+
+def land(rings: list, scale: int = 100):
+    """An outline's land: its rings' polygons (`polygons`) joined, in degrees."""
+    import shapely
+
+    return shapely.union_all(polygons(rings, scale))
+
+
 def read_data(path: Path):
     """A package's data file, its outlines read back as points (as lib.typ reads them)."""
     data = json.loads(path.read_text(encoding="utf-8"))

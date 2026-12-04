@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 import shapely
+from atlas_typst import land
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import atlas
@@ -64,7 +65,7 @@ def _ohm_state(name: str, box: tuple) -> dict:
 def _drawn(found: dict, name: str):
     """A state's land as the atlas keeps it (hundredths of a degree, back to degrees)."""
     (entry,) = [c for c in found["countries"].values() if name in c["n"]]
-    return shapely.union_all([shapely.Polygon([(x / atlas.SCALE, y / atlas.SCALE) for x, y in r]) for r in entry["r"]])
+    return land(entry["r"], atlas.SCALE)
 
 
 def test_a_fill_takes_only_the_land_left_to_none():
