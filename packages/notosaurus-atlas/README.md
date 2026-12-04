@@ -180,11 +180,11 @@ place is that place alone: `countries: "France"`.
 | `cities` | Wikidata items (`"Q8717"`), `"Name, CC"` (`"Seville, ES"`), names (`"Séville"`), former names (`"Leningrad"`) | a red dot each, capitals in bold |
 | `regions` | ISO 3166-2 codes (`"FR-BRE"`) or names of a shown country's first-level divisions (a US state, a French département) or their groups (a French région, a UK nation) | coloured |
 | `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands; oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas; a ring when too small to see |
-| `groups` | `(legend: …, countries: …, regions: …)`; at most 8 groups and zones together | each in its own colour, in the legend |
-| `zones` | `(legend: …, countries: …, regions: …, places: …, around: …)` | an outlined, tinted area, in the legend |
+| `groups` | `(legend: …, countries: …, regions: …, colour: "blue")`; at most 8 groups and zones together | each in its own colour (`colour`: one of the 8 named, else the next left), in the legend |
+| `zones` | `(legend: …, countries: …, regions: …, places: …, around: …, colour: "pink")` | an outlined, tinted area, in the legend |
 | `circles` | `(values: ("Tokyo": 37.4, …), unit: "million people")`, your numbers or `population(…)`'s | proportional circles on the cities, their unit in the legend |
-| `routes` | `(legend: …, places: (…), by: "sea" or "land")` | an arrowed line; by sea it finds its way over the water |
-| `flows` | `(from: …, to: …, legend: …, value: …, label: …)`, an end of several places `(places: (…), name: "…")` | curved arrows, one colour for each legend, as wide as their value, the label written on them |
+| `routes` | `(legend: …, places: (…), by: "sea" or "land", colour: "red")` | an arrowed line; by sea it finds its way over the water |
+| `flows` | `(from: …, to: …, legend: …, value: …, label: …, colour: "green")`, an end of several places `(places: (…), name: "…")` | curved arrows, one colour for each legend, as wide as their value, the label written on them |
 | `points` | `(at: "Rouen" or (lat, lon), name: …, icon: "harbor", legend: …)` | a dot and its name (a place's, or `name` by coordinates), or an icon, in the legend |
 | `lines` | `(name: …, through: ((lat, lon), …), style: "wall")` | a line through its points, in the legend |
 | `frame` | a continent, a part of the world, a country, a region, a sea | the map cut to it |
