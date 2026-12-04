@@ -76,7 +76,7 @@ function scan(text, from) {
 
 // The parameters taking one dictionary, not a list of them: their keys right inside it
 // (circles: (values: …, unit: …)); the others' keys in each of their list's dictionaries
-export const ONE = ["circles", "labels"];
+export const ONE = ["circles", "labels", "shades"];
 // The keys whose value may be a dictionary of the form after the first (a flow's end:
 // from: (places: (…), name: "…"))
 export const ENDS = ["from", "to"];

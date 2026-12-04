@@ -2221,6 +2221,74 @@ def test_marks_wrongly_asked_said(asked, said):
         compile_svg(f"#map({asked})")
 
 
+DENSITIES = (
+    '"France": 119, "Spain": 94, "Portugal": 112, "Italy": 196, "Germany": 233, "Belgium": 380,'
+    ' "Netherlands": 420, "Switzerland": 215, "Austria": 108, "Poland": 123'
+)
+
+
+def test_shades_a_value_by_country_in_classes_light_to_dark():
+    """shades (a choropleth): each country's value in its class's shade, light to dark, the
+    classes' bounds in the legend with the unit. Four classes of about as many countries each by
+    default, their bounds rounded to two figures; the lesson's own bounds by breaks."""
+    shaded = lambda values, extra="": compile_svg(  # noqa: E731
+        f'#map(shades: (values: ({values}), unit: "inhabitants per km²"{extra}), labels: false)'
+    )
+    # The same classes, the same map; a value across a bound, another
+    assert shaded('"France": 10, "Spain": 60', ", breaks: (50,)") == shaded(
+        '"France": 20, "Spain": 70', ", breaks: (50,)"
+    )
+    assert shaded('"France": 10, "Spain": 60', ", breaks: (50,)") != shaded(
+        '"France": 60, "Spain": 60', ", breaks: (50,)"
+    )
+    # Four classes by default: bounds at the quartiles, rounded (112 → 110, 196 → 200, 233 → 230)
+    assert shaded(DENSITIES) == shaded(DENSITIES, ", breaks: (110, 200, 230)")
+    assert shaded(DENSITIES, ", classes: 2") == shaded(DENSITIES, ", breaks: (200,)")
+    # The shades: four new fills
+    fills = set(_fills(shaded(DENSITIES))) - set(
+        _fills(compile_svg('#map(countries: ("France", "Poland"), labels: false)'))
+    )
+    assert len(fills) == 4
+    # In black and white: four greys
+    bw = compile_svg(f'#map(shades: (values: ({DENSITIES}), unit: "u"), print: "bw", labels: false)')
+    new = set(_fills(bw)) - set(
+        _fills(compile_svg('#map(countries: ("France", "Poland"), print: "bw", labels: false)'))
+    )
+    assert len(new) == 4 and all(f[1:3] == f[3:5] == f[5:7] for f in new), new
+
+
+def test_shades_by_region():
+    """A country's regions shaded by their values (France's régions), the country shown."""
+    plain = compile_svg('#map(countries: "France", labels: false)')
+    shaded = compile_svg(
+        '#map(countries: "France", shades: (values: ("Bretagne": 3.4, "Île-de-France": 12.3, "Corse": 0.35),'
+        ' unit: "millions", breaks: (1, 4, 8)), labels: false)'
+    )
+    assert len(set(_fills(shaded)) - set(_fills(plain))) == 4  # (the legend's every class, three on the map)
+
+
+@pytest.mark.parametrize(
+    ("shades", "said"),
+    [
+        ('(values: ("France": 1),)', r"shades is \(values: "),
+        ('(values: ("France": "many"), unit: "u")', r"values not"),
+        ('(values: ("France": 1), unit: "u", classes: 7)', r"classes not 7"),
+        ('(values: ("France": 1), unit: "u", breaks: (5, 2))', r"breaks \(one to five numbers, rising\)"),
+        ('(values: ("France": 1), unit: "u", breaks: (5,), classes: 2)', r"classes or breaks, not both"),
+        ('(values: ("France": 1), unit: "u", colours: "red")', r"not .colours."),
+        ('(values: ("Atlantis": 1), unit: "u")', r"no country called .Atlantis."),
+    ],
+)
+def test_shades_wrongly_asked_said(shades, said):
+    with pytest.raises(Refused, match=said):
+        compile_svg(f"#map(shades: {shades})")
+
+
+def test_a_country_both_grouped_and_shaded_said():
+    with pytest.raises(Refused, match=r".France. is in a group and has a shade"):
+        compile_svg('#map(groups: ((legend: "G", countries: "France"),), shades: (values: ("France": 1), unit: "u"))')
+
+
 def _geojson(value: dict) -> str:
     """A GeoJSON object as a document reads it from its file (json(bytes(…)))."""
     import json
