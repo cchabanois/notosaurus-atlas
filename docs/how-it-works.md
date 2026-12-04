@@ -73,9 +73,11 @@ All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
    "France"`); places asked as `(name: …, label: false)` are read (`read-labels`); `labels`,
    `circles`, `print` and `insets` are checked. It decides on insets: a country asked with
    far lands (France with Guadeloupe) is one map for the country and a small one for each far
-   land, each drawn by `one-map`.
-3. **The language.** `one-map` takes the document's (`text.lang`) or `lang:`. Every name is
-   written in it (`label-of`, `name-in`), however it was typed.
+   land, each drawn by `one-map`. `one-map` is a short list of stages, each a function of its
+   own that takes what the ones before found (a dictionary, `m`) and adds what it finds; the
+   function of each stage below is named in brackets.
+3. **The language** (`map-language`). `one-map` takes the document's (`text.lang`) or
+   `lang:`. Every name is written in it (`label-of`, `name-in`), however it was typed.
 4. **Each name found in the atlas, never guessed**
    - A country by any of its names in the six languages or its ISO code (`find-country`).
    - A city among the map's countries first (`city-indices`, `find-city`); a homonym far from
@@ -84,19 +86,27 @@ All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
    - Rivers, reliefs and waters by their names, the nearest the countries shown first.
    - A name the atlas lacks stops the map with what to do instead: the nearest names, the
      country to add, the right parameter (`what-is`).
-5. **Routes and flows** (`read-routes`, `read-flows`). A sea route is the shortest way over
-   the sea ways' graph (A\*) from port to port through the places asked; a canal only when
-   it is named. A land route goes straight from place to place. A flow is a curved arrow
-   from one end to the other, as wide as its value.
+   - In `one-map`: `read-shown`, `read-zones`, `area-colours`, `read-towns` (cities, circles'
+     cities, points), `read-lines`, `find-places` (regions, rivers, reliefs, waters).
+5. **Routes and flows** (`read-moving`: `read-routes`, `read-flows`; their colours
+   `route-colours`). A sea route is the shortest way over the sea ways' graph (A\*) from port
+   to port through the places asked; a canal only when it is named. A land route goes
+   straight from place to place. A flow is a curved arrow from one end to the other, as wide
+   as its value.
 6. **The frame.** The boxes of everything asked are joined, a margin added (a tenth, a few
    degrees at least), the frame never a thin strip; `frame:` imposes its own; with routes, the
-   frame grows until the names of the places they pass fit.
+   frame grows until the names of the places they pass fit (`frame-boxes`, `asked-frame`,
+   `frame-extent`, `names-room`).
 7. **The projection.** Equirectangular around the frame's middle latitude (longitudes
    shortened by its cosine: true enough for a country); with `pole:`, azimuthal equidistant
-   around the pole. One scale, points per atlas unit, fits the frame in `width` × `height`.
+   around the pole. One scale, points per atlas unit, fits the frame in `width` × `height`
+   (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
+   page `map-page`, the countries' outlines `map-outlines`).
 8. **The shapes, from the back to the front**: the sea; the land around in grey; the
    countries asked in white; groups, regions and zones in colour; lakes; reliefs tinted;
-   rivers; routes and flows; proportional circles; points, icons and cities. Every outline:
+   rivers; routes and flows; proportional circles; points, icons and cities (`draw-land`,
+   `draw-regions`, `draw-zones`, `draw-outlines`, `draw-circles`, `draw-waters`,
+   `draw-parallels`, `draw-routes`, `draw-flows`, `draw-marks`). Every outline:
    - cut to the frame, a little beyond (what isn't seen isn't drawn);
    - thinned (`thin`): one point for each point-square cell of the page, the same whoever
      draws it, so that two neighbours' common border is drawn on the same points;
@@ -106,10 +116,13 @@ All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
    country's land…); the first that touches no other name, dot or stroke is kept, a grid on
    the page comparing a name with its neighbours only. Cities', regions' and the countries
    asked's names are always written; a relief's, a river's or a sea's that would lie over
-   another name is left out. Each name is drawn with a white halo (`haloed`).
+   another name is left out. Each name is drawn with a white halo (`haloed`). The names
+   wanted: `town-labels`, `area-labels`, `flow-labels` (after `flow-curves`), `passed-labels`,
+   `countries-to-name` and `country-labels`; placed by `place-names`, each name's spots
+   `label-tries`.
 10. **Around the map**: the legend under it (groups, zones, routes, flows, lines, icons,
-    circles); if asked, a locator map in a corner (`locator-map`), a scale bar, the
-    parallels; the insets under the main map.
+    circles: `add-legend`); if asked, a locator map in a corner (`add-locator`, `locator-map`),
+    a scale bar (`add-scale`), the parallels; the insets under the main map.
 
 ## 3. After: what comes out
 
