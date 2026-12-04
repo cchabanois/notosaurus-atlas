@@ -346,7 +346,8 @@ EMPIRES = (
 )
 # An empire's dominions that OHM gives as states of their own (Australia: a "country" of 1914,
 # no colony_of): the empire they belonged to (EMPIRES' names), by their Wikidata item, until
-# the year they left it (Australia and New Zealand's 1942 still in the British Empire)
+# the year they left it (Australia and New Zealand's 1942 still in the British Empire), no
+# empire's after it (OHM's colony_of kept on Canada until 1982)
 DOMINIONS = {
     "Q408": ("British", 1948),  # Australia
     "Q16": ("British", 1948),  # Canada
@@ -1122,9 +1123,11 @@ def name_state(state: dict, year: int, named: dict, today: dict) -> dict:
     parts = [p for p in item.get("part", []) if item.get("until", {}).get(p, "9999") >= day]
     state["said"] += [] if sovereign else parts
     state["said"] += [own, english(tags), *([] if sovereign else item.get("country", []))]
+    # a dominion its empire's until the year it left it, no empire's after, whatever OHM's
+    # colony_of says (Canada's until 1982, the Union of South Africa's until 1961)
     empire, until = DOMINIONS.get(tags.get("wikidata", ""), ("", 0))
-    if year <= until:
-        state["said"].insert(0, empire)
+    if empire:
+        state["said"] = [empire, *state["said"]] if year <= until else []
     return state
 
 
