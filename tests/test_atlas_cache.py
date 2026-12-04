@@ -85,6 +85,25 @@ def test_a_step_made_is_timed_without_its_inputs(tmp_path):
     assert cache.seconds["slow"] >= 0.3 and cache.seconds["quick"] < 0.1
 
 
+def test_steps_made_side_by_side_are_as_made_alone(tmp_path, monkeypatch):
+    """The past's years made side by side, each in a process of its own: each result the
+    same as made alone, kept as one is, timed; a step kept already read back, not made."""
+    # (the processes import the steps' module and atlas_cache, as tools/atlas.py's find them)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    module = steps(tmp_path, name="side_steps")
+    alone = [build(tmp_path / "alone", module, data)[0] for data in ([1], [2, 3], [4])]
+    build(tmp_path / "cache", module, [4])  # (kept already)
+    cache = atlas_cache.Cache(tmp_path / "cache", salt="test")
+    made = [cache.step(module.double, cache.value("data", data), name=f"double {data}") for data in ([1], [2, 3], [4])]
+    cache.make_all(made, workers=2)
+    assert sorted(cache.made) == ["double [1]", "double [2, 3]"] and set(cache.seconds) == set(cache.made)
+    assert [step.get() for step in made] == alone == [[2], [4, 6], [8]]
+    again = atlas_cache.Cache(tmp_path / "cache", salt="test")
+    assert [again.step(module.double, again.value("data", d)).get() for d in ([1], [2, 3])] == [[2], [4, 6]]
+    assert again.made == []
+
+
 def test_a_step_is_made_again_when_its_input_changes(tmp_path):
     module = steps(tmp_path)
     build(tmp_path / "cache", module, [1, 2])

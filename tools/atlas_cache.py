@@ -15,12 +15,14 @@ input changes nobody else's).
 import hashlib
 import inspect
 import json
+import multiprocessing
 import os
 import pickle
 import threading
 import time
 import types
 from collections.abc import Callable
+from concurrent import futures
 from pathlib import Path
 from typing import Any
 
@@ -158,11 +160,31 @@ class Step(Node):
         return pickle.loads(self._bytes)
 
     def make(self) -> bytes:
-        inputs = [i.get() for i in self._inputs]  # (read or made first: not counted in its time)
-        started = time.monotonic()
-        made = pickle.dumps(self._function(*inputs, **self._params), protocol=_PICKLE)
-        self._cache.seconds[self.name] = time.monotonic() - started
+        # (its inputs read or made first: not counted in its time)
+        made, self._cache.seconds[self.name] = _timed(self._function, [i.get() for i in self._inputs], self._params)
         return made
+
+
+def _made_from_pickles(function: Callable, inputs: list[bytes], params: dict) -> tuple[bytes, float]:
+    """A step made in a process of its own from its inputs as pickled (`_timed`)."""
+    return _timed(function, [pickle.loads(i) for i in inputs], params)
+
+
+def _pickled(node: Node) -> bytes:
+    """What a node holds, as pickled: a step's or a value's own bytes (no copy made), a source
+    read and pickled."""
+    if isinstance(node, Step) and node._bytes is None:
+        node._bytes = node._cache.load(node)  # (read back or made, never unpickled here)
+    held = getattr(node, "_bytes", None)
+    return held if held is not None else pickle.dumps(node.get(), protocol=_PICKLE)
+
+
+def _timed(function: Callable, inputs: list, params: dict) -> tuple[bytes, float]:
+    """A step's function run (here, or in a process of its own): its result pickled, and how
+    long it took."""
+    started = time.monotonic()
+    made = pickle.dumps(function(*inputs, **params), protocol=_PICKLE)
+    return made, time.monotonic() - started
 
 
 class Cache:
@@ -209,8 +231,38 @@ class Cache:
     def step(self, function: Callable, *inputs: Node, name: str | None = None, **params: Any) -> Step:
         return Step(self, function, inputs, params, name or function.__name__)
 
+    def make_all(self, steps: list[Step], workers: int) -> None:
+        """Steps that read none of each other made side by side, each in a process of its own
+        (`workers` at once at most: each holds what it reads and makes), the result each the
+        same as made alone; those kept are read back when asked, as ever. Their inputs are read
+        (or made) here, one step's as it starts, and sent as pickled: a step's or a value's own
+        bytes, never a copy of their objects here for each step running (the countries' shapes,
+        a gigabyte unpickled, read by every year)."""
+        todo = [s for s in steps if s._bytes is None and not (self._file(s) and self._file(s).is_file())]
+        if workers < 2 or len(todo) < 2:
+            return  # (each made when asked)
+        # (spawned: the same on every system and Python, no lock of this process's threads copied)
+        context = multiprocessing.get_context("spawn")
+        with futures.ProcessPoolExecutor(min(workers, len(todo)), mp_context=context) as pool:
+            running: dict = {}
+            while todo or running:
+                while todo and len(running) < workers:
+                    step = todo.pop(0)
+                    inputs = [_pickled(i) for i in step._inputs]
+                    running[pool.submit(_made_from_pickles, step._function, inputs, step._params)] = step
+                done, _ = futures.wait(running, return_when=futures.FIRST_COMPLETED)
+                for future in done:
+                    step = running.pop(future)
+                    step._bytes, self.seconds[step.name] = future.result()
+                    self.made.append(step.name)
+                    if self._file(step):
+                        self._write(self._file(step), step._bytes)
+
+    def _file(self, step: Step) -> Path | None:
+        return self.folder / f"{step.key}.pickle" if self.folder else None
+
     def load(self, step: Step) -> bytes:
-        file = self.folder / f"{step.key}.pickle" if self.folder else None
+        file = self._file(step)
         if file and file.is_file():
             self.kept.append(step.name)
             return file.read_bytes()
