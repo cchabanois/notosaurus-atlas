@@ -3655,6 +3655,25 @@ def _outlines(data, outlines: bool = False) -> str:
     return _text(encoded(data, outlines))
 
 
+def write_archives(packages: tuple) -> None:
+    """Each package's archive (its name, its files' contents) written in TARGET, an older
+    version's taken out, its size and its files' printed."""
+    TARGET.mkdir(exist_ok=True)
+    for name, contents in packages:
+        for old in TARGET.glob(f"{name}-[0-9]*.tar.gz"):
+            old.unlink()
+        archive = TARGET / f"{name}-{VERSION}.tar.gz"
+        write_archive(archive, contents)
+        kb = lambda files: sum(len(c.encode()) for c in files) // 1024  # noqa: E731
+        folders = ("regions/", "borders/")
+        sizes = [f"{n} {kb([c])} KB" for n, c in contents.items() if not n.startswith(folders)]
+        sizes += [f"{f} {kb(c for n, c in contents.items() if n.startswith(f))} KB" for f in folders]
+        print(
+            f"{archive.relative_to(ROOT)}: {archive.stat().st_size // 1024} KB, {len(contents)} files",
+            f"({', '.join(sizes)})",
+        )
+
+
 def sources_for(given: Path | None, bypass: bool = False) -> Sources:
     """Where a build keeps its sources: the folder given (by name), else none when `bypass`,
     else the machine's sources folder (keyed by what pins each), a source not kept looked for
@@ -3827,20 +3846,7 @@ def build(
         f"borders/{year}-coarse.json": _outlines(coarsen(step.get()["countries"]), outlines=True)
         for year, step in states.items()
     }
-    TARGET.mkdir(exist_ok=True)
-    for name, contents in ((PRESENT, present), (PAST, past))[: 1 if present_only else 2]:
-        for old in TARGET.glob(f"{name}-[0-9]*.tar.gz"):
-            old.unlink()
-        archive = TARGET / f"{name}-{VERSION}.tar.gz"
-        write_archive(archive, contents)
-        kb = lambda files: sum(len(c.encode()) for c in files) // 1024  # noqa: E731
-        folders = ("regions/", "borders/")
-        sizes = [f"{n} {kb([c])} KB" for n, c in contents.items() if not n.startswith(folders)]
-        sizes += [f"{f} {kb(c for n, c in contents.items() if n.startswith(f))} KB" for f in folders]
-        print(
-            f"{archive.relative_to(ROOT)}: {archive.stat().st_size // 1024} KB, {len(contents)} files",
-            f"({', '.join(sizes)})",
-        )
+    write_archives(((PRESENT, present), (PAST, past))[: 1 if present_only else 2])
     print(f"Steps made: {', '.join(cache.made) or 'none'}; kept: {len(cache.kept)}")
     # (what it read, for the sources' release: tools/atlas_sources.py publish)
     sources.write_used(TARGET / "sources.json")
