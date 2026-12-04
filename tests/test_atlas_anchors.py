@@ -23,20 +23,17 @@ def _names_in_frame(drawn: dict) -> bool:
 
 def test_a_shape_across_the_180th_meridian_named_on_its_larger_parts_side():
     """A sea across the 180th meridian (the Bering Sea, the Aleutians): drawn in one piece on its
-    larger part's side, each of its names placed in that frame, its smaller part's moved by 360°
-    with it. Its larger part west of the meridian, its smaller part's name was left 360° away, on
-    the other edge of the world."""
+    larger part's side, each of its names placed in that frame, within the sea. Its larger part
+    west of the meridian, its smaller part's name was left 360° away, on the other edge of the
+    world."""
     for west, east in ((15, 5), (5, 15)):
         drawn = atlas.area_of(_across(west, east), simplify=0.01)
         (x0, _, x1, _) = drawn["b"]
         assert x1 - x0 == 20 * atlas.SCALE  # (in one piece)
         assert _names_in_frame(drawn), (west, east, drawn["b"], drawn["at"])
-        # (each part's name in its own part: the larger's first, the smaller's beside it)
-        larger, smaller = (
-            ((-180, -180 + west), (-180 - east, -180)) if west > east else ((180 - east, 180), (180, 180 + west))
-        )
-        (a, _), (b, _) = drawn["at"][:2]
-        assert larger[0] < a / atlas.SCALE < larger[1] and smaller[0] < b / atlas.SCALE < smaller[1]
+        # (on its larger part's side, its smaller part moved by 360°)
+        assert (x0 == (-180 - east) * atlas.SCALE) if west > east else (x1 == (180 + west) * atlas.SCALE)
+        assert all(50 * atlas.SCALE < y < 60 * atlas.SCALE for _, y in drawn["at"])
 
 
 def test_a_shape_off_the_180th_meridian_named_where_it_is():

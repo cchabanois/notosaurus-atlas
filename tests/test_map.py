@@ -1454,6 +1454,87 @@ def test_every_name_placed_in_its_places_frame():
     assert not astray, astray[:10]
 
 
+def test_every_shape_across_the_180th_meridian_in_one_piece():
+    """Every sea, relief and region Natural Earth cuts along the 180th meridian (the Bering
+    Sea, the Aleutians, Chukotka) is one shape on one side of it: no two of its rings meet
+    along the meridian (a side of one on it beside a side of another), unless it goes round the
+    whole world (the Arctic Ocean). Its halves were simplified apart, as coarsely as if each
+    were as wide as the world, drawn as a wedge with a seam between them."""
+    folder = atlas_folder()
+    found = [*read_data(folder / "waters.json"), *read_data(folder / "reliefs.json")]
+    for path in sorted((folder / "regions").glob("*.json")):
+        regions = read_data(path)
+        found += [*regions["units"], *regions["groups"]]
+
+    def on_meridian(ring: list) -> list:  # (its sides along the meridian: their latitudes)
+        sides = zip(ring, ring[1:] + ring[:1], strict=True)
+        return [sorted((a[1], b[1])) for a, b in sides if abs(a[0]) == abs(b[0]) == 180 * 100 and a[1] != b[1]]
+
+    def met(place: dict) -> bool:
+        seams = [on_meridian(r) for r in place["r"]]
+        return any(
+            s[0] < t[1] and t[0] < s[1] for i, a in enumerate(seams) for b in seams[i + 1 :] for s in a for t in b
+        )
+
+    cut = [
+        place["n"][0] for place in found if place.get("r") and place["b"][2] - place["b"][0] < 360 * 100 and met(place)
+    ]
+    assert not cut, cut
+
+
+def test_a_sea_across_the_180th_meridian_drawn_in_one_piece():
+    """The Bering Sea, its larger half east of the 180th meridian: drawn as one shape, as finely
+    as a sea of its size anywhere (before: a wedge across the map, its west half nine points,
+    light triangles along the meridian), its name inside it."""
+    import shapely
+
+    svg = compile_svg('#map(waters: ("Bering Sea",), width: 12cm, height: 8cm)')
+    (sea,) = re.findall(r'<path fill="#b5d2ec"[^>]*\sd="([^"]*)"', svg)
+    assert sea.count("l ") + sea.count("v ") + sea.count("h ") >= 50
+    (bering,) = [w for w in read_data(atlas_folder() / "waters.json") if "Bering Sea" in w["n"]]
+    sea_shape = shapely.Polygon([(x / 100, y / 100) for x, y in bering["r"][0]])
+    assert len(bering["r"]) == 1 and sea_shape.is_valid
+    assert sea_shape.contains(shapely.Point(bering["at"][0][0] / 100, bering["at"][0][1] / 100))
+
+
+def test_an_outline_across_the_180th_meridian_drawn_without_its_seam():
+    """Russia, cut along the 180th meridian (Chukotka, Wrangel Island): its outline drawn
+    without the seam, a line down the land along the meridian before. Seen from the pole,
+    Chukotka's east (moved by 360° to Russia's side, at 190°) lost its coast's outline: a side
+    beyond the meridian was taken for a seam."""
+    from PIL import Image
+
+    image = Image.open(
+        io.BytesIO(
+            to_png(compile_svg('#map(countries: ("Russia",), cities: ("Anadyr",), frame: "Chukotka", labels: false)'))
+        )
+    ).convert("L")
+    (w, h) = image.size
+    pixels = image.load()
+    assert pixels is not None
+    longest = 0  # (the longest run of dark pixels down a column)
+    for x in range(w):
+        run = 0
+        for y in range(h):
+            run = run + 1 if pixels[x, y] < 100 else 0  # type: ignore[operator]
+            longest = max(longest, run)
+    assert longest < h / 6, (longest, h)
+    # A side on the meridian beside the other half's (either edge of the world) is a seam; one
+    # with no land beyond it (Taveuni's coast, its east half too small for the atlas) is not,
+    # nor one beyond the meridian
+    half = "((18000, 6500), (18000, 6600), (17900, 6600))"
+    other = "((-18000, 6600), (-18000, 6500), (-17900, 6500))"
+    beyond = "((19000, 6500), (19000, 6600), (19100, 6600))"
+    found = internals(
+        f"#let (half, other, beyond) = ({half}, {other}, {beyond})\n"
+        "#let seams(ring, rings) = (..ring, ring.first()).windows(2)"
+        ".filter(((a, b)) => seam-side(a, b, meridian-sides(rings))).len()\n"
+        "#metadata((seams(half, (half, other)), seams(other, (half, other)), seams(half, (half,)),"
+        " seams(beyond, (beyond, half)))) <found>"
+    )
+    assert found == [1, 1, 0, 0]
+
+
 def test_a_countrys_name_on_its_land_across_the_pacific():
     """A map across the 180th meridian (a route from Shanghai to Vancouver): each country's
     name on its own land, as on any map; the land was looked for a turn away from where it is
