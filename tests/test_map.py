@@ -404,6 +404,39 @@ def test_an_island_in_the_open_sea_is_a_sea_routes_place():
     assert min(abs((x - 144.8 + 180) % 360 - 180) + abs(y - 13.4) for x, y in way) < 3  # (unwrapped)
 
 
+def test_a_country_is_by_the_sea_when_its_own_land_has_a_coast():
+    """A country is a sea route's place when its own outline reaches the sea, however short its
+    coast (Monaco's, Bosnia's at Neum, Jordan's at Aqaba); one with no coast is not, however near
+    the sea (Austria, within a degree of the Gulf of Trieste, was by the sea). A country whose
+    only shore is the Caspian's is not either: the Caspian is a lake to the sea ways."""
+    ways = read_data(atlas_folder() / "ways.json")["countries"]
+    coasts = ("SVN", "BEL", "BIH", "IRQ", "COD", "JOR", "MCO", "HRV", "ITA", "RUS", "IRN")
+    landlocked = (
+        *("AUT", "CHE", "HUN", "SVK", "CZE", "SRB", "MKD", "LUX", "LIE", "BLR", "MDA"),
+        *("MLI", "BOL", "PRY", "MNG", "LAO", "AFG", "ETH", "SMR", "VAT"),
+        *("KAZ", "TKM", "AZE"),  # (the Caspian's shores alone)
+    )
+    assert [code for code in coasts if not ways[code]["s"]] == []
+    assert [code for code in landlocked if ways[code]["s"] or "p" in ways[code]] == []
+
+
+@pytest.mark.parametrize("country", ["Austria", "Switzerland", "Kazakhstan"])
+def test_a_country_with_no_coast_is_no_sea_routes_place(country):
+    """A sea route from a country with no coast refused, said, never drawn from the sea nearest
+    it (Austria's from the Gulf of Trieste)."""
+    route = f'#map(routes: ((legend: "A", places: ("{country}", "Egypt"), by: "sea"),))'
+    with pytest.raises(Refused, match=f".{country}. is not by the sea"):
+        compile_svg(route)
+
+
+@pytest.mark.parametrize("country", ["Slovenia", "Monaco", "Bosnia and Herzegovina", "Jordan"])
+def test_a_country_with_a_short_coast_is_a_sea_routes_place(country):
+    """A country whose coast is a few kilometres long (Slovenia's, Monaco's, Bosnia's at Neum,
+    Jordan's at Aqaba) is by the sea: a sea route goes from it."""
+    route = f'#map(routes: ((legend: "A", places: ("{country}", "Egypt"), by: "sea"),))'
+    assert compile_svg(route).startswith("<svg")
+
+
 def test_a_land_route_goes_from_place_to_place():
     """A route by land: straight from each place to the next, in their order."""
     (way,) = _ways('(legend: "Soie", places: ("Xian", "Samarcande", "Bagdad"), by: "land")')

@@ -447,7 +447,9 @@ By sea, the map works out the way over the water from each place to the next: th
 along the atlas's sea ways (nodes off the coasts and over the open sea, each joined to those it
 sees). It never crosses land, and keeps out of the polar ice unless a place of the route is
 there. A sea route goes round Africa unless the Suez Canal is one of its places; likewise for
-the Panama Canal.
+the Panama Canal. A country is a place of a sea route when its own land reaches the sea, however
+short its coast (Monaco, Slovenia); one with no coast is refused, however near the sea (Austria),
+and so is one whose only shore is the Caspian's, a lake to the sea ways (Kazakhstan).
 
 #example(```typ
 #map(routes: (
