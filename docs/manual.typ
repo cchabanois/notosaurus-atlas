@@ -598,8 +598,11 @@ The polar circle is dashed.
 
 A country asked with its far parts or lands (its overseas départements, its archipelagos across
 the sea) gets its map, with each far one in an inset under it, named, at its own scale, its
-cities in it. A city asked in a far part of a country shown (Cayenne with France) brings that
-part's inset too. #parameter("insets") is `true` (the default); `insets: false` draws them where they
+cities, rivers, reliefs and waters in it. A city asked in a far part of a country shown (Cayenne with France) brings that
+part's inset too. A far part like the country's main land, a state among its states (Alaska and
+Hawaii), is in its inset whenever the country is shown, asked or not; a part the country's map
+nearly reaches (Kaliningrad beside Russia) is drawn on it, in no inset. Each inset is half the
+map's width at most. #parameter("insets") is `true` (the default); `insets: false` draws them where they
 lie, on one map. A map with routes, flows, groups, zones, circles, points, lines, a frame, a year
 or a pole is always one map.
 
