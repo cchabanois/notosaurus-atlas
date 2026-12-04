@@ -1941,7 +1941,7 @@
 // bubble-r, bubbles: the proportional circles, glyphs: the icons, drawable, wanted: the names to
 // place, the towns' first)
 #let town-labels(m) = {
-  let (towns, town-icons, values, valued, draw-icon, page, quiet, lang, ..) = m
+  let (towns, town-icons, values, valued, draw-icon, page, quiet, number-of, numbered, lang, ..) = m
   let marks = towns.map(t => page((t.city.x, t.city.y)))
   // Proportional circles: the largest value's 11pt its radius, each other's area as
   // its value (its radius as the root of its share), never smaller than a dot
@@ -1963,7 +1963,9 @@
     if t.name == none or quiet("cities", t.name) { continue }
     let mark = bubbles.find(b => b.index == i)
     wanted.push((at: marks.at(i), dot: true, mark: if drawable.at(i) { icon-size / 2 + 0.5pt } else if mark == none { dot } else { calc.max(dot, mark.r) },
-      body: text(8pt, weight: if t.city.cap { "bold" } else { "regular" }, label-of(t.name, t.city, lang))))
+      marked: number-of("cities", t.name) != none,
+      body: { let n = number-of("cities", t.name); if n != none { numbered(n, "cities") } else {
+        text(8pt, weight: if t.city.cap { "bold" } else { "regular" }, label-of(t.name, t.city, lang)) } }))
   }
   (marks: marks, most-valued: most-valued, bubble-r: bubble-r, bubbles: bubbles, glyphs: glyphs,
     drawable: drawable, wanted: wanted)
@@ -1972,12 +1974,14 @@
 // The names of the regions, reliefs, waters and rivers asked wanted: (wanted, circles-at: the
 // circles round regions too small to see, rings-at: the rings at waters too small, small-water)
 #let area-labels(m) = {
-  let (areas, lands, seas, lines, wanted, quiet, lang, page, place-of, river-place, near-frame, k, unit, ..) = m
+  let (areas, lands, seas, lines, wanted, quiet, number-of, numbered, lang, page, place-of, river-place, near-frame, k, unit, ..) = m
   // (`yields`: a name left out where its least covering spot would lie over another name,
   // never laid on it: a relief's, a river's, a sea's, whose place is seen without it; over a
   // line or a dot as ever; a city's, a region's, a country's asked always written)
-  let named(items, find, style, yields: false) = items.map(it => (it, find(it))).filter(((_, p)) => p != none).map(((it, p)) => (
-    at: page(p), dot: false, yields: yields, body: style(label-of(it.name, it.at("item", default: none), lang)),
+  // (`kind`: its places' numbers, `numbers`', in place of their names: never left out)
+  let named(items, find, style, kind, yields: false) = items.map(it => (it, find(it), number-of(kind, it.name))).filter(((_, p, _)) => p != none).map(((it, p, n)) => (
+    at: page(p), dot: false, yields: yields and n == none, marked: n != none,
+    body: if n != none { numbered(n, kind) } else { style(label-of(it.name, it.at("item", default: none), lang)) },
   ))
   // A region asked too small to see at this scale (Hawaii beside the United States, an
   // island far from its country): a circle around it, its name beside the circle
@@ -1993,12 +1997,13 @@
   for a in areas.filter(a => not quiet("regions", a.name)) {
     let c = circled(a)
     if c != none {
-      wanted.push((at: c, dot: true, mark: circle-size, crowd: true, body: text(7.5pt, fill: luma(40), label-of(a.name, region(a), lang))))
+      let n = number-of("regions", a.name)
+      wanted.push((at: c, dot: true, mark: circle-size, crowd: true, body: if n != none { numbered(n, "regions") } else { text(7.5pt, fill: luma(40), label-of(a.name, region(a), lang)) }))
     } else {
-      wanted += named(((name: a.name, item: region(a), at: a.at),), a => place-of(a.item), n => text(7.5pt, fill: luma(40), n))
+      wanted += named(((name: a.name, item: region(a), at: a.at),), a => place-of(a.item), n => text(7.5pt, fill: luma(40), n), "regions")
     }
   }
-  wanted += named(lands.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n), yields: true)
+  wanted += named(lands.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n), "reliefs", yields: true)
   // A water too small to see at this scale (a strait, a canal, a lake on a world map: less
   // than 10pt across), or a point (a passage the atlas has no area for): a ring at its place,
   // its name beside it, further off if need be, a line leading to it
@@ -2008,10 +2013,11 @@
   wanted += sea-places.filter(((w, _)) => not quiet("waters", w.name)).map(((w, p)) => {
     let small = small-water(w.item)
     // (a water too small to see: its ring's name always written, the ring alone names nothing)
-    (at: page(p), dot: small, mark: if small { ring-size } else { dot }, crowd: small, yields: not small,
-      body: text(8pt, style: "italic", fill: rgb("#1f5a8f"), label-of(w.name, w.item, lang)))
+    let n = number-of("waters", w.name)
+    (at: page(p), dot: small, mark: if small { ring-size } else { dot }, crowd: small, yields: not small and n == none, marked: n != none,
+      body: if n != none { numbered(n, "waters") } else { text(8pt, style: "italic", fill: rgb("#1f5a8f"), label-of(w.name, w.item, lang)) })
   })
-  wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), yields: true)
+  wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), "rivers", yields: true)
   (wanted: wanted, circles-at: circles-at, rings-at: rings-at, small-water: small-water)
 }
 
@@ -2133,7 +2139,7 @@
 // The countries' names (a map of several countries: Southern Africa's; asked with
 // `labels: (countries: true)`, the grouped ones too): (name, code, asked) each
 #let countries-to-name(m, countries, names) = {
-  let (shown-by, shown, sets, zone-sets, past, as-country, quiet, cy, h, left, right, ..) = m
+  let (shown-by, shown, sets, zone-sets, past, as-country, quiet, number-of, cy, h, left, right, ..) = m
   let all = (m.states)()
   let to-name = if names == false { () } else {
     // (a part of the world: each of its countries by its own name)
@@ -2159,7 +2165,8 @@
       }
     }
     // (`auto`: the countries asked, two or more, a part of the world counting its own)
-    if names == auto and shown-by.join(default: ()).dedup().len() < 2 { () } else { listed.dedup(key: ((_, c, _)) => c) }
+    // (a country asked marked named by its mark whatever: an exercise's map of one country)
+    if names == auto and shown-by.join(default: ()).dedup().len() < 2 { listed.filter(((n, _, asked)) => asked and number-of("countries", n) != none) } else { listed.dedup(key: ((_, c, _)) => c) }
   }
   // (a region asked that the atlas has as a country, shown as one: named as any region asked,
   // whatever the countries' names, unless the regions' are not written)
@@ -2170,12 +2177,13 @@
 
 // The countries' names wanted: on their land, else beside it with a line
 #let country-labels(m, to-name) = {
-  let (wanted, past, pole, page, bw, bh, left, right, cy, h, k, unit, outline, quiet, lang, ..) = m
+  let (wanted, past, pole, page, bw, bh, left, right, cy, h, k, unit, outline, quiet, number-of, numbered, lang, ..) = m
   let all = (m.states)()
   if to-name.len() > 0 {
     for (name, code, asked) in to-name {
       if asked and quiet("countries", name) { continue }
       let c = all.at(code)
+      let number = if asked { number-of("countries", name) }
       let name = label-of(name, c, lang)
       // (a past state's name, as Wikidata's French writes it, "royaume de Saxe": on the map
       // with a capital, as every name there)
@@ -2205,8 +2213,8 @@
       // (on its land, on two lines if one is too long for it, else beside it with a line: too
       // small for its name)
       let words = name.split(" ")
-      let bodies = (text(7pt, fill: luma(55), name),)
-      if words.len() > 1 {
+      let bodies = (if number != none { numbered(number, "countries") } else { text(7pt, fill: luma(55), name) },)
+      if words.len() > 1 and number == none {
         let cut = range(1, words.len()).sorted(key: i => calc.abs(words.slice(0, i).join(" ").len() - words.slice(i).join(" ").len())).first()
         bodies.push(text(7pt, fill: luma(55), {
           set par(leading: 0.3em)
@@ -2226,7 +2234,7 @@
           land: if pole == none { if asked { c.r } else { outline(code) } } else { none }, body: body,
           chosen: not asked))
       }
-      if asked { wanted.push((at: page(at), dot: false, country: code, far: true, body: text(7pt, fill: luma(55), name))) }
+      if asked { wanted.push((at: page(at), dot: false, country: code, far: true, body: if number != none { numbered(number, "countries") } else { text(7pt, fill: luma(55), name) })) }
     }
   }
   wanted
@@ -2274,7 +2282,8 @@
   // edge), further off in eight directions, a little further each time, a thin line then
   // leading to the place
   // (a country's name the map chose, one of a part of the world: on its land or not at all)
-  for f in if want.at("chosen", default: false) { () } else { (1.6, 2.5, 3.6) } {
+  // (a mark, an exercise's question, never left out: looked for further, a line to its place)
+  for f in if want.at("chosen", default: false) { () } else if want.at("marked", default: false) { (1.6, 2.5, 3.6, 5, 6.5) } else { (1.6, 2.5, 3.6) } {
     for (ex, ey) in ((1, 0), (-1, 0), (0, -1), (0, 1), (1, -1), (-1, -1), (1, 1), (-1, 1)) {
       tries.push((x + ex * (f * lh + lw / 2) - lw / 2, y + ey * f * lh - lh / 2))
     }
@@ -2353,7 +2362,7 @@
       let (lw, lh) = (size.width, size.height)
       // (a dot's or a ring's size; a ring's name, with routes and flows, may go further)
       let rad = want.at("mark", default: dot)
-      let crowd = moving or want.at("crowd", default: false)
+      let crowd = moving or want.at("marked", default: false) or want.at("crowd", default: false)
       let (tries, near) = label-tries(want, x, y, lw, lh, rad, crowd)
       let inside-frame((ax, ay)) = ax >= 1pt and ay >= 1pt and ax + lw <= bw - 1pt and ay + lh <= bh - 1pt
       let apart((ax, ay), (bx, by, bw2, bh2)) = ax + lw <= bx or bx + bw2 <= ax or ay + lh <= by or by + bh2 <= ay
@@ -2926,9 +2935,17 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), locator: false, scale: false, parallels: false, hatch: false) = context {
+  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, parallels: false, hatch: false) = context {
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
+  // (a place asked marked: its number or letter in a white box, in place of its name, always
+  // written: an exercise's map; none when not. In its kind's ink, as its name would be: a
+  // river's blue, a relief's brown, never taken for its neighbour's)
+  let number-of(kind, name) = if type(name) == str { numbers.at(kind, default: (:)).at(name, default: none) }
+  let mark-inks = (countries: luma(40), cities: black, regions: luma(40), rivers: rgb("#1f5a8f"),
+    reliefs: rgb("#6b4a1f"), waters: rgb("#1f5a8f"))
+  let numbered(n, kind) = box(fill: white, stroke: 0.6pt + mark-inks.at(kind), radius: 2.5pt, inset: (x: 1.6pt, y: 1.2pt),
+    text(7pt, weight: "bold", fill: mark-inks.at(kind), str(n)))
   let lang = map-language(lang, locator, scale, parallels, pole)
   // The states drawn: a past year's (the past's borders, given by notosaurus-atlas-history's
   // map), else today's countries; handed to each stage by a function, as the past's borders are
@@ -2936,7 +2953,7 @@
   let all = year-borders(year, borders)
   // (the values' unit, `value-unit`: the map's own `unit` is the length of an atlas unit; the map's
   // own icons, unless a function of the document's draws them)
-  let m = (lang: lang, quiet: quiet, year: year, pole: pole, past: year != none and year < today-from, s: atlas-scale,
+  let m = (lang: lang, quiet: quiet, number-of: number-of, numbered: numbered, year: year, pole: pole, past: year != none and year < today-from, s: atlas-scale,
     states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
     draw-icon: if icon == auto { atlas-icon } else { icon })
   // Each name found in the atlas, never guessed
@@ -2989,41 +3006,62 @@
 // shown), true (every name, the grouped countries' too), false (none), or each kind's, auto,
 // true or false, (countries: true, reliefs: false); a place asked as (name: "…", label: false)
 // drawn, its name not written (a map to fill in: the place asked unnamed, the others named).
-// Each kind's names as the map finds them, those not written ("silent", by kind), whether any
-// is written (`on`) and the countries' names' choice (`countries`: auto, true, false)
+// Each kind's names as the map finds them, those not written ("silent", by kind), those marked
+// by a number or a letter instead of their name (`numbers`, by kind: an exercise's map, "what
+// is river 2?"), whether any is written (`on`) and the countries' names' choice (`countries`:
+// auto, true, false). "numbers": a kind's places (or every kind's) each the next number, in
+// the kinds' order then the places', after those asked theirs (label: 2)
 #let label-kinds = ("countries", "cities", "regions", "rivers", "reliefs", "waters")
 #let read-labels(labels, places) = {
-  let form = "labels is auto, true, false, or each kind's, (countries: true, reliefs: false): a kind is " + label-kinds.join(", ") + ", each auto, true or false"
+  let form = "labels is auto, true, false, \"numbers\", or each kind's, (countries: true, rivers: \"numbers\"): a kind is " + label-kinds.join(", ") + ", each auto, true, false or \"numbers\""
+  let choice(v) = v == auto or type(v) == bool or v == "numbers"
   if type(labels) == dictionary {
     for (kind, v) in labels {
-      if kind not in label-kinds or (v != auto and type(v) != bool) { panic(form + ", not " + repr(kind) + ": " + repr(v)) }
+      if kind not in label-kinds or not choice(v) { panic(form + ", not " + repr(kind) + ": " + repr(v)) }
     }
-  } else if labels != auto and type(labels) != bool {
+  } else if not choice(labels) {
     panic(form + ", not " + repr(labels))
   }
   let of(kind) = if type(labels) == dictionary { labels.at(kind, default: auto) } else { labels }
   let names = (:)
   let silent = (:)
+  let numbers = (:)
+  let mark(v) = (type(v) == int and v > 0) or (type(v) == str and v.len() > 0 and v.clusters().len() <= 3)
   for (kind, items) in places {
     let written = of(kind) != false
     let all = ()
     let quiet = ()
+    let marked = (:)
     for item in items {
       if type(item) == dictionary {
         let keys = item.keys().filter(k => k not in ("name", "label"))
-        if type(item.at("name", default: none)) != str or keys.len() > 0 or type(item.at("label", default: true)) != bool {
-          panic("a place of " + kind + " is its name, or (name: \"…\", label: false): drawn, its name not written; not " + repr(item))
+        let label = item.at("label", default: true)
+        if type(item.at("name", default: none)) != str or keys.len() > 0 or not (type(label) == bool or mark(label)) {
+          panic("a place of " + kind + " is its name, or (name: \"…\", label: false): drawn, its name not written, or (name: \"…\", label: 2): a number or a letter in its place; not " + repr(item))
         }
         all.push(item.name)
-        if not item.at("label", default: true) { quiet.push(item.name) }
+        if label == false { quiet.push(item.name) } else if label != true { marked.insert(item.name, label) }
       } else {
         all.push(item)  // (its name, checked as ever further on)
       }
     }
     names.insert(kind, all)
     silent.insert(kind, if written { quiet } else { all })
+    numbers.insert(kind, marked)
   }
-  (names: names, silent: silent, on: labels != false, countries: of("countries"))
+  // (the kinds numbered: each place not asked its own mark nor silent the next number left)
+  let used = numbers.values().map(m => m.values()).join(default: ()).filter(v => type(v) == int)
+  let next = 1
+  for kind in label-kinds.filter(k => of(k) == "numbers" and k in names) {
+    for name in names.at(kind).filter(n => n not in silent.at(kind) and n not in numbers.at(kind)) {
+      while next in used { next += 1 }
+      numbers.at(kind).insert(name, next)
+      used.push(next)
+    }
+  }
+  // (numbered countries: those asked, each its mark; a grouped one's or a frame's never named)
+  (names: names, silent: silent, numbers: numbers, on: labels != false,
+    countries: if of("countries") == "numbers" { auto } else { of("countries") })
 }
 
 // A country with its far parts or lands (its overseas departments, its archipelagos across
@@ -3073,12 +3111,13 @@
     if type(circles.values) != dictionary { panic(circle-form + "; values not " + repr(circles.values)) }
     (circles.values, circles.unit)
   }
-  let countries = if type(countries) == str { (countries,) } else { countries }
-  let regions = if type(regions) == str { (regions,) } else { regions }
+  // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
+  let countries = if type(countries) in (str, dictionary) { (countries,) } else { countries }
+  let regions = if type(regions) in (str, dictionary) { (regions,) } else { regions }
   // (the largest cities asked: (largest: 5) alone or among the cities named, those of the
   // countries shown, grouped or in a zone; today's countries': a past year's map names its own)
   let largest(item) = type(item) == dictionary and "largest" in item
-  let cities = if largest(cities) { (cities,) } else if type(cities) == str { (cities,) } else { cities }
+  let cities = if type(cities) in (str, dictionary) { (cities,) } else { cities }
   if cities.any(largest) {
     if year != none and year < today-from {
       panic("the largest cities are today's countries': on a map of " + str(year) + ", name the cities")
@@ -3091,7 +3130,7 @@
     cities = cities.map(c => if largest(c) { largest-cities(c, codes) } else { (c,) }).join(default: ())
   }
   // (one river, relief or water by its name alone, as one country: rivers: "Loire")
-  let (rivers, reliefs, waters) = (rivers, reliefs, waters).map(v => if type(v) == str { (v,) } else { v })
+  let (rivers, reliefs, waters) = (rivers, reliefs, waters).map(v => if type(v) in (str, dictionary) { (v,) } else { v })
   let read = read-labels(labels, (countries: countries, cities: cities, regions: regions, rivers: rivers,
     reliefs: reliefs, waters: waters))
   let (countries, cities, regions, rivers, reliefs, waters) = label-kinds.map(kind => read.names.at(kind))
@@ -3100,7 +3139,7 @@
   }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
-    lang: lang, silent: read.silent, parallels: parallels, hatch: print == "bw")
+    lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw")
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, width: width, height: height, locator: locator, scale: scale)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0

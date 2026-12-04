@@ -626,6 +626,25 @@ A kind's names alone left off: `labels: (reliefs: false)`, the reliefs still tin
 )
 ```)
 
+A place can be marked by a number or a letter instead of its name: an exercise's map, "what is
+river 2?". `labels: "numbers"` numbers every place asked, `labels: (rivers: "numbers")` a
+kind's: each the next number, in the kinds' order (countries, cities, regions, rivers, reliefs,
+waters) then the places'. One place's mark is asked as `(name: "Po", label: "B")`, a number or a
+letter or two; a number asked is kept and the others skip it. A mark is in its kind's ink (a
+river's blue, a relief's brown), so that it is never taken for its neighbour's, and it is never
+left out: where no room is clear near its place, it goes further, a thin line leading to it.
+The answer's map is the same map without them.
+
+#example(```typ
+#map(
+  countries: "Italy",
+  cities: ("Rome", (name: "Milan", label: "A")),
+  rivers: (name: "Po", label: "B"),
+  reliefs: (name: "Apennines", label: "C"),
+  width: 5cm,
+)
+```)
+
 == Locator, scale and parallels <extras>
 
 #parameter("locator") `true` draws a small map of where the map lies in a corner: the world or its
@@ -831,7 +850,7 @@ in #link(history-manual)[its manual].
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
   [`insets`], [`true`, `false`], [@insets],
-  [`labels`], [`auto`, `true`, `false`, or each kind's: `(countries: true, reliefs: false)`], [@names],
+  [`labels`], [`auto`, `true`, `false`, `"numbers"`, or each kind's: `(countries: true, rivers: "numbers")`; a place's `(name, label: false or 2)`], [@names],
   [`locator`, `scale`, `parallels`], [`false`, `true`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
   [`year`], [from 1992, today's world; before, notosaurus-atlas-history's], [#link(history-manual)[history]],
