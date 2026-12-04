@@ -5,6 +5,7 @@ map given the borders of then; the past's states, their names and refusals, empi
 import io
 import itertools
 import json
+import math
 import re
 import sys
 
@@ -546,3 +547,51 @@ def test_two_past_states_share_their_border_on_the_same_points():
     assert len(on_border) > 10
     shared = sum(1 for q in on_border if q in italy_points)
     assert shared / len(on_border) > 0.95, (shared, len(on_border))
+
+
+def _land_of(states: dict):
+    """The land of these (their rings, joined), in degrees."""
+    import shapely
+
+    return shapely.union_all(
+        [
+            shapely.make_valid(shapely.Polygon([(x / 100, y / 100) for x, y in r]))
+            for s in states.values()
+            for r in s["r"]
+        ]
+    )
+
+
+def test_a_past_states_exclave_is_kept_not_left_to_none():
+    """A part of a state smaller than SMALLEST was left out as a small island is, though it lay
+    on land, its border with the states around it: Schwarzburg-Rudolstadt's Frankenhausen in
+    1815 drawn as no one's land, its state without it; Liechtenstein, a part of the land OHM
+    leaves to none, too (that land, across the whole world, its European parts moved by 360°
+    as a place framed across the 180th meridian is). A small part sharing a border is kept, the
+    land no one holds where it is: no land within a year's states is left out of them (but its
+    lakes; a strip between two states' borders OHM draws apart, thin, is another matter)."""
+    import shapely
+
+    states = read_data(atlas_folder(PAST) / "borders" / "1815.json")["countries"]
+    (rudolstadt,) = [s for s in states.values() if "principauté de Schwarzbourg-Rudolstadt" in s["n"]]
+    assert _land_of({"r": rudolstadt}).contains(shapely.Point(11.10, 51.36))  # (Frankenhausen)
+    today = read_data(atlas_folder() / "atlas.json")
+    land = _land_of(today["countries"]).difference(_land_of(dict(enumerate(today["lakes"]))))
+    for layer in sorted(atlas_folder(PAST).glob("borders/[0-9][0-9][0-9][0-9].json")):
+        then = _land_of(read_data(layer)["countries"])
+        holes = [
+            shapely.Polygon(hole)
+            for g in getattr(then, "geoms", [then])
+            if g.geom_type == "Polygon"
+            for hole in g.interiors
+        ]
+        # (an exclave's hole: as large as a small state, compact, not a strip (4πA/P², a disc's
+        # 1: an estuary between two banks some 0.1), on land)
+        left = [
+            h
+            for h in holes
+            if 0.002 <= h.area < 0.02
+            and 4 * math.pi * h.area / h.length**2 >= 0.2
+            and h.intersection(land).area >= 0.9 * h.area
+        ]
+        assert not left, (layer.name, [tuple(round(c, 2) for c in h.representative_point().coords[0]) for h in left])

@@ -511,19 +511,26 @@ def area(ring: list) -> float:
     return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1], strict=True))) / 2
 
 
-def outline(geometry: dict, simplified_already: bool = False) -> list:
+def outline(geometry: dict, simplified_already: bool = False, neighbours=None, one_piece: bool = True) -> list:
     """A country's outer rings, simplified (unless `simplified_already`: finer_countries' are,
     together), its tiny islands left out (all of them kept for an island country, its largest at
     least). A ring the simplification makes cross itself (Iceland's fjords at 1:10m) simplified
-    again keeping its shape valid."""
+    again keeping its shape valid. A tiny part that shares a border with `neighbours` (the land
+    of the others it was simplified with) is no island: kept, an exclave (left out, a hole no
+    one's: Schwarzburg-Rudolstadt's Frankenhausen in 1815). `one_piece`: its rings across the
+    180th meridian brought to one side (`one_side`), as a place framed is; not a land no one
+    holds, across the whole world, never framed (its European parts moved by 360°)."""
     polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
-    rings = one_side([polygon[0] for polygon in polygons if polygon and polygon[0]])
+    found = [polygon[0] for polygon in polygons if polygon and polygon[0]]
+    rings = one_side(found) if one_piece else found
     if not rings:
         return []
     largest = max(area(r) for r in rings)
     kept = []
-    for ring in rings:
-        if area(ring) < SMALLEST and area(ring) < largest:
+    # (a border with `neighbours` sought where the ring is, before one_side moves it by 360°: the
+    # land left to none, across the whole world, its European parts moved)
+    for ring, where in zip(rings, found, strict=True):
+        if area(ring) < SMALLEST and area(ring) < largest and not borders(where, neighbours):
             continue
         if simplified_already:
             points = ring if ring[0] == ring[-1] else [*ring, ring[0]]
@@ -538,6 +545,14 @@ def outline(geometry: dict, simplified_already: bool = False) -> list:
             # (on the grid, kept valid: a ring the rounding flattens, a few points to and fro, none)
             kept += [ints(r) for r in on_grid(shapely.Polygon(points))]
     return kept
+
+
+def borders(ring: list, neighbours) -> bool:
+    """Whether a ring (in degrees) shares a border with `neighbours` (a land, or None): a line
+    of theirs, not a point."""
+    if neighbours is None or neighbours.is_empty:
+        return False
+    return shapely.Polygon(ring).boundary.intersection(neighbours.boundary).length > 0
 
 
 def one_side(rings: list) -> list:
@@ -1310,11 +1325,25 @@ def states_written(year: int, states: list[dict], nations: list, nations_tree) -
     flats = {i: on_land(states[i]) for i in order}
     drawn = [i for i in order if not flats[i].is_empty]
     together = dict(zip(drawn, simplified_together([flats[i] for i in drawn], TOLERANCE), strict=True))
+    # (each state's neighbours, simplified with it: a tiny part it shares a border with them by
+    # is an exclave, kept)
+    together_tree = shapely.STRtree([together[i] for i in drawn])
     countries = {}
     for i in order:
         state = states[i]
         flat = together.get(i, shapely.MultiPolygon())
-        rings = outline(json.loads(shapely.to_geojson(flat)), simplified_already=True) if not flat.is_empty else []
+        near = [together[drawn[j]] for j in together_tree.query(flat) if drawn[j] != i] if not flat.is_empty else []
+        neighbours = shapely.union_all(near) if near else None
+        rings = (
+            outline(
+                json.loads(shapely.to_geojson(flat)),
+                simplified_already=True,
+                neighbours=neighbours,
+                one_piece=bool(state["n"]),
+            )
+            if not flat.is_empty
+            else []
+        )
         if not rings:
             continue
         shapes = ring_shapes(rings)
