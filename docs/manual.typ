@@ -275,8 +275,23 @@ groups. A country belongs to one group at most.
 ```)
 
 The colours are Okabe and Ito's, told apart by readers who see colours differently. There are
-eight: a map takes at most eight groups and zones together. A region in a group is one of a
-country shown or grouped:
+eight: a map takes at most eight groups and zones together. Each group takes the next one left,
+in their order, unless its #parameter("colour") names one: `"orange"`, `"blue"`, `"green"`,
+`"pink"`, `"red"`, `"yellow"`, `"sky blue"` or `"brown"` (any case), the lesson's own colours.
+A zone, a route and a kind of flow take a `colour` too. Two groups or zones never share a
+colour, nor two routes or kinds of flows; another colour than these eight is refused (a name
+always reads on them, and every one is told apart).
+
+#example(```typ
+#map(groups: (
+  (legend: "Allies", countries: ("France",
+    "United Kingdom"), colour: "blue"),
+  (legend: "Axis", countries: ("Germany",
+    "Italy"), colour: "red"),
+), width: 5.5cm)
+```)
+
+A region in a group is one of a country shown or grouped:
 
 #example(```typ
 #map(countries: "Germany", groups: (
@@ -791,12 +806,12 @@ in #link(history-manual)[its manual].
   [`cities`], [names, former names, `"Name, Country"`], [@cities],
   [`regions`], [regions of the countries shown], [@regions],
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
-  [`groups`], [`(legend, countries, regions)`], [@groups],
-  [`zones`], [`(legend, countries, regions, places, around)`], [@zones],
+  [`groups`], [`(legend, countries, regions, colour)`], [@groups],
+  [`zones`], [`(legend, countries, regions, places, around, colour)`], [@zones],
   [`print`], [`"colour"`, `"bw"`], [@groups],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
-  [`routes`], [`(legend, places, by: "sea" or "land")`], [@routes],
-  [`flows`], [`(from, to, legend, value, label)`; an end `(places, name)`], [@flows],
+  [`routes`], [`(legend, places, by: "sea" or "land", colour)`], [@routes],
+  [`flows`], [`(from, to, legend, value, label, colour)`; an end `(places, name)`], [@flows],
   [`points`], [`(at: a place or (lat, lon), name, icon, legend)`], [@points],
   [`lines`], [`(name, through, style)`], [@lines],
   [`icon-set`], [`auto` (the map's own icons), `none` or a function], [@icons],

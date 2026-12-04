@@ -1070,7 +1070,8 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
     [
         ('((regions: ("Meuse",)),)', r"a zone is \(legend"),
         ('((legend: "Z"),)', r"covers nothing"),
-        ('((legend: "Z", regions: ("Meuse",), colour: red),)', r"not .colour."),
+        ('((legend: "Z", regions: ("Meuse",), colour: red),)', r"colour is one of the map's 8, .orange., .blue."),
+        ('((legend: "Z", regions: ("Meuse",), colour: "purple"),)', r"not .purple."),
         ('((legend: "Z", regions: ("Atlantis",)),)', r"no region called .Atlantis."),
     ],
 )
@@ -2062,3 +2063,74 @@ def test_a_countrys_name_point_is_in_atlas_json():
     }
     internal = (ROOT / "packages" / "notosaurus-atlas" / "internal.typ").read_text(encoding="utf-8")
     assert internal.count('json("ways.json")') == 1  # (read-routes' and read-flows' only)
+
+
+def _new(svg: str, plain: str) -> set[str]:
+    """The colours a map draws that the map without its marks doesn't."""
+    return _colours(svg) - _colours(plain)
+
+
+def test_a_colour_asked_by_its_name_for_a_group_a_zone_a_route_a_flow():
+    """`colour` (the lesson's own: the Entente in blue) by one of the palette's names: a group,
+    a zone, a route or a kind of flow drawn in it, as the one that colour falls to unasked; the
+    others take those left, in their order."""
+    france = '#map(countries: ("France", "Espagne"), labels: false, {})'
+    plain = compile_svg(france.format(""))
+    group = lambda name, extra="": f'(legend: "{name}", countries: ("{name}",){extra})'  # noqa: E731
+    # A group asked blue: the second group's colour unasked, not the first's
+    blue = compile_svg(france.format(f"groups: ({group('France', ', colour: "Blue"')},)"))
+    first = compile_svg(france.format(f"groups: ({group('France')},)"))
+    both = compile_svg(france.format(f"groups: ({group('Espagne')}, {group('France')})"))
+    assert _new(blue, plain) != _new(first, plain) and _new(blue, plain) <= _new(both, plain)
+    # A group unasked beside one asked orange (the first's): the next colour left, blue
+    after = compile_svg(france.format(f"groups: ({group('Espagne')}, {group('France', ', colour: "orange"')})"))
+    assert _new(after, plain) == _new(both, plain)
+    # A zone asked pink: the second zone's colour unasked (the zones' blues and purple first)
+    zone = lambda name, extra="": f'(legend: "{name}", regions: ("{name}",){extra})'  # noqa: E731
+    pink = compile_svg(france.format(f"zones: ({zone('Meuse', ', colour: "pink"')},)"))
+    two = compile_svg(france.format(f"zones: ({zone('Ain')}, {zone('Meuse')})"))
+    one = compile_svg(france.format(f"zones: ({zone('Meuse')},)"))
+    assert _new(pink, plain) != _new(one, plain) and _new(pink, plain) <= _new(two, plain)
+    # A route and a kind of flow asked green: the same green (their ink), not the first's orange
+    cities = '#map(cities: ("Lisbonne", "Calicut"), labels: false, {})'
+    bare = compile_svg(cities.format(""))
+    route = compile_svg(cities.format('routes: ((legend: "R", places: ("Lisbonne", "Calicut"), colour: "green"),)'))
+    flow = compile_svg(cities.format('flows: ((from: "Lisbonne", to: "Calicut", legend: "F", colour: "green"),)'))
+    unasked = compile_svg(cities.format('flows: ((from: "Lisbonne", to: "Calicut", legend: "F"),)'))
+    assert _new(route, bare) == _new(flow, bare) != _new(unasked, bare)
+
+
+@pytest.mark.parametrize(
+    ("asked", "said"),
+    [
+        (
+            'groups: ((legend: "A", countries: "France", colour: "purple"),)',
+            r"the group .A..s colour is one of the map's 8",
+        ),
+        (
+            'groups: ((legend: "A", countries: "France", colour: "blue"),),'
+            ' zones: ((legend: "Z", countries: "Espagne", colour: "blue"),)',
+            r"the group .A. and the zone .Z. are both .blue.",
+        ),
+        (
+            'routes: ((legend: "A", places: ("Lisbonne", "Calicut"), colour: "red"),'
+            ' (legend: "B", places: ("Lisbonne", "Goa"), colour: "red"))',
+            r"the route .A. and the route .B. are both .red.",
+        ),
+        (
+            'flows: ((from: "Maroc", to: "France", legend: "T", colour: "red"),'
+            ' (from: "Mexique", to: "États-Unis", legend: "T", colour: "blue"))',
+            r"the flows of .T. are .red. and .blue.: a kind of flow is one colour",
+        ),
+        (
+            'flows: ((from: "Maroc", to: "France", legend: "T", colour: rgb("#f00")),)',
+            r"a flow of .T..s colour is one of the map's 8",
+        ),
+    ],
+)
+def test_a_colour_not_the_palettes_or_asked_twice_said(asked, said):
+    """A colour the palette doesn't name (a name always read on its colours, every one told
+    apart by those who see colours differently), or one colour for two marks drawn together:
+    refused, said."""
+    with pytest.raises(Refused, match=said):
+        compile_svg(f"#map({asked})")

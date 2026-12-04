@@ -408,6 +408,44 @@
 // The groups' colours, one each in their order: Okabe and Ito's, told apart by those who see
 // colours differently, light enough for a name on them; the sky blue, nearest the sea's, last
 #let palette = ("#e69f00", "#0072b2", "#009e73", "#cc79a7", "#d55e00", "#f0e442", "#56b4e9", "#a6761d").map(rgb)
+// Their names, in its order: a group's, a zone's, a route's or a flow's `colour` (the lesson's
+// own: the British Empire in pink), never another colour (a name always read on it, every
+// colour told apart)
+#let colour-names = ("orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown")
+
+// A colour asked by its name (any case): its place in the palette; none when none asked;
+// another refused, said
+#let colour-of(c, what) = {
+  if c == none { return none }
+  let i = if type(c) == str { colour-names.position(n => n == lower(c.trim())) } else { none }
+  if i == none {
+    panic(what + "'s colour is one of the map's " + str(colour-names.len()) + ", " + colour-names.map(repr).join(", ") + ", not " + repr(c))
+  }
+  i
+}
+
+// The colours of marks drawn together (groups and zones; routes and kinds of flows), each
+// `(asked, what, order)`: those asked theirs (one each: asked twice refused, said), then each
+// other the first left in its order
+#let colours-for(marks) = {
+  let taken = (:)
+  for (asked, what, _) in marks.filter(m => m.at(0) != none) {
+    let k = str(asked)
+    if k in taken {
+      panic(taken.at(k) + " and " + what + " are both " + repr(colour-names.at(asked)) + ": one colour each, another for one of them")
+    }
+    taken.insert(k, what)
+  }
+  let out = ()
+  for (asked, what, order) in marks {
+    if asked == none {
+      asked = order.find(j => str(j) not in taken)
+      taken.insert(str(asked), what)
+    }
+    out.push(asked)
+  }
+  out
+}
 // In black and white (`print: "bw"`, a page printed in grey): each group's or zone's pattern in
 // place of its colour, black on its background: lines at their own angle, a grid, crosses, dots
 #let hatched(i, background: white) = {
@@ -436,7 +474,7 @@
 }
 
 // Groups as asked, checked: (name: its legend, countries: their codes, names: as written,
-// regions: their names); a past
+// regions: their names, colour: its place in the palette when asked); a past
 // year's `empire`: a state and every land it ruled then (its colonies, protectorates)
 #let read-groups(groups, all: atlas.countries, year: none, history: none) = {
   if type(groups) == dictionary { groups = (groups,) }  // a single group without its comma
@@ -447,11 +485,11 @@
   let out = ()
   for g in groups {
     if type(g) != dictionary or "legend" not in g {
-      panic("a group is (legend: \"…\", countries: (…), regions: (…)): what the legend says of it, and what it holds")
+      panic("a group is (legend: \"…\", countries: (…), regions: (…), colour: \"…\"): what the legend says of it, what it holds, its colour if the lesson says one")
     }
     for key in g.keys() {
-      if key not in ("legend", "countries", "regions", "empire") {
-        panic("a group holds a legend, countries and regions, not \"" + key + "\"")
+      if key not in ("legend", "countries", "regions", "empire", "colour") {
+        panic("a group holds a legend, countries, regions and a colour, not \"" + key + "\"")
       }
     }
     let g = g + (name: g.legend)
@@ -487,7 +525,8 @@
       }
       seen.insert(code, g.name)
     }
-    out.push((name: g.name, countries: codes, names: names, regions: listed("regions"), ruled: ruled))
+    out.push((name: g.name, countries: codes, names: names, regions: listed("regions"), ruled: ruled,
+      colour: colour-of(g.at("colour", default: none), "the group \"" + g.name + "\"")))
   }
   out
 }
@@ -719,12 +758,13 @@
   all-said(names.join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
   routes.map(r => {
     if type(r) != dictionary or "legend" not in r or "places" not in r {
-      panic("a route is (legend: \"…\", places: (…), by: \"sea\" or \"land\"): what the legend says of it, and the places it passes in their order")
+      panic("a route is (legend: \"…\", places: (…), by: \"sea\" or \"land\", colour: \"…\"): what the legend says of it, the places it passes in their order, its colour if the lesson says one")
     }
     for key in r.keys() {
-      if key not in ("legend", "places", "by") { panic("a route holds a legend, places and by, not \"" + key + "\"") }
+      if key not in ("legend", "places", "by", "colour") { panic("a route holds a legend, places, by and a colour, not \"" + key + "\"") }
     }
     let r = r + (name: r.legend)
+    let colour = colour-of(r.at("colour", default: none), "the route \"" + r.legend + "\"")
     let by = r.at("by", default: "sea")
     if by not in ("sea", "land") { panic("a route goes by \"sea\" or by \"land\", not \"" + str(by) + "\"") }
     let names = if type(r.places) == str { (r.places,) } else { r.places }
@@ -741,7 +781,7 @@
       let best = best.sorted(key: j => near.map(q => far((atlas.cities.at(j).x, atlas.cities.at(j).y), q)).sum()).first()
       if best == p.index { p } else { city-place(best, p.name, ways, ()) }
     })
-    if by == "land" { return (name: r.name, by: by, stops: stops, way: unwrapped(stops.map(p => p.xy)), at: stops.map(p => p.xy)) }
+    if by == "land" { return (name: r.name, by: by, stops: stops, way: unwrapped(stops.map(p => p.xy)), at: stops.map(p => p.xy), colour: colour) }
     // By sea: each place's way in and out (a port and the nodes it sees, or the nodes off a
     // coast, in a sea), the shortest way from one to the next
     let icy = stops.any(p => calc.abs(p.xy.at(1)) > polar)
@@ -843,7 +883,7 @@
     }
     // A first place met where its leg left it (a country's coast, a sea)
     if at.first() == none { at.at(0) = way.first() }
-    (name: r.name, by: by, stops: stops, way: unwrapped(way), at: at)
+    (name: r.name, by: by, stops: stops, way: unwrapped(way), at: at, colour: colour)
   })
 }
 
@@ -868,11 +908,11 @@
   all-said(ends.join(default: ()).map(e => flow-end(e).at(0)).join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
   flows.map(f => {
     if type(f) != dictionary or "from" not in f or "to" not in f {
-      panic("a flow is (from: …, to: …, legend: \"…\", value: …, label: \"…\"): where it leaves and where it goes, a place or several, what the legend says of its kind (one colour each), its size, what is written on it")
+      panic("a flow is (from: …, to: …, legend: \"…\", value: …, label: \"…\", colour: \"…\"): where it leaves and where it goes, a place or several, what the legend says of its kind (one colour each), its size, what is written on it, its kind's colour if the lesson says one")
     }
     for key in f.keys() {
-      if key not in ("from", "to", "legend", "value", "label") {
-        panic("a flow holds from, to, legend, value and label, not \"" + key + "\"")
+      if key not in ("from", "to", "legend", "value", "label", "colour") {
+        panic("a flow holds from, to, legend, value, label and a colour, not \"" + key + "\"")
       }
     }
     let value = f.at("value", default: none)
@@ -913,7 +953,8 @@
     let to-at = nearest(to, from-at)
     let from-at = nearest(from, to-at)
     (from: from + (at: from-at), to: to + (at: to-at),
-     kind: f.at("legend", default: none), value: value, label: f.at("label", default: none))
+     kind: f.at("legend", default: none), value: value, label: f.at("label", default: none),
+     colour: colour-of(f.at("colour", default: none), "a flow of \"" + str(f.at("legend", default: "no legend")) + "\""))
   })
 }
 
@@ -1217,11 +1258,11 @@
   let zones = if type(zones) == dictionary { (zones,) } else { zones }
   let zone-sets = zones.map(z => {
     if type(z) != dictionary or "legend" not in z {
-      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…)): what the legend says of it, and what it covers")
+      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), colour: \"…\"): what the legend says of it, what it covers, its colour if the lesson says one")
     }
     for key in z.keys() {
-      if key not in ("legend", "countries", "regions", "places", "around") {
-        panic("a zone holds a legend, countries, regions, places and around, not \"" + key + "\"")
+      if key not in ("legend", "countries", "regions", "places", "around", "colour") {
+        panic("a zone holds a legend, countries, regions, places, around and a colour, not \"" + key + "\"")
       }
     }
     let z = z + (name: z.legend)
@@ -1235,11 +1276,19 @@
       panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around)")
     }
     (name: z.name, countries: listed("countries").map(n => find-country(n, all: all, year: if past { year }, history: history)),
-      regions: listed("regions"), places: listed("places"), around: unwrapped(around.map(q => geo(q, "the zone \"" + z.name + "\""))))
+      regions: listed("regions"), places: listed("places"), around: unwrapped(around.map(q => geo(q, "the zone \"" + z.name + "\""))),
+      colour: colour-of(z.at("colour", default: none), "the zone \"" + z.name + "\""))
   })
   if sets.len() + zone-sets.len() > palette.len() {
     panic("at most " + str(palette.len()) + " groups and zones on a map, one colour each: join some")
   }
+  // Their colours: each group's and zone's asked, then the groups' others in the palette's
+  // order, the zones' others the blues and purple first (an orange zone over an orange group
+  // is never told apart)
+  let area-colours = colours-for(
+    sets.map(g => (g.colour, "the group \"" + g.name + "\"", range(palette.len())))
+      + zone-sets.map(z => (z.colour, "the zone \"" + z.name + "\"", (1, 3, 2, 4, 0, 5, 6, 7))))
+  let group-colours = area-colours.slice(0, sets.len())
   if past and zone-sets.any(z => z.regions.len() > 0) {
     panic("no regions on a map of a past year: the atlas's regions are today's; its states only")
   }
@@ -1346,7 +1395,18 @@
   if trips.len() + kinds.len() > palette.len() {
     panic("at most " + str(palette.len()) + " routes and kinds of flows on a map, one colour each: join some")
   }
-  let ink(i) = palette.at(i).darken(15%)
+  // (each route's and kind's asked, a kind's by any of its flows, one: two refused, said)
+  let kind-colour(k) = {
+    let asked = arrows.filter(f => f.kind == k).map(f => f.colour).filter(c => c != none).dedup()
+    if asked.len() > 1 {
+      panic("the flows of " + repr(k) + " are " + asked.map(i => repr(colour-names.at(i))).join(" and ") + ": a kind of flow is one colour")
+    }
+    asked.at(0, default: none)
+  }
+  let line-colours = colours-for(
+    trips.map(t => (t.colour, "the route \"" + t.name + "\"", range(palette.len())))
+      + kinds.map(k => (kind-colour(k), "the flows of " + repr(k), range(palette.len()))))
+  let ink(i) = palette.at(line-colours.at(i)).darken(15%)
   if past and (regions.len() > 0 or sets.any(g => g.regions.len() > 0)) {
     panic("no regions on a map of a past year: the atlas's regions are today's; its states only")
   }
@@ -2188,10 +2248,11 @@
     plain: rgb(120, 180, 90, 80), land: rgb(240, 190, 90, 90),
   )
   let water = rgb("#e8f1f8")
-  let tint(i) = if hatch { hatched(i) } else { palette.at(i).lighten(35%) }
-  // A zone's colours: those the groups leave, the blues and purple first (an orange zone
-  // would read as a relief's tint)
-  let zone-colours = (1, 3, 2, 4, 0, 5, 6, 7).filter(j => j >= sets.len())
+  // (a group's: i its place among the groups, its colour group-colours')
+  let tint(i) = if hatch { hatched(group-colours.at(i)) } else { palette.at(group-colours.at(i)).lighten(35%) }
+  // A zone's colours: its own asked, else those the groups leave, the blues and purple first
+  // (an orange zone would read as a relief's tint): area-colours'
+  let zone-colours = area-colours.slice(sets.len())
   let zone-ink(i) = if hatch { black } else { palette.at(zone-colours.at(i)).darken(20%) }
   let zone-tint(i) = if hatch { hatched(zone-colours.at(i), background: none) } else {
     palette.at(zone-colours.at(i)).transparentize(60%)
@@ -2337,7 +2398,7 @@
       let apart = grouped-parts.enumerate().all(((m, (c, j))) => m == n or j != i or not touches(grown, c))
       if apart and near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt {
         let (x, y) = page(((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2))
-        place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + palette.at(i).darken(20%)))
+        place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + palette.at(group-colours.at(i)).darken(20%)))
       }
     }
     for l in lands {
