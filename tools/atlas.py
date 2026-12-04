@@ -3369,6 +3369,46 @@ def by(sea: SeaLand, ways: SeaNodes, area) -> tuple[list[int], list | None]:
     return sorted({j for p in seen for j in p[2:]}), max(seen, key=len)
 
 
+def coastal(sea: SeaLand, area, others: list) -> bool:
+    """Whether a land (a country, a past state) has a coast: its outline on the sea ways' land's
+    (the land a lake, the Caspian, is filled in: no coast), or that far from it across land no
+    other state holds (a strip of the coast left to none, narrower than SLIVER twice: French
+    Senegal's in 1866), or itself at sea (an island too small to be in the sea ways' way).
+    Never how near the sea it is: Austria, some 50 km from the Gulf of Trieste, has no coast;
+    Monaco's, Bosnia's at Neum, Jordan's at Aqaba, a few kilometres, are coasts. `others` the
+    other states (of today, or of the same year)."""
+    if not shapely.covers(sea.wrapped, area):
+        return True
+    near = sea.tree.query(area, predicate="dwithin", distance=2 * SLIVER)
+    if not len(near):
+        return False
+    x0, y0, x1, y1 = area.bounds
+    # (the coast another holds, to a tenth of the data's hundredth of a degree: a neighbour's
+    # coast its own, never this one's)
+    held = [shapely.clip_by_rect(o, x0 - 1, y0 - 1, x1 + 1, y1 + 1) for o in others]
+    free = shapely.union_all([sea.coasts[i] for i in near]).difference(shapely.union_all(held).buffer(0.1 / SCALE))
+    return not free.is_empty and shapely.distance(area, free) <= 2 * SLIVER
+
+
+def coastal_areas(sea: SeaLand, areas: dict) -> set:
+    """The codes of the areas (`areas`: each code's land) with a coast (`coastal`)."""
+    codes = list(areas)
+    tree = shapely.STRtree([areas[c] for c in codes])
+    return {
+        code
+        for code in codes
+        if coastal(
+            sea,
+            areas[code],
+            [
+                areas[codes[j]]
+                for j in tree.query(areas[code], predicate="dwithin", distance=2 * SLIVER)
+                if codes[j] != code
+            ],
+        )
+    }
+
+
 def country_ways(world: dict, sea: SeaLand, ways: SeaNodes) -> dict:
     """Each country's point and the nodes off its coast (`seaways`' "countries")."""
     # Countries: where a route or a flow from them is drawn from (their largest part's
@@ -3377,6 +3417,9 @@ def country_ways(world: dict, sea: SeaLand, ways: SeaNodes) -> dict:
     # (the lakes a map draws: a country's point, where its name goes, never on one of them: the
     # Dnieper's reservoirs, at 1:10m, took Ukraine's name off a map of Europe)
     drawn_lakes = land_of([r for lake in world.get("lakes", []) for r in lake.get("r", [])])
+    areas = {code: shapely.union_all(ring_shapes(c["r"])) for code, c in world["countries"].items()}
+    # (a country with no coast, none: within SEA_PORT of the sea's nodes is no coast, Austria's)
+    by_sea = coastal_areas(sea, areas)
     for code, c in sorted(world["countries"].items()):
         shapes = ring_shapes(c["r"])
         polygons = [g for s in shapes for g in parts(s) if g.geom_type == "Polygon"]
@@ -3385,7 +3428,7 @@ def country_ways(world: dict, sea: SeaLand, ways: SeaNodes) -> dict:
         largest = max(polygons, key=lambda g: g.area)
         dry = [g for g in parts(largest.difference(drawn_lakes)) if g.geom_type == "Polygon"]
         inmost = name_point(max(dry, key=lambda g: g.area) if dry else largest)
-        seen, way_in = by(sea, ways, shapely.union_all(shapes))
+        seen, way_in = by(sea, ways, areas[code]) if code in by_sea else ([], None)
         countries[code] = {"at": [round(inmost.x * SCALE), round(inmost.y * SCALE)], "s": seen}
         if way_in:  # (an island in the open sea: routes go to it)
             countries[code]["p"] = way_in
@@ -3395,9 +3438,11 @@ def country_ways(world: dict, sea: SeaLand, ways: SeaNodes) -> dict:
 def state_ways(layer: dict, sea: SeaLand, ways: SeaNodes) -> dict:
     """A past year's states, each the nodes off its coast (`seaways`' "past")."""
     states = {}
-    for code, c in sorted(layer["countries"].items()):
-        shapes = ring_shapes(c["r"])
-        seen, way_in = by(sea, ways, shapely.union_all(shapes)) if shapes else ([], None)
+    shapes = {code: ring_shapes(c["r"]) for code, c in layer["countries"].items()}
+    areas = {code: shapely.union_all(s) for code, s in shapes.items() if s}
+    by_sea = coastal_areas(sea, areas)
+    for code in sorted(layer["countries"]):
+        seen, way_in = by(sea, ways, areas[code]) if code in by_sea else ([], None)
         if seen:
             states[code] = {"s": seen} | ({"p": way_in} if way_in else {})
     return states
