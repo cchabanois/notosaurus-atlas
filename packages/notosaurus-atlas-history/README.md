@@ -141,11 +141,15 @@ English document, "Österreich-Ungarn" in a German one). Every other parameter i
 
 ## Data and licences
 
-The package is under `MIT AND CC0-1.0`:
+The package is under `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`:
 
 - The code (`lib.typ`, `internal.typ`) is under the MIT License (`LICENSE`).
-- The borders (`borders/`) come from [OpenHistoricalMap](https://www.openhistoricalmap.org/)
-  (CC0).
+- The borders (`borders/`) come from [OpenHistoricalMap](https://www.openhistoricalmap.org/):
+  map data courtesy of the OpenHistoricalMap project, in the public domain unless otherwise
+  noted. Parts of some borders its contributors took from sources under CC BY 4.0 (Spain's IGN,
+  Slovenia's GURS, Norway's Kartverket, Italy's ISTAT, the Flanders Marine Institute) and CC
+  BY-IGO (OCHA's Common Operational Datasets): each credited in `NOTICE`, the licences' texts
+  in `LICENSE-CC-BY-4.0` and `LICENSE-CC-BY-3.0-IGO`.
 - The states OpenHistoricalMap lacks are made of today's countries and first-level divisions of
   Natural Earth, named by Wikidata.
 - The borders are cut to the land of [Natural Earth](https://www.naturalearthdata.com/) (public

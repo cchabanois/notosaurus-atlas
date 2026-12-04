@@ -163,7 +163,7 @@ file once.
 #table(
   columns: (auto, 1fr, auto),
   table.header[Source][What][Licence],
-  [#link("https://www.openhistoricalmap.org/")[OpenHistoricalMap]], [the past's borders], [CC0],
+  [#link("https://www.openhistoricalmap.org/")[OpenHistoricalMap]], [the past's borders], [CC0; parts CC BY (below)],
   [#link("https://www.naturalearthdata.com/")[Natural Earth] 5.1.2],
   [the states OpenHistoricalMap lacks, made of today's countries and divisions], [public domain],
   [#link("https://www.wikidata.org/")[Wikidata]], [the past states' names], [CC0],
@@ -177,8 +177,22 @@ file once.
   use] suggest.],
   natural-earth-logo(4.5cm))
 
-notosaurus-atlas-history is under `MIT AND CC0-1.0`: its code MIT, its borders CC0 and public
-domain. Its `NOTICE` says which of its files is under what, and the licences' texts ship with it.
+Map data courtesy of the OpenHistoricalMap project, in the public domain unless otherwise noted.
+OpenHistoricalMap is CC0, but its contributors took parts of some borders from sources of other
+licences, as each says (its `license` tag). Those the package's borders hold, simplified, are
+credited here (`tools/atlas-ohm-licences.json`; a build stops on one it doesn't credit):
+
+#{
+  let known = json("../tools/atlas-ohm-licences.json")
+  let named = ("CC-BY-4.0": "CC BY 4.0", "CC-BY-3.0-IGO": "CC BY-IGO 3.0")
+  set par(justify: false)
+  set text(9pt)
+  list(..known.sources.map(s => [#link(s.url)[#s.credit], #named.at(s.licence)]))
+}
+
+notosaurus-atlas-history is under `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`: its code
+MIT, its borders CC0 and public domain but for those parts, CC BY 4.0 and CC BY-IGO 3.0. Its
+`NOTICE` says which of its files is under what, and the licences' texts ship with it.
 notosaurus-atlas, which it imports, is under `MIT AND Unicode-3.0`. Versions up to 0.19.0 were
 released under the GNU Affero General Public License v3.0 or later; notosaurus-atlas-history up
 to 0.23.0 under `MIT AND GPL-3.0-only`, its borders derived in part from André Ourednik's
