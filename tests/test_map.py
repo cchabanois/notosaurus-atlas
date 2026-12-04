@@ -890,6 +890,49 @@ def test_a_far_part_a_city_is_in_drawn_in_its_inset():
     assert near == compile_svg('#map(countries: ("France",), cities: ("Paris", "Lyon"), labels: false, insets: false)')
 
 
+_US = '#map(countries: "United States", cities: ("Washington", "New York", "Los Angeles"{}){})'
+
+
+def test_a_countrys_far_parts_like_its_main_land_drawn_in_insets_always():
+    """The United States alone: the contiguous states, Alaska and Hawaii each in an inset under
+    them, named, as a school atlas draws them, their cities asked or not (Alaska and Hawaii were
+    not drawn at all). A country's overseas départements (France's) only when asked; a part its
+    country's frame nearly reaches (Kaliningrad beside Russia) on its map, in no inset."""
+    alone = compile_svg(_US.format("", ""))
+    assert alone == compile_svg(_US.format("", "").replace('"United States"', '("United States", "Alaska", "Hawaii")'))
+    assert _height(alone) > _height(compile_svg(_US.format("", ", insets: false"))) * 1.2
+    russia = '#map(countries: ("Russia", "Kaliningrad"), cities: ("Moscow", "Kaliningrad"), labels: false{})'
+    assert compile_svg(russia.format("")) == compile_svg(russia.format(", insets: false"))
+
+
+def test_an_inset_at_a_sensible_size():
+    """An inset is half the map's width at most and half its main map's height: Hawaii's, alone
+    under the United States, was as large as the map, taller than the states' map."""
+    main = _height(compile_svg(_US.format("", ", insets: false")))
+    honolulu = _height(compile_svg('#map(countries: "United States", cities: ("Washington", "Honolulu"))'))
+    assert honolulu - main < main * 0.75, (honolulu, main)
+
+
+def test_a_city_of_a_far_state_in_its_inset_the_map_not_stretched():
+    """Anchorage asked with the United States: in Alaska's inset, the states' map as without it
+    (it was stretched up and west to Alaska, most of it the sea and Canada); Honolulu in
+    Hawaii's."""
+    without = compile_svg(_US.format("", ""))
+    both = compile_svg(_US.format(', "Anchorage", "Honolulu"', ""))
+    assert _height(both) == _height(without)
+    assert len(_labels(both)) == len(_labels(without)) + 2
+
+
+def test_a_river_of_a_far_state_in_its_inset_the_others_on_the_map():
+    """The United States with the Mississippi and the Yukon: the Yukon in Alaska's inset, the
+    Mississippi on the states' map, the map as with the Mississippi alone; the insets were each
+    given every river and framed on them, Alaska and Hawaii specks beside the Mississippi."""
+    river = '#map(countries: "United States", rivers: ({}))'
+    alone, both = compile_svg(river.format('"Mississippi",')), compile_svg(river.format('"Mississippi", "Yukon"'))
+    assert _height(both) == _height(alone)
+    assert len(_labels(both)) == len(_labels(alone)) + 1 == 2
+
+
 def test_a_countrys_copies_of_its_far_parts_found():
     """Natural Earth's countries hold some far parts the atlas has as places of their own,
     coarser (France's five overseas départements, Portugal's Azores and Madeira, Hawaii,
@@ -1045,7 +1088,7 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
     )
     both, meuse, marne = zone('"Meuse", "Haute-Marne"'), zone('"Meuse",'), zone('"Haute-Marne",')
     assert 0 < _dashed_length(both) < 0.95 * (_dashed_length(meuse) + _dashed_length(marne))
-    plain = compile_svg('#map(countries: ("États-Unis",), labels: false)')
+    plain = compile_svg('#map(countries: ("États-Unis",), labels: false, insets: false)')
     megalopolis = compile_svg(
         '#map(countries: ("États-Unis",), zones: ((legend: "Mégalopolis", places: ("Boston", "New York",'
         ' "Washington")),), labels: false)',

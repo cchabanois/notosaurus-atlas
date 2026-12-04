@@ -72,8 +72,9 @@ All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
 2. **`map` puts its parameters in shape.** A single place becomes a list (`countries:
    "France"`); places asked as `(name: …, label: false)` are read (`read-labels`); `labels`,
    `circles`, `print` and `insets` are checked. It decides on insets: a country asked with
-   far lands (France with Guadeloupe) is one map for the country and a small one for each far
-   land, each drawn by `one-map`. `one-map` is a short list of stages, each a function of its
+   far lands (France with Guadeloupe; the United States, whose Alaska and Hawaii are states
+   like the others, always) is one map for the country and a small one for each far land, each
+   drawn by `one-map`. `one-map` is a short list of stages, each a function of its
    own that takes what the ones before found (a dictionary, `m`) and adds what it finds; the
    function of each stage below is named in brackets.
 3. **The language** (`map-language`). `one-map` takes the document's (`text.lang`) or
