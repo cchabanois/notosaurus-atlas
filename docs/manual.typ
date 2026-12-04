@@ -346,6 +346,23 @@ them), or of its own outline (`around`: three points or more, each `(latitude, l
 ), cities: ("London", "Milan"), width: 5.5cm)
 ```)
 
+A zone can also be a shape of your own, from a GeoJSON file (a range, a site, an area of the
+lesson, drawn in a GIS or found as open data): `shape: json("area.geojson")`, the document
+reading its file. It takes a FeatureCollection, a Feature or a geometry, its Polygons and
+MultiPolygons, their holes left out; longitudes then latitudes, as GeoJSON writes them. The map is
+framed on it as on any zone. A file of many thousand points draws slowly: simplify it first (a
+school map needs a few hundred).
+
+#example(```typ
+#map(
+  countries: "France",
+  cities: ("Bordeaux", "Toulouse"),
+  zones: ((legend: "Landes forest",
+    shape: json("landes.geojson")),),
+  width: 5.5cm,
+)
+```)
+
 == Circles <circles>
 
 #parameter("circles") sizes cities by a number: proportional circles, their area as the value. It
@@ -496,7 +513,9 @@ dot and a `legend` saying what the icon stands for (@icons).
 #parameter("lines") draws a line through points: a wall, a road, a railway, a front, a border of
 your own. A line is `(name: …, through: ((lat, lon), …), style: …)`, two points at least, in their
 order. Its style is `"wall"`, `"road"`, `"rail"`, `"front"`, `"border"` or `"line"` (the default);
-a named line is in the legend.
+a named line is in the legend. In place of `through`, a line can be a shape of your own,
+`shape: json("way.geojson")`: a GeoJSON's LineStrings and MultiLineStrings, each part a line of
+that style, the legend naming it once.
 
 #example(```typ
 #map(
@@ -861,14 +880,14 @@ in #link(history-manual)[its manual].
   [`regions`], [regions of the countries shown], [@regions],
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
   [`groups`], [`(legend, countries, regions, colour)`], [@groups],
-  [`zones`], [`(legend, countries, regions, places, around, colour)`], [@zones],
+  [`zones`], [`(legend, countries, regions, places, around, shape, colour)`], [@zones],
   [`print`], [`"colour"`, `"bw"`], [@groups],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
   [`shades`], [`(values: (place: number), unit, classes or breaks)`], [@shades],
   [`routes`], [`(legend, places, by: "sea" or "land", colour)`], [@routes],
   [`flows`], [`(from, to, legend, value, label, colour)`; an end `(places, name)`], [@flows],
   [`points`], [`(at: a place or (lat, lon), name, icon, legend)`], [@points],
-  [`lines`], [`(name, through, style)`], [@lines],
+  [`lines`], [`(name, through or shape, style)`], [@lines],
   [`icon-set`], [`auto` (the map's own icons), `none` or a function], [@icons],
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
