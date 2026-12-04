@@ -178,7 +178,12 @@ def test_a_past_years_states_are_places_of_flows():
 
 @pytest.mark.parametrize(
     ("year", "places"),
-    [(1914, ("France", "Algérie")), (1914, ("Royaume-Uni", "Inde")), (1960, ("RFA", "Brésil"))],
+    [
+        (1914, ("France", "Algérie")),
+        (1914, ("Royaume-Uni", "Inde")),
+        (1960, ("RFA", "Brésil")),
+        (1914, ("Autriche-Hongrie", "Égypte")),  # (its coast, Trieste's and Dalmatia's)
+    ],
 )
 def test_a_past_state_by_the_sea_is_a_sea_routes_place(year, places):
     """A sea route between states of then (France to Algeria in 1914) goes from each state's
@@ -199,10 +204,14 @@ def test_a_past_states_coast_nodes_shipped_light_and_read_back():
     assert read == [3519, 24141, 24142, 24146]
 
 
-@pytest.mark.parametrize(("year", "state"), [(1914, "Suisse"), (1925, "Hongrie"), (1960, "Tchécoslovaquie")])
+@pytest.mark.parametrize(
+    ("year", "state"),
+    [(1914, "Suisse"), (1925, "Hongrie"), (1960, "Tchécoslovaquie"), (1925, "Autriche"), (1914, "royaume de Serbie")],
+)
 def test_a_past_state_with_no_coast_is_no_sea_routes_place(year, state):
     """A state of then with no coast (Switzerland, Hungary after 1920) refused for a sea route,
-    said, never drawn from its inmost point over the land."""
+    said, never drawn from its inmost point over the land, nor from the sea nearest it (Austria
+    after 1918, within a degree of the Gulf of Trieste, was by the sea)."""
     route = f'#map(year: {year}, routes: ((legend: "A", places: ("{state}", "Lisbonne"), by: "sea"),))'
     with pytest.raises(Refused, match=f".{state}. is not by the sea"):
         compile_svg(route)
