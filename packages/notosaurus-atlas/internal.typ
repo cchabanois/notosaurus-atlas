@@ -1198,45 +1198,110 @@
   body
 })
 
-#let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
-  routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
-  names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), locator: false, scale: false, parallels: false, hatch: false, shades: none) = context {
+// The atlas's unit, and the atlas by a function, for one-map's stages: a function naming `atlas`
+// carries the whole atlas with it, hashed once a function (a few more a compilation); these
+// two carry it for them all
+#let atlas-scale = atlas.scale
+#let atlas-of() = atlas
+
+// A point by its latitude and longitude in degrees (north and east positive), as the atlas
+// keeps its places; `what` the thing it is a point of, in a refusal
+#let geo(q, what) = {
+  if type(q) != array or q.len() != 2 or q.any(v => type(v) not in (int, float)) {
+    panic(what + ": a point is (latitude, longitude) in degrees, north and east positive, (40.4, 116.6), not " + repr(q))
+  }
+  let (la, lo) = q
+  if la < -90 or la > 90 or lo < -180 or lo > 180 {
+    panic(what + ": a latitude is between -90 and 90 and a longitude between -180 and 180, not " + repr(q))
+  }
+  (lo * atlas-scale, la * atlas-scale)
+}
+
+// A region asked, as find-region found it (`a.at`: its country's code, its level, its index):
+// its outline and box
+#let region(a) = regions-file(a.at.code).at(a.at.level).at(a.at.index)
+
+// The marks' sizes on the page: a city's dot, a name's gap to it, an icon, a small water's ring,
+// a small region's circle
+#let dot = 2.4pt
+#let gap = 2.5pt
+#let icon-size = 11pt
+#let ring-size = 4pt
+#let circle-size = 9pt
+
+// Lines by their points (a wall, a road, a railway, a front, a border of one's own): their style
+#let line-styles = (
+  wall: (paint: rgb("#5b3a1e"), thickness: 2.2pt, cap: "round", join: "round"),
+  road: (paint: rgb("#c2410c"), thickness: 1.5pt, cap: "round", join: "round"),
+  rail: (paint: luma(25), thickness: 1.2pt, dash: (4pt, 1.5pt), join: "round"),
+  front: (paint: rgb("#b91c1c"), thickness: 1.8pt, dash: (5pt, 2pt), join: "round"),
+  border: (paint: luma(40), thickness: 1pt, dash: "dash-dotted", join: "round"),
+  line: (paint: rgb("#1d4ed8"), thickness: 1.4pt, join: "round"),
+)
+
+// Boxes joined (x0, y0, x1, y1 each): the box around them all
+#let union(bs) = (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
+  calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
+// On one axis: the part of (b0, b1) within d of (r0, r1), or its d nearest them
+#let nearest(b0, b1, r0, r1, d) = if b1 < r0 - d { (calc.max(b0, b1 - d), b1) } else if b0 > r1 + d {
+  (b0, calc.min(b1, b0 + d))
+} else { (calc.max(b0, r0 - d), calc.min(b1, r1 + d)) }
+// An area far larger than all the others together (Russia beside Europe's countries, in a
+// group or shown: the Russian Empire beside the Congress of Vienna's Europe) framed only on
+// its part nearest them, as large as half of them: the others stay large enough to see
+// (`any`: every area may sprawl, a group's; else only one spanning a continent)
+#let trimmed(boxes, any) = if boxes.len() < 2 { boxes } else {
+  boxes.enumerate().map(((i, b)) => {
+    let rest = union(boxes.enumerate().filter(((j, _)) => j != i).map(((_, c)) => c))
+    // (shown countries alone: only one spanning a continent, Russia, Canada, China; never
+    // France beside Haiti, nor a country holding the others, the United States and its states)
+    let holds = b.at(0) <= rest.at(0) and b.at(1) <= rest.at(1) and b.at(2) >= rest.at(2) and b.at(3) >= rest.at(3)
+    let sprawling = any or (b.at(2) - b.at(0) > 40 * atlas-scale and not holds)
+    // (only one within the others' own size of them: Russia beside Europe's countries,
+    // never Greenland beside Denmark, its part nearest them nothing but sea)
+    let (dx, dy) = (rest.at(2) - rest.at(0), rest.at(3) - rest.at(1))
+    let reaches = touches(b, (rest.at(0) - dx, rest.at(1) - dy, rest.at(2) + dx, rest.at(3) + dy))
+    if sprawling and reaches and size(rest) > 0 and size(b) > 2 * size(rest) and size(union((rest, b))) > 4 * size(rest) {
+      let (x0, x1) = nearest(b.at(0), b.at(2), rest.at(0), rest.at(2), (rest.at(2) - rest.at(0)) / 2)
+      let (y0, y1) = nearest(b.at(1), b.at(3), rest.at(1), rest.at(3), (rest.at(3) - rest.at(1)) / 2)
+      (x0, y0, x1, y1)
+    } else { b }
+  })
+}
+
+// An arrowhead: its tip at `tip`, pointing along (ux, uy)
+#let head(tip, ux, uy, size, colour) = {
+  let (x, y) = tip
+  let (bx, by) = (x - ux * size, y - uy * size)
+  place(polygon(fill: colour, (x, y), (bx + uy * size * 0.45, by - ux * size * 0.45), (bx - uy * size * 0.45, by + ux * size * 0.45)))
+}
+// The way from a point of the page to another: (x, y) a unit long, and its length in points
+#let unit-of(a, b) = {
+  let (dx, dy) = (b.at(0) - a.at(0), b.at(1) - a.at(1))
+  let length = calc.sqrt(calc.pow(dx / 1pt, 2) + calc.pow(dy / 1pt, 2))
+  if length == 0 { (1, 0, 0) } else { (dx / 1pt / length, dy / 1pt / length, length) }
+}
+
+// The map's parameters checked (locator, scale, parallels, lang, pole): the language its names
+// are written in, the document's (text.lang) when one of the page's languages, or the one
+// asked; another, or none: as written
+#let map-language(lang, locator, scale, parallels, pole) = {
   if type(locator) != bool { panic("locator is true (a small map of where the map lies, in a corner) or false, not " + repr(locator)) }
   if type(scale) != bool { panic("scale is true (a scale bar in kilometres under the map) or false, not " + repr(scale)) }
   if type(parallels) != bool { panic("parallels is true (the equator, the tropics and the polar circles the map crosses) or false, not " + repr(parallels)) }
-  // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
-  let quiet(kind, name) = name in silent.at(kind, default: ())
-  // The language names are written in: the document's (text.lang) when one of the page's
-  // languages, or the one asked; another, or none: as written
   let lang = if lang == auto { text.lang } else { lang }
   if lang != none and type(lang) != str { panic("lang is auto, none or a language's code (\"fr\"), not " + repr(lang)) }
   let lang = if lang in languages { lang } else { none }
-  // (the past's borders, given by notosaurus-atlas-history's map: kept under their own name)
-  let history = borders
-  // (the values' unit, its name kept: the map's own `unit` is the length of an atlas unit)
-  let value-unit = unit
-  // (what the map draws by coordinates, kept under their own names: `points` and `lines` are
-  // the map's own words further on)
-  let (asked-points, asked-lines, draw-icon) = (points, lines, icon)
-  // (the map's own icons, unless a function of the document's draws them)
-  let draw-icon = if draw-icon == auto { atlas-icon } else { draw-icon }
-  // A point by its latitude and longitude in degrees (north and east positive), as the atlas
-  // keeps its places
-  let geo(q, what) = {
-    if type(q) != array or q.len() != 2 or q.any(v => type(v) not in (int, float)) {
-      panic(what + ": a point is (latitude, longitude) in degrees, north and east positive, (40.4, 116.6), not " + repr(q))
-    }
-    let (la, lo) = q
-    if la < -90 or la > 90 or lo < -180 or lo > 180 {
-      panic(what + ": a latitude is between -90 and 90 and a longitude between -180 and 180, not " + repr(q))
-    }
-    (lo * atlas.scale, la * atlas.scale)
-  }
   if pole not in (none, "north", "south") { panic("pole is \"north\" or \"south\" (a map centred on it), not " + repr(pole)) }
-  // The states drawn: a past year's (its borders), else today's countries
-  let all = year-borders(year, history)
-  let past = year != none and year < today-from
+  lang
+}
+
+// The countries shown (a part of the world: its countries), the regions asked that are countries
+// of the atlas, the groups: (shown-by: each name's codes, shown, as-country, regions: the others,
+// sets: the groups, grouped: their countries)
+#let read-shown(m, countries, regions, groups) = {
+  let (past, year, shades, hatch, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
   // (a part of the world: its countries, today's)
   let shown-by = countries.map(n => {
     let part = if not past and country-code(n) == none { area-codes(n) } else { none }
@@ -1292,9 +1357,15 @@
       regions: m.regions, ruled: (), colour: none, shade: shade-of(j)))
   }
   let grouped = sets.map(g => g.countries).join(default: ())
-  // Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
-  // megalopolis, a basin), made of the countries or regions it covers, or spanning a few
-  // cities; outlined and tinted over the map, its name in the legend
+  (shown-by: shown-by, shown: shown, as-country: as-country, regions: regions, sets: sets, grouped: grouped, groups-n: groups-n)
+}
+
+// Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
+// megalopolis, a basin), made of the countries or regions it covers, or spanning a few
+// cities; outlined and tinted over the map, its name in the legend
+#let read-zones(m, zones) = {
+  let (past, year, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
   let zones = if type(zones) == dictionary { (zones,) } else { zones }
   let zone-sets = zones.map(z => {
     if type(z) != dictionary or "legend" not in z {
@@ -1319,6 +1390,13 @@
       regions: listed("regions"), places: listed("places"), around: unwrapped(around.map(q => geo(q, "the zone \"" + z.name + "\""))),
       colour: colour-of(z.at("colour", default: none), "the zone \"" + z.name + "\""))
   })
+  zone-sets
+}
+
+// The groups' and zones' colours, one each: (area-colours: theirs in the palette, groups' then
+// zones', group-colours: the groups')
+#let area-colours(m) = {
+  let (sets, zone-sets, past, groups-n, ..) = m
   if groups-n + zone-sets.len() > palette.len() {
     panic("at most " + str(palette.len()) + " groups and zones on a map, one colour each: join some")
   }
@@ -1332,6 +1410,14 @@
   if past and zone-sets.any(z => z.regions.len() > 0) {
     panic("no regions on a map of a past year: the atlas's regions are today's; its states only")
   }
+  (area-colours: area-colours, group-colours: group-colours)
+}
+
+// The towns drawn and the points asked: (about: the countries the map is about, among: their
+// frames, valued: the cities valued, towns, town-icons: each town's icon, if any)
+#let read-towns(m, cities, values, asked-points) = {
+  let (shown, grouped, zone-sets, value-unit, draw-icon, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
   // The countries the map is about: those shown, grouped or in a zone
   let about = shown + grouped.filter(code => code not in shown)
   about += zone-sets.map(z => z.countries).join(default: ()).filter(code => code not in about).dedup()
@@ -1387,16 +1473,11 @@
       town-icons.push(spec)
     }
   }
-  // Lines by their points (a wall, a road, a railway, a front, a border of one's own): their
-  // style, their name in the legend
-  let line-styles = (
-    wall: (paint: rgb("#5b3a1e"), thickness: 2.2pt, cap: "round", join: "round"),
-    road: (paint: rgb("#c2410c"), thickness: 1.5pt, cap: "round", join: "round"),
-    rail: (paint: luma(25), thickness: 1.2pt, dash: (4pt, 1.5pt), join: "round"),
-    front: (paint: rgb("#b91c1c"), thickness: 1.8pt, dash: (5pt, 2pt), join: "round"),
-    border: (paint: luma(40), thickness: 1pt, dash: "dash-dotted", join: "round"),
-    line: (paint: rgb("#1d4ed8"), thickness: 1.4pt, join: "round"),
-  )
+  (about: about, among: among, valued: valued, towns: towns, town-icons: town-icons)
+}
+
+// Lines as asked, checked: (name, style, at: their points)
+#let read-lines(asked-lines) = {
   let asked-lines = if type(asked-lines) == dictionary { (asked-lines,) } else { asked-lines }
   let traced = asked-lines.map(l => {
     if type(l) != dictionary or "through" not in l {
@@ -1414,7 +1495,14 @@
     // Pacific the short way, as a way is)
     (name: l.at("name", default: none), style: style, at: unwrapped(l.through.map(q => geo(q, "the line " + repr(l.at("name", default: none))))))
   })
-  // Routes and flows: the places they pass, a sea route's way over the sea
+  traced
+}
+
+// Routes and flows: the places they pass, a sea route's way over the sea, the cities they pass
+// among the towns: (moving: any of them, trips: the routes, arrows: the flows, towns)
+#let read-moving(m, routes, flows) = {
+  let (past, about, towns, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
   let moving = routes.len() + flows.len() > 0
   let (trips, arrows) = ((), ())
   if moving {
@@ -1430,7 +1518,13 @@
       if towns.all(t => t.city != p.city) { towns.push((name: p.name, city: p.city)) }
     }
   }
-  // Their colours, one a route and one a kind of flow, in their order
+  (moving: moving, trips: trips, arrows: arrows, towns: towns)
+}
+
+// The routes' and flows' colours, one a route and one a kind of flow, in their order: (kinds,
+// line-colours, ink: a route's or a kind's colour by its place among them)
+#let route-colours(m) = {
+  let (trips, arrows, ..) = m
   let kinds = arrows.map(f => f.kind).dedup()
   if trips.len() + kinds.len() > palette.len() {
     panic("at most " + str(palette.len()) + " routes and kinds of flows on a map, one colour each: join some")
@@ -1447,6 +1541,15 @@
     trips.map(t => (t.colour, "the route \"" + t.name + "\"", range(palette.len())))
       + kinds.map(k => (kind-colour(k), "the flows of " + repr(k), range(palette.len()))))
   let ink(i) = palette.at(line-colours.at(i)).darken(15%)
+  (kinds: kinds, line-colours: line-colours, ink: ink)
+}
+
+// The regions asked (by themselves, in a group, in a zone), the zones' cities, the rivers,
+// reliefs and waters found: (areas, group-areas, zone-areas, zone-towns, lines: the rivers,
+// lands: the reliefs, seas: the waters)
+#let find-places(m, rivers, reliefs, waters) = {
+  let (past, regions, sets, shown, about, zone-sets, among, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
   if past and (regions.len() > 0 or sets.any(g => g.regions.len() > 0)) {
     panic("no regions on a map of a past year: the atlas's regions are today's; its states only")
   }
@@ -1454,7 +1557,6 @@
   let group-areas = sets.enumerate().map(((i, g)) => g.regions.map(name => (name: name, at: find-region(name, about, history: history), group: i))).join(default: ())
   let zone-areas = zone-sets.map(z => z.regions.map(name => (name: name, at: find-region(name, about, history: history)))) 
   let zone-towns = zone-sets.map(z => z.places.map(name => find-city(name, about, history: history, among: among)))
-  let region(a) = regions-file(a.at.code).at(a.at.level).at(a.at.index)
   let near = if about.len() == 0 { none } else {
     let bs = about.map(code => all.at(code).b)
     (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
@@ -1472,9 +1574,46 @@
     let all = places-file("waters.json")
     waters.map(name => (name: name, item: find-in(all, name, "water", near, history: history)))
   }
-  let s = atlas.scale
-  // The frame: the countries, regions, groups and cities asked; else the rivers, reliefs and waters
-  // (an ocean only when nothing smaller is)
+  (areas: areas, group-areas: group-areas, zone-areas: zone-areas, zone-towns: zone-towns, lines: lines,
+    lands: lands, seas: seas)
+}
+
+// A frame asked (a continent, a part of the world, a country, a region, a sea): its boxes, it
+// alone, whatever else is drawn (an empire's lands in Africa framed on Africa, the rest cut)
+#let asked-frame(m, frame) = {
+  let (past, about, ..) = m
+  let atlas = atlas-of()
+  let all = (m.states)()
+  let asked = if type(frame) == str { (frame,) } else { frame }
+  let (reliefs-all, waters-all) = (places-file("reliefs.json"), places-file("waters.json"))
+  asked.map(name => {
+    let key = fold(name)
+    let code = country-code(name, all: all)
+    // (a region of the map's own countries before a country elsewhere of its name: Georgia,
+    // the state, on a map of the United States)
+    let own = if past or (code != none and code in about) { none } else { region-of(name, about) }
+    if own != none { return region((at: own)).b }
+    if code != none { return all.at(code).f }
+    let found = reliefs-all.filter(x => key in x.k) + waters-all.filter(x => key in x.k)
+    let r = if past or found.len() > 0 { none } else { region-of(name, about) }
+    if r != none { return region((at: r)).b }
+    // (a part of the world: its countries, today's, as when shown, Russia cut to its part
+    // nearest the others)
+    let part = if found.len() == 0 { area-codes(name) } else { none }
+    if part != none { return union(trimmed(part.map(c => atlas.countries.at(c).f), false)) }
+    if found.len() == 0 {
+      panic("no place called \"" + name + "\" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out")
+    }
+    found.sorted(key: x => -size(x.b)).first().b
+  })
+}
+
+// The frame's boxes: the countries, regions, groups and cities asked; else the rivers, reliefs
+// and waters (an ocean only when nothing smaller is); a frame asked alone: (boxes, framed)
+#let frame-boxes(m, frame) = {
+  let (shown, areas, towns, sets, grouped, group-areas, zone-sets, zone-areas, zone-towns, traced, trips, arrows,
+    lines, lands, seas, s, ..) = m
+  let all = (m.states)()
   let boxes = shown.map(code => all.at(code).f) + areas.map(a => region(a).b)
   let points = towns.map(t => (t.city.x, t.city.y, t.city.x, t.city.y))
   // (with groups, the cities weighed with the areas, as ever; shown countries alone weighed
@@ -1484,34 +1623,6 @@
     boxes += points
     boxes += grouped.filter(code => code not in shown).map(code => all.at(code).f)
     boxes += group-areas.map(a => region(a).b)
-  }
-  // An area far larger than all the others together (Russia beside Europe's countries, in a
-  // group or shown: the Russian Empire beside the Congress of Vienna's Europe) framed only on
-  // its part nearest them, as large as half of them: the others stay large enough to see
-  let union(bs) = (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
-    calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
-  // On one axis: the part of (b0, b1) within d of (r0, r1), or its d nearest them
-  let nearest(b0, b1, r0, r1, d) = if b1 < r0 - d { (calc.max(b0, b1 - d), b1) } else if b0 > r1 + d {
-    (b0, calc.min(b1, b0 + d))
-  } else { (calc.max(b0, r0 - d), calc.min(b1, r1 + d)) }
-  // (`any`: every area may sprawl, a group's; else only one spanning a continent)
-  let trimmed(boxes, any) = if boxes.len() < 2 { boxes } else {
-    boxes.enumerate().map(((i, b)) => {
-      let rest = union(boxes.enumerate().filter(((j, _)) => j != i).map(((_, c)) => c))
-      // (shown countries alone: only one spanning a continent, Russia, Canada, China; never
-      // France beside Haiti, nor a country holding the others, the United States and its states)
-      let holds = b.at(0) <= rest.at(0) and b.at(1) <= rest.at(1) and b.at(2) >= rest.at(2) and b.at(3) >= rest.at(3)
-      let sprawling = any or (b.at(2) - b.at(0) > 40 * atlas.scale and not holds)
-      // (only one within the others' own size of them: Russia beside Europe's countries,
-      // never Greenland beside Denmark, its part nearest them nothing but sea)
-      let (dx, dy) = (rest.at(2) - rest.at(0), rest.at(3) - rest.at(1))
-      let reaches = touches(b, (rest.at(0) - dx, rest.at(1) - dy, rest.at(2) + dx, rest.at(3) + dy))
-      if sprawling and reaches and size(rest) > 0 and size(b) > 2 * size(rest) and size(union((rest, b))) > 4 * size(rest) {
-        let (x0, x1) = nearest(b.at(0), b.at(2), rest.at(0), rest.at(2), (rest.at(2) - rest.at(0)) / 2)
-        let (y0, y1) = nearest(b.at(1), b.at(3), rest.at(1), rest.at(3), (rest.at(3) - rest.at(1)) / 2)
-        (x0, y0, x1, y1)
-      } else { b }
-    })
   }
   if weighed { boxes = trimmed(boxes, sets.len() > 0) }
   if sets.len() == 0 { boxes += points }
@@ -1540,34 +1651,18 @@
     let small = seas.filter(w => calc.max(w.item.b.at(2) - w.item.b.at(0), w.item.b.at(3) - w.item.b.at(1)) <= 30 * s)
     boxes = (if small.len() > 0 { small } else { seas }).map(w => w.item.b)
   }
-  // A frame asked (a continent, a part of the world, a country, a region, a sea): it alone,
-  // whatever else is drawn (an empire's lands in Africa framed on Africa, the rest cut)
   let framed = frame != none
   if framed {
-    let asked = if type(frame) == str { (frame,) } else { frame }
-    let (reliefs-all, waters-all) = (places-file("reliefs.json"), places-file("waters.json"))
-    boxes = asked.map(name => {
-      let key = fold(name)
-      let code = country-code(name, all: all)
-      // (a region of the map's own countries before a country elsewhere of its name: Georgia,
-      // the state, on a map of the United States)
-      let own = if past or (code != none and code in about) { none } else { region-of(name, about) }
-      if own != none { return region((at: own)).b }
-      if code != none { return all.at(code).f }
-      let found = reliefs-all.filter(x => key in x.k) + waters-all.filter(x => key in x.k)
-      let r = if past or found.len() > 0 { none } else { region-of(name, about) }
-      if r != none { return region((at: r)).b }
-      // (a part of the world: its countries, today's, as when shown, Russia cut to its part
-      // nearest the others)
-      let part = if found.len() == 0 { area-codes(name) } else { none }
-      if part != none { return union(trimmed(part.map(c => atlas.countries.at(c).f), false)) }
-      if found.len() == 0 {
-        panic("no place called \"" + name + "\" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out")
-      }
-      found.sorted(key: x => -size(x.b)).first().b
-    })
+    boxes = asked-frame(m, frame)
   }
   if boxes.len() == 0 { panic("a map shows at least one country, city, region, group, zone, route, flow, river, relief, water, point or line") }
+  (boxes: boxes, framed: framed)
+}
+
+// The frame's extent: (boxes: with a place for each river's, relief's or water's name, k: a
+// longitude's shortening, cx, cy: its middle, w, h: its size, in the atlas's units)
+#let frame-extent(m, least) = {
+  let (boxes, framed, seas, lands, lines, moving, s, ..) = m
   // A river, relief or water asked has a place for its name in the frame: the nearest one
   // added when it has none (the Atlantic beside France)
   let around = (
@@ -1603,32 +1698,43 @@
   let (w, h) = (calc.max(w, h * 0.75), calc.max(h, w * 0.55))
   // Never more than the world once
   let (w, h) = if moving { (calc.min(w, 360 * s * k), calc.min(h, 180 * s)) } else { (w, h) }
-  // With routes and flows, the names of the places they pass whole within the frame: grown
-  // until each has room around its place (half its width each side, its height above and
-  // below), the scale found again each time
-  if moving and pole == none and not framed {
-    let names = towns.filter(t => t.name != none).map(t => (t.city.x, t.city.y, t.name))
-    names += trips.map(t => t.stops.zip(if t.by == "sea" { t.at } else { t.stops.map(p => p.xy) })
-      .filter(((p, at)) => p.kind != "city" and at != none).map(((p, at)) => (..at, p.name))).join(default: ())
-    names += arrows.map(f => (f.from, f.to).map(e => (..e.at, if e.name != none { e.name } else { e.places.first().name })))
-      .join(default: ()).filter(n => towns.all(t => t.name != n.at(2)))
-    let sizes = names.map(n => measure(text(8pt, n.at(2))))
-    for _ in range(2) {
-      let unit = calc.min(width / w, height / h)
-      let (l, r, b, t) = (cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2)
-      for ((x, y, _), m) in names.zip(sizes) {
-        let x = x * k
-        let x = x + calc.round((cx - x) / (360 * s * k)) * 360 * s * k  // the turn nearest the frame
-        let (dx, dy) = ((m.width / 2 + 3pt) / unit, (m.height + 6pt) / unit)
-        (l, r, b, t) = (calc.min(l, x - dx), calc.max(r, x + dx), calc.min(b, y - dy), calc.max(t, y + dy))
-      }
-      (cx, cy) = ((l + r) / 2, (b + t) / 2)
-      (w, h) = (calc.min(r - l, 360 * s * k), calc.min(t - b, 180 * s))
+  (boxes: boxes, k: k, cx: cx, cy: cy, w: w, h: h)
+}
+
+// With routes and flows, the names of the places they pass whole within the frame: grown
+// until each has room around its place (half its width each side, its height above and
+// below), the scale found again each time
+#let names-room(m, width, height) = {
+  let (towns, trips, arrows, k, s, cx, cy, w, h, ..) = m
+  let names = towns.filter(t => t.name != none).map(t => (t.city.x, t.city.y, t.name))
+  names += trips.map(t => t.stops.zip(if t.by == "sea" { t.at } else { t.stops.map(p => p.xy) })
+    .filter(((p, at)) => p.kind != "city" and at != none).map(((p, at)) => (..at, p.name))).join(default: ())
+  names += arrows.map(f => (f.from, f.to).map(e => (..e.at, if e.name != none { e.name } else { e.places.first().name })))
+    .join(default: ()).filter(n => towns.all(t => t.name != n.at(2)))
+  let sizes = names.map(n => measure(text(8pt, n.at(2))))
+  for _ in range(2) {
+    let unit = calc.min(width / w, height / h)
+    let (l, r, b, t) = (cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2)
+    for ((x, y, _), m) in names.zip(sizes) {
+      let x = x * k
+      let x = x + calc.round((cx - x) / (360 * s * k)) * 360 * s * k  // the turn nearest the frame
+      let (dx, dy) = ((m.width / 2 + 3pt) / unit, (m.height + 6pt) / unit)
+      (l, r, b, t) = (calc.min(l, x - dx), calc.max(r, x + dx), calc.min(b, y - dy), calc.max(t, y + dy))
     }
+    (cx, cy) = ((l + r) / 2, (b + t) / 2)
+    (w, h) = (calc.min(r - l, 360 * s * k), calc.min(t - b, 180 * s))
   }
-  // Centred on a pole (the Arctic, Antarctica): azimuthal equidistant, a point as far from
-  // the middle as from the pole, in the direction of its longitude (Greenwich down for the
-  // north, up for the south); framed on what is shown, down to 50° of latitude at most
+  (cx: cx, cy: cy, w: w, h: h)
+}
+
+// The projection: the scale (`unit`, a length per atlas unit) fitting the frame in width ×
+// height, a point's place on the page (px, py; `flat` centred on a pole), the frame's box
+// (left, right, `frame`), whether a point is in it (`inside`)
+// Centred on a pole (the Arctic, Antarctica): azimuthal equidistant, a point as far from
+// the middle as from the pole, in the direction of its longitude (Greenwich down for the
+// north, up for the south); framed on what is shown, down to 50° of latitude at most
+#let map-projection(m, width, height) = {
+  let (boxes, pole, s, k, cx, cy, w, h, ..) = m
   let sign = if pole == "south" { -1 } else { 1 }
   let flat((x, y)) = {
     let (r, a) = (90 * s - sign * y, x / s * 1deg)
@@ -1674,6 +1780,14 @@
     let (x, y) = if pole == none { q } else { flat(q) }
     x >= left and x <= right and y >= cy - h / 2 and y <= cy + h / 2
   }
+  (sign: sign, flat: flat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
+    py: py, left: left, right: right, frame: frame, inside: inside)
+}
+
+// What outlines are drawn with: cut to the frame, a little beyond (fx0, fx1, fy0, fy1; clipped,
+// runs), thinned, seen a turn east or west too (spans, moved), drawn (ring)
+#let map-clip(m) = {
+  let (pole, s, sign, flat, curved, cy, h, left, right, px, py, moving, ..) = m
   // A ring cut to the frame, a little beyond (Sutherland-Hodgman): what isn't seen isn't
   // drawn, the figure stays light
   let (fx0, fx1) = (left - (right - left) * 0.05, right + (right - left) * 0.05)
@@ -1756,6 +1870,60 @@
       if kept.len() >= 3 { place(polygon(fill: fill, stroke: stroke, ..kept)) }
     }
   }
+  (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, clipped: clipped, thinned: thinned, runs: runs, full: full,
+    spans: spans, moved: moved, ring: ring)
+}
+
+// The atlas's points on the page: (near-frame, seen-x, page, shape-page, place-of, river-place)
+#let map-page(m) = {
+  let (pole, s, sign, cx, cy, w, h, k, spans, fx0, fx1, fy0, fy1, flat, px, py, left, right, inside, moved, runs,
+    ..) = m
+  let near-frame(b) = if pole != none {
+    // (centred on a pole: what comes within the frame's corners of it)
+    90 * s - sign * (if sign > 0 { b.at(3) } else { b.at(1) }) <= calc.sqrt(calc.pow(calc.abs(cx) + w / 2, 2) + calc.pow(calc.abs(cy) + h / 2, 2))
+  } else { spans.any(d => touches((b.at(0) + d, b.at(1), b.at(2) + d, b.at(3)), (fx0, fy0, fx1, fy1))) }
+  // A point where it is seen (a turn east or west, with routes or flows)
+  let seen-x(x) = if pole != none { x } else {
+    let found = spans.map(d => x + d).find(x => x >= fx0 and x <= fx1)
+    if found == none { x } else { found }
+  }
+  // A point of the atlas on the page
+  let page((x, y)) = if pole != none { let (u, v) = flat((x, y)); (px(u), py(v)) } else { (px(seen-x(x)), py(y)) }
+  // A shape's points on the page, all on one side of the world (the turn putting its middle
+  // nearest the frame's): a line or an outline across the 180th meridian never split in two
+  let shape-page(points) = if pole != none or points.len() == 0 { points.map(page) } else {
+    let xs = points.map(q => q.at(0))
+    let mid = (calc.min(..xs) + calc.max(..xs)) / 2
+    let d = spans.sorted(key: d => calc.abs(mid + d - (left + right) / 2)).first()
+    points.map(((x, y)) => (px(x + d), py(y)))
+  }
+  // Where a name goes: a region's, relief's or water's first place in the frame; a river's
+  // middle point within it
+  let place-of(item) = {
+    let found = spans.map(d => moved(item.at, d)).join().filter(inside)
+    // (the one nearest the frame's middle)
+    let off(q) = {
+      let (x, y) = if pole != none { flat(q) } else { (q.at(0) * k, q.at(1)) }
+      calc.abs(x - cx) / w + calc.abs(y - cy) / h
+    }
+    if found.len() == 0 { none } else { found.sorted(key: off).first() }
+  }
+  let river-place(item) = {
+    let pts = if pole != none { item.l.join().filter(inside) } else {
+      spans.map(d => item.l.map(p => runs(moved(p, d)))).join().flatten().chunks(2).filter(inside)
+    }
+    if pts.len() == 0 { none } else { pts.at(calc.div-euclid(pts.len(), 2)) }
+  }
+  (near-frame: near-frame, seen-x: seen-x, page: page, shape-page: shape-page, place-of: place-of,
+    river-place: river-place)
+}
+
+// The countries' outlines as drawn (coarse, outline, drawn-of), the countries around
+// (`others`: their codes), a past state's approximate borders (approximate, dashed)
+#let map-outlines(m) = {
+  let (pole, fx0, fx1, s, past, year, areas, group-areas, about, near-frame, runs, flat, spans, moved, thinned,
+    ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
   // A country's outline at the frame's scale: on a wide frame (a continent or more), its
   // coarse one ("q": simplified for a world map, its specks left out), the same borders as
   // its neighbours'; its full one else (a country, a region, an inset)
@@ -1784,49 +1952,36 @@
     if parts.len() == 0 { return outline(code) }
     without-copies(outline(code), parts.map(p => all.at(p).b)) + parts.map(outline).join(default: ())
   }
-  let near-frame(b) = if pole != none {
-    // (centred on a pole: what comes within the frame's corners of it)
-    90 * s - sign * (if sign > 0 { b.at(3) } else { b.at(1) }) <= calc.sqrt(calc.pow(calc.abs(cx) + w / 2, 2) + calc.pow(calc.abs(cy) + h / 2, 2))
-  } else { spans.any(d => touches((b.at(0) + d, b.at(1), b.at(2) + d, b.at(3)), (fx0, fy0, fx1, fy1))) }
-  // A point where it is seen (a turn east or west, with routes or flows)
-  let seen-x(x) = if pole != none { x } else {
-    let found = spans.map(d => x + d).find(x => x >= fx0 and x <= fx1)
-    if found == none { x } else { found }
-  }
-  // A point of the atlas on the page
-  let page((x, y)) = if pole != none { let (u, v) = flat((x, y)); (px(u), py(v)) } else { (px(seen-x(x)), py(y)) }
-  // A shape's points on the page, all on one side of the world (the turn putting its middle
-  // nearest the frame's): a line or an outline across the 180th meridian never split in two
-  let shape-page(points) = if pole != none or points.len() == 0 { points.map(page) } else {
-    let xs = points.map(q => q.at(0))
-    let mid = (calc.min(..xs) + calc.max(..xs)) / 2
-    let d = spans.sorted(key: d => calc.abs(mid + d - (left + right) / 2)).first()
-    points.map(((x, y)) => (px(x + d), py(y)))
-  }
   // (a country's far part drawn with it: its rings are its country's)
   let others = all.pairs().filter(((code, c)) => code not in about and "t" not in c and near-frame(c.b))
-  // Where a name goes: a region's, relief's or water's first place in the frame; a river's
-  // middle point within it
-  let place-of(item) = {
-    let found = spans.map(d => moved(item.at, d)).join().filter(inside)
-    // (the one nearest the frame's middle)
-    let off(q) = {
-      let (x, y) = if pole != none { flat(q) } else { (q.at(0) * k, q.at(1)) }
-      calc.abs(x - cx) / w + calc.abs(y - cy) / h
+    .map(((code, _)) => code)
+  // A past state whose borders are approximate ("a": made of today's divisions, the history's
+  // tools/atlas-past-fills.json): the part of its outline they make ("l": not its coast, nor a
+  // border of a state known) drawn dashed over its outline, over a line of its own colour that
+  // hides it there; the legend says so
+  let approximate(code) = all.at(code).at("a", default: 0) == 1
+  let dashed(code, fill, thickness, paint) = {
+    let lines = all.at(code).at("l", default: ())
+    let all-runs = if pole != none { lines.map(p => runs(p.map(flat))).join(default: ()) } else {
+      spans.map(d => lines.map(p => runs(moved(p, d)))).join().join(default: ())
     }
-    if found.len() == 0 { none } else { found.sorted(key: off).first() }
-  }
-  let river-place(item) = {
-    let pts = if pole != none { item.l.join().filter(inside) } else {
-      spans.map(d => item.l.map(p => runs(moved(p, d)))).join().flatten().chunks(2).filter(inside)
+    for run in all-runs {
+      let kept = thinned(run)
+      if kept.len() >= 2 {
+        let path = (curve.move(kept.first()), ..kept.slice(1).map(curve.line))
+        if fill != none { place(curve(stroke: (paint: fill, thickness: thickness * 3, cap: "round"), ..path)) }
+        place(curve(stroke: (paint: paint, thickness: thickness, dash: "dashed"), ..path))
+      }
     }
-    if pts.len() == 0 { none } else { pts.at(calc.div-euclid(pts.len(), 2)) }
   }
-  // Labels: cities beside their dot (right, left, above, below); the others on their place
-  // (on it, above, below, right, left): the first that stays in the frame and on no other
-  // label or dot
-  let dot = 2.4pt
-  let gap = 2.5pt
+  (coarse: coarse, outline: outline, drawn-of: drawn-of, others: others, approximate: approximate, dashed: dashed)
+}
+
+// The towns on the page, their circles and icons, their names wanted: (marks, most-valued,
+// bubble-r, bubbles: the proportional circles, glyphs: the icons, drawable, wanted: the names to
+// place, the towns' first)
+#let town-labels(m) = {
+  let (towns, town-icons, values, valued, draw-icon, page, quiet, lang, ..) = m
   let marks = towns.map(t => page((t.city.x, t.city.y)))
   // Proportional circles: the largest value's 11pt its radius, each other's area as
   // its value (its radius as the root of its share), never smaller than a dot
@@ -1838,7 +1993,6 @@
   ))
   // Icons: drawn by the icons' function at their place instead of its dot (one it has no icon
   // for: its dot, the word kept for the app to tell); names keep clear of them
-  let icon-size = 11pt
   let glyphs = towns.enumerate().map(((i, t)) => {
     let spec = town-icons.at(i, default: none)
     if spec == none or draw-icon == none { none } else { draw-icon(spec.word, size: icon-size) }
@@ -1851,6 +2005,14 @@
     wanted.push((at: marks.at(i), dot: true, mark: if drawable.at(i) { icon-size / 2 + 0.5pt } else if mark == none { dot } else { calc.max(dot, mark.r) },
       body: text(8pt, weight: if t.city.cap { "bold" } else { "regular" }, label-of(t.name, t.city, lang))))
   }
+  (marks: marks, most-valued: most-valued, bubble-r: bubble-r, bubbles: bubbles, glyphs: glyphs,
+    drawable: drawable, wanted: wanted)
+}
+
+// The names of the regions, reliefs, waters and rivers asked wanted: (wanted, circles-at: the
+// circles round regions too small to see, rings-at: the rings at waters too small, small-water)
+#let area-labels(m) = {
+  let (areas, lands, seas, lines, wanted, quiet, lang, page, place-of, river-place, near-frame, k, unit, ..) = m
   // (`yields`: a name left out where its least covering spot would lie over another name,
   // never laid on it: a relief's, a river's, a sea's, whose place is seen without it; over a
   // line or a dot as ever; a city's, a region's, a country's asked always written)
@@ -1867,7 +2029,6 @@
       page(((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2))
     } else { none }
   }
-  let circle-size = 9pt
   let circles-at = areas.map(circled).filter(c => c != none)
   for a in areas.filter(a => not quiet("regions", a.name)) {
     let c = circled(a)
@@ -1881,7 +2042,6 @@
   // A water too small to see at this scale (a strait, a canal, a lake on a world map: less
   // than 10pt across), or a point (a passage the atlas has no area for): a ring at its place,
   // its name beside it, further off if need be, a line leading to it
-  let ring-size = 4pt
   let small-water(item) = item.r.len() == 0 or calc.max((item.b.at(2) - item.b.at(0)) * k * unit, (item.b.at(3) - item.b.at(1)) * unit) < 10pt
   let sea-places = seas.map(w => (w, place-of(w.item))).filter(((_, p)) => p != none)
   let rings-at = sea-places.filter(((w, _)) => small-water(w.item)).map(((_, p)) => page(p))
@@ -1892,9 +2052,14 @@
       body: text(8pt, style: "italic", fill: rgb("#1f5a8f"), label-of(w.name, w.item, lang)))
   })
   wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), yields: true)
-  // Flows: a curved arrow each, from its start to its end (shortened by a dot), drawn where
-  // its middle is seen; as wide as its value ranks among theirs (the least the thinnest, the
-  // largest the widest: told apart at a glance); never shorter than its arrowhead's reach
+  (wanted: wanted, circles-at: circles-at, rings-at: rings-at, small-water: small-water)
+}
+
+// Flows: a curved arrow each, from its start to its end (shortened by a dot), drawn where
+// its middle is seen; as wide as its value ranks among theirs (the least the thinnest, the
+// largest the widest: told apart at a glance); never shorter than its arrowhead's reach
+#let flow-curves(m) = {
+  let (arrows, trips, kinds, ink, pole, page, px, py, seen-x, ..) = m
   let flowing = arrows.filter(f => f.value != none).map(f => f.value)
   let (least, most) = if flowing.len() == 0 { (none, none) } else { (calc.min(..flowing), calc.max(..flowing)) }
   let shortest = 22pt
@@ -1923,6 +2088,13 @@
       if f.to.places.len() == 1 and f.to.places.first().kind == "city" { dot + 1pt } else { 1pt })
     (a: a, b: b, c: c, width: width, colour: colour, label: f.label, gaps: (ga, gb), length: length)
   })
+  curves
+}
+
+// The flows' names wanted, and those of the regions several places make: (wanted, flow-zones:
+// those regions, each its places and its flow's colour)
+#let flow-labels(m) = {
+  let (arrows, curves, wanted, page, ..) = m
   // A long name (a region's, a flow's) on two lines: a world map is narrow for it
   let wrapped(body) = {
     let wide = measure(body).width
@@ -1946,6 +2118,13 @@
       wanted.push((at: page((x, y)), dot: false, body: wrapped(text(7.5pt, weight: "bold", fill: c.colour.darken(35%), s.name))))
     }
   }
+  (wanted: wanted, flow-zones: zones)
+}
+
+// The names of the places routes and flows pass wanted: (wanted, rings-at, ticks: the capes'
+// dots)
+#let passed-labels(m, cities, waters, reliefs) = {
+  let (regions, towns, trips, arrows, rings-at, wanted, inside, seen-x, page, small-water, lang, ..) = m
   // The places routes and flows pass, named when they aren't already (a city by its dot):
   // a cape, a canal, a sea or strait where the way goes, a country or a part of the world
   let said = cities + regions + waters + reliefs + towns.map(t => t.name)
@@ -1988,8 +2167,14 @@
       body: style(label-of(p.name, p.at("item", default: none), lang))))
     if p.kind == "cape" { ticks.push(page((x, y))) }
   }
-  // The countries' names (a map of several countries: Southern Africa's; asked with
-  // `labels: (countries: true)`, the grouped ones too): on their land, else beside it with a line
+  (wanted: wanted, rings-at: rings-at, ticks: ticks)
+}
+
+// The countries' names (a map of several countries: Southern Africa's; asked with
+// `labels: (countries: true)`, the grouped ones too): (name, code, asked) each
+#let countries-to-name(m, countries, names) = {
+  let (shown-by, shown, sets, zone-sets, past, as-country, quiet, cy, h, left, right, ..) = m
+  let all = (m.states)()
   let to-name = if names == false { () } else {
     // (a part of the world: each of its countries by its own name)
     // (each with whether it was asked by itself: a country listed alone, or every one with
@@ -2020,6 +2205,13 @@
   // whatever the countries' names, unless the regions' are not written)
   let to-name = (to-name + as-country.filter(n => not quiet("regions", n)).map(n => (n, country-code(n), true)))
     .dedup(key: ((_, c, _)) => c)
+  to-name
+}
+
+// The countries' names wanted: on their land, else beside it with a line
+#let country-labels(m, to-name) = {
+  let (wanted, past, pole, page, bw, bh, left, right, cy, h, k, unit, outline, quiet, lang, ..) = m
+  let all = (m.states)()
   if to-name.len() > 0 {
     for (name, code, asked) in to-name {
       if asked and quiet("countries", name) { continue }
@@ -2077,6 +2269,65 @@
       if asked { wanted.push((at: page(at), dot: false, country: code, far: true, body: text(7pt, fill: luma(55), name))) }
     }
   }
+  wanted
+}
+
+// A name's spots in their order, and how many are near its place (`near`; the others further
+// off, a line leading to it). Labels: cities beside their dot (right, left, above, below); the
+// others on their place (on it, above, below, right, left): the first that stays in the frame
+// and on no other label or dot
+#let label-tries(want, x, y, lw, lh, rad, crowd) = {
+  let tries = if want.dot {
+    ((x + rad + gap, y - lh / 2), (x - rad - gap - lw, y - lh / 2),
+     (x - lw / 2, y - rad - gap - lh), (x - lw / 2, y + rad + gap))
+  } else if want.at("far", default: false) {
+    // (a country too small for its name: beside it, further each time, a line to it)
+    let out = ()
+    for d in (1.2, 2, 3) {
+      for (ex, ey) in ((1, 0), (-1, 0), (0, -1), (0, 1), (1, -1), (-1, -1), (1, 1), (-1, 1)) {
+        out.push((x + ex * (d * lh + lw / 2) - lw / 2, y + ey * d * lh * 1.5 - lh / 2))
+      }
+    }
+    out
+  } else if want.at("land", default: none) != none {
+    // (a country's name: on its inmost point, else moved about it, nearest first)
+    let around = ()
+    for dy in (0, -1, 1, -2, 2) {
+      for dx in (0, -0.5, 0.5, -1, 1) { around.push((dx, dy)) }
+    }
+    around.sorted(key: ((dx, dy)) => calc.abs(dx) * 2 + calc.abs(dy)).map(((dx, dy)) => (x - lw / 2 + dx * lw / 2, y - lh / 2 + dy * lh))
+  } else {
+    ((x - lw / 2, y - lh / 2), (x - lw / 2, y - lh * 1.6), (x - lw / 2, y + lh * 0.6),
+     (x + gap, y - lh / 2), (x - gap - lw, y - lh / 2))
+  }
+  // With routes and flows, more names near each other: the corners around, then further,
+  // then further still in eight directions, a thin line then leading to the place
+  let near = if want.at("far", default: false) { 0 } else { tries.len() }
+  if crowd and not want.at("far", default: false) {
+    let (r, l) = (x + rad + gap, x - rad - gap - lw)
+    let (above, below) = (y - rad - gap - lh, y + rad + gap)
+    tries += ((r, above), (r, below), (l, above), (l, below), (x - lw / 2, above - lh), (x - lw / 2, below + lh),
+      (r + lw / 2, y - lh / 2), (l - lw / 2, y - lh / 2))
+    near = tries.len()
+  }
+  // Every map: none of those clear (names of places close together, a dot on the frame's
+  // edge), further off in eight directions, a little further each time, a thin line then
+  // leading to the place
+  // (a country's name the map chose, one of a part of the world: on its land or not at all)
+  for f in if want.at("chosen", default: false) { () } else { (1.6, 2.5, 3.6) } {
+    for (ex, ey) in ((1, 0), (-1, 0), (0, -1), (0, 1), (1, -1), (-1, -1), (1, 1), (-1, 1)) {
+      tries.push((x + ex * (f * lh + lw / 2) - lw / 2, y + ey * f * lh - lh / 2))
+    }
+  }
+  (tries, near)
+}
+
+// The names placed, each at its first spot clear of the other names, the dots, the strokes and
+// the frame, else where it covers least: (placed: each its spot, body, the point its line leads
+// to if any, its size; traced-at: the lines by their points on the page)
+#let place-names(m, labels) = {
+  let (wanted, marks, drawable, traced, curves, rings-at, circles-at, moving, bw, bh, unit, cx, cy, w, h, k, spans,
+    shape-page, curved, ..) = m
   let placed = ()
   let taken = ()
   // The flows' arrows: boxes along them, no name on them; the icons and the lines too
@@ -2143,48 +2394,7 @@
       // (a dot's or a ring's size; a ring's name, with routes and flows, may go further)
       let rad = want.at("mark", default: dot)
       let crowd = moving or want.at("crowd", default: false)
-      let tries = if want.dot {
-        ((x + rad + gap, y - lh / 2), (x - rad - gap - lw, y - lh / 2),
-         (x - lw / 2, y - rad - gap - lh), (x - lw / 2, y + rad + gap))
-      } else if want.at("far", default: false) {
-        // (a country too small for its name: beside it, further each time, a line to it)
-        let out = ()
-        for d in (1.2, 2, 3) {
-          for (ex, ey) in ((1, 0), (-1, 0), (0, -1), (0, 1), (1, -1), (-1, -1), (1, 1), (-1, 1)) {
-            out.push((x + ex * (d * lh + lw / 2) - lw / 2, y + ey * d * lh * 1.5 - lh / 2))
-          }
-        }
-        out
-      } else if want.at("land", default: none) != none {
-        // (a country's name: on its inmost point, else moved about it, nearest first)
-        let around = ()
-        for dy in (0, -1, 1, -2, 2) {
-          for dx in (0, -0.5, 0.5, -1, 1) { around.push((dx, dy)) }
-        }
-        around.sorted(key: ((dx, dy)) => calc.abs(dx) * 2 + calc.abs(dy)).map(((dx, dy)) => (x - lw / 2 + dx * lw / 2, y - lh / 2 + dy * lh))
-      } else {
-        ((x - lw / 2, y - lh / 2), (x - lw / 2, y - lh * 1.6), (x - lw / 2, y + lh * 0.6),
-         (x + gap, y - lh / 2), (x - gap - lw, y - lh / 2))
-      }
-      // With routes and flows, more names near each other: the corners around, then further,
-      // then further still in eight directions, a thin line then leading to the place
-      let near = if want.at("far", default: false) { 0 } else { tries.len() }
-      if crowd and not want.at("far", default: false) {
-        let (r, l) = (x + rad + gap, x - rad - gap - lw)
-        let (above, below) = (y - rad - gap - lh, y + rad + gap)
-        tries += ((r, above), (r, below), (l, above), (l, below), (x - lw / 2, above - lh), (x - lw / 2, below + lh),
-          (r + lw / 2, y - lh / 2), (l - lw / 2, y - lh / 2))
-        near = tries.len()
-      }
-      // Every map: none of those clear (names of places close together, a dot on the frame's
-      // edge), further off in eight directions, a little further each time, a thin line then
-      // leading to the place
-      // (a country's name the map chose, one of a part of the world: on its land or not at all)
-      for f in if want.at("chosen", default: false) { () } else { (1.6, 2.5, 3.6) } {
-        for (ex, ey) in ((1, 0), (-1, 0), (0, -1), (0, 1), (1, -1), (-1, -1), (1, 1), (-1, 1)) {
-          tries.push((x + ex * (f * lh + lw / 2) - lw / 2, y + ey * f * lh - lh / 2))
-        }
-      }
+      let (tries, near) = label-tries(want, x, y, lw, lh, rad, crowd)
       let inside-frame((ax, ay)) = ax >= 1pt and ay >= 1pt and ax + lw <= bw - 1pt and ay + lh <= bh - 1pt
       let apart((ax, ay), (bx, by, bw2, bh2)) = ax + lw <= bx or bx + bw2 <= ax or ay + lh <= by or by + bh2 <= ay
       // (with routes and flows, names a little apart: two side by side read as one)
@@ -2283,12 +2493,20 @@
       placed.push((at, want.body, if off { (x, y) } else { none }, (lw, lh)))
     }
   }
+  (placed: placed, traced-at: traced-at)
+}
+
+// The tints and colours drawn: (tints: the reliefs', water, tint: a group's, zone-ink and
+// zone-tint: a zone's)
+#let map-styles(m, hatch) = {
+  let (area-colours, group-colours, sets, groups-n, ..) = m
   let tints = (
     mountain: rgb(150, 100, 50, 90), plateau: rgb(190, 150, 90, 80), desert: rgb(235, 200, 110, 130),
     plain: rgb(120, 180, 90, 80), land: rgb(240, 190, 90, 90),
   )
   let water = rgb("#e8f1f8")
   // (a group's: i its place among the groups, its colour group-colours')
+  // (a shade's, after the groups: its class's)
   let tint(i) = if i >= groups-n { sets.at(i).shade } else if hatch { hatched(group-colours.at(i)) } else { palette.at(group-colours.at(i)).lighten(35%) }
   // A zone's colours: its own asked, else those the groups leave, the blues and purple first
   // (an orange zone would read as a relief's tint): area-colours'
@@ -2297,364 +2515,397 @@
   let zone-tint(i) = if hatch { hatched(zone-colours.at(i), background: none) } else {
     palette.at(zone-colours.at(i)).transparentize(60%)
   }
-  // A past state whose borders are approximate ("a": made of today's divisions, the history's
-  // tools/atlas-past-fills.json): the part of its outline they make ("l": not its coast, nor a
-  // border of a state known) drawn dashed over its outline, over a line of its own colour that
-  // hides it there; the legend says so
-  let approximate(code) = all.at(code).at("a", default: 0) == 1
-  let dashed(code, fill, thickness, paint) = {
-    let lines = all.at(code).at("l", default: ())
-    let all-runs = if pole != none { lines.map(p => runs(p.map(flat))).join(default: ()) } else {
-      spans.map(d => lines.map(p => runs(moved(p, d)))).join().join(default: ())
+  (tints: tints, water: water, tint: tint, zone-ink: zone-ink, zone-tint: zone-tint)
+}
+
+// The shapes from the back: the seas, a past year's land, the countries around grey, those
+// shown white, each group's in its colour
+#let draw-land(m) = {
+  let (seas, past, coarse, others, shown, sets, ring, near-frame, drawn-of, approximate, dashed, tint, ..) = m
+  let atlas = atlas-of()
+  let all = (m.states)()
+  for w in seas {
+    for points in w.item.r { ring(points, rgb("#b5d2ec"), none) }
+  }
+  // A past year: today's land under its states, grey, unoutlined (a land its sources leave
+  // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
+  if past {
+    let today = if coarse { unpacked-outlines(json("coarse.json")) } else { (:) }
+    for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
+      for points in today.at(code, default: c.r) { ring(points, luma(228), none, b: c.b) }
+    }
+  }
+  for (code, c) in others.map(code => (code, all.at(code))) {
+    for points in drawn-of(code) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
+    if approximate(code) { dashed(code, luma(228), 0.4pt, luma(160)) }
+  }
+  for code in shown {
+    for points in drawn-of(code) { ring(points, white, none, b: all.at(code).b) }
+  }
+  // Each group's countries in its colour, their borders seen
+  for (i, g) in sets.enumerate() {
+    for code in g.countries {
+      for points in drawn-of(code) { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b) }
+      if approximate(code) { dashed(code, tint(i), 0.4pt, luma(110)) }
+    }
+  }
+}
+
+// The regions asked coloured, their level's others outlined (a région among the régions)
+#let draw-regions(m) = {
+  let (areas, group-areas, near-frame, ring, tint, ..) = m
+  for (code, level) in (areas + group-areas).map(a => (a.at.code, a.at.level)).dedup() {
+    let file = regions-file(code)
+    let picked = areas.filter(a => a.at.code == code and a.at.level == level).map(a => a.at.index)
+    let in-group = group-areas.filter(a => a.at.code == code and a.at.level == level)
+    for (i, r) in file.at(level).enumerate() {
+      if near-frame(r.b) {
+        let fill = if i in picked { rgb("#fbd38d") } else {
+          let found = in-group.find(a => a.at.index == i)
+          if found == none { none } else { tint(found.group) }
+        }
+        for points in r.r { ring(points, fill, 0.4pt + luma(150), b: r.b) }
+      }
+    }
+  }
+}
+
+// Zones: tinted, their outline dashed (the borders between their parts left out: one
+// area); one spanning cities rounded around them
+#let draw-zones(m) = {
+  let (zone-sets, zone-areas, zone-towns, drawn-of, ring, shape-page, page, curved, zone-ink, zone-tint, ..) = m
+  for (i, (z, (zas, zts))) in zone-sets.zip(zone-areas.zip(zone-towns)).enumerate() {
+    let colour = zone-ink(i)
+    let line = (paint: colour, thickness: 1.3pt, dash: "dashed", join: "round")
+    let rings = z.countries.map(drawn-of).join(default: ()) + zas.map(a => region(a).r).join(default: ())
+    for points in rings { ring(points, zone-tint(i), none) }
+    // (an edge two of its parts share is inside it)
+    let key(a, b) = if (a.at(0), a.at(1)) < (b.at(0), b.at(1)) { repr((a, b)) } else { repr((b, a)) }
+    let count = (:)
+    for points in rings {
+      for (a, b) in (..points, points.first()).windows(2) { let k = key(a, b); count.insert(k, count.at(k, default: 0) + 1) }
+    }
+    for points in rings {
+      let run = ()
+      // (the ring on one side of the world: never a stroke across the page)
+      let on-page = shape-page(points)
+      let on-page = (..on-page, on-page.first())
+      for (j, (a, b)) in (..points, points.first()).windows(2).enumerate() {
+        if count.at(key(a, b)) == 1 {
+          if run.len() == 0 { run.push(on-page.at(j)) }
+          run.push(on-page.at(j + 1))
+        } else if run.len() > 0 {
+          if run.len() >= 2 { place(curve(stroke: line, curve.move(run.first()), ..run.slice(1).map(curve.line))) }
+          run = ()
+        }
+      }
+      if run.len() >= 2 { place(curve(stroke: line, curve.move(run.first()), ..run.slice(1).map(curve.line))) }
+    }
+    if zts.len() > 0 {
+      let outline = rounded-hull(zts.map(c => page((c.x, c.y))), 9pt)
+      place(polygon(fill: zone-tint(i), stroke: line, ..outline))
+    }
+    if z.around.len() >= 3 { place(polygon(fill: zone-tint(i), stroke: line, ..shape-page(curved(z.around)))) }
+  }
+}
+
+// Over the areas: the lines by their points, the regions flows leave from or go to, the
+// countries shown's outlines, the polar circle
+#let draw-outlines(m) = {
+  let (traced, traced-at, flow-zones: zones, shown, pole, s, sign, flat, thinned, ring, drawn-of, approximate,
+    dashed, ..) = m
+  let all = (m.states)()
+  // Lines by their points, in their style
+  for (l, pts) in traced.zip(traced-at) {
+    if pts.len() >= 2 { place(curve(stroke: line-styles.at(l.style), curve.move(pts.first()), ..pts.slice(1).map(curve.line))) }
+  }
+  // The regions flows leave from or go to, in their flow's colour
+  for z in zones {
+    for p in z.places.filter(p => "rings" in p) {
+      for points in p.rings { ring(points, z.colour.lighten(72%), 0.5pt + z.colour.lighten(20%)) }
+    }
+  }
+  for code in shown {
+    for points in drawn-of(code) { ring(points, none, 0.7pt + black, b: all.at(code).b) }
+    if approximate(code) { dashed(code, white, 0.7pt, black) }
+  }
+  // Centred on a pole: its polar circle, dashed
+  if pole != none {
+    let circle-points = thinned(range(181).map(i => (i * 2 * s - 180 * s, sign * 66.56 * s)).map(flat))
+    place(curve(stroke: (paint: rgb("#1f5a8f"), thickness: 0.6pt, dash: "dashed"),
+      curve.move(circle-points.first()), ..circle-points.slice(1).map(curve.line)))
+  }
+}
+
+// The circles around what is too small to see
+#let draw-circles(m) = {
+  let (circles-at, sets, group-areas, near-frame, k, unit, page, group-colours, groups-n, s, ..) = m
+  let all = (m.states)()
+  // A region asked too small to see at this scale (Hawaii beside the United States): a
+  // circle around it
+  for (x, y) in circles-at {
+    place(dx: x - circle-size, dy: y - circle-size, circle(radius: circle-size, stroke: 1.2pt + rgb("#d9822b")))
+  }
+  // A grouped country or region too small to see (Malta, Cyprus among Europe's) and apart
+  // from its group's others: a circle around it in its group's colour; one beside them
+  // shows by their colour (Luxembourg, Lebanon)
+  // (a country's main part and those near it, its frame: not its far islands)
+  let grouped-parts = sets.enumerate().map(((i, g)) => g.countries.filter(c => c not in g.ruled).map(code => (all.at(code).f, i))).join(default: ())
+  grouped-parts += group-areas.map(a => {
+    let largest = region(a).r.first()
+    ((calc.min(..largest.map(p => p.at(0))), calc.min(..largest.map(p => p.at(1))),
+      calc.max(..largest.map(p => p.at(0))), calc.max(..largest.map(p => p.at(1)))), a.group)
+  })
+  for (n, (b, i)) in grouped-parts.enumerate() {
+    let grown = (b.at(0) - s, b.at(1) - s, b.at(2) + s, b.at(3) + s)  // a degree around
+    let apart = grouped-parts.enumerate().all(((m, (c, j))) => m == n or j != i or not touches(grown, c))
+    if apart and near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt {
+      let (x, y) = page(((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2))
+      place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + if i >= groups-n { sets.at(i).shade.darken(20%) } else { palette.at(group-colours.at(i)).darken(20%) }))
+    }
+  }
+}
+
+// The reliefs, the lakes and the rivers
+#let draw-waters(m) = {
+  let (lands, lines, seas, past, year, tints, water, ring, near-frame, pole, flat, runs, spans, moved, thinned,
+    ..) = m
+  let atlas = atlas-of()
+  for l in lands {
+    for points in l.item.r { ring(points, tints.at(l.item.c), none) }
+  }
+  // (a lake a river drawn ends at, its course cut there: drawn as that river's water, its
+  // outline the river's blue, a reservoir as thin as the river read as its course, not a gap)
+  let river-ends = lines.map(l => l.item.l.map(p => (p.first(), p.last())).join()).join(default: ())
+  // (a reservoir filled after a past map's year: not there, its river's course drawn instead)
+  let filled(lake) = not past or lake.at("y", default: 0) <= year
+  for lake in atlas.lakes {
+    if near-frame(lake.b) and filled(lake) {
+      let (x0, y0, x1, y1) = lake.b
+      let fed = river-ends.any(((x, y)) => x >= x0 - 5 and x <= x1 + 5 and y >= y0 - 5 and y <= y1 + 5)
+      for points in lake.r.map(unring) {
+        if fed { ring(points, rgb("#b5d2ec"), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round")) } else { ring(points, water, 0.3pt + luma(160)) }
+      }
+    }
+  }
+  for w in seas.filter(w => w.item.lake) {
+    for points in w.item.r { ring(points, rgb("#b5d2ec"), 0.3pt + luma(160)) }
+  }
+  for l in lines {
+    // (a past map: its course through the reservoirs not filled yet too)
+    let courses = l.item.l + if past { l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ()) } else { () }
+    let all-runs = if pole != none { courses.map(p => runs(p.map(flat))).join(default: ()) } else {
+      spans.map(d => courses.map(p => runs(moved(p, d)))).join().join(default: ())
     }
     for run in all-runs {
       let kept = thinned(run)
       if kept.len() >= 2 {
-        let path = (curve.move(kept.first()), ..kept.slice(1).map(curve.line))
-        if fill != none { place(curve(stroke: (paint: fill, thickness: thickness * 3, cap: "round"), ..path)) }
-        place(curve(stroke: (paint: paint, thickness: thickness, dash: "dashed"), ..path))
+        // (a river that runs only in the rains, Australia's Cooper Creek: dashed)
+        place(curve(stroke: (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round",
+            dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }),
+          curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
       }
     }
   }
-  let outlined = others.map(((code, _)) => code) + shown + sets.map(g => g.countries).join(default: ())
+}
+
+// The parallels asked: those the frame crosses, dashed, each named where it hides no name
+// nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
+// named below the pole, else above, left, right), none where all would
+#let draw-parallels(m) = {
+  let (placed, marks, bw, bh, s, lang, pole, sign, cy, h, unit, px, py, ..) = m
+  let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
+    ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
+  let free((x, y), m) = x >= 0pt and y >= 0pt and x + m.width <= bw and y + m.height <= bh and taken.all(b =>
+    b.at(2) < x or b.at(0) > x + m.width or b.at(3) < y or b.at(1) > y + m.height)
+  for par in PARALLELS {
+    let y = par.at * s
+    let name = text(6.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
+    let m = measure(name)
+    let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
+    if pole == none and (y < cy - h / 2 or y > cy + h / 2) { continue }
+    if pole != none and sign * par.at <= 0 { continue }
+    let (ox, oy) = (px(0), py(0))
+    let r = (90 - sign * par.at) * s * unit
+    if pole == none {
+      place(line(start: (0pt, py(y)), end: (bw, py(y)), stroke: line-style))
+    } else {
+      place(dx: ox - r, dy: oy - r, circle(radius: r, stroke: line-style))
+    }
+    let spots = if pole == none {
+      ((bw - m.width - 3pt, py(y) - m.height - 2pt), (3pt, py(y) - m.height - 2pt))
+    } else {
+      ((ox - m.width / 2, oy + r + 1pt), (ox - m.width / 2, oy - r - m.height - 1pt),
+        (ox - r - m.width - 2pt, oy - m.height / 2), (ox + r + 2pt, oy - m.height / 2))
+    }
+    let spot = spots.find(q => free(q, m))
+    if spot != none {
+      place(dx: spot.at(0), dy: spot.at(1), haloed(name))
+      taken.push((spot.at(0), spot.at(1), spot.at(0) + m.width, spot.at(1) + m.height))
+    }
+  }
+}
+
+// Routes: each its way in its colour (a land route dashed), an arrowhead at its end and
+// one halfway, seen a turn east or west too
+#let draw-routes(m) = {
+  let (trips, ink, pole, full, curved, flat, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
+  for (i, t) in trips.enumerate() {
+    let colour = ink(i)
+    let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })
+    for d in if pole != none { (0,) } else { range(-2, 3).map(j => j * full) } {
+      // (centred on a pole, the way as drawn: the clip of the page cuts it)
+      let way = if pole != none { curved(t.way, closed: false).map(flat) } else { moved(t.way, d) }
+      let (xs, ys) = (way.map(p => p.at(0)), way.map(p => p.at(1)))
+      if not touches((calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys)), (fx0, fy0, fx1, fy1)) { continue }
+      let kept = thinned(way)
+      let last = (px(way.last().at(0)), py(way.last().at(1)))
+      if kept.last() != last { kept.push(last) }
+      if kept.len() < 2 { continue }
+      // Its end short of the place's dot, the arrowhead there, pointing the way it comes
+      // from 8pt back (not the last few steps of a port's mouth)
+      let back = range(kept.len() - 1).rev().find(j => unit-of(kept.at(j), kept.last()).at(2) >= 8)
+      let (ux, uy, _) = unit-of(kept.at(if back == none { 0 } else { back }), kept.last())
+      let tip = (kept.last().at(0) - ux * (dot + 0.8pt), kept.last().at(1) - uy * (dot + 0.8pt))
+      kept.last() = (tip.at(0) - ux * 4pt, tip.at(1) - uy * 4pt)
+      place(curve(stroke: line, curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
+      head(tip, ux, uy, 6pt, colour)
+      // Halfway along it, its direction
+      let lengths = range(1, kept.len()).map(j => unit-of(kept.at(j - 1), kept.at(j)).at(2))
+      let (total, run) = (lengths.sum(), 0)
+      for (j, l) in lengths.enumerate() {
+        if run + l >= total / 2 and l > 0 {
+          let (ux, uy, _) = unit-of(kept.at(j), kept.at(j + 1))
+          let f = (total / 2 - run) / l
+          let a = kept.at(j)
+          head((a.at(0) + (kept.at(j + 1).at(0) - a.at(0)) * f + ux * 2.5pt, a.at(1) + (kept.at(j + 1).at(1) - a.at(1)) * f + uy * 2.5pt), ux, uy, 5pt, colour)
+          break
+        }
+        run += l
+      }
+    }
+  }
+}
+
+// Flows: their curved arrows
+#let draw-flows(m) = {
+  let (curves, ..) = m
+  for c in curves {
+    let (ux, uy, _) = unit-of(c.c, c.b)
+    let (vx, vy, _) = unit-of(c.a, c.c)
+    let size = calc.min(calc.max(6pt, c.width * 2.2), c.length / 3)
+    let start = (c.a.at(0) + vx * c.gaps.at(0), c.a.at(1) + vy * c.gaps.at(0))
+    let tip = (c.b.at(0) - ux * c.gaps.at(1), c.b.at(1) - uy * c.gaps.at(1))
+    let end = (tip.at(0) - ux * size * 0.8, tip.at(1) - uy * size * 0.8)
+    place(curve(stroke: (paint: c.colour, thickness: c.width, cap: "butt"), curve.move(start), curve.quad(c.c, end)))
+    head(tip, ux, uy, size, c.colour)
+  }
+}
+
+// The proportional circles, the rings, the dots and icons, the capes' dots, the names
+#let draw-marks(m) = {
+  let (bubbles, rings-at, marks, drawable, glyphs, ticks, placed, ..) = m
+  // Proportional circles, the largest under
+  for b in bubbles.sorted(key: b => -b.r / 1pt) {
+    let (x, y) = b.at
+    place(dx: x - b.r, dy: y - b.r, circle(radius: b.r, fill: rgb(214, 47, 47, 70), stroke: 0.8pt + rgb("#b52020")))
+  }
+  for (x, y) in rings-at {
+    place(dx: x - ring-size, dy: y - ring-size, circle(radius: ring-size, fill: rgb("#b5d2ec"), stroke: 1.2pt + rgb("#1f5a8f")))
+  }
+  for (i, (x, y)) in marks.enumerate() {
+    if drawable.at(i) {
+      place(dx: x - icon-size / 2, dy: y - icon-size / 2, glyphs.at(i))
+    } else {
+      // (an icon not found: the app reads its word in it)
+      if glyphs.at(i) != none { place(dx: x, dy: y, glyphs.at(i)) }
+      place(dx: x - dot, dy: y - dot, circle(radius: dot, fill: rgb("#d62f2f"), stroke: 0.6pt + white))
+    }
+  }
+  for (x, y) in ticks {
+    place(dx: x - 1.6pt, dy: y - 1.6pt, circle(radius: 1.6pt, fill: luma(50), stroke: 0.5pt + white))
+  }
+  // A name placed further: a thin line from its place to it
+  for ((ax, ay), _, from, (lw, lh)) in placed.filter(p => p.at(2) != none) {
+    let (x, y) = from
+    let to = (calc.max(ax, calc.min(x, ax + lw)), calc.max(ay, calc.min(y, ay + lh)))
+    place(line(start: from, end: to, stroke: 0.5pt + luma(90)))
+  }
+  for ((ax, ay), body, ..) in placed {
+    place(dx: ax, dy: ay, haloed(body))
+  }
+}
+
+// The locator in the corner the map needs least: the one covering the fewest names and dots,
+// then the least of the regions and groups asked, then the least of the countries shown's
+// land (top right, bottom right, top left, bottom left on a tie); none centred on a pole
+#let add-locator(drawn, m) = {
+  let (frame, bw, bh, px, py, areas, group-areas, sets, shown, year, placed, marks, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
+  let small = locator-map(frame, calc.min(bw, bh) * 0.3)
+  let m = measure(small)
+  let (lw, lh) = (m.width, m.height)
+  let pad = 4pt
+  let corners = ((bw - lw - pad, pad), (bw - lw - pad, bh - lh - pad), (pad, pad), (pad, bh - lh - pad))
+  let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
+  let on-page(b) = {
+    let ((ax, ay), (zx, zy)) = ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
+    (calc.min(ax, zx), calc.min(ay, zy), calc.max(ax, zx), calc.max(ay, zy))
+  }
+  let picked = (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
+  // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
+  let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
+    .map(ring => ring.map(((x, y)) => (px(x), py(y))))
+  let on-land((x, y)) = lands.any(ring => {
+    let inside = false
+    for (i, (bx, by)) in ring.enumerate() {
+      let (ax, ay) = ring.at(i - 1)
+      if (ay > y) != (by > y) and x < ax + (bx - ax) * ((y - ay) / (by - ay)) { inside = not inside }
+    }
+    inside
+  })
+  let cost((x, y)) = {
+    let here = (x - pad, y - pad, x + lw + pad, y + lh + pad)
+    let names = placed.filter(((at, _, _, (w, h))) => overlap(here, (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) > 0).len()
+    let dots = marks.filter(((mx, my)) => mx >= here.at(0) and mx <= here.at(2) and my >= here.at(1) and my <= here.at(3)).len()
+    let samples = range(5).map(i => range(4).map(j => (x + lw * (i + 0.5) / 5, y + lh * (j + 0.5) / 4))).join()
+    (names + dots, picked.map(c => overlap(here, c)).sum(default: 0), samples.filter(on-land).len())
+  }
+  let (x, y) = corners.sorted(key: cost).first()
+  box(width: bw, height: bh, { place(top, drawn); place(top, dx: x, dy: y, small) })
+}
+
+// The scale asked: a bar under the map, a round number of kilometres about a quarter of its
+// width, true along the meridians and at the frame's middle latitude (none on a map taller
+// than 80° of latitude, the world's: no one scale holds there)
+#let add-scale(drawn, m) = {
+  let (s, unit, bw, ..) = m
+  let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
+  let wanted = bw / 1pt / 4 * km-per-pt
+  let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
+  let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
+  let length = km / km-per-pt * 1pt
+  let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
+  let bar = box(height: 14pt, width: length + 30pt, {
+    place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
+    place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
+    place(dx: -2pt, text(7pt, "0"))
+    place(dx: length - 4pt, text(7pt, km-text + " km"))
+  })
+  stack(spacing: 3pt, drawn, pad(left: 2pt, bar))
+}
+
+// The legend under the map, when it has anything to say (add-legend's keys); the map alone else
+#let add-legend(drawn, m) = {
+  let (kinds, town-icons, drawable, draw-icon, traced, sets, zone-sets, trips, values, value-unit, most-valued,
+    bubble-r, ink, tint, zone-ink, zone-tint, hatch, lang, past, others, shown, page, bw, bh, approximate, shades, groups-n, ..) = m
+  let all = (m.states)()
+  let outlined = others + shown + sets.map(g => g.countries).join(default: ())
   // (the legend's word only when a dashed line is seen: one of them within the frame)
   let seen(q) = { let (x, y) = page(q); x >= 0pt and x <= bw and y >= 0pt and y <= bh }
   let approximate-drawn = past and outlined.filter(approximate).any(code =>
     all.at(code).at("l", default: ()).any(line => line.any(seen)))
   let edge-sample = (paint: luma(110), thickness: 0.7pt, dash: "dashed")
-  let drawn = box(width: bw, height: bh, clip: true, fill: water, {
-    for w in seas {
-      for points in w.item.r { ring(points, rgb("#b5d2ec"), none) }
-    }
-    // A past year: today's land under its states, grey, unoutlined (a land its sources leave
-    // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
-    if past {
-      let today = if coarse { unpacked-outlines(json("coarse.json")) } else { (:) }
-      for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
-        for points in today.at(code, default: c.r) { ring(points, luma(228), none, b: c.b) }
-      }
-    }
-    for (code, c) in others {
-      for points in drawn-of(code) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
-      if approximate(code) { dashed(code, luma(228), 0.4pt, luma(160)) }
-    }
-    for code in shown {
-      for points in drawn-of(code) { ring(points, white, none, b: all.at(code).b) }
-    }
-    // Each group's countries in its colour, their borders seen
-    for (i, g) in sets.enumerate() {
-      for code in g.countries {
-        for points in drawn-of(code) { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b) }
-        if approximate(code) { dashed(code, tint(i), 0.4pt, luma(110)) }
-      }
-    }
-    // The regions asked coloured, their level's others outlined (a région among the régions)
-    for (code, level) in (areas + group-areas).map(a => (a.at.code, a.at.level)).dedup() {
-      let file = regions-file(code)
-      let picked = areas.filter(a => a.at.code == code and a.at.level == level).map(a => a.at.index)
-      let in-group = group-areas.filter(a => a.at.code == code and a.at.level == level)
-      for (i, r) in file.at(level).enumerate() {
-        if near-frame(r.b) {
-          let fill = if i in picked { rgb("#fbd38d") } else {
-            let found = in-group.find(a => a.at.index == i)
-            if found == none { none } else { tint(found.group) }
-          }
-          for points in r.r { ring(points, fill, 0.4pt + luma(150), b: r.b) }
-        }
-      }
-    }
-    // Zones: tinted, their outline dashed (the borders between their parts left out: one
-    // area); one spanning cities rounded around them
-    for (i, (z, (zas, zts))) in zone-sets.zip(zone-areas.zip(zone-towns)).enumerate() {
-      let colour = zone-ink(i)
-      let line = (paint: colour, thickness: 1.3pt, dash: "dashed", join: "round")
-      let rings = z.countries.map(drawn-of).join(default: ()) + zas.map(a => region(a).r).join(default: ())
-      for points in rings { ring(points, zone-tint(i), none) }
-      // (an edge two of its parts share is inside it)
-      let key(a, b) = if (a.at(0), a.at(1)) < (b.at(0), b.at(1)) { repr((a, b)) } else { repr((b, a)) }
-      let count = (:)
-      for points in rings {
-        for (a, b) in (..points, points.first()).windows(2) { let k = key(a, b); count.insert(k, count.at(k, default: 0) + 1) }
-      }
-      for points in rings {
-        let run = ()
-        // (the ring on one side of the world: never a stroke across the page)
-        let on-page = shape-page(points)
-        let on-page = (..on-page, on-page.first())
-        for (j, (a, b)) in (..points, points.first()).windows(2).enumerate() {
-          if count.at(key(a, b)) == 1 {
-            if run.len() == 0 { run.push(on-page.at(j)) }
-            run.push(on-page.at(j + 1))
-          } else if run.len() > 0 {
-            if run.len() >= 2 { place(curve(stroke: line, curve.move(run.first()), ..run.slice(1).map(curve.line))) }
-            run = ()
-          }
-        }
-        if run.len() >= 2 { place(curve(stroke: line, curve.move(run.first()), ..run.slice(1).map(curve.line))) }
-      }
-      if zts.len() > 0 {
-        let outline = rounded-hull(zts.map(c => page((c.x, c.y))), 9pt)
-        place(polygon(fill: zone-tint(i), stroke: line, ..outline))
-      }
-      if z.around.len() >= 3 { place(polygon(fill: zone-tint(i), stroke: line, ..shape-page(curved(z.around)))) }
-    }
-    // Lines by their points, in their style
-    for (l, pts) in traced.zip(traced-at) {
-      if pts.len() >= 2 { place(curve(stroke: line-styles.at(l.style), curve.move(pts.first()), ..pts.slice(1).map(curve.line))) }
-    }
-    // The regions flows leave from or go to, in their flow's colour
-    for z in zones {
-      for p in z.places.filter(p => "rings" in p) {
-        for points in p.rings { ring(points, z.colour.lighten(72%), 0.5pt + z.colour.lighten(20%)) }
-      }
-    }
-    for code in shown {
-      for points in drawn-of(code) { ring(points, none, 0.7pt + black, b: all.at(code).b) }
-      if approximate(code) { dashed(code, white, 0.7pt, black) }
-    }
-    // Centred on a pole: its polar circle, dashed
-    if pole != none {
-      let circle-points = thinned(range(181).map(i => (i * 2 * s - 180 * s, sign * 66.56 * s)).map(flat))
-      place(curve(stroke: (paint: rgb("#1f5a8f"), thickness: 0.6pt, dash: "dashed"),
-        curve.move(circle-points.first()), ..circle-points.slice(1).map(curve.line)))
-    }
-    // A region asked too small to see at this scale (Hawaii beside the United States): a
-    // circle around it
-    for (x, y) in circles-at {
-      place(dx: x - circle-size, dy: y - circle-size, circle(radius: circle-size, stroke: 1.2pt + rgb("#d9822b")))
-    }
-    // A grouped country or region too small to see (Malta, Cyprus among Europe's) and apart
-    // from its group's others: a circle around it in its group's colour; one beside them
-    // shows by their colour (Luxembourg, Lebanon)
-    // (a country's main part and those near it, its frame: not its far islands)
-    let grouped-parts = sets.enumerate().map(((i, g)) => g.countries.filter(c => c not in g.ruled).map(code => (all.at(code).f, i))).join(default: ())
-    grouped-parts += group-areas.map(a => {
-      let largest = region(a).r.first()
-      ((calc.min(..largest.map(p => p.at(0))), calc.min(..largest.map(p => p.at(1))),
-        calc.max(..largest.map(p => p.at(0))), calc.max(..largest.map(p => p.at(1)))), a.group)
-    })
-    for (n, (b, i)) in grouped-parts.enumerate() {
-      let grown = (b.at(0) - s, b.at(1) - s, b.at(2) + s, b.at(3) + s)  // a degree around
-      let apart = grouped-parts.enumerate().all(((m, (c, j))) => m == n or j != i or not touches(grown, c))
-      if apart and near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt {
-        let (x, y) = page(((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2))
-        place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + if i >= groups-n { sets.at(i).shade.darken(20%) } else { palette.at(group-colours.at(i)).darken(20%) }))
-      }
-    }
-    for l in lands {
-      for points in l.item.r { ring(points, tints.at(l.item.c), none) }
-    }
-    // (a lake a river drawn ends at, its course cut there: drawn as that river's water, its
-    // outline the river's blue, a reservoir as thin as the river read as its course, not a gap)
-    let river-ends = lines.map(l => l.item.l.map(p => (p.first(), p.last())).join()).join(default: ())
-    // (a reservoir filled after a past map's year: not there, its river's course drawn instead)
-    let filled(lake) = not past or lake.at("y", default: 0) <= year
-    for lake in atlas.lakes {
-      if near-frame(lake.b) and filled(lake) {
-        let (x0, y0, x1, y1) = lake.b
-        let fed = river-ends.any(((x, y)) => x >= x0 - 5 and x <= x1 + 5 and y >= y0 - 5 and y <= y1 + 5)
-        for points in lake.r.map(unring) {
-          if fed { ring(points, rgb("#b5d2ec"), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round")) } else { ring(points, water, 0.3pt + luma(160)) }
-        }
-      }
-    }
-    for w in seas.filter(w => w.item.lake) {
-      for points in w.item.r { ring(points, rgb("#b5d2ec"), 0.3pt + luma(160)) }
-    }
-    for l in lines {
-      // (a past map: its course through the reservoirs not filled yet too)
-      let courses = l.item.l + if past { l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ()) } else { () }
-      let all-runs = if pole != none { courses.map(p => runs(p.map(flat))).join(default: ()) } else {
-        spans.map(d => courses.map(p => runs(moved(p, d)))).join().join(default: ())
-      }
-      for run in all-runs {
-        let kept = thinned(run)
-        if kept.len() >= 2 {
-          // (a river that runs only in the rains, Australia's Cooper Creek: dashed)
-          place(curve(stroke: (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round",
-              dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }),
-            curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
-        }
-      }
-    }
-    // The parallels asked: those the frame crosses, dashed, each named where it hides no name
-    // nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
-    // named below the pole, else above, left, right), none where all would
-    if parallels {
-      let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
-        ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
-      let free((x, y), m) = x >= 0pt and y >= 0pt and x + m.width <= bw and y + m.height <= bh and taken.all(b =>
-        b.at(2) < x or b.at(0) > x + m.width or b.at(3) < y or b.at(1) > y + m.height)
-      for par in PARALLELS {
-        let y = par.at * s
-        let name = text(6.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
-        let m = measure(name)
-        let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
-        if pole == none and (y < cy - h / 2 or y > cy + h / 2) { continue }
-        if pole != none and sign * par.at <= 0 { continue }
-        let (ox, oy) = (px(0), py(0))
-        let r = (90 - sign * par.at) * s * unit
-        if pole == none {
-          place(line(start: (0pt, py(y)), end: (bw, py(y)), stroke: line-style))
-        } else {
-          place(dx: ox - r, dy: oy - r, circle(radius: r, stroke: line-style))
-        }
-        let spots = if pole == none {
-          ((bw - m.width - 3pt, py(y) - m.height - 2pt), (3pt, py(y) - m.height - 2pt))
-        } else {
-          ((ox - m.width / 2, oy + r + 1pt), (ox - m.width / 2, oy - r - m.height - 1pt),
-            (ox - r - m.width - 2pt, oy - m.height / 2), (ox + r + 2pt, oy - m.height / 2))
-        }
-        let spot = spots.find(q => free(q, m))
-        if spot != none {
-          place(dx: spot.at(0), dy: spot.at(1), haloed(name))
-          taken.push((spot.at(0), spot.at(1), spot.at(0) + m.width, spot.at(1) + m.height))
-        }
-      }
-    }
-    // An arrowhead: its tip at `tip`, pointing along (ux, uy)
-    let head(tip, ux, uy, size, colour) = {
-      let (x, y) = tip
-      let (bx, by) = (x - ux * size, y - uy * size)
-      place(polygon(fill: colour, (x, y), (bx + uy * size * 0.45, by - ux * size * 0.45), (bx - uy * size * 0.45, by + ux * size * 0.45)))
-    }
-    let unit-of(a, b) = {
-      let (dx, dy) = (b.at(0) - a.at(0), b.at(1) - a.at(1))
-      let length = calc.sqrt(calc.pow(dx / 1pt, 2) + calc.pow(dy / 1pt, 2))
-      if length == 0 { (1, 0, 0) } else { (dx / 1pt / length, dy / 1pt / length, length) }
-    }
-    // Routes: each its way in its colour (a land route dashed), an arrowhead at its end and
-    // one halfway, seen a turn east or west too
-    for (i, t) in trips.enumerate() {
-      let colour = ink(i)
-      let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })
-      for d in if pole != none { (0,) } else { range(-2, 3).map(j => j * full) } {
-        // (centred on a pole, the way as drawn: the clip of the page cuts it)
-        let way = if pole != none { curved(t.way, closed: false).map(flat) } else { moved(t.way, d) }
-        let (xs, ys) = (way.map(p => p.at(0)), way.map(p => p.at(1)))
-        if not touches((calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys)), (fx0, fy0, fx1, fy1)) { continue }
-        let kept = thinned(way)
-        let last = (px(way.last().at(0)), py(way.last().at(1)))
-        if kept.last() != last { kept.push(last) }
-        if kept.len() < 2 { continue }
-        // Its end short of the place's dot, the arrowhead there, pointing the way it comes
-        // from 8pt back (not the last few steps of a port's mouth)
-        let back = range(kept.len() - 1).rev().find(j => unit-of(kept.at(j), kept.last()).at(2) >= 8)
-        let (ux, uy, _) = unit-of(kept.at(if back == none { 0 } else { back }), kept.last())
-        let tip = (kept.last().at(0) - ux * (dot + 0.8pt), kept.last().at(1) - uy * (dot + 0.8pt))
-        kept.last() = (tip.at(0) - ux * 4pt, tip.at(1) - uy * 4pt)
-        place(curve(stroke: line, curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
-        head(tip, ux, uy, 6pt, colour)
-        // Halfway along it, its direction
-        let lengths = range(1, kept.len()).map(j => unit-of(kept.at(j - 1), kept.at(j)).at(2))
-        let (total, run) = (lengths.sum(), 0)
-        for (j, l) in lengths.enumerate() {
-          if run + l >= total / 2 and l > 0 {
-            let (ux, uy, _) = unit-of(kept.at(j), kept.at(j + 1))
-            let f = (total / 2 - run) / l
-            let a = kept.at(j)
-            head((a.at(0) + (kept.at(j + 1).at(0) - a.at(0)) * f + ux * 2.5pt, a.at(1) + (kept.at(j + 1).at(1) - a.at(1)) * f + uy * 2.5pt), ux, uy, 5pt, colour)
-            break
-          }
-          run += l
-        }
-      }
-    }
-    // Flows: their curved arrows
-    for c in curves {
-      let (ux, uy, _) = unit-of(c.c, c.b)
-      let (vx, vy, _) = unit-of(c.a, c.c)
-      let size = calc.min(calc.max(6pt, c.width * 2.2), c.length / 3)
-      let start = (c.a.at(0) + vx * c.gaps.at(0), c.a.at(1) + vy * c.gaps.at(0))
-      let tip = (c.b.at(0) - ux * c.gaps.at(1), c.b.at(1) - uy * c.gaps.at(1))
-      let end = (tip.at(0) - ux * size * 0.8, tip.at(1) - uy * size * 0.8)
-      place(curve(stroke: (paint: c.colour, thickness: c.width, cap: "butt"), curve.move(start), curve.quad(c.c, end)))
-      head(tip, ux, uy, size, c.colour)
-    }
-    // Proportional circles, the largest under
-    for b in bubbles.sorted(key: b => -b.r / 1pt) {
-      let (x, y) = b.at
-      place(dx: x - b.r, dy: y - b.r, circle(radius: b.r, fill: rgb(214, 47, 47, 70), stroke: 0.8pt + rgb("#b52020")))
-    }
-    for (x, y) in rings-at {
-      place(dx: x - ring-size, dy: y - ring-size, circle(radius: ring-size, fill: rgb("#b5d2ec"), stroke: 1.2pt + rgb("#1f5a8f")))
-    }
-    for (i, (x, y)) in marks.enumerate() {
-      if drawable.at(i) {
-        place(dx: x - icon-size / 2, dy: y - icon-size / 2, glyphs.at(i))
-      } else {
-        // (an icon not found: the app reads its word in it)
-        if glyphs.at(i) != none { place(dx: x, dy: y, glyphs.at(i)) }
-        place(dx: x - dot, dy: y - dot, circle(radius: dot, fill: rgb("#d62f2f"), stroke: 0.6pt + white))
-      }
-    }
-    for (x, y) in ticks {
-      place(dx: x - 1.6pt, dy: y - 1.6pt, circle(radius: 1.6pt, fill: luma(50), stroke: 0.5pt + white))
-    }
-    // A name placed further: a thin line from its place to it
-    for ((ax, ay), _, from, (lw, lh)) in placed.filter(p => p.at(2) != none) {
-      let (x, y) = from
-      let to = (calc.max(ax, calc.min(x, ax + lw)), calc.max(ay, calc.min(y, ay + lh)))
-      place(line(start: from, end: to, stroke: 0.5pt + luma(90)))
-    }
-    for ((ax, ay), body, ..) in placed {
-      place(dx: ax, dy: ay, haloed(body))
-    }
-  })
-  // The locator in the corner the map needs least: the one covering the fewest names and dots,
-  // then the least of the regions and groups asked, then the least of the countries shown's
-  // land (top right, bottom right, top left, bottom left on a tie); none centred on a pole
-  let drawn = if not locator or pole != none { drawn } else {
-    let small = locator-map(frame, calc.min(bw, bh) * 0.3)
-    let m = measure(small)
-    let (lw, lh) = (m.width, m.height)
-    let pad = 4pt
-    let corners = ((bw - lw - pad, pad), (bw - lw - pad, bh - lh - pad), (pad, pad), (pad, bh - lh - pad))
-    let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
-    let on-page(b) = {
-      let ((ax, ay), (zx, zy)) = ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
-      (calc.min(ax, zx), calc.min(ay, zy), calc.max(ax, zx), calc.max(ay, zy))
-    }
-    let picked = (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
-    // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
-    let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
-      .map(ring => ring.map(((x, y)) => (px(x), py(y))))
-    let on-land((x, y)) = lands.any(ring => {
-      let inside = false
-      for (i, (bx, by)) in ring.enumerate() {
-        let (ax, ay) = ring.at(i - 1)
-        if (ay > y) != (by > y) and x < ax + (bx - ax) * ((y - ay) / (by - ay)) { inside = not inside }
-      }
-      inside
-    })
-    let cost((x, y)) = {
-      let here = (x - pad, y - pad, x + lw + pad, y + lh + pad)
-      let names = placed.filter(((at, _, _, (w, h))) => overlap(here, (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) > 0).len()
-      let dots = marks.filter(((mx, my)) => mx >= here.at(0) and mx <= here.at(2) and my >= here.at(1) and my <= here.at(3)).len()
-      let samples = range(5).map(i => range(4).map(j => (x + lw * (i + 0.5) / 5, y + lh * (j + 0.5) / 4))).join()
-      (names + dots, picked.map(c => overlap(here, c)).sum(default: 0), samples.filter(on-land).len())
-    }
-    let (x, y) = corners.sorted(key: cost).first()
-    box(width: bw, height: bh, { place(top, drawn); place(top, dx: x, dy: y, small) })
-  }
-  // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
-  // width, true along the meridians and at the frame's middle latitude (none on a map taller
-  // than 80° of latitude, the world's: no one scale holds there)
-  let drawn = if not scale or (pole == none and h > 80 * s) { drawn } else {
-    let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
-    let wanted = bw / 1pt / 4 * km-per-pt
-    let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
-    let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
-    let length = km / km-per-pt * 1pt
-    let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
-    let bar = box(height: 14pt, width: length + 30pt, {
-      place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
-      place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
-      place(dx: -2pt, text(7pt, "0"))
-      place(dx: length - 4pt, text(7pt, km-text + " km"))
-    })
-    stack(spacing: 3pt, drawn, pad(left: 2pt, bar))
-  }
   let named-kinds = kinds.enumerate().filter(((_, k)) => k != none)
   // The icons' legend: each label once, its icon
   let icon-keys = ()
@@ -2716,6 +2967,69 @@
   }
 }
 
+// One map (map's, or an inset's): its stages in their order (docs/how-it-works.md), each a
+// function above, what they find handed on in one dictionary (`m`)
+#let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
+  routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
+  names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
+  lang: auto, silent: (:), locator: false, scale: false, parallels: false, hatch: false, shades: none) = context {
+  // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
+  let quiet(kind, name) = name in silent.at(kind, default: ())
+  let lang = map-language(lang, locator, scale, parallels, pole)
+  // The states drawn: a past year's (the past's borders, given by notosaurus-atlas-history's
+  // map), else today's countries; handed to each stage by a function, as the past's borders are
+  // (an argument is hashed at each call, a function's captures once: never the whole atlas)
+  let all = year-borders(year, borders)
+  // (the values' unit, `value-unit`: the map's own `unit` is the length of an atlas unit; the map's
+  // own icons, unless a function of the document's draws them)
+  let m = (lang: lang, quiet: quiet, shades: shades, year: year, pole: pole, past: year != none and year < today-from, s: atlas-scale,
+    states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
+    draw-icon: if icon == auto { atlas-icon } else { icon })
+  // Each name found in the atlas, never guessed
+  m += read-shown(m, countries, regions, groups)
+  m += (zone-sets: read-zones(m, zones))
+  m += area-colours(m)
+  m += read-towns(m, cities, values, points)
+  m += (traced: read-lines(lines))
+  m += read-moving(m, routes, flows)
+  m += route-colours(m)
+  m += find-places(m, rivers, reliefs, waters)
+  // The frame, the projection
+  m += frame-boxes(m, frame)
+  m += frame-extent(m, least)
+  if m.moving and pole == none and not m.framed { m += names-room(m, width, height) }
+  m += map-projection(m, width, height)
+  m += map-clip(m)
+  m += map-page(m)
+  m += map-outlines(m)
+  // The names wanted, then placed
+  m += town-labels(m)
+  m += area-labels(m)
+  m += (curves: flow-curves(m))
+  m += flow-labels(m)
+  m += passed-labels(m, cities, waters, reliefs)
+  m += (wanted: country-labels(m, countries-to-name(m, countries, names)))
+  m += place-names(m, labels)
+  // The shapes, from the back to the front
+  m += map-styles(m, hatch)
+  let drawn = box(width: m.bw, height: m.bh, clip: true, fill: m.water, {
+    draw-land(m)
+    draw-regions(m)
+    draw-zones(m)
+    draw-outlines(m)
+    draw-circles(m)
+    draw-waters(m)
+    if parallels { draw-parallels(m) }
+    draw-routes(m)
+    draw-flows(m)
+    draw-marks(m)
+  })
+  // Around the map: the locator, the scale, the legend
+  let drawn = if not locator or pole != none { drawn } else { add-locator(drawn, m) }
+  let drawn = if not scale or (pole == none and m.h > 80 * m.s) { drawn } else { add-scale(drawn, m) }
+  add-legend(drawn, m)
+}
+
 // The kinds of places asked by their names, each name written on the map unless `labels` says
 // otherwise: `labels` auto (the map's choice: every name, the countries' when two or more are
 // shown), true (every name, the grouped countries' too), false (none), or each kind's, auto,
@@ -2763,6 +3077,30 @@
 // named, at its own scale (an island seen, half a degree around it at least), its cities in it; `insets: false` draws them where they are (the
 // world). Else, and with routes, flows, groups, zones, values, a frame, a year or a pole, one map.
 // `borders`: the past's, given by notosaurus-atlas-history's map (a past year drawn only with them)
+// The largest cities of the map's countries, asked among its cities ((largest: 5), or
+// (largest: 3, each: true) each country's): the atlas's most populated (Natural Earth's
+// POP_MAX), by their names with their country ("Lyon, FR": never a homonym), in their order
+#let largest-cities(asked, codes) = {
+  let form = "the largest cities are (largest: 5), or (largest: 3, each: true) each country's: how many of the map's countries'"
+  for key in asked.keys() {
+    if key not in ("largest", "each") { panic(form + ", not " + repr(key)) }
+  }
+  let n = asked.largest
+  let each = asked.at("each", default: false)
+  if type(n) != int or n < 1 or type(each) != bool { panic(form + ", not " + repr(asked)) }
+  if codes.len() == 0 {
+    panic("the largest cities are the map's countries': name them (countries, groups or zones), or name the cities")
+  }
+  let theirs = atlas.cities.filter(c => c.c in codes).sorted(key: c => -c.p)
+  let first(cs) = cs.slice(0, calc.min(n, cs.len()))
+  let picked = if each { codes.map(code => first(theirs.filter(c => c.c == code))).join(default: ()) } else { first(theirs) }
+  // (its English name, one of its six the map writes in the document's language; else its first)
+  picked.map(c => {
+    let en = c.ln.at(languages.position(l => l == "en"), default: -1)
+    c.n.at(if en >= 0 { en } else { 0 }) + ", " + short-code(c.c)
+  })
+}
+
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, locator: false, scale: false, parallels: false, print: "colour", icon-set: auto,
@@ -2819,7 +3157,21 @@
   }
   let countries = if type(countries) == str { (countries,) } else { countries }
   let regions = if type(regions) == str { (regions,) } else { regions }
-  let cities = if type(cities) == str { (cities,) } else { cities }
+  // (the largest cities asked: (largest: 5) alone or among the cities named, those of the
+  // countries shown, grouped or in a zone; today's countries': a past year's map names its own)
+  let largest(item) = type(item) == dictionary and "largest" in item
+  let cities = if largest(cities) { (cities,) } else if type(cities) == str { (cities,) } else { cities }
+  if cities.any(largest) {
+    if year != none and year < today-from {
+      panic("the largest cities are today's countries': on a map of " + str(year) + ", name the cities")
+    }
+    let listed(v) = if type(v) in (str, dictionary) { (v,) } else { v }
+    let of-each(v) = (if type(v) == dictionary { (v,) } else { v }).map(g => listed(g.at("countries", default: ()))).join(default: ())
+    let named = countries + of-each(groups) + of-each(zones)
+    let codes = named.map(n => if type(n) == dictionary { n.at("name", default: none) } else { n }).filter(n => type(n) == str)
+      .map(n => { let c = country-code(n); if c != none { (c,) } else { area-codes(n) } }).filter(c => c != none).join(default: ()).dedup()
+    cities = cities.map(c => if largest(c) { largest-cities(c, codes) } else { (c,) }).join(default: ())
+  }
   // (one river, relief or water by its name alone, as one country: rivers: "Loire")
   let (rivers, reliefs, waters) = (rivers, reliefs, waters).map(v => if type(v) == str { (v,) } else { v })
   let read = read-labels(labels, (countries: countries, cities: cities, regions: regions, rivers: rivers,

@@ -196,6 +196,19 @@ write `"Minsk, BY"` if that one is meant. A neighbour's city stays (London or Ge
 France), and on a map of no country any city is found. A city the atlas lacks stops the map too
 (@refusals); a place it lacks altogether can still be drawn by its coordinates (@points).
 
+The largest cities need no names: `(largest: 5)` draws the atlas's five most populated of the
+map's countries (shown, grouped or in a zone), `(largest: 3, each: true)` each one's three. It
+goes alone (`cities: (largest: 5)`) or among cities named (`cities: ("Brest", (largest: 4))`), a
+city both named and among the largest drawn once. A map of a past year names its cities.
+
+#example(```typ
+#map(
+  countries: ("Spain", "Portugal"),
+  cities: (largest: 3, each: true),
+  width: 6cm,
+)
+```)
+
 == Regions <regions>
 
 #parameter("regions") colours regions of the countries shown. A region is one of a country's
@@ -825,7 +838,7 @@ in #link(history-manual)[its manual].
   columns: (auto, 1fr, auto),
   table.header[Parameter][Takes][See],
   [`countries`], [names or ISO codes; a part of the world], [@countries],
-  [`cities`], [names, former names, `"Name, Country"`], [@cities],
+  [`cities`], [names, former names, `"Name, Country"`; `(largest: 5, each: true)`], [@cities],
   [`regions`], [regions of the countries shown], [@regions],
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
   [`groups`], [`(legend, countries, regions, colour)`], [@groups],
