@@ -1201,7 +1201,7 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), locator: false, scale: false, parallels: false, hatch: false) = context {
+  lang: auto, silent: (:), locator: false, scale: false, parallels: false, hatch: false, shades: none) = context {
   if type(locator) != bool { panic("locator is true (a small map of where the map lies, in a corner) or false, not " + repr(locator)) }
   if type(scale) != bool { panic("scale is true (a scale bar in kilometres under the map) or false, not " + repr(scale)) }
   if type(parallels) != bool { panic("parallels is true (the equator, the tropics and the polar circles the map crosses) or false, not " + repr(parallels)) }
@@ -1251,6 +1251,46 @@
   shown += as-country.map(n => country-code(n)).filter(c => c not in shown)
   let regions = regions.filter(n => n not in as-country)
   let sets = read-groups(groups, all: all, year: if past { year }, history: history)
+  // Shades (a choropleth: values by country or region, map's checked them, their classes'
+  // bounds): each class drawn as a group of its own, after the groups, in its shade (light to
+  // dark; greys in black and white), never one of the groups' colours
+  let groups-n = sets.len()
+  let shade-written(v) = {
+    let t = if type(v) == float and v == calc.round(v) { str(int(v)) } else { str(v) }
+    if text.lang in comma-languages { t.replace(".", ",") } else { t }
+  }
+  if shades != none {
+    let b = shades.breaks
+    let k = b.len() + 1
+    let members = range(k).map(_ => (countries: (), names: (), regions: ()))
+    let held = sets.map(g => g.countries).join(default: ())
+    for (name, v) in shades.values {
+      let j = b.filter(x => v >= x).len()
+      let code = country-code(name, all: all)
+      if code == none and past { code = find-country(name, all: all, year: year, history: history) }
+      if code != none {
+        if code in held { panic("\"" + name + "\" is in a group and has a shade: one or the other") }
+        members.at(j).countries.push(code)
+        members.at(j).names.push(name)
+      } else if region-of(name, shown) != none {
+        members.at(j).regions.push(name)
+      } else {
+        // (neither: the country's refusal, saying what it has nearest; a region, its country shown)
+        let _ = find-country(name, all: all, year: if past { year }, history: history)
+      }
+    }
+    let label(j) = if k == 1 { shade-written(shades.values.values().first()) } else if j == 0 { "< " + shade-written(b.first()) } else if j == k - 1 {
+      "≥ " + shade-written(b.last())
+    } else { shade-written(b.at(j - 1)) + " – " + shade-written(b.at(j)) }
+    let shade-of(j) = {
+      let t = j / calc.max(1, k - 1) * 100%
+      if hatch { luma(int(235 - 170 * j / calc.max(1, k - 1))) } else {
+        rgb(color.mix((rgb("#fde9c4"), 100% - t), (rgb("#9a2418"), t), space: oklab))
+      }
+    }
+    sets += members.enumerate().map(((j, m)) => (name: label(j), countries: m.countries, names: m.names,
+      regions: m.regions, ruled: (), colour: none, shade: shade-of(j)))
+  }
   let grouped = sets.map(g => g.countries).join(default: ())
   // Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
   // megalopolis, a basin), made of the countries or regions it covers, or spanning a few
@@ -1279,16 +1319,16 @@
       regions: listed("regions"), places: listed("places"), around: unwrapped(around.map(q => geo(q, "the zone \"" + z.name + "\""))),
       colour: colour-of(z.at("colour", default: none), "the zone \"" + z.name + "\""))
   })
-  if sets.len() + zone-sets.len() > palette.len() {
+  if groups-n + zone-sets.len() > palette.len() {
     panic("at most " + str(palette.len()) + " groups and zones on a map, one colour each: join some")
   }
   // Their colours: each group's and zone's asked, then the groups' others in the palette's
   // order, the zones' others the blues and purple first (an orange zone over an orange group
   // is never told apart)
   let area-colours = colours-for(
-    sets.map(g => (g.colour, "the group \"" + g.name + "\"", range(palette.len())))
+    sets.slice(0, groups-n).map(g => (g.colour, "the group \"" + g.name + "\"", range(palette.len())))
       + zone-sets.map(z => (z.colour, "the zone \"" + z.name + "\"", (1, 3, 2, 4, 0, 5, 6, 7))))
-  let group-colours = area-colours.slice(0, sets.len())
+  let group-colours = area-colours.slice(0, groups-n)
   if past and zone-sets.any(z => z.regions.len() > 0) {
     panic("no regions on a map of a past year: the atlas's regions are today's; its states only")
   }
@@ -2249,10 +2289,10 @@
   )
   let water = rgb("#e8f1f8")
   // (a group's: i its place among the groups, its colour group-colours')
-  let tint(i) = if hatch { hatched(group-colours.at(i)) } else { palette.at(group-colours.at(i)).lighten(35%) }
+  let tint(i) = if i >= groups-n { sets.at(i).shade } else if hatch { hatched(group-colours.at(i)) } else { palette.at(group-colours.at(i)).lighten(35%) }
   // A zone's colours: its own asked, else those the groups leave, the blues and purple first
   // (an orange zone would read as a relief's tint): area-colours'
-  let zone-colours = area-colours.slice(sets.len())
+  let zone-colours = area-colours.slice(groups-n)
   let zone-ink(i) = if hatch { black } else { palette.at(zone-colours.at(i)).darken(20%) }
   let zone-tint(i) = if hatch { hatched(zone-colours.at(i), background: none) } else {
     palette.at(zone-colours.at(i)).transparentize(60%)
@@ -2398,7 +2438,7 @@
       let apart = grouped-parts.enumerate().all(((m, (c, j))) => m == n or j != i or not touches(grown, c))
       if apart and near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt {
         let (x, y) = page(((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2))
-        place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + palette.at(group-colours.at(i)).darken(20%)))
+        place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + if i >= groups-n { sets.at(i).shade.darken(20%) } else { palette.at(group-colours.at(i)).darken(20%) }))
       }
     }
     for l in lands {
@@ -2635,7 +2675,12 @@
     })
     // (a pattern's sample larger: two of its lines seen at least)
     let (sw, sh) = if hatch { (14pt, 11pt) } else { (10pt, 7pt) }
-    let keys = sets.enumerate().map(((i, g)) => key(box(width: sw, height: sh, fill: tint(i), stroke: 0.5pt + luma(110)), g.name))
+    // (the shades first, the map's subject: their unit, then each class, light to dark)
+    // (each its own key: a long legend goes on to the next line)
+    let keys = if shades == none { () } else {
+      (box(text(8pt, shades.unit + ":")),) + range(groups-n, sets.len()).map(i => key(box(width: sw, height: sh, fill: tint(i), stroke: 0.5pt + luma(110)), sets.at(i).name))
+    }
+    keys += sets.slice(0, groups-n).enumerate().map(((i, g)) => key(box(width: sw, height: sh, fill: tint(i), stroke: 0.5pt + luma(110)), g.name))
     keys += trips.enumerate().map(((i, t)) => key(arrow(ink(i), 1.5pt, if t.by == "land" { "dashed" } else { none }), t.name))
     keys += named-kinds.map(((i, k)) => key(arrow(ink(trips.len() + i), 2pt, none), k))
     keys += zone-sets.enumerate().map(((i, z)) => key(box(width: sw, height: sh, fill: zone-tint(i),
@@ -2721,7 +2766,7 @@
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, locator: false, scale: false, parallels: false, print: "colour", icon-set: auto,
-  width: 8cm, height: 7cm, lang: auto, borders: none) = {
+  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none) = {
   if print not in ("colour", "bw") {
     panic("print is \"colour\" or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
   }
@@ -2736,6 +2781,42 @@
     if type(circles.values) != dictionary { panic(circle-form + "; values not " + repr(circles.values)) }
     (circles.values, circles.unit)
   }
+  // Shades (a choropleth): each country's or region's value, their unit as the legend writes
+  // it, in classes: `breaks` their bounds (the lesson's: 50, 100, 200), else `classes` (4 by
+  // default) of about as many places each, their bounds rounded to two figures
+  let shade-form = "shades is (values: (\"France\": 120, \"Spain\": 94), unit: \"inhabitants per km²\"): each country's or region's value, and their unit as the legend writes it; classes: 2 to 6 (4 by default), or breaks: (50, 100, 200), the classes' bounds"
+  let shades = if shades == none { none } else {
+    if type(shades) != dictionary or "values" not in shades or "unit" not in shades { panic(shade-form) }
+    for key in shades.keys() {
+      if key not in ("values", "unit", "classes", "breaks") { panic("shades holds values, a unit, classes or breaks, not \"" + key + "\"") }
+    }
+    let vals = shades.values
+    if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
+      panic(shade-form + "; values not " + repr(vals))
+    }
+    if type(shades.unit) not in (str, content) { panic(shade-form + "; unit not " + repr(shades.unit)) }
+    let breaks = shades.at("breaks", default: none)
+    if breaks == none {
+      let k = shades.at("classes", default: 4)
+      if type(k) != int or k < 2 or k > 6 { panic(shade-form + "; classes not " + repr(k)) }
+      // (a bound rounded to two figures: 1234 → 1200, 0.0456 → 0.046)
+      let nice(x) = if x == 0 { 0 } else {
+        let d = calc.floor(calc.log(calc.abs(x)))
+        calc.round(x / calc.pow(10.0, d - 1)) * calc.pow(10.0, d - 1)
+      }
+      let sorted = vals.values().sorted()
+      let n = sorted.len()
+      // (the lowest class never empty, a bound never twice)
+      breaks = range(1, k).map(j => nice(sorted.at(calc.min(n - 1, calc.floor(j * n / k))))).dedup().filter(x => x > sorted.first())
+    } else {
+      if "classes" in shades { panic("shades takes classes or breaks, not both") }
+      if (type(breaks) != array or breaks.len() < 1 or breaks.len() > 5 or breaks.any(x => type(x) not in (int, float))
+        or range(1, breaks.len()).any(j => breaks.at(j) <= breaks.at(j - 1))) {
+        panic(shade-form + "; breaks (one to five numbers, rising) not " + repr(breaks))
+      }
+    }
+    (values: vals, unit: shades.unit, breaks: breaks)
+  }
   let countries = if type(countries) == str { (countries,) } else { countries }
   let regions = if type(regions) == str { (regions,) } else { regions }
   let cities = if type(cities) == str { (cities,) } else { cities }
@@ -2749,11 +2830,11 @@
   }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
-    lang: lang, silent: read.silent, parallels: parallels, hatch: print == "bw")
+    lang: lang, silent: read.silent, parallels: parallels, hatch: print == "bw", shades: shades)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, width: width, height: height, locator: locator, scale: scale)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
-    or values != (:) or frame != none) { return whole() }
+    or values != (:) or frame != none or shades != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
   // Far: a country's part ("t"), or a land it holds ("o") whose frame lies farther than 3° from
   // the country's (the Faroes, not Jersey), the country shown too; asked in countries, or in
