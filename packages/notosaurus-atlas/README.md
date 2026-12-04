@@ -181,13 +181,13 @@ place is that place alone: `countries: "France"`.
 | `regions` | ISO 3166-2 codes (`"FR-BRE"`) or names of a shown country's first-level divisions (a US state, a French département) or their groups (a French région, a UK nation) | coloured |
 | `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands; oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas; a ring when too small to see |
 | `groups` | `(legend: …, countries: …, regions: …, colour: "blue")`; at most 8 groups and zones together | each in its own colour (`colour`: one of the 8 named, else the next left), in the legend |
-| `zones` | `(legend: …, countries: …, regions: …, places: …, around: …, colour: "pink")` | an outlined, tinted area, in the legend |
+| `zones` | `(legend: …, countries: …, regions: …, places: …, around: …, shape: json("area.geojson"), colour: "pink")` | an outlined, tinted area (`shape`: a GeoJSON of one's own, its polygons and holes), in the legend |
 | `circles` | `(values: ("Tokyo": 37.4, …), unit: "million people")`, your numbers or `population(…)`'s | proportional circles on the cities, their unit in the legend |
 | `shades` | `(values: ("France": 119, …), unit: "inhabitants per km²", classes: 4, breaks: (50, 100))`, a country's or a region's value each | a choropleth: each in its class's shade, light to dark (greys in black and white), the classes' bounds and the unit in the legend |
 | `routes` | `(legend: …, places: (…), by: "sea" or "land", colour: "red")` | an arrowed line; by sea it finds its way over the water |
 | `flows` | `(from: …, to: …, legend: …, value: …, label: …, colour: "green")`, an end of several places `(places: (…), name: "…")` | curved arrows, one colour for each legend, as wide as their value, the label written on them |
 | `points` | `(at: "Rouen" or (lat, lon), name: …, icon: "harbor", legend: …)` | a dot and its name (a place's, or `name` by coordinates), or an icon, in the legend |
-| `lines` | `(name: …, through: ((lat, lon), …), style: "wall")` | a line through its points, in the legend |
+| `lines` | `(name: …, through: ((lat, lon), …), shape: json("way.geojson"), style: "wall")` | a line through its points (or a GeoJSON's lines, `shape` in place of `through`), in the legend |
 | `frame` | a continent, a part of the world, a country, a region, a sea | the map cut to it |
 | `pole` | `"north"` or `"south"` | a map centred on the pole |
 | `labels` | `auto`, `true`, `false`, `"numbers"`, or each kind's `(countries: …, cities: …, regions: …, rivers: …, reliefs: …, waters: …)`, each `auto`, `true`, `false` or `"numbers"` | the names written: `auto` the map's choice (the countries' when two or more are shown), `true` all (the grouped countries' too), `false` none, `"numbers"` a number in place of each name (an exercise's map); one place's, asked among its kind's as `(name: "Po", label: false)` or `label: 2` |
