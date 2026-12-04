@@ -375,6 +375,26 @@ def test_an_empire_holds_its_dominions():
         assert states[code].get("o") == britain, (dominion, states[code].get("o"))
 
 
+@pytest.mark.parametrize("year", [1914, 1925, 1942, 1946, 1950, 1960])
+@pytest.mark.parametrize("land", ["Canada", "Union sud-africaine", "Australie", "Nouvelle-Zélande"])
+def test_a_dominion_leaves_its_empire(tmp_path, year, land):
+    """The British Empire of 1960 drew Canada and the Union of South Africa as British:
+    OpenHistoricalMap gives them a colony_of until 1982 and 1961. A dominion is its empire's
+    until the year it left it (1948), never after, whatever OpenHistoricalMap says; on a map
+    of the empire (`empire: "Royaume-Uni"`) as on the state's own ruler."""
+    british = year <= 1948
+    owner = f'all.at(find-country("{land}", all: all, year: {year})).at("o", default: none)'
+    ruler = f'find-country("Royaume-Uni", all: all, year: {year})'
+    expression = f"{{ let all = year-borders({year}, past-borders); {owner} == {ruler} }}"
+    assert _atlas_value(tmp_path, expression) == british
+    group = (
+        f"{{ let all = year-borders({year}, past-borders); "
+        f'read-groups(((legend: "E", empire: "Royaume-Uni"),), all: all, year: {year}).at(0).countries'
+        f'.contains(find-country("{land}", all: all, year: {year})) }}'
+    )
+    assert _atlas_value(tmp_path, group) == british
+
+
 @pytest.mark.parametrize(
     ("name", "year"),
     [
