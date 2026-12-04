@@ -2134,3 +2134,56 @@ def test_a_colour_not_the_palettes_or_asked_twice_said(asked, said):
     refused, said."""
     with pytest.raises(Refused, match=said):
         compile_svg(f"#map({asked})")
+
+
+def test_the_largest_cities_of_the_maps_countries():
+    """cities: (largest: n): the atlas's n most populated of the map's countries (shown, grouped
+    or in a zone), each named in the document's language, alone or among cities named; `each`:
+    n of each country's."""
+    folder, _ = _atlas_folder()
+    cities = read_data(folder / "atlas.json")["cities"]
+    biggest = lambda code, n: sorted((c for c in cities if c["c"] == code), key=lambda c: -c["p"])[:n]  # noqa: E731
+    five = compile_svg('#set text(lang: "fr")\n#map(countries: "France", cities: (largest: 5))')
+    # (the same map as those five named by hand, in the document's language)
+    by_hand = ", ".join(f'"{c["k"][-1].upper()}"' for c in biggest("FRA", 5))  # (their Wikidata items)
+    assert len(_labels(five)) == 5
+    assert five == compile_svg(f'#set text(lang: "fr")\n#map(countries: "France", cities: ({by_hand}))')
+    # Among cities named, and a city named that is one of them drawn once
+    among = compile_svg('#map(countries: "France", cities: ("Brest", (largest: 3), "Paris"))')
+    assert len(_labels(among)) == 4
+    # Each country's: two countries, two each; grouped countries' too
+    each = compile_svg('#map(countries: ("France", "Spain"), cities: (largest: 2, each: true))')
+    assert len(_labels(each)) == 4 + 2  # (the two countries' names too)
+    grouped = compile_svg(
+        '#map(groups: ((legend: "G", countries: "Italy"),), cities: (largest: 3), labels: (countries: false))'
+    )
+    assert len(_labels(grouped)) == 3
+
+
+@pytest.mark.parametrize(
+    ("asked", "said"),
+    [
+        ("cities: (largest: 5)", r"the largest cities are the map's countries'"),
+        ('countries: "France", cities: (largest: 0)', r"\(largest: 5\), or \(largest: 3, each: true\)"),
+        ('countries: "France", cities: (largest: 5, of: "Spain")', r"not .of."),
+    ],
+)
+def test_the_largest_cities_wrongly_asked_said(asked, said):
+    with pytest.raises(Refused, match=said):
+        compile_svg(f"#map({asked})")
+
+
+def test_the_largest_cities_on_a_past_years_map_said():
+    """A past year's map: the largest cities are today's countries', refused, said (its cities
+    named)."""
+    with pytest.raises(Refused, match=r"on a map of 1914, name the cities"):
+        compile_svg('#map(year: 1914, countries: "France", cities: (largest: 3))', past=True)
+
+
+def test_the_largest_cities_written_in_the_documents_language():
+    """The largest cities' names, chosen by the map, written in the document's language as a
+    city named is: Sevilla in German, never the name it was found by (Séville)."""
+    spain = '#set text(lang: "{}")\n#map(countries: "Spain", cities: (largest: 3))'
+    by_hand = '#set text(lang: "{}")\n#map(countries: "Spain", cities: ("Madrid", "Barcelona", "Seville"))'
+    for lang in ("de", "en", "fr"):
+        assert compile_svg(spain.format(lang)) == compile_svg(by_hand.format(lang)), lang
