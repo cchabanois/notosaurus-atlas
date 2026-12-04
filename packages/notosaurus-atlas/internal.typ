@@ -1363,17 +1363,51 @@
 // Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
 // megalopolis, a basin), made of the countries or regions it covers, or spanning a few
 // cities; outlined and tinted over the map, its name in the legend
+// A shape of one's own (a range, a site, a zone of the lesson), as GeoJSON gives it (the
+// document reads its file: json("range.geojson")): a FeatureCollection, a Feature or a
+// geometry, its parts of the kinds `kinds` asked ("Polygon"…): (kind, coordinates) each
+#let geojson-parts(g, what, kinds) = {
+  let form = (what + ": a shape is GeoJSON, json(\"….geojson\"): a FeatureCollection, a Feature or a geometry ("
+    + kinds.join(", ") + "), longitudes then latitudes in degrees")
+  if type(g) != dictionary or "type" not in g { panic(form + "; not " + repr(g).slice(0, calc.min(80, repr(g).len()))) }
+  if g.type == "FeatureCollection" {
+    g.at("features", default: ()).map(f => geojson-parts(f, what, kinds)).join(default: ())
+  } else if g.type == "Feature" {
+    let geometry = g.at("geometry", default: none)
+    if geometry == none { () } else { geojson-parts(geometry, what, kinds) }
+  } else if g.type == "GeometryCollection" {
+    g.at("geometries", default: ()).map(x => geojson-parts(x, what, kinds)).join(default: ())
+  } else if g.type in kinds {
+    ((g.type, g.coordinates),)
+  } else {
+    panic(form + "; not a " + repr(g.type))
+  }
+}
+// A GeoJSON position (longitude, latitude) as the atlas keeps points
+#let geojson-point(q, what) = {
+  if type(q) != array or q.len() < 2 { panic(what + ": a GeoJSON position is (longitude, latitude), not " + repr(q)) }
+  geo((q.at(1), q.at(0)), what)
+}
+// A shape's polygons: each its rings, the outer first then its holes, the atlas's points
+#let geojson-polygons(g, what) = geojson-parts(g, what, ("Polygon", "MultiPolygon")).map(((kind, c)) =>
+  if kind == "Polygon" { (c,) } else { c }).join(default: ()).map(polygon => polygon.map(ring =>
+    unwrapped(ring.map(q => geojson-point(q, what))))).filter(polygon => polygon.len() > 0 and polygon.first().len() >= 3)
+// A shape's lines: each its points
+#let geojson-lines(g, what) = geojson-parts(g, what, ("LineString", "MultiLineString")).map(((kind, c)) =>
+  if kind == "LineString" { (c,) } else { c }).join(default: ()).map(line =>
+    unwrapped(line.map(q => geojson-point(q, what)))).filter(line => line.len() >= 2)
+
 #let read-zones(m, zones) = {
   let (past, year, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
   let zones = if type(zones) == dictionary { (zones,) } else { zones }
   let zone-sets = zones.map(z => {
     if type(z) != dictionary or "legend" not in z {
-      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), colour: \"…\"): what the legend says of it, what it covers, its colour if the lesson says one")
+      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), colour: \"…\"): what the legend says of it, what it covers, its colour if the lesson says one")
     }
     for key in z.keys() {
-      if key not in ("legend", "countries", "regions", "places", "around", "colour") {
-        panic("a zone holds a legend, countries, regions, places, around and a colour, not \"" + key + "\"")
+      if key not in ("legend", "countries", "regions", "places", "around", "shape", "colour") {
+        panic("a zone holds a legend, countries, regions, places, around, a shape and a colour, not \"" + key + "\"")
       }
     }
     let z = z + (name: z.legend)
@@ -1383,12 +1417,14 @@
     if type(around) != array or (around.len() > 0 and around.len() < 3) {
       panic("the zone \"" + z.name + "\": around is its outline, three points (latitude, longitude) at least")
     }
-    if listed("countries").len() + listed("regions").len() + listed("places").len() + around.len() == 0 {
-      panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around)")
+    // (shape: its own outline, GeoJSON's polygons, holes and all)
+    let shape = if "shape" in z { geojson-polygons(z.shape, "the zone \"" + z.name + "\"") } else { () }
+    if listed("countries").len() + listed("regions").len() + listed("places").len() + around.len() + shape.len() == 0 {
+      panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around, or a shape of polygons)")
     }
     (name: z.name, countries: listed("countries").map(n => find-country(n, all: all, year: if past { year }, history: history)),
       regions: listed("regions"), places: listed("places"), around: unwrapped(around.map(q => geo(q, "the zone \"" + z.name + "\""))),
-      colour: colour-of(z.at("colour", default: none), "the zone \"" + z.name + "\""))
+      shape: shape, colour: colour-of(z.at("colour", default: none), "the zone \"" + z.name + "\""))
   })
   zone-sets
 }
@@ -1480,21 +1516,29 @@
 #let read-lines(asked-lines) = {
   let asked-lines = if type(asked-lines) == dictionary { (asked-lines,) } else { asked-lines }
   let traced = asked-lines.map(l => {
-    if type(l) != dictionary or "through" not in l {
-      panic("a line is (name: \"…\", through: ((latitude, longitude), …), style: \"wall\"): its name, its points in their order, its style")
+    if type(l) != dictionary or ("through" not in l and "shape" not in l) {
+      panic("a line is (name: \"…\", through: ((latitude, longitude), …), style: \"wall\"): its name, its points in their order, its style; or its shape, json(\"….geojson\"), in place of through")
     }
     for key in l.keys() {
-      if key not in ("name", "through", "style") { panic("a line holds a name, through and a style, not \"" + key + "\"") }
+      if key not in ("name", "through", "shape", "style") { panic("a line holds a name, through or a shape, and a style, not \"" + key + "\"") }
     }
+    if "through" in l and "shape" in l { panic("a line goes through its points or has a shape, not both") }
     let style = l.at("style", default: "line")
     if style not in line-styles {
       panic("a line's style is " + line-styles.keys().map(repr).join(", ") + ", not " + repr(style))
     }
+    let name = l.at("name", default: none)
+    // (a shape: GeoJSON's lines, each a line of that style, the legend naming the first)
+    if "shape" in l {
+      let parts = geojson-lines(l.shape, "the line " + repr(name))
+      if parts.len() == 0 { panic("the line " + repr(name) + "'s shape holds no line of two points") }
+      return parts.enumerate().map(((i, at)) => (name: if i == 0 { name }, style: style, at: at))
+    }
     if type(l.through) != array or l.through.len() < 2 { panic("a line goes through two points (latitude, longitude) at least") }
     // (each point on the side of the 180th meridian nearest the one before: a line across the
     // Pacific the short way, as a way is)
-    (name: l.at("name", default: none), style: style, at: unwrapped(l.through.map(q => geo(q, "the line " + repr(l.at("name", default: none))))))
-  })
+    ((name: name, style: style, at: unwrapped(l.through.map(q => geo(q, "the line " + repr(name))))),)
+  }).join(default: ())
   traced
 }
 
@@ -1631,6 +1675,7 @@
     boxes += z.countries.map(code => all.at(code).f) + zas.map(a => region(a).b)
     boxes += zts.map(c => (c.x, c.y, c.x, c.y))
     boxes += z.around.map(((x, y)) => (x, y, x, y))
+    boxes += z.shape.map(polygon => bounds(polygon))
   }
   // Every line framed whole
   for l in traced { boxes += l.at.map(((x, y)) => (x, y, x, y)) }
@@ -2615,6 +2660,12 @@
       place(polygon(fill: zone-tint(i), stroke: line, ..outline))
     }
     if z.around.len() >= 3 { place(polygon(fill: zone-tint(i), stroke: line, ..shape-page(curved(z.around)))) }
+    // (its shape: each polygon with its holes, one path, the holes left out)
+    for polygon in z.shape {
+      let rings = polygon.map(r => shape-page(curved(r)))
+      place(curve(fill: zone-tint(i), fill-rule: "even-odd", stroke: line,
+        ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
+    }
   }
 }
 
@@ -2887,21 +2938,37 @@
 // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
 // width, true along the meridians and at the frame's middle latitude (none on a map taller
 // than 80° of latitude, the world's: no one scale holds there)
-#let add-scale(drawn, m) = {
+// The north arrow: an arrowhead, its left half black, pointing up, an N above it (the same
+// letter in the page's six languages); the map's north is up wherever it is not centred on a pole
+#let north-arrow = box(width: 10pt, height: 22pt, {
+  place(dx: 5pt - 2.5pt, text(7pt, weight: "bold", "N"))
+  place(dy: 9pt, polygon(fill: black, stroke: 0.5pt + black, (5pt, 0pt), (0pt, 12pt), (5pt, 9pt)))
+  place(dy: 9pt, polygon(fill: white, stroke: 0.5pt + black, (5pt, 0pt), (10pt, 12pt), (5pt, 9pt)))
+})
+
+// Under the map: its scale bar (`scale`, left), its north arrow (`north`, right)
+#let add-scale(drawn, m, scale: true, north: false) = {
   let (s, unit, bw, ..) = m
-  let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
-  let wanted = bw / 1pt / 4 * km-per-pt
-  let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
-  let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
-  let length = km / km-per-pt * 1pt
-  let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
-  let bar = box(height: 14pt, width: length + 30pt, {
-    place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
-    place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
-    place(dx: -2pt, text(7pt, "0"))
-    place(dx: length - 4pt, text(7pt, km-text + " km"))
-  })
-  stack(spacing: 3pt, drawn, pad(left: 2pt, bar))
+  let bar = if scale {
+    let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
+    let wanted = bw / 1pt / 4 * km-per-pt
+    let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
+    let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
+    let length = km / km-per-pt * 1pt
+    let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
+    let bar = box(height: 14pt, width: length + 30pt, {
+      place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
+      place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
+      place(dx: -2pt, text(7pt, "0"))
+      place(dx: length - 4pt, text(7pt, km-text + " km"))
+    })
+    bar
+  } else { none }
+  // (the scale alone as ever, under the map's left edge)
+  if not north { return stack(spacing: 3pt, drawn, pad(left: 2pt, bar)) }
+  let row = grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
+    if bar == none { [] } else { pad(left: 2pt, bar) }, if north { pad(right: 2pt, north-arrow) } else { [] })
+  stack(spacing: 3pt, drawn, block(width: bw, row))
 }
 
 // The legend under the map, when it has anything to say (add-legend's keys); the map alone else
@@ -2981,7 +3048,11 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, parallels: false, hatch: false, shades: none) = context {
+  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, hatch: false, shades: none) = context {
+  if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
+  if north and pole != none {
+    panic("a map centred on a pole has no one north (it lies toward the pole, or away from it): north: false")
+  }
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
   // (a place asked marked: its number or letter in a white box, in place of its name, always
@@ -3043,7 +3114,9 @@
   })
   // Around the map: the locator, the scale, the legend
   let drawn = if not locator or pole != none { drawn } else { add-locator(drawn, m) }
-  let drawn = if not scale or (pole == none and m.h > 80 * m.s) { drawn } else { add-scale(drawn, m) }
+  // (a scale on a map of less than 80° of latitude, or centred on a pole; a north arrow asked)
+  let scaled = scale and not (pole == none and m.h > 80 * m.s)
+  let drawn = if not scaled and not north { drawn } else { add-scale(drawn, m, scale: scaled, north: north) }
   add-legend(drawn, m)
 }
 
@@ -3142,7 +3215,7 @@
 
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
-  labels: auto, insets: true, locator: false, scale: false, parallels: false, print: "colour", icon-set: auto,
+  labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, print: "colour", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none) = {
   if print not in ("colour", "bw") {
     panic("print is \"colour\" or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
@@ -3224,7 +3297,7 @@
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
-    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale)
+    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
     or values != (:) or frame != none or shades != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
@@ -3298,7 +3371,7 @@
     place-homes(waters, "waters.json", "water"))
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
-    locator: locator, scale: scale, rivers: in-place(rivers, river-homes, none),
+    locator: locator, scale: scale, north: north, rivers: in-place(rivers, river-homes, none),
     reliefs: in-place(reliefs, relief-homes, none), waters: in-place(waters, water-homes, none))
   let columns = calc.min(far.len(), 3)
   let gutter = 4pt

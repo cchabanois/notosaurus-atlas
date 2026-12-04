@@ -158,7 +158,11 @@ class Step(Node):
         return pickle.loads(self._bytes)
 
     def make(self) -> bytes:
-        return pickle.dumps(self._function(*(i.get() for i in self._inputs), **self._params), protocol=_PICKLE)
+        inputs = [i.get() for i in self._inputs]  # (read or made first: not counted in its time)
+        started = time.monotonic()
+        made = pickle.dumps(self._function(*inputs, **self._params), protocol=_PICKLE)
+        self._cache.seconds[self.name] = time.monotonic() - started
+        return made
 
 
 class Cache:
@@ -168,6 +172,7 @@ class Cache:
     def __init__(self, folder: Path | None, salt: str = "", root: Path | None = None):
         self.folder, self.salt, self.root = folder, salt, root
         self.made: list[str] = []  # the steps made this time, by their names
+        self.seconds: dict[str, float] = {}  # each one's own time (not its inputs')
         self.kept: list[str] = []  # and those read back
         self._codes: dict[int, str] = {}
         self._hashes: dict[str, list] = {}

@@ -3944,7 +3944,9 @@ def build(
         for year, step in states.items()
     }
     write_archives(((PRESENT, present), (PAST, past))[: 1 if present_only else 2])
-    print(f"Steps made: {', '.join(cache.made) or 'none'}; kept: {len(cache.kept)}")
+    # (each step made with its own time: where a build's time goes)
+    made = ", ".join(f"{name} {cache.seconds.get(name, 0):.0f} s" for name in cache.made)
+    print(f"Steps made: {made or 'none'}; kept: {len(cache.kept)}")
     # (what it read, for the sources' release: tools/atlas_sources.py publish)
     sources.write_used(TARGET / "sources.json")
 

@@ -2330,3 +2330,108 @@ def test_shades_wrongly_asked_said(shades, said):
 def test_a_country_both_grouped_and_shaded_said():
     with pytest.raises(Refused, match=r".France. is in a group and has a shade"):
         compile_svg('#map(groups: ((legend: "G", countries: "France"),), shades: (values: ("France": 1), unit: "u"))')
+
+
+def _geojson(value: dict) -> str:
+    """A GeoJSON object as a document reads it from its file (json(bytes(…)))."""
+    import json
+
+    return "json(bytes(" + json.dumps(json.dumps(value)) + "))"
+
+
+def _dashed_path_length(svg: str) -> float:
+    """How long every dashed path is (a zone's outline, its legend's sample: 34pt), whatever
+    its segments (h, v, l)."""
+    total = 0.0
+    for d in re.findall(r'<path[^>]*stroke-dasharray="[^"]*"[^>]*\sd="([^"]+)"', svg):
+        for kind, a, b in re.findall(r"([hvl]) ([-\d.]+)(?: ([-\d.]+))?", d):
+            total += abs(float(a)) if kind in "hv" else (float(a) ** 2 + float(b) ** 2) ** 0.5
+    return total
+
+
+TEXT_POINT = {"type": "Polygon", "coordinates": [[["a", 1], [2, 2], [3, 3]]]}
+SQUARE = [[5.5, 43.5], [7.5, 43.5], [7.5, 45.5], [5.5, 45.5], [5.5, 43.5]]
+HOLE = [[6.2, 44.2], [6.8, 44.2], [6.8, 44.8], [6.2, 44.8], [6.2, 44.2]]
+
+
+def test_a_zone_of_ones_own_shape_geojson_holes_and_parts():
+    """zones' shape: a GeoJSON of one's own (a range, a site), as the document reads it from its
+    file: tinted and outlined dashed as a zone, a hole left out (its edge outlined too), each
+    part of a MultiPolygon, a Feature's or a FeatureCollection's; the map framed on it."""
+    zone = lambda shape: compile_svg(  # noqa: E731
+        f'#map(countries: "France", zones: ((legend: "Z", shape: {_geojson(shape)}),), labels: false)'
+    )
+    square = zone({"type": "Polygon", "coordinates": [SQUARE]})
+    holed = zone({"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [SQUARE, HOLE]}})
+    two = zone(
+        {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "MultiPolygon",
+                        "coordinates": [[SQUARE], [[[2.5, 42.6], [3.2, 42.6], [3.2, 43.2], [2.5, 42.6]]]],
+                    },
+                }
+            ],
+        }
+    )
+    assert 0 < _dashed_path_length(square) < _dashed_path_length(holed) and _dashed_path_length(
+        square
+    ) < _dashed_path_length(two)
+    # Framed on it, alone: a zone far from any country asked (Madagascar's)
+    madagascar = _geojson({"type": "Polygon", "coordinates": [[[44, -25], [50, -25], [50, -12], [44, -25]]]})
+    alone = compile_svg(f'#map(zones: ((legend: "Z", shape: {madagascar}),), labels: false)')
+    assert _dashed_path_length(alone) > 34 + 50  # (its outline, beyond the legend's sample)
+
+
+def test_a_line_of_ones_own_shape_is_the_line_through_its_points():
+    """lines' shape: a GeoJSON LineString, longitudes then latitudes, is the same line as
+    through its points (latitudes then longitudes); a MultiLineString's parts each a line, the
+    legend naming it once."""
+    points = [[-1.55, 47.2], [0.7, 47.4], [2.35, 48.85], [4.85, 45.75]]
+    through = ", ".join(f"({lat}, {lon})" for lon, lat in points)
+    by_points = compile_svg(f'#map(countries: "France", lines: ((name: "L", through: ({through}), style: "road"),))')
+    line = _geojson({"type": "LineString", "coordinates": points})
+    shaped = compile_svg(f'#map(countries: "France", lines: ((name: "L", shape: {line}, style: "road"),))')
+    assert shaped == by_points
+    multi = {"type": "MultiLineString", "coordinates": [points[:2], points[2:]]}
+    parts = compile_svg(f'#map(countries: "France", lines: ((name: "L", shape: {_geojson(multi)}, style: "road"),))')
+    assert parts != shaped and parts.count("#c2410c") >= 2
+
+
+@pytest.mark.parametrize(
+    ("asked", "said"),
+    [
+        ('zones: ((legend: "Z", shape: "loup.geojson"),)', r"a shape is GeoJSON, json"),
+        (f'zones: ((legend: "Z", shape: {_geojson({"type": "Point", "coordinates": [2, 48]})}),)', r"not a .Point."),
+        (f'lines: ((name: "L", shape: {_geojson({"type": "Polygon", "coordinates": [SQUARE]})}),)', r"not a .Polygon."),
+        ('lines: ((name: "L", through: ((1, 2), (3, 4)), shape: "x"),)', r"its points or has a shape, not both"),
+        (
+            f'zones: ((legend: "Z", shape: {_geojson(TEXT_POINT)}),)',
+            r"a point is \(latitude, longitude\)",
+        ),
+    ],
+)
+def test_a_shape_wrongly_given_said(asked, said):
+    with pytest.raises(Refused, match=said):
+        compile_svg(f'#map(countries: "France", {asked})')
+
+
+def test_a_north_arrow_under_the_map_beside_its_scale():
+    """north: true, a north arrow under the map, on its right (beside the scale when asked): the
+    map itself unchanged, its scale alone as ever; refused on a map centred on a pole (its north
+    toward the pole), and anything but true or false."""
+    body = '#map(countries: "France", labels: false{})'
+    plain, north = compile_svg(body.format("")), compile_svg(body.format(", north: true"))
+    scale, both = compile_svg(body.format(", scale: true")), compile_svg(body.format(", scale: true, north: true"))
+    height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
+    assert height(north) > height(plain) and north != plain
+    assert both not in (scale, north) and height(both) >= height(scale)
+    # (the scale alone: as before north was)
+    assert scale.count("<path") == compile_svg(body.format(", scale: true, north: false")).count("<path")
+    with pytest.raises(Refused, match=r"no one north"):
+        compile_svg('#map(countries: "Norway", pole: "north", north: true)')
+    with pytest.raises(Refused, match=r"north is true .* or false, not .yes."):
+        compile_svg('#map(countries: "France", north: "yes")')

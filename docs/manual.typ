@@ -346,6 +346,23 @@ them), or of its own outline (`around`: three points or more, each `(latitude, l
 ), cities: ("London", "Milan"), width: 5.5cm)
 ```)
 
+A zone can also be a shape of your own, from a GeoJSON file (a range, a site, an area of the
+lesson, drawn in a GIS or found as open data): `shape: json("area.geojson")`, the document
+reading its file. It takes a FeatureCollection, a Feature or a geometry, its Polygons and
+MultiPolygons, their holes left out; longitudes then latitudes, as GeoJSON writes them. The map is
+framed on it as on any zone. A file of many thousand points draws slowly: simplify it first (a
+school map needs a few hundred).
+
+#example(```typ
+#map(
+  countries: "France",
+  cities: ("Bordeaux", "Toulouse"),
+  zones: ((legend: "Landes forest",
+    shape: json("landes.geojson")),),
+  width: 5.5cm,
+)
+```)
+
 == Circles <circles>
 
 #parameter("circles") sizes cities by a number: proportional circles, their area as the value. It
@@ -496,7 +513,9 @@ dot and a `legend` saying what the icon stands for (@icons).
 #parameter("lines") draws a line through points: a wall, a road, a railway, a front, a border of
 your own. A line is `(name: …, through: ((lat, lon), …), style: …)`, two points at least, in their
 order. Its style is `"wall"`, `"road"`, `"rail"`, `"front"`, `"border"` or `"line"` (the default);
-a named line is in the legend.
+a named line is in the legend. In place of `through`, a line can be a shape of your own,
+`shape: json("way.geojson")`: a GeoJSON's LineStrings and MultiLineStrings, each part a line of
+that style, the legend naming it once.
 
 #example(```typ
 #map(
@@ -670,13 +689,15 @@ The answer's map is the same map without them.
 )
 ```)
 
-== Locator, scale and parallels <extras>
+== Locator, scale, north and parallels <extras>
 
 #parameter("locator") `true` draws a small map of where the map lies in a corner: the world or its
 part around, the map's frame on it in red (a dot when too small to see), in the corner it hides
 least (the fewest names and dots, then the least of what is asked). #parameter("scale") `true`
 puts a bar in kilometres under the map, a round number, true at the map's middle latitude (none
-on a map of the world: no one scale holds there). #parameter("parallels") `true` draws the
+on a map of the world: no one scale holds there). #parameter("north") `true` puts a north arrow
+under the map, on its right (refused on a map centred on a pole: its north lies toward the pole,
+a different way at each place). #parameter("parallels") `true` draws the
 equator, the tropics and the polar circles the map crosses, dashed, each named in the document's
 language where its name hides nothing.
 
@@ -686,6 +707,7 @@ language where its name hides nothing.
   cities: ("Brasília", "São Paulo", "Manaus"),
   locator: true,
   scale: true,
+  north: true,
   parallels: true,
   width: 6cm,
 )
@@ -864,20 +886,20 @@ in #link(history-manual)[its manual].
   [`regions`], [regions of the countries shown], [@regions],
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
   [`groups`], [`(legend, countries, regions, colour)`], [@groups],
-  [`zones`], [`(legend, countries, regions, places, around, colour)`], [@zones],
+  [`zones`], [`(legend, countries, regions, places, around, shape, colour)`], [@zones],
   [`print`], [`"colour"`, `"bw"`], [@groups],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
   [`shades`], [`(values: (place: number), unit, classes or breaks)`], [@shades],
   [`routes`], [`(legend, places, by: "sea" or "land", colour)`], [@routes],
   [`flows`], [`(from, to, legend, value, label, colour)`; an end `(places, name)`], [@flows],
   [`points`], [`(at: a place or (lat, lon), name, icon, legend)`], [@points],
-  [`lines`], [`(name, through, style)`], [@lines],
+  [`lines`], [`(name, through or shape, style)`], [@lines],
   [`icon-set`], [`auto` (the map's own icons), `none` or a function], [@icons],
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
   [`insets`], [`true`, `false`], [@insets],
   [`labels`], [`auto`, `true`, `false`, `"numbers"`, or each kind's: `(countries: true, rivers: "numbers")`; a place's `(name, label: false or 2)`], [@names],
-  [`locator`, `scale`, `parallels`], [`false`, `true`], [@extras],
+  [`locator`, `scale`, `north`, `parallels`], [`false`, `true`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
   [`year`], [from 1992, today's world; before, notosaurus-atlas-history's], [#link(history-manual)[history]],
   [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],

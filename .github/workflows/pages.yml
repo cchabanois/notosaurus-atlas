@@ -1,10 +1,10 @@
 name: Pages
 
 # The documentation site (tools/docs.py site): the examples and the gallery's maps drawn with the
-# checkout's packages on the data it builds (tools/atlas.py, from the release `sources`), built
-# on every pull request (a mistake fails it), deployed to GitHub Pages from main
+# checkout's packages on the data it builds (tools/atlas.py, from the release `sources`),
+# deployed to GitHub Pages from main. A pull request's site is made by tests.yml (its `site`
+# job, on the archives its tests' job built: the data built once a pull request)
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -51,7 +51,7 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
