@@ -177,7 +177,7 @@ place is that place alone: `countries: "France"`.
 | Parameter | What it takes | What it draws |
 | --- | --- | --- |
 | `countries` | ISO codes (`"ESP"`, `"ES"`) or names (`"Spain"`, `"Espagne"`), or a part of the world (`"East Asia"`) | the countries in white, framed; their names when there are two or more |
-| `cities` | Wikidata items (`"Q8717"`), `"Name, CC"` (`"Seville, ES"`), names (`"Séville"`), former names (`"Leningrad"`) | a red dot each, capitals in bold |
+| `cities` | Wikidata items (`"Q8717"`), `"Name, CC"` (`"Seville, ES"`), names (`"Séville"`), former names (`"Leningrad"`); the largest `(largest: 5, each: true)` | a red dot each, capitals in bold |
 | `regions` | ISO 3166-2 codes (`"FR-BRE"`) or names of a shown country's first-level divisions (a US state, a French département) or their groups (a French région, a UK nation) | coloured |
 | `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands; oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas; a ring when too small to see |
 | `groups` | `(legend: …, countries: …, regions: …, colour: "blue")`; at most 8 groups and zones together | each in its own colour (`colour`: one of the 8 named, else the next left), in the legend |
