@@ -1198,6 +1198,12 @@
   body
 })
 
+// The atlas's unit, and the atlas by a function, for one-map's stages: a function naming `atlas`
+// carries the whole atlas with it, hashed once a function (a few more a compilation); these
+// two carry it for them all
+#let atlas-scale = atlas.scale
+#let atlas-of() = atlas
+
 // A point by its latitude and longitude in degrees (north and east positive), as the atlas
 // keeps its places; `what` the thing it is a point of, in a refusal
 #let geo(q, what) = {
@@ -1208,7 +1214,7 @@
   if la < -90 or la > 90 or lo < -180 or lo > 180 {
     panic(what + ": a latitude is between -90 and 90 and a longitude between -180 and 180, not " + repr(q))
   }
-  (lo * atlas.scale, la * atlas.scale)
+  (lo * atlas-scale, la * atlas-scale)
 }
 
 // A region asked, as find-region found it (`a.at`: its country's code, its level, its index):
@@ -1250,7 +1256,7 @@
     // (shown countries alone: only one spanning a continent, Russia, Canada, China; never
     // France beside Haiti, nor a country holding the others, the United States and its states)
     let holds = b.at(0) <= rest.at(0) and b.at(1) <= rest.at(1) and b.at(2) >= rest.at(2) and b.at(3) >= rest.at(3)
-    let sprawling = any or (b.at(2) - b.at(0) > 40 * atlas.scale and not holds)
+    let sprawling = any or (b.at(2) - b.at(0) > 40 * atlas-scale and not holds)
     // (only one within the others' own size of them: Russia beside Europe's countries,
     // never Greenland beside Denmark, its part nearest them nothing but sea)
     let (dx, dy) = (rest.at(2) - rest.at(0), rest.at(3) - rest.at(1))
@@ -1536,6 +1542,7 @@
 // alone, whatever else is drawn (an empire's lands in Africa framed on Africa, the rest cut)
 #let asked-frame(m, frame) = {
   let (past, about, ..) = m
+  let atlas = atlas-of()
   let all = (m.states)()
   let asked = if type(frame) == str { (frame,) } else { frame }
   let (reliefs-all, waters-all) = (places-file("reliefs.json"), places-file("waters.json"))
@@ -2474,6 +2481,7 @@
 // shown white, each group's in its colour
 #let draw-land(m) = {
   let (seas, past, coarse, others, shown, sets, ring, near-frame, drawn-of, approximate, dashed, tint, ..) = m
+  let atlas = atlas-of()
   let all = (m.states)()
   for w in seas {
     for points in w.item.r { ring(points, rgb("#b5d2ec"), none) }
@@ -2621,6 +2629,7 @@
 #let draw-waters(m) = {
   let (lands, lines, seas, past, year, tints, water, ring, near-frame, pole, flat, runs, spans, moved, thinned,
     ..) = m
+  let atlas = atlas-of()
   for l in lands {
     for points in l.item.r { ring(points, tints.at(l.item.c), none) }
   }
@@ -2927,7 +2936,7 @@
   let all = year-borders(year, borders)
   // (the values' unit, `value-unit`: the map's own `unit` is the length of an atlas unit; the map's
   // own icons, unless a function of the document's draws them)
-  let m = (lang: lang, quiet: quiet, year: year, pole: pole, past: year != none and year < today-from, s: atlas.scale,
+  let m = (lang: lang, quiet: quiet, year: year, pole: pole, past: year != none and year < today-from, s: atlas-scale,
     states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
     draw-icon: if icon == auto { atlas-icon } else { icon })
   // Each name found in the atlas, never guessed
