@@ -567,7 +567,7 @@ def box(rings: list) -> list[int]:
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
-def main(rings: list) -> list:
+def main_rings(rings: list) -> list:
     """The rings a country's map frames: its largest and those near it (France with Corsica,
     not French Guiana nor Réunion)."""
     (x0, y0, x1, y1) = box([max(rings, key=area)])
@@ -1290,7 +1290,7 @@ def past_states(
             # (Wikidata's "Austria–Hungary" found as "Austria-Hungary" too)
             "k": sorted({fold(n) for n in state["n"]} | {fold(n.replace("–", "-")) for n in state["n"]}),
             "b": box(rings),
-            "f": box(main(rings)),
+            "f": box(main_rings(rings)),
             "r": rings,
         }
         if "of" in state:
@@ -1372,7 +1372,7 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
                 | ({p["ISO_A3"].lower()} if p.get("ISO_A3") not in (None, "-99") else set())
             ),
             "b": box(rings),
-            "f": box(main(rings)),
+            "f": box(main_rings(rings)),
             "r": rings,
         }
         codes[code] = True
@@ -2550,7 +2550,7 @@ def refine_small(countries: dict, admin1: dict) -> None:
             continue
         rings = fine_rings(lands[code])
         if rings:
-            c |= {"r": rings, "b": box(rings), "f": box(main(rings))}
+            c |= {"r": rings, "b": box(rings), "f": box(main_rings(rings))}
 
 
 def territories(admin1: dict, countries: dict, usual: dict, relief: dict) -> dict:
@@ -2671,7 +2671,7 @@ def territories(admin1: dict, countries: dict, usual: dict, relief: dict) -> dic
                 "n": all_names,
                 "k": sorted(keys),
                 "b": box(rings),
-                "f": box(main(rings)),
+                "f": box(main_rings(rings)),
                 "r": rings,
                 "o": code,
                 "t": 1,
@@ -2712,7 +2712,7 @@ def small_lands(admin1: dict, countries_geo: dict, countries: dict, usual: dict)
             rings = [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]]
         if not keys or not rings:
             continue
-        land = {"n": all_names, "k": sorted(keys | {code.lower()}), "b": box(rings), "f": box(main(rings)), "r": rings}
+        land = {"n": all_names, "k": sorted(keys | {code.lower()}), "b": box(rings), "f": box(main_rings(rings)), "r": rings}
         tagged(land, usual_in_languages(usual, two) if cldr else {}, in_languages(p))
         holder = holders.get(p.get("sov_a3"))
         if holder and holder != code:
