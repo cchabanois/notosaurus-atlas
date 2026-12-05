@@ -143,7 +143,8 @@ A name can be ambiguous (Georgia, Brest, Córdoba); a code never is:
 
 Names in the six languages are a convenience. On a map of some countries, a city of the name
 found only far from them is refused, not taken ("Minsk" on a map of France: write
-`"Minsk, BY"`).
+`"Minsk, BY"`). A lake goes by its name with or without its word for lake (`"Tchad"`,
+`"lac Tchad"`, `"Lake Chad"`, `"lago di Garda"`).
 
 ## Labels in the document's language
 
@@ -191,10 +192,10 @@ place is that place alone: `countries: "France"`.
 | `frame` | a continent, a part of the world, a country, a region, a sea | the map cut to it |
 | `pole` | `"north"` or `"south"` | a map centred on the pole |
 | `labels` | `auto`, `true`, `false`, `"numbers"`, or each kind's `(countries: …, cities: …, regions: …, rivers: …, reliefs: …, waters: …)`, each `auto`, `true`, `false` or `"numbers"` | the names written: `auto` the map's choice (the countries' when two or more are shown), `true` all (the grouped countries' too), `false` none, `"numbers"` a number in place of each name (an exercise's map); one place's, asked among its kind's as `(name: "Po", label: false)` or `label: 2` |
-| `insets` | `true`, `false` | far lands in insets, or where they lie |
-| `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least |
-| `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map of the world) |
-| `north` | `true`, `false` | a north arrow under the map, on its right (none on a map centred on a pole) |
+| `insets` | `true`, `false` | far lands in insets (on a map of countries, cities, regions, rivers, reliefs and waters alone), or where they lie |
+| `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least; none on a map centred on a pole |
+| `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map taller than 80° of latitude, the world's) |
+| `north` | `true`, `false` | a north arrow under the map, on its right (refused on a map centred on a pole) |
 | `parallels` | `true`, `false` | the equator, the tropics and the polar circles the map crosses, dashed and named |
 | `print` | `"colour"`, `"bw"` | `"bw"`: groups and zones in black patterns, for a page printed in black and white |
 | `icon-set` | `auto` (the map's own 45), `none`, or your function | what draws the points' icons |

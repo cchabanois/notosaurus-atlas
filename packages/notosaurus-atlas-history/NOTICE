@@ -27,5 +27,5 @@ notosaurus-atlas-history: which file is under what.
   - cut to the land of Natural Earth (https://www.naturalearthdata.com/, public domain);
   - the states' names from Wikidata (https://www.wikidata.org/, CC0).
 
-Versions up to 0.23.0 were under MIT AND GPL-3.0-only, their borders derived in part from
+Versions up to 0.23.0's release candidates were under MIT AND GPL-3.0-only, their borders derived in part from
 historical-basemaps by André Ourednik (GPL-3.0); they stay so.

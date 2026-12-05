@@ -15,7 +15,9 @@ islands), waters.cbor (oceans, seas, gulfs, straits, lakes: their short names to
 (the sea ways a map's routes go by, made from the countries' outlines: seaways; with the
 ports, the capes and the canals routes and flows pass).
 
-  python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache]
+  python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache] [--present-only]
+
+--present-only: notosaurus-atlas alone, the past's states and the history package not made.
 
 The sources' raw bytes (Natural Earth's, CLDR's, OpenHistoricalMap's
 Overpass answers: some 150 MB a layer) are kept in `folder` when one is given, each by its
@@ -23,8 +25,14 @@ name; else in the machine's own sources folder ($XDG_CACHE_HOME, else ~/.cache, 
 notosaurus-atlas-sources), each under a key of what pins it (its URL at a fixed version or
 commit, the Overpass query at OHM_DATE): a pinned source is downloaded once per machine, a pin
 changed downloads it anew. Written aside, then renamed (a build stopped leaves no half file).
---no-sources-cache: nothing kept, everything downloaded. Wikidata's answers are kept only in a
+--no-sources-cache: nothing kept, everything downloaded. A source the machine doesn't keep is
+the release `sources`' first (tools/atlas_sources.py); ATLAS_SOURCES_RELEASE_ONLY=1 (the CI's):
+the release's alone, never its server's (RELEASE_ONLY). Wikidata's answers are kept only in a
 `folder` given (tools/atlas-*.json keep what a build needs from them).
+
+A land Natural Earth draws its holder's that the United Nations recognise another country's
+(RECOGNISED: Crimea, Western Sahara, the Golan, East Jerusalem, Natural Earth's DISPUTED areas)
+given to that country, its towns and regions too (recognised_*).
 
 Each step's result is kept (tools/atlas_cache.py) in ~/.cache/notosaurus-atlas (--cache=<dir>
 another), by what it reads (the sources' bytes, the steps' results before it, the lists kept
@@ -56,8 +64,8 @@ The sources read from `folder` when it has them (by their names), else downloade
 Earth's and CLDR's at a fixed version. The places of history (HISTORY) are read from
 tools/atlas-history.json, the sea's passages (PASSAGES: straits, channels, canals) from
 tools/atlas-passages.json, committed: the same atlas whatever day it is made; Wikidata is asked
-only with --refresh-history (HISTORY or PASSAGES changed, or their data refreshed), which writes
-those files again.
+only for what the tools/atlas-*.json files lack (HISTORY or PASSAGES changed, a region, a river,
+a state added), all of it again with --refresh-history, which writes those files again.
 
 Needs shapely (requirements.txt): regions simplified together, their borders shared (and stored
 once, in arcs: arced); cbor2: the data files written in CBOR, which Typst reads (cbor), lighter
@@ -4344,8 +4352,8 @@ def build(
             for year in LAYERS
         }
 
-    # (today's package alone, `present_only`: no past, nothing asked of Overpass; a release
-    # builds both)
+    # (today's package alone, `present_only`: the past's states and the history package not
+    # made, the build's longest steps; a release builds both)
     states = {} if present_only else past_layers()
     # (the past's years, each read by none of the others and the build's longest steps, three
     # quarters of a cold build: made side by side, some gigabyte each, the oldest (longest) first)

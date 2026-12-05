@@ -16,18 +16,21 @@ It comes as two packages, built together from this repository at one version:
 - [**notosaurus-atlas**](packages/notosaurus-atlas/README.md): today's world. Licence
   `MIT AND Unicode-3.0 AND CC0-1.0`.
 - [**notosaurus-atlas-history**](packages/notosaurus-atlas-history/README.md): the same map with
-  the borders of a past year, 1815 to 1991. Licence `MIT AND CC0-1.0`.
+  the borders of a past year, 1815 to 1991. Licence `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`.
 
 What the map draws:
 
 - **Countries** by their usual name in French, English, German, Spanish, Italian or Portuguese,
-  or their ISO code (`"Espagne"`, `"Spain"`, `"ESP"`); their far parts in insets (France's
-  overseas departments, Hawaii); small lands ringed so they show.
+  or their ISO code (`"Espagne"`, `"Spain"`, `"ESP"`, `"ES"`); their far parts in insets (France's
+  overseas departments, Hawaii); small lands ringed so they show; a disputed land drawn as the
+  United Nations recognise it (Crimea Ukraine's, Western Sahara, the Golan Syria's, East
+  Jerusalem Palestine's).
 - **Cities**: capitals, the regions' capitals, the largest cities, and the places of history lessons by today's or a
   former name (`"Constantinople"`, `"Lutèce"`, `"Leningrad"`, `"Aix-la-Chapelle"`, `"Verdun"`).
 - **Regions** (a country's first-level divisions, and nations such as Scotland), **rivers**,
   **reliefs** (mountains, deserts, plains, peninsulas, islands) and **waters** (oceans, seas,
-  gulfs, straits, canals, lakes), each by its name in any of these languages.
+  gulfs, straits, canals, lakes), each by its name in any of these languages (a lake with its
+  word for lake too: `"lac Tchad"`, `"lago di Garda"`).
 - **Groups** coloured with a legend (alliances, blocs, a union's members), **zones** made of
   regions, **circles** (cities sized by a number, proportional circles).
 - **Sea and land routes** that find their way by sea (round Africa, or through Suez when it is
@@ -101,18 +104,19 @@ The packages are not on Typst Universe yet.
 
 - `packages/notosaurus-atlas/`: the present's own files, shipped as they are: `lib.typ` (its entrypoint:
   it exports `map`, `population`, `atlas-icon` and `map-icons` only), `internal.typ` (the rest), `typst.toml`, `NOTICE` (which file is under what),
-  `LICENSE-CLDR`, `README.md`; `examples/` (the README's examples and their images, never
+  `LICENSE-CLDR`, `LICENSE-Maki`, `icons.json` (the icons, `tools/icons.py`), `README.md`; `examples/` (the README's examples and their images, never
   shipped: `exclude` in `typst.toml`).
 - `packages/notosaurus-atlas-history/`: the past's: `lib.typ` (its entrypoint, the same
-  exports), `internal.typ` (the present's `map` given the borders of then, its `borders`), `typst.toml`, `NOTICE`, `README.md`,
-  `examples/`.
+  exports), `internal.typ` (the present's `map` given the borders of then, its `borders`), `typst.toml`, `NOTICE`, `LICENSE-CC-BY-4.0`,
+  `LICENSE-CC-BY-3.0-IGO`, `README.md`, `examples/`.
 - Both typst.toml at one version, the history's `internal.typ` importing the present's at it
   (tools/atlas.py checks it).
 - `tools/atlas.py`: builds the data and writes `dist/notosaurus-atlas-<version>.tar.gz` and
-  `dist/notosaurus-atlas-history-<version>.tar.gz` (its docstring: every source, every step);
+  `dist/notosaurus-atlas-history-<version>.tar.gz` (its docstring and its constants' comments: every source, every step);
   `tools/atlas_cache.py` keeps its steps.
 - `tools/atlas-*.json`: what Wikidata gave (places of history, straits, regions', nations', rivers' and
-  past states' names), committed so that the same atlas is built whatever day it is made.
+  past states' names, reservoirs' years), and the lists kept by hand (`atlas-past-fills.json`,
+  `atlas-ohm-licences.json`), committed so that the same atlas is built whatever day it is made.
 - `tools/docs.py`: the examples' images (`images`), each package's manual (`manual`,
   from `docs/manual.typ` and `docs/manual-history.typ`) and the documentation site (`site`), its style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to
   GitHub Pages from main.
@@ -126,8 +130,9 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python tools/atlas.py [sources folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache] [--present-only]
 ```
 
-`--present-only` builds notosaurus-atlas alone, without asking Overpass for the past's borders (a
-minute, not twelve): to try a change of today's data; a release builds both.
+`--present-only` builds notosaurus-atlas alone, without the past's states (each year's, the
+build's longest steps) nor the history package: a minute, not twelve. To try a change of today's
+data; a release builds both.
 
 The sources are Natural Earth 5.1.2 (its world rivers and its European, North American and Australian ones), Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
 150 MB a year of borders). Each is downloaded once per machine and kept in
@@ -136,8 +141,12 @@ key of what pins it (its URL at a fixed version or commit, the Overpass query at
 a pin raised downloads it anew. A folder given keeps them instead, each by its name;
 `--no-sources-cache` keeps none. A source the machine doesn't keep is taken from the release
 [`sources`](https://github.com/cchabanois/notosaurus-atlas/releases/tag/sources) before its
-server is asked: one archive per source and pin (`natural-earth-5.1.2-…`, `ohm-2026-11-01-…`),
-`index.json` each file's archive and sha256, a file unlike it refused. So the atlas is made again
+server is asked: one archive or more per source and pin, each publish adding one for the files the
+release lacked (`natural-earth-5.1.2-<hash>…`, `ohm-2026-11-01-<hash>…`), `index.json` each file's
+archive and sha256, a file unlike it refused. With `ATLAS_SOURCES_RELEASE_ONLY=1` (the CI's
+workflows), every source comes from the release alone, never its server: one it lacks stops the
+build, even kept on the machine. A new source (a pin raised, a file added) is published first:
+build it here, then `python tools/atlas_sources.py publish`. So the atlas is made again
 any day, on any machine, without OpenHistoricalMap's Overpass. `python tools/atlas_sources.py
 publish` adds what a build read (`dist/sources.json`) and the release lacks, in new archives,
 never replacing one; `tools/release.sh` runs it before each release. Downloads are written aside then renamed, so a build stopped
@@ -147,21 +156,24 @@ machine's folder too: it checks that the archives' own files are the checkout's
 (`tools/release_check.py`), makes a draft release at the commit origin has, downloads its
 assets back to compare their sha256, and only then publishes it (the tag made then);
 `--rc <n>` makes a pre-release, `--dry-run` says what it would tell GitHub.
-Each step's result is kept in `~/.cache/notosaurus-atlas`, so a build redoes only what changed
+Each step's result is kept in `$XDG_CACHE_HOME/notosaurus-atlas` (else `~/.cache/notosaurus-atlas`;
+`--cache=<dir>` another, `--no-cache` none), so a build redoes only what changed
 and writes the archives a whole build would, byte for byte. A whole build takes some 12 minutes;
-a `lib.typ` alone changed, a few seconds. Wikidata is asked only with `--refresh-history`.
+a `lib.typ` alone changed, a few seconds. Wikidata is asked only for what `tools/atlas-*.json`
+lacks (a region, a river, a state, a place added), all of it again with `--refresh-history`.
 
 ## Tests
 
 ```sh
 gh release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --dir dist  # or build them
+npm ci --prefix tools/demo  # the live demo's test reads the archive with cborg
 .venv/bin/pytest -n auto
 ```
 
 The tests draw maps with the checkout's packages on the data of `dist/`'s archives (the
 packages' version if built, else the newest; `ATLAS_DIST=<folder>` another), as Notosaurus draws
-them. CI builds that data itself (`tools/atlas.py`, both packages) from the release `sources`,
-its steps kept between runs: a change of the data is tried in its own pull request, no
+them. CI builds that data itself (`tools/atlas.py`, both packages) from the release `sources`
+alone (`ATLAS_SOURCES_RELEASE_ONLY=1`: a source it lacks stops the build), its steps kept between runs: a change of the data is tried in its own pull request, no
 pre-release first. The site builds it the same way, its gallery (`docs/gallery/<region>/`, maps of
 its own besides the packages' examples) drawn on it.
 
@@ -182,7 +194,7 @@ draft GitHub release ready for the packages' version: both archives built from `
 release `sources`, no server asked), checked to hold the commit's own files, tested, the manuals
 compiled, the four attached with their sha256 in the notes, downloaded back and compared
 (`tools/release.sh --draft`). To release: raise `version` in both `typst.toml` (and the version
-the history's `lib.typ` imports, the examples', the manuals' and the READMEs' imports) in a pull
+the history's `internal.typ` imports, the examples', the manuals' and the READMEs' imports) in a pull
 request; once it is merged and the draft made, publish the draft on GitHub, which tags
 `v<version>` at that commit. Once a version is published, nothing is drafted until it is raised.
 
@@ -191,7 +203,8 @@ pre-release of a branch, `v<version>-rc.<n>`, published at once: rare, pull requ
 their own data; Notosaurus tries an atlas unreleased with `NOTOSAURUS_ATLAS_DIR`):
 
 ```sh
-tools/release.sh [--rc <n> | --draft] [--dry-run] [sources folder]
+tools/release.sh [--rc <n> | --draft] [--dry-run] [sources folder] [--refresh-history]
+tools/release.sh [--rc <n> | --draft] [--dry-run] --upload <folder>  # archives built already
 ```
 
 When new data changes how an example draws, the pull request's tests say its image is outdated:
@@ -201,7 +214,7 @@ the same name: Notosaurus unpacks archives once, into a cache named after them.
 
 ## Licences
 
-- The code (both packages' `lib.typ`, `tools/`, `tests/`): MIT License ([LICENSE](LICENSE)).
+- The code (both packages' `lib.typ` and `internal.typ`, `tools/`, `tests/`): MIT License ([LICENSE](LICENSE)).
   Versions up to 0.19.0 were released under the GNU Affero General Public License v3.0 or
   later; they stay so.
 - The data, in the released archives:
@@ -218,7 +231,7 @@ the same name: Notosaurus unpacks archives once, into a cache named after them.
     (`tools/atlas-ohm-licences.json`, the build stopping on a source it doesn't credit).
   - The states OpenHistoricalMap lacks (in notosaurus-atlas-history) are made of Natural Earth's
     countries and divisions (`tools/atlas-past-fills.json`), named by Wikidata.
-    Versions of notosaurus-atlas-history up to 0.23.0 were under `MIT AND GPL-3.0-only`, their
+    Versions of notosaurus-atlas-history up to 0.23.0's release candidates were under `MIT AND GPL-3.0-only`, their
     borders derived in part from André Ourednik's historical-basemaps (GPL-3.0); they stay so.
 
   Each package's `NOTICE` says which of its files comes from where.
