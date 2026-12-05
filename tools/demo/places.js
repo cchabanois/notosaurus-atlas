@@ -1,7 +1,8 @@
 // The editor's completion of places (demo.js): the countries, cities, regions, rivers, reliefs
 // and waters the atlas has, read from its own archive (the one the page mounts for Typst), those
 // a parameter takes offered, the map's own first: a city among the countries on the map, by
-// population; a river, relief or water touching them. Typed in any of the atlas's six
+// population; a river, relief or water touching them. A map of a past year (year: 1914) offers
+// that year's states, from notosaurus-atlas-history's archive. Typed in any of the atlas's six
 // languages, written in the map's. Pure functions but `untar`: places.test.mjs.
 import { decode } from "cborg";
 
@@ -44,16 +45,27 @@ export async function untar(gzipped) {
 
 // The atlas's places, from its files (a map of path to bytes, CBOR as the atlas ships them, or
 // to their values): the countries (by code), cities, parts of the world, rivers, reliefs,
-// waters, capes and canals; a country's regions read when asked (regions/<code>.cbor)
-export function indexOf(files) {
-  const read = path => {
-    const found = files.get(path);
+// waters, capes and canals, the points' icons; a country's regions read when asked
+// (regions/<code>.cbor); `past`, notosaurus-atlas-history's files: its layers' years
+// (history.cbor) and a layer's states read when asked (borders/<layer>.cbor)
+export function indexOf(files, past = new Map()) {
+  const reader = from => path => {
+    const found = from.get(path);
     if (found === undefined) return null;
-    return found instanceof Uint8Array ? decode(found) : found;
+    if (!(found instanceof Uint8Array)) return found;
+    return path.endsWith(".json") ? JSON.parse(new TextDecoder().decode(found)) : decode(found);
   };
+  const read = reader(files), readPast = reader(past);
   const atlas = read("atlas.cbor"), ways = read("ways.cbor");
-  const regions = new Map();
+  const regions = new Map(), states = new Map();
   return {
+    icons: Object.keys(read("icons.json")?.icons || {}).sort(),
+    years: readPast("history.cbor")?.years || [],
+    // (a layer's states, by code: its countries' names, keys and frames)
+    states(layer) {
+      if (!states.has(layer)) states.set(layer, readPast(`borders/${layer}.cbor`)?.countries || {});
+      return states.get(layer);
+    },
     countries: atlas.countries,
     cities: atlas.cities,
     areas: atlas.areas || [],
@@ -73,9 +85,9 @@ export function indexOf(files) {
 }
 
 // A country's code from a name or code as the map says it (its keys: its names, ISO codes)
-const countryOf = (index, name) => {
+const countryOf = (index, name, layer = null) => {
   const key = fold(name);
-  for (const [code, c] of Object.entries(index.countries)) if (c.k.includes(key)) return code;
+  for (const [code, c] of Object.entries(countriesOf(index, layer))) if (c.k.includes(key)) return code;
   return null;
 };
 // The two-letter code a city's country goes by after a comma ("Valencia, ES")
@@ -83,6 +95,18 @@ const shortCode = (index, code) => {
   const two = (index.countries[code]?.k || []).find(k => /^[a-z]{2}$/.test(k));
   return two ? two.toUpperCase() : code;
 };
+
+// The layer of the map's year (year: 1914), the states it draws; none for today's (from 1992,
+// or no year)
+export function layerOf(text, index) {
+  const said = /\byear\s*:\s*(\d{3,4})\b/.exec(text);
+  if (!said) return null;
+  const year = Number(said[1]);
+  const found = index.years.find(([, from, to]) => year >= from && year <= to);
+  return found ? found[0] : null;
+}
+// The countries a map draws: today's, else its year's states
+const countriesOf = (index, layer) => (layer ? index.states(layer) : index.countries);
 
 // The map's language: its lang, else the page's (#set text(lang: …)), else English
 export function languageOf(text) {
@@ -94,12 +118,14 @@ export function languageOf(text) {
 // frame's (a part of the world: its countries), by code. `where`: help.js's
 export function shownCountries(text, index, where) {
   const shown = new Set();
+  const layer = layerOf(text, index);
   for (const m of text.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
     const at = where(text, m.index + 1);
     if (!at || !(at.holder === "countries" || (at.param === "countries" && !at.holder) || at.param === "frame")) continue;
-    const code = countryOf(index, m[1]);
+    const code = countryOf(index, m[1], layer);
     if (code) { shown.add(code); continue; }
-    const area = index.areas.find(a => a.k.includes(fold(m[1])));
+    // (a part of the world: today's countries, a past map takes none)
+    const area = !layer && index.areas.find(a => a.k.includes(fold(m[1])));
     if (area) area.c.forEach(c => shown.add(c));
   }
   return [...shown];
@@ -109,14 +135,16 @@ export function shownCountries(text, index, where) {
 export function kindsAt(at) {
   const { param, holder: key } = at;
   if (key === "countries" || (param === "countries" && !key)) return ["countries", "areas"];
+  if (key === "empire") return ["countries"];
   if (key === "regions" || (param === "regions" && !key)) return ["regions"];
   if (param === "cities" || (param === "circles" && key === "values")) return ["cities"];
+  if (param === "shades" && key === "values") return ["countries", "regions"];
   if (param === "rivers" || param === "reliefs" || param === "waters") return [param];
   if (param === "routes" && key === "places") return ["cities", "capes", "canals", "seas", "countries"];
   if (param === "flows" && (key === "from" || key === "to" || key === "places")) return ["cities", "countries", "areas"];
   if (param === "zones" && (key === "places" || key === "around")) return ["cities", "reliefs", "waters", "rivers"];
   if (param === "points" && key === "at") return ["cities"];
-  if (param === "frame") return ["areas", "countries", "seas"];
+  if (param === "frame") return ["areas", "countries", "regions", "seas"];
   return [];
 }
 
@@ -126,24 +154,30 @@ const size = b => (b[2] - b[0]) * (b[3] - b[1]);
 
 // The places of a kind for a map showing `shown`, the likeliest first: { item, detail?, code? }
 // (with nothing typed and no country on the map, the WORLD likeliest only)
-function placesOf(kind, index, shown, lang, typed) {
-  const boxes = shown.map(c => index.countries[c]?.f || index.countries[c]?.b).filter(Boolean);
+function placesOf(kind, index, shown, lang, typed, layer) {
+  const all = countriesOf(index, layer);
+  const boxes = shown.map(c => all[c]?.f || all[c]?.b).filter(Boolean);
   const near = list => (boxes.length ? list.filter(e => boxes.some(b => touches(e.b, b))) : list);
   const top = list => (boxes.length || typed ? list : list.slice(0, WORLD));
   switch (kind) {
     case "countries":
-      return Object.entries(index.countries).map(([code, item]) => ({ item, detail: shortCode(index, code) }))
+      return Object.entries(all).filter(([, item]) => item.n.length)  // (a past layer's land of none: nameless)
+        .map(([code, item]) => ({ item, detail: layer ? `in ${layer}` : shortCode(index, code) }))
         .sort((a, b) => nameIn(a.item, lang).localeCompare(nameIn(b.item, lang), lang));
     case "areas":
-      return index.areas.map(item => ({ item, detail: "part of the world" }));
+      return layer ? [] : index.areas.map(item => ({ item, detail: "part of the world" }));
     case "cities": {
-      const theirs = shown.length ? index.cities.filter(c => shown.includes(c.c)) : index.cities;
+      // (a past map's states hold today's towns by where they lie)
+      const within = c => boxes.some(b => c.x >= b[0] && c.x <= b[2] && c.y >= b[1] && c.y <= b[3]);
+      const theirs = !shown.length ? index.cities : layer ? index.cities.filter(within) : index.cities.filter(c => shown.includes(c.c));
       // (on a map of countries, their capitals first)
       const capital = c => (shown.length && c.cap ? 1 : 0);
       const sorted = [...theirs].sort((a, b) => capital(b) - capital(a) || (b.p || 0) - (a.p || 0));
       return top(sorted).map(item => ({ item, code: item.c, detail: `${shortCode(index, item.c)}${item.p ? " · " + people(item.p) : ""}` }));
     }
     case "regions":
+      // (a past map takes none: the atlas's regions are today's)
+      if (layer) return [];
       return shown.flatMap(code => index.regions(code).map(item => ({ item, detail: shortCode(index, code) })))
         .sort((a, b) => nameIn(a.item, lang).localeCompare(nameIn(b.item, lang), lang));
     case "rivers":
@@ -174,13 +208,14 @@ export function placesAt(text, pos, at, index, where) {
   while (from > 0 && text[from - 1] !== '"') from--;
   const typed = fold(text.slice(from, pos));
   const lang = languageOf(text);
+  const layer = layerOf(text, index);
   const shown = shownCountries(text, index, where);
   // (no country on the map: the world's cities after the rest, not thousands before a canal)
   if (!shown.length && kinds.length > 1) kinds = [...kinds.filter(k => k !== "cities"), ...kinds.filter(k => k === "cities")];
   const seen = new Set();
   const found = [];
   for (const kind of kinds) {
-    for (const { item, detail, code } of placesOf(kind, index, shown, lang, typed)) {
+    for (const { item, detail, code } of placesOf(kind, index, shown, lang, typed, layer)) {
       if (seen.has(item)) continue;
       seen.add(item);
       const keys = item.k || item.n.map(fold);

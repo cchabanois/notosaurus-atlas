@@ -235,7 +235,7 @@ def test_the_live_demo_completes_places_from_the_atlas():
         cwd=ROOT,
         capture_output=True,
         text=True,
-        env={**os.environ, "ATLAS_ARCHIVE": str(built)},
+        env={**os.environ, "ATLAS_ARCHIVE": str(built), "ATLAS_HISTORY_ARCHIVE": str(archive(PAST) or "")},
     )
     assert run.returncode == 0, run.stdout + run.stderr
     assert "# skip 0" in run.stdout or "ℹ skipped 0" in run.stdout, run.stdout
