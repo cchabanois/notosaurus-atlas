@@ -64,6 +64,7 @@ once, in arcs: arced); cbor2: the data files written in CBOR, which Typst reads 
 than JSON.
 """
 
+import functools
 import gzip
 import hashlib
 import http.client
@@ -552,8 +553,10 @@ def outline(geometry: dict, simplified_already: bool = False, neighbours=None, o
 
 
 def borders(ring: list, neighbours) -> bool:
-    """Whether a ring (in degrees) shares a border with `neighbours` (a land, or None): a line
-    of theirs, not a point."""
+    """Whether a ring (in degrees) shares a border with `neighbours` (a land, a function giving
+    it, or None): a line of theirs, not a point."""
+    if callable(neighbours):
+        neighbours = neighbours()
     if neighbours is None or neighbours.is_empty:
         return False
     return shapely.Polygon(ring).boundary.intersection(neighbours.boundary).length > 0
@@ -1343,8 +1346,18 @@ def filled(
         states.append(name_state(state, year, named, today))
     if empty:
         raise ValueError(f"{year}: no land OHM leaves to none for {', '.join(empty)} ({FILLS_FILE.name}): OHM has it?")
-    # (what is still left to none, by today's country: a gap to fill, or land no state held)
-    gaps = sorted(((left.intersection(nation).area, names[0]) for names, nation in nations if names), reverse=True)
+    # (what is still left to none, by today's country: a gap to fill, or land no state held;
+    # each country with the parts of it near it only, not the whole world's: a minute and a half)
+    pieces = np.array(parts(left), dtype=object)
+    pieces_tree = shapely.STRtree(pieces)
+    gaps = sorted(
+        (
+            (float(shapely.area(shapely.intersection(pieces[pieces_tree.query(nation)], nation)).sum()), names[0])
+            for names, nation in nations
+            if names
+        ),
+        reverse=True,
+    )
     said = [f"{name} {area:.1f}" for area, name in gaps if area >= 0.5]
     print(f"  {year}: land left to none (square degrees): {', '.join(said) or 'none'}")
     return left
@@ -1390,10 +1403,20 @@ def states_written(year: int, states: list[dict], nations: list, nations_tree) -
         if s.get("approximate") or s["key"] == "~"
     ]
     guessing_tree = shapely.STRtree(guessing)
+    boundaries = [g.boundary for g in guessing]
 
     def approximate_part(shape):
-        near = [guessing[j].boundary for j in guessing_tree.query(shape) if not guessing[j].equals(shape)]
-        near = [b for b in near if b is not None]
+        # (the others' borders only around it, cut to its frame and a degree more: a border
+        # farther than APPROXIMATE_NEAR shares none of its own, and the land left to none's
+        # across the whole world, joined and buffered for each state, took a minute)
+        x0, y0, x1, y1 = shape.bounds
+        frame = (x0 - 1, y0 - 1, x1 + 1, y1 + 1)
+        near = [
+            shapely.clip_by_rect(boundaries[j], *frame)
+            for j in guessing_tree.query(shape)
+            if not guessing[j].equals(shape)
+        ]
+        near = [b for b in near if b is not None and not b.is_empty]
         shared = shape.boundary.intersection(shapely.union_all(near).buffer(APPROXIMATE_NEAR)) if near else None
         return shapely.line_merge(shared) if shared is not None and not shared.is_empty else shapely.LineString()
 
@@ -1418,7 +1441,9 @@ def states_written(year: int, states: list[dict], nations: list, nations_tree) -
         state = states[i]
         flat = together.get(i, shapely.MultiPolygon())
         near = [together[drawn[j]] for j in together_tree.query(flat) if drawn[j] != i] if not flat.is_empty else []
-        neighbours = shapely.union_all(near) if near else None
+        # (joined once, and only when a tiny part asks whether it borders them: a second a state,
+        # the land left to none's neighbours every state)
+        neighbours = functools.cache(lambda near=near: shapely.union_all(near) if near else None)
         rings = (
             outline(
                 json.loads(shapely.to_geojson(flat)),
