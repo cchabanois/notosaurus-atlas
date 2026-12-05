@@ -1,5 +1,5 @@
 // The European Union's wealth: GDP per inhabitant, EU = 100, 75 the bound of its regional aid (shades; Eurostat tec00114, 2024)
-#import "@preview/notosaurus-atlas:0.23.0": map
+#import "@preview/notosaurus-atlas:0.24.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 // (GDP per inhabitant in purchasing power standards, EU27 = 100; Germany, France, Spain, Greece: provisional)

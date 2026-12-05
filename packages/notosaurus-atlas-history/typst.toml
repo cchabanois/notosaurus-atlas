@@ -1,6 +1,6 @@
 [package]
 name = "notosaurus-atlas-history"
-version = "0.23.0"
+version = "0.24.0"
 entrypoint = "lib.typ"
 authors = ["Chabanois Cédric"]
 license = "MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO"

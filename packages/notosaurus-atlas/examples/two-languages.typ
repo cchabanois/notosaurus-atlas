@@ -1,5 +1,5 @@
 // Names in the document's language: one map, by codes, written in French and in German
-#import "@preview/notosaurus-atlas:0.23.0": map
+#import "@preview/notosaurus-atlas:0.24.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 // Countries by their ISO codes, cities by their Wikidata items: the labels follow text.lang

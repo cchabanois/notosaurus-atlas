@@ -1,5 +1,5 @@
 // France's régions, on a larger map
-#import "@preview/notosaurus-atlas:0.23.0": map
+#import "@preview/notosaurus-atlas:0.24.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 #set text(lang: "fr")
 

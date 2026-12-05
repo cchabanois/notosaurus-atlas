@@ -1,5 +1,5 @@
 // Europe in 1871: Germany and Italy unified
-#import "@preview/notosaurus-atlas-history:0.23.0": map
+#import "@preview/notosaurus-atlas-history:0.24.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1871, frame: "Europe", groups: (

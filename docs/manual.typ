@@ -2,10 +2,10 @@
 // (tools/docs.py manual; tests/test_docs.py checks each refusal it quotes against Typst's own
 // message). notosaurus-atlas-history's is docs/manual-history.typ; their style
 // docs/manual-style.typ
-#import "@preview/notosaurus-atlas:0.23.0": map, population, atlas-icon, map-icons
+#import "@preview/notosaurus-atlas:0.24.0": map, population, atlas-icon, map-icons
 #import "manual-style.typ": manual, refusal, parameter, natural-earth-credit, natural-earth-logo
 #import "manual-style.typ" as style
-#let version = "0.23.0"
+#let version = "0.24.0"
 #let history-manual = "https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf"
 #let example = style.example.with(scope: (map: map, population: population))
 
@@ -61,9 +61,9 @@ give it for other systems.
 
 ```sh
 dir=~/.local/share/typst/packages/preview
-mkdir -p $dir/notosaurus-atlas/0.23.0 $dir/notosaurus-atlas-history/0.23.0
-tar -xzf notosaurus-atlas-0.23.0.tar.gz -C $dir/notosaurus-atlas/0.23.0
-tar -xzf notosaurus-atlas-history-0.23.0.tar.gz -C $dir/notosaurus-atlas-history/0.23.0
+mkdir -p $dir/notosaurus-atlas/0.24.0 $dir/notosaurus-atlas-history/0.24.0
+tar -xzf notosaurus-atlas-0.24.0.tar.gz -C $dir/notosaurus-atlas/0.24.0
+tar -xzf notosaurus-atlas-history-0.24.0.tar.gz -C $dir/notosaurus-atlas-history/0.24.0
 ```
 
 Then import one of them, not both:
@@ -74,8 +74,8 @@ Then import one of them, not both:
   document needs no other import.
 
 ```typ
-#import "@preview/notosaurus-atlas:0.23.0": map           // today's world
-#import "@preview/notosaurus-atlas-history:0.23.0": map   // today's world and past years
+#import "@preview/notosaurus-atlas:0.24.0": map           // today's world
+#import "@preview/notosaurus-atlas-history:0.24.0": map   // today's world and past years
 ```
 
 Both packages also export `population` (@circles), and `atlas-icon` and `map-icons`, the map's
