@@ -1,7 +1,7 @@
 """The archives a release uploads, checked against the checkout (tools/release.sh): each
-package's own files (typst.toml, lib.typ, internal.typ, its README, NOTICE and licences:
-tools/atlas.py's shipped) byte for byte the checkout's, its data the only other files. An
-archive built at another commit (`--upload` of an older folder) is refused, said.
+package's own files (typst.toml, lib.typ, internal.typ and the files it imports, its README,
+NOTICE and licences: tools/atlas.py's shipped) byte for byte the checkout's, its data the only
+other files. An archive built at another commit (`--upload` of an older folder) is refused, said.
 
   python tools/release_check.py dist/notosaurus-atlas-<version>.tar.gz dist/notosaurus-atlas-history-<version>.tar.gz
 """

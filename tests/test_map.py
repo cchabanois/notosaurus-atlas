@@ -2329,8 +2329,10 @@ def test_a_countrys_name_point_is_in_atlas_cbor():
     assert {code: c["at"] for code, c in countries.items() if code in ways} == {
         code: w["at"] for code, w in ways.items() if code in countries
     }
-    internal = (ROOT / "packages" / "notosaurus-atlas" / "internal.typ").read_text(encoding="utf-8")
-    assert internal.count('cbor("ways.cbor")') == 1  # (read-routes' and read-flows' only)
+    # (the package's code: internal.typ and the files it imports)
+    package = ROOT / "packages" / "notosaurus-atlas"
+    code = "".join(p.read_text(encoding="utf-8") for p in sorted(package.glob("*.typ")))
+    assert code.count('cbor("ways.cbor")') == 1  # (read-routes' and read-flows' only)
 
 
 def _new(svg: str, plain: str) -> set[str]:

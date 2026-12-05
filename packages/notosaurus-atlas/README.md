@@ -212,7 +212,7 @@ whose `map` is this one with the borders of that year.
 
 The package is under `MIT AND Unicode-3.0 AND CC0-1.0`:
 
-- The code (`lib.typ`, `internal.typ`) is under the MIT License (`LICENSE`).
+- The code (`lib.typ`, `internal.typ` and the other `.typ` files) is under the MIT License (`LICENSE`).
 - The countries' outlines, cities, regions, rivers, reliefs and waters come from
   [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain.
 - The places of history lessons, the straits and the names of regions, nations and rivers come from

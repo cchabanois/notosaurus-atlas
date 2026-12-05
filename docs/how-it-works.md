@@ -13,7 +13,7 @@ flowchart TD
         SH --> ARC[("Archive<br/>atlas.cbor, regions/, rivers.cbor,<br/>reliefs.cbor, waters.cbor, ways.cbor…")]
         PRE --> ARC
     end
-    subgraph compile["2. During compilation: map, in internal.typ"]
+    subgraph compile["2. During compilation: map, in the package's .typ files"]
         DOC["#35;map(countries: …, cities: …)"] --> P["Parameters in shape<br/>insets decided"]
         P --> L["Language<br/>the document's or lang:"]
         L --> F["Each name found<br/>refused with what to do"]
@@ -86,8 +86,22 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
 
 ## 2. During compilation: what `map` does
 
-All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
-`population`, `atlas-icon` and `map-icons`.
+All in `packages/notosaurus-atlas/`; `lib.typ` only exports `map`, `population`,
+`atlas-icon` and `map-icons`. `internal.typ` holds `one-map` and `map`, and imports the files
+that hold the rest, each importing only those before it:
+
+| File | What it holds |
+|---|---|
+| `data.typ` | the archive's files read back (`atlas`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
+| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `thin`, `geo`, `region`, `trimmed`, `rounded-hull` |
+| `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `map-language` |
+| `find.typ` | places by their names: `find-city`, `find-country`, `region-of`, `find-region`, `find-in`, `find-place`, `find-places`, `largest-cities` |
+| `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
+| `read.typ` | the map's parameters read: colours, `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
+| `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `map-projection`, `map-clip`, `map-page`, `map-outlines` |
+| `labels.typ` | the names: the marks' sizes, `haloed`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names` |
+| `draw.typ` | the shapes: `map-styles`, `draw-land` … `draw-marks` |
+| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
    memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
@@ -166,4 +180,5 @@ All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
 - Every parameter: [the package's README](../packages/notosaurus-atlas/README.md) and the
   [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf).
 - Every source and build step: `tools/atlas.py`'s docstring.
-- The functions above, their comments: `packages/notosaurus-atlas/internal.typ`.
+- The functions above, their comments: `packages/notosaurus-atlas/`, in the file the table of
+  section 2 names.
