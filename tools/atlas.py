@@ -138,6 +138,22 @@ RESERVOIRS_FILE = ROOT / "tools" / "atlas-reservoirs.json"  # what Wikidata gave
 NATURAL_LAKES = {"Q23397", "Q5398426"}
 MADE_LAKES = {"Q131681", "Q3253281", "Q12323", "Q15911738"}
 REGIONS = "ne_10m_admin_1_states_provinces.geojson"  # each country's first-level divisions
+# Natural Earth draws who holds a land; a lesson, who the United Nations recognise it to. Its
+# disputed areas (DISPUTED, each by its BRK_A3) the UN recognise to another country than their
+# holder's given to that one (recognised_*): its land, its towns, its regions (`region`: the
+# one of the country's it joins, None: the holder's regions in it become the country's)
+DISPUTED = "ne_10m_admin_0_disputed_areas.geojson"
+RECOGNISED = (
+    # Crimea and Sevastopol, Ukraine's (General Assembly resolution 68/262, 2014)
+    {"area": "B89", "holder": "RUS", "country": "UKR", "region": None},
+    # Western Sahara, a non-self-governing territory (the UN's list), Morocco's side of the berm too
+    {"area": "B19", "holder": "MAR", "country": "SAH", "region": "EH-X01~"},
+    # the Golan Heights, Syria's (Security Council resolution 497, 1981)
+    {"area": "B16", "holder": "ISR", "country": "SYR", "region": "SY-QU"},
+    # East Jerusalem, occupied Palestinian territory (Security Council resolutions 478, 1980, and 2334, 2016)
+    {"area": "B98", "holder": "ISR", "country": "PSX", "region": "PS-WBK"},
+)
+RECOGNISED_WITHIN = 0.9  # a holder's region this much within a disputed area is that area's
 LANGUAGES = ("FR", "EN", "DE", "ES", "IT", "PT")  # the page's languages
 # Countries' usual names (Unicode CLDR: "Chine", "Stati Uniti", "Vietnã"; Natural Earth's are
 # sometimes the official ones, "République populaire de Chine"), Brazil's Portuguese as CLDR's pt
@@ -1498,6 +1514,102 @@ def states_written(year: int, states: list[dict], nations: list, nations_tree) -
             entry["o"] = codes[rulers[empire]]
         countries[codes[i]] = tagged(entry, *state.get("l", []))
     return countries
+
+
+def _disputed_areas(disputed: dict) -> dict:
+    """RECOGNISED's areas, by their BRK_A3 (Natural Earth's DISPUTED); one it lacks stops the build."""
+    found = {
+        p["BRK_A3"]: shapely.make_valid(shape(f["geometry"]))
+        for f in disputed["features"]
+        if (p := f["properties"])["BRK_A3"] in {r["area"] for r in RECOGNISED} and f["geometry"]
+    }
+    missing = sorted({r["area"] for r in RECOGNISED} - set(found))
+    if missing:
+        raise ValueError(f"{DISPUTED}: no disputed area {', '.join(missing)} (RECOGNISED)")
+    return found
+
+
+def _as_geojson(geometry) -> dict:
+    return json.loads(shapely.to_geojson(geometry))
+
+
+def recognised_countries(countries: dict, disputed: dict) -> dict:
+    """The countries (Natural Earth's, any scale), each of RECOGNISED's areas taken from its
+    holder's land and given to the country the UN recognise it to."""
+    areas = _disputed_areas(disputed)
+    features = [dict(f, properties=dict(f["properties"])) for f in countries["features"]]
+    for rule in RECOGNISED:
+        area = areas[rule["area"]]
+        held = [f for f in features if f["properties"]["ADM0_A3"] == rule["holder"] and f["geometry"]]
+        to = [f for f in features if f["properties"]["ADM0_A3"] == rule["country"] and f["geometry"]]
+        if not held or not to:
+            raise ValueError(f"RECOGNISED {rule['area']}: no {rule['holder']} or {rule['country']} in the countries")
+        land = []
+        for f in held:
+            g = shapely.make_valid(shape(f["geometry"]))
+            land.append(g.intersection(area))
+            f["geometry"] = _as_geojson(polygonal(shapely.make_valid(g.difference(area))))
+        given = shapely.union_all([shapely.make_valid(shape(to[0]["geometry"])), *land])
+        to[0]["geometry"] = _as_geojson(polygonal(shapely.make_valid(given)))
+    return {**countries, "features": features}
+
+
+def recognised_regions(admin1: dict, countries: dict, disputed: dict) -> dict:
+    """The first-level divisions as RECOGNISED's areas go (`countries`: Natural Earth's 1:10m,
+    as their holders hold them): a holder's region lying in an area its new country's (its
+    codes that country's: Crimea's, Sevastopol's), or, when the rule names a region of that
+    country, the area's land joined to that one (the Golan to Quneitra) and the holder's
+    regions in it left out (Morocco's in Western Sahara); a holder's region partly in it
+    without that part."""
+    areas = _disputed_areas(disputed)
+    features = [dict(f, properties=dict(f["properties"])) for f in admin1["features"] if f["geometry"]]
+    codes = ("adm0_a3", "admin", "geonunit", "gu_a3", "sov_a3")
+    for rule in RECOGNISED:
+        area = areas[rule["area"]]
+        holder_land = shapely.union_all(
+            [shape(f["geometry"]) for f in countries["features"] if f["properties"]["ADM0_A3"] == rule["holder"]]
+        )
+        land = shapely.make_valid(holder_land).intersection(area)
+        own = next(f for f in features if f["properties"]["adm0_a3"] == rule["country"])
+        kept = []
+        for f in features:
+            p = f["properties"]
+            if p["adm0_a3"] != rule["holder"]:
+                kept.append(f)
+                continue
+            g = shapely.make_valid(shape(f["geometry"]))
+            inside = g.intersection(area).area
+            if inside >= RECOGNISED_WITHIN * g.area:
+                if rule["region"] is None:
+                    p.update({c: own["properties"][c] for c in codes})
+                    kept.append(f)
+                continue  # (its land the named region's)
+            if inside > 0:
+                f["geometry"] = _as_geojson(polygonal(shapely.make_valid(g.difference(area))))
+            kept.append(f)
+        if rule["region"] is not None:
+            (joined,) = [f for f in kept if f["properties"]["iso_3166_2"] == rule["region"]]
+            given = shapely.union_all([shapely.make_valid(shape(joined["geometry"])), land])
+            joined["geometry"] = _as_geojson(polygonal(shapely.make_valid(given)))
+        features = kept
+    return {**admin1, "features": features}
+
+
+def recognised_places(places: dict, disputed: dict) -> dict:
+    """The towns in RECOGNISED's areas their new country's (Simferopol Ukraine's, Laâyoune
+    Western Sahara's), its codes as Natural Earth gives that country's own towns."""
+    areas = _disputed_areas(disputed)
+    features = [dict(f, properties=dict(f["properties"])) for f in places["features"]]
+    for rule in RECOGNISED:
+        area = areas[rule["area"]]
+        own = next((f["properties"] for f in features if f["properties"]["ADM0_A3"] == rule["country"]), None)
+        for f in features:
+            p = f["properties"]
+            if p["ADM0_A3"] == rule["holder"] and area.contains(shape(f["geometry"])):
+                if own is None:
+                    raise ValueError(f"RECOGNISED {rule['area']}: no town of {rule['country']} to take its codes from")
+                p.update({c: own[c] for c in ("ADM0_A3", "SOV_A3", "ADM0NAME", "SOV0NAME", "ISO_A2") if c in own})
+    return {**places, "features": features}
 
 
 def finer_countries(coarse: dict, fine: dict) -> dict:
@@ -4154,6 +4266,16 @@ def build(
     with ThreadPoolExecutor() as pool:  # all at once
         (countries_50m, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes,
          north_america, australia, countries_10m) = pool.map(source, files)  # fmt: skip
+    # (the past's states OHM lacks made of Natural Earth's countries and divisions as it gives
+    # them, FILLS_FILE's codes: never changed by RECOGNISED)
+    held_countries = cache.step(finer_countries, countries_50m, countries_10m, name="held countries")
+    held_admin1 = admin1
+    # The lands the UN recognise to another country than their holder's given to that one
+    disputed = source(DISPUTED)
+    places = cache.step(recognised_places, places, disputed)
+    admin1 = cache.step(recognised_regions, admin1, countries_10m, disputed)
+    countries_50m = cache.step(recognised_countries, countries_50m, disputed, name="recognised countries 50m")
+    countries_10m = cache.step(recognised_countries, countries_10m, disputed)
     countries = cache.step(finer_countries, countries_50m, countries_10m)
     # (the reservoirs' years: Natural Earth's, else Wikidata's, kept in RESERVOIRS_FILE)
     reservoirs = cache.value(
@@ -4202,7 +4324,7 @@ def build(
         known = cache.value("ohm licences", ohm_licences())
         check_ohm_credited(cache.step(ohm_credits, licensed, known, *ohm.values()).get())
         fills = cache.value("fills", past_fills())
-        pieces = cache.step(_fill_pieces, countries, admin1, fills)
+        pieces = cache.step(_fill_pieces, held_countries, held_admin1, fills)
         ids = cache.step(_state_items, ever, fills, *ohm.values())
         titles = cache.step(_state_articles)
         named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))

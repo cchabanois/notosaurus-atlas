@@ -75,6 +75,52 @@ def test_a_two_letter_code_is_its_own_country_alone():
 
 
 @pytest.mark.parametrize(
+    ("place", "lon", "lat", "country", "town"),
+    [
+        ("Simferopol", 34.10, 44.95, "UKR", "simferopol"),  # Crimea: Russia's in Natural Earth
+        ("Sevastopol", 33.52, 44.60, "UKR", "sevastopol"),
+        ("Laâyoune", -13.20, 27.15, "SAH", "laayoune"),  # Western Sahara, Morocco's side of the berm
+        ("Smara", -11.66, 26.74, "SAH", "smara"),
+        ("Dakhla", -15.95, 23.70, "SAH", None),
+        ("Katzrin", 35.69, 32.99, "SYR", None),  # the Golan Heights
+        ("East Jerusalem", 35.235, 31.785, "PSX", None),
+        ("West Jerusalem", 35.20, 31.77, "ISR", "jerusalem"),
+        ("Agadir", -9.60, 30.42, "MAR", None),
+    ],
+)
+def test_a_land_is_the_country_the_un_recognise_it_to(place, lon, lat, country, town):
+    """Natural Earth draws who holds a land: Crimea Russia's, Western Sahara Morocco's up to
+    the berm, the Golan and East Jerusalem Israel's. A lesson draws them as the UN recognise
+    them (tools/atlas.py's RECOGNISED): the land, its towns and its regions that country's."""
+    import shapely
+
+    folder, _ = _atlas_folder()
+    atlas = read_data(folder / "atlas.cbor")
+    point = shapely.Point(lon, lat)
+    held = [code for code, c in atlas["countries"].items() if c.get("r") and land(c["r"]).contains(point)]
+    assert held == [country], place
+    if town:
+        (found,) = [c for c in atlas["cities"] if town in c["k"]]
+        assert found["c"] == country, place
+
+
+def test_a_country_s_regions_where_the_un_recognise_them():
+    """Crimea's two regions Ukraine's (Russia's in Natural Earth), Quneitra Syria's with the
+    Golan, Morocco's regions short of Western Sahara."""
+    regions = lambda code: read_data(_atlas_folder()[0] / f"regions/{code}.cbor")  # noqa: E731
+    keys = lambda data: {k for u in data["units"] for k in u["k"]}  # noqa: E731
+    assert {"ua 43", "ua 40"} <= keys(regions("UKR"))
+    assert not {"ua 43", "ua 40"} & keys(regions("RUS"))
+    import shapely
+
+    golan = shapely.Point(35.69, 32.99)
+    (quneitra,) = [u for u in regions("SYR")["units"] if "sy qu" in u["k"]]
+    assert land(quneitra["r"]).contains(golan)
+    assert not any(land(u["r"]).contains(shapely.Point(-13.20, 27.15)) for u in regions("MAR")["units"])
+    compile_svg('#map(countries: ("Ukraine",), regions: ("UA-43", "UA-40"))')
+
+
+@pytest.mark.parametrize(
     ("today", "former"),
     [
         (None, ("Constantinople", "Konstantinopel", "Costantinopoli", "Constantinopla")),  # its old town
