@@ -36,14 +36,25 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
-      # (the steps and the sources tests.yml keeps, shared)
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # (the steps and the sources tests.yml keeps, shared: main's saved as soon as it is built,
+      # before the tests and the manuals, for the pull requests opened meanwhile; a run cancelled
+      # by the next merge keeps what it built)
+      - id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/notosaurus-atlas
             ~/.cache/notosaurus-atlas-sources
           key: atlas-build-${{ hashFiles('tools/*.py', 'tools/*.json', 'packages/*/typst.toml') }}
           restore-keys: atlas-build-
+      - run: python tools/atlas.py
+      - if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/notosaurus-atlas
+            ~/.cache/notosaurus-atlas-sources
+          key: ${{ steps.restore.outputs.cache-primary-key }}
       # (the live demo's packages: its test, in release.sh's pytest, reads the archive built
       # with them, cborg its CBOR)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -52,4 +63,4 @@ jobs:
           cache: npm
           cache-dependency-path: tools/demo/package-lock.json
       - run: npm ci --prefix tools/demo
-      - run: tools/release.sh --draft
+      - run: tools/release.sh --draft  # (its build: every step read back, made above)
