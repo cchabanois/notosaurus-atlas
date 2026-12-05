@@ -829,18 +829,19 @@ is said at once.
 
 = Performance <performance>
 
-The atlas is some 2.3 MB of data (7 MB unpacked), its outlines stored by delta (a ring's first point, then each
-point's difference to the one before: a third lighter, read back as its file is read). A map
+The atlas is some 3 MB of data (6 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
+outlines stored by delta (a ring's first point, then each point's difference to the one before: a
+third lighter, read back as its file is read). A map
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
 
-- `atlas.json` (the countries, cities, lakes and parts of the world, 1.1 MB) on every map;
-- `rivers.json`, `reliefs.json`, `waters.json` (some 0.4 to 0.6 MB each) only when the map asks for
+- `atlas.cbor` (the countries, cities, lakes and parts of the world, 0.8 MB) on every map;
+- `rivers.cbor`, `reliefs.cbor`, `waters.cbor` (some 0.25 to 0.4 MB each) only when the map asks for
   a river, a relief or a water, or frames on a relief or a sea;
-- `ways.json` (the sea ways, 1 MB) for routes and flows, and for placing the names of several
+- `ways.cbor` (the sea ways, 1.5 MB) for routes and flows, and for placing the names of several
   countries;
-- `regions/<code>.json` (a country's regions, up to 100 kB) only for the countries a region is
+- `regions/<code>.cbor` (a country's regions, up to 65 kB) only for the countries a region is
   looked for in: each country's regions are a file of their own;
-- `coarse.json` (lighter outlines) for a frame wider than 120° of longitude.
+- `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude.
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
 A document of many maps reads each file once.

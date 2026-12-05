@@ -12,13 +12,13 @@
 
 // Its layers (year, from, to: the years each stands for) and the past states' names (their
 // keys, the years that have them: a refusal says so)
-#let history = json("history.json")
+#let history = cbor("history.cbor")
 // A layer's file and its rings: each ring stored once in its period's table, the file naming
 // that table ("rings") and giving each ring as its index there (tools/atlas.py's shared_rings: a
 // state's outline unchanged from one year to the next stored once)
 #let layer-file(name) = {
-  let data = json("borders/" + name + ".json")
-  let rings = json("borders/" + data.remove("rings") + ".json")
+  let data = cbor("borders/" + name + ".cbor")
+  let rings = cbor("borders/" + data.remove("rings") + ".cbor")
   (data, rings)
 }
 // (each ring put back by a loop: a function or a closure given the table, as

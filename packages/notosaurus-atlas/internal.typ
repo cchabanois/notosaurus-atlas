@@ -3,7 +3,7 @@
 // never placed by the AI. A place is found by any of its names (the page's languages), a
 // country by its three-letter code too; one the atlas doesn't have stops the figure, said
 // (never placed by guess). Routes and flows go from place to place, a sea route's way
-// computed over the sea (ways.json). The frame holds the countries, regions, groups, cities,
+// computed over the sea (ways.cbor). The frame holds the countries, regions, groups, cities,
 // routes and flows asked (else the rivers, reliefs and waters); what is around drawn grey,
 // cut to it.
 
@@ -28,24 +28,24 @@
   if "h" in item { item.h = item.h.map(under => (y: under.y, l: under.l.map(unring))) }
   item
 }
-// A file of places (rivers.json, reliefs.json, waters.json), read back
-#let places-file(name) = json(name).map(unpack)
-// A country's regions (regions/<code>.json), read back; its outline as they draw it (their
+// A file of places (rivers.cbor, reliefs.cbor, waters.cbor), read back
+#let places-file(name) = cbor(name).map(unpack)
+// A country's regions (regions/<code>.cbor), read back; its outline as they draw it (their
 // union's outer rings: "outline"), none in a file made before it
 #let regions-file(code) = {
-  let file = json("regions/" + code + ".json")
+  let file = cbor("regions/" + code + ".cbor")
   file.units = file.units.map(unpack)
   file.groups = file.groups.map(unpack)
   file.outline = unpack(file.at("outline", default: (r: ()))).r
   file
 }
-// Outlines by code (coarse.json, a past layer's coarse), read back
+// Outlines by code (coarse.cbor, a past layer's coarse), read back
 #let unpacked-outlines(data) = data.pairs().map(((code, rings)) => (code, rings.map(unring))).to-dict()
 // A layer's states or today's countries, by code, read back
 #let unpacked-states(data) = data.pairs().map(((code, state)) => (code, unpack(state))).to-dict()
 
 #let atlas = {
-  let data = json("atlas.json")
+  let data = cbor("atlas.cbor")
   data.countries = unpacked-states(data.countries)
   // (the lakes, a thousand, read back only those a map's frame meets: lib.typ's drawing)
   data
@@ -91,7 +91,7 @@
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or
 // those of the layer a year draws; read only by a map that draws them
 #let coarse-outlines(year, history) = {
-  if year == none or year >= today-from { return unpacked-outlines(json("coarse.json")) }
+  if year == none or year >= today-from { return unpacked-outlines(cbor("coarse.cbor")) }
   let found = history.years.find(((_, from, to)) => year >= from and year <= to)
   unpacked-outlines((history.coarse)(found.first()))
 }
@@ -121,7 +121,7 @@
   if area-codes(name) != none {
     return quoted + " is a part of the world, its countries in the atlas: in countries (shown), a group's countries (coloured) or a flow's from or to"
   }
-  let names = json("names.json")
+  let names = cbor("names.cbor")
   let held = names.regions.at(key, default: ())
   if held.len() > 0 {
     let countries = held.map(code => atlas.countries.at(code, default: (n: (code,))).n.first())
@@ -550,12 +550,12 @@
 }
 
 // Routes and flows: the places they pass found in the atlas, a sea route's way computed
-// over the sea ways (ways.json, made by tools/atlas.py: nodes off the coasts and over the
+// over the sea ways (ways.cbor, made by tools/atlas.py: nodes off the coasts and over the
 // open sea, each joined to those it sees), never drawn by eye
 
 // A difference of longitude the short way round (the Pacific crossed, not the world)
 #let east(dx) = calc.rem-euclid(dx + 180 * atlas.scale, 360 * atlas.scale) - 180 * atlas.scale
-// How far apart two points are, as ways.json measures it (a degree of longitude shortened
+// How far apart two points are, as ways.cbor measures it (a degree of longitude shortened
 // by its latitude's cosine)
 #let far(a, b) = {
   let dx = east(b.at(0) - a.at(0)) * calc.cos((a.at(1) + b.at(1)) / 2 / atlas.scale * 1deg)
@@ -1162,7 +1162,7 @@
   let height = (t - b) * unit
   let at((x, y)) = ((x - l) * k * unit, (t - y) * unit)
   box(width: width, height: height, clip: true, fill: rgb("#dbe9f6"), stroke: 0.6pt + luma(90), {
-    let outlines = unpacked-outlines(json("coarse.json"))
+    let outlines = unpacked-outlines(cbor("coarse.cbor"))
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and touches(c.b, (l, b, r, t))) {
       for ring in outlines.at(code, default: c.r) {
         // (a point less than half a point from the last kept skipped: a locator is small)
@@ -1568,8 +1568,8 @@
   let moving = routes.len() + flows.len() > 0
   let (trips, arrows) = ((), ())
   if moving {
-    let ways = json("ways.json")
-    let (waters-all, reliefs-all) = (places-file("waters.json"), places-file("reliefs.json"))
+    let ways = cbor("ways.cbor")
+    let (waters-all, reliefs-all) = (places-file("waters.cbor"), places-file("reliefs.cbor"))
     // (a past year's states the places they pass, by their names then)
     let then = if past { all } else { none }
     if routes.len() > 0 { trips = read-routes(routes, about, ways, waters-all, reliefs-all, all: then, history: history) }
@@ -1625,15 +1625,15 @@
      calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
   }
   let lines = if rivers.len() == 0 { () } else {
-    let all = places-file("rivers.json")
+    let all = places-file("rivers.cbor")
     rivers.map(name => (name: name, item: find-in(all, name, "river", near, history: history)))
   }
   let lands = if reliefs.len() == 0 { () } else {
-    let all = places-file("reliefs.json")
+    let all = places-file("reliefs.cbor")
     reliefs.map(name => (name: name, item: find-in(all, name, "relief", near, history: history)))
   }
   let seas = if waters.len() == 0 { () } else {
-    let all = places-file("waters.json")
+    let all = places-file("waters.cbor")
     waters.map(name => (name: name, item: find-in(all, name, "water", near, history: history)))
   }
   (areas: areas, group-areas: group-areas, zone-areas: zone-areas, zone-towns: zone-towns, lines: lines,
@@ -1647,7 +1647,7 @@
   let atlas = atlas-of()
   let all = (m.states)()
   let asked = if type(frame) == str { (frame,) } else { frame }
-  let (reliefs-all, waters-all) = (places-file("reliefs.json"), places-file("waters.json"))
+  let (reliefs-all, waters-all) = (places-file("reliefs.cbor"), places-file("waters.cbor"))
   asked.map(name => {
     let key = fold(name)
     let code = country-code(name, all: all)
@@ -2302,7 +2302,7 @@
       // (a past state's name, as Wikidata's French writes it, "royaume de Saxe": on the map
       // with a capital, as every name there)
       let name = if past and name.len() > 0 { let cs = name.clusters(); upper(cs.first()) + cs.slice(1).join(default: "") } else { name }
-      // (its name's point: atlas.json's, a past state's alike; ways.json, three times larger, read
+      // (its name's point: atlas.cbor's, a past state's alike; ways.cbor, three times larger, read
       // only for routes and flows)
       let at = if "at" in c { c.at } else {
         ((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)
@@ -2614,7 +2614,7 @@
   // A past year: today's land under its states, grey, unoutlined (a land its sources leave
   // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
   if past {
-    let today = if coarse { unpacked-outlines(json("coarse.json")) } else { (:) }
+    let today = if coarse { unpacked-outlines(cbor("coarse.cbor")) } else { (:) }
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
       let rings = today.at(code, default: c.r)
       let cut = meridian-sides(rings)
@@ -3410,8 +3410,8 @@
   }
   let in-place(names, homes, n) = names.zip(homes).filter(((_, h)) => h == n).map(((x, _)) => x)
   let (river-homes, relief-homes, water-homes) = (
-    place-homes(rivers, "rivers.json", "river"), place-homes(reliefs, "reliefs.json", "relief"),
-    place-homes(waters, "waters.json", "water"))
+    place-homes(rivers, "rivers.cbor", "river"), place-homes(reliefs, "reliefs.cbor", "relief"),
+    place-homes(waters, "waters.cbor", "water"))
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
     locator: locator, scale: scale, north: north, rivers: in-place(rivers, river-homes, none),
