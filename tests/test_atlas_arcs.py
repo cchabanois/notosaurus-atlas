@@ -10,12 +10,12 @@ import cbor2
 from atlas_typst import PAST, arced, atlas_folder, internals, read_data
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-import atlas
+import atlas_archives
 
 
 def _back(rings: list) -> list:
-    """Rings stored in arcs (atlas.arced), read back as the packages read them."""
-    flat, refs = atlas.arced(rings)
+    """Rings stored in arcs (atlas_archives.arced), read back as the packages read them."""
+    flat, refs = atlas_archives.arced(rings)
     return arced(flat, [{"r": refs}])[0]["r"]
 
 
@@ -26,7 +26,7 @@ def test_two_neighbours_border_stored_once():
     left = [[0, 0], [10, 0], [10, 5], [10, 10], [0, 10]]
     right = [[10, 10], [10, 5], [10, 0], [20, 0], [20, 10]]
     island = [[30, 30], [31, 30], [31, 31]]
-    flat, refs = atlas.arced([left, right, island])
+    flat, refs = atlas_archives.arced([left, right, island])
     assert _back([left, right, island]) == [left, right, island]
     # (the common side, (10, 0) (10, 5) (10, 10), one arc: the left square's three, the
     # right's two, one of them that side backwards, the island's one)
@@ -56,7 +56,7 @@ def test_the_atlas_rings_read_back_from_their_arcs():
     for code in ("FRA", "USA"):
         file = read_data(folder / "regions" / f"{code}.cbor")
         rings = [r for place in (*file["units"], *file["groups"], file["outline"]) for r in place["r"]]
-        flat, _ = atlas.arced(rings)
+        flat, _ = atlas_archives.arced(rings)
         assert _back(rings) == rings
         assert sum(len(arc) for arc in flat) // 2 < 0.9 * sum(len(r) for r in rings), code
 

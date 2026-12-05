@@ -9,14 +9,16 @@ import cbor2
 from atlas_typst import PAST, atlas_folder, internals, with_rings
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-import atlas
+import atlas_archives
+import atlas_shapes
+import atlas_world
 
 
 def test_a_ring_stored_by_delta_and_read_back():
     ring = [[948, 4281], [945, 4266], [953, 4255], [-17900, -50]]
-    assert atlas.delta(ring) == [948, 4281, -3, -15, 8, -11, -18853, -4305]
-    assert atlas.undelta(atlas.delta(ring)) == ring
-    assert atlas.delta([]) == [] and atlas.undelta([]) == []
+    assert atlas_archives.delta(ring) == [948, 4281, -3, -15, 8, -11, -18853, -4305]
+    assert atlas_archives.undelta(atlas_archives.delta(ring)) == ring
+    assert atlas_archives.delta([]) == [] and atlas_archives.undelta([]) == []
 
 
 def test_a_build_writes_every_outline_by_delta_and_nothing_else():
@@ -29,11 +31,11 @@ def test_a_build_writes_every_outline_by_delta_and_nothing_else():
         "lakes": [{"r": [ring, ring]}],
         "units": [{"l": [ring], "k": ["x"]}],
     }
-    shipped = cbor2.loads(atlas._outlines(data))
+    shipped = cbor2.loads(atlas_archives._outlines(data))
     assert shipped["countries"]["FRA"]["r"] == [[1, 2, 2, 3, -1, -3]]
     assert shipped["countries"]["FRA"]["b"] == [1, 2, 3, 5] and shipped["countries"]["FRA"]["at"] == [[2, 3]]
     assert shipped["lakes"][0]["r"] == [[1, 2, 2, 3, -1, -3]] * 2 and shipped["units"][0]["l"] == [[1, 2, 2, 3, -1, -3]]
-    assert cbor2.loads(atlas._outlines({"FRA": [ring]}, outlines=True)) == {"FRA": [[1, 2, 2, 3, -1, -3]]}
+    assert cbor2.loads(atlas_archives._outlines({"FRA": [ring]}, outlines=True)) == {"FRA": [[1, 2, 2, 3, -1, -3]]}
 
 
 def test_the_packages_ship_their_outlines_by_delta():
@@ -52,7 +54,7 @@ def test_the_packages_ship_their_outlines_by_delta():
 
 def test_lib_reads_a_ring_back_as_the_build_wrote_it():
     ring = [[948, 4281], [945, 4266], [953, 4255], [-17900, -50]]
-    flat = ", ".join(map(str, atlas.delta(ring)))
+    flat = ", ".join(map(str, atlas_archives.delta(ring)))
     assert internals(f"#metadata(unring(({flat},))) <found>") == ring
     # (the atlas's own: France as a map draws it, its first point the one stored first)
     first = internals('#metadata(atlas.countries.at("FRA").r.first().first()) <found>')
@@ -68,8 +70,8 @@ def test_a_countrys_outline_the_one_its_regions_make():
 
     left, right = shapely.box(0, 0, 1, 1), shapely.box(1, 0, 2, 1)
     speck = shapely.box(5, 5, 5.001, 5.001)
-    (ring,) = atlas.outer_rings([left, right, speck], 0.03)
-    corners = {(x / atlas.SCALE, y / atlas.SCALE) for x, y in ring}
+    (ring,) = atlas_world.outer_rings([left, right, speck], 0.03)
+    corners = {(x / atlas_shapes.SCALE, y / atlas_shapes.SCALE) for x, y in ring}
     assert corners >= {(0, 0), (2, 0), (2, 1), (0, 1)} and corners <= {(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1)}
 
 
@@ -77,7 +79,7 @@ def test_the_packages_ship_their_data_in_cbor():
     """Every data file CBOR (Typst's cbor reads it: 45 % lighter than JSON's text), holding what
     JSON held (a key text, a tuple a list); icons.json alone JSON, committed in the package's
     folder (tools/icons.py), its changes read in a diff."""
-    assert cbor2.loads(atlas._data({"a": (1, 2), 3: [1.5, None, True, "é"]})) == {
+    assert cbor2.loads(atlas_archives._data({"a": (1, 2), 3: [1.5, None, True, "é"]})) == {
         "a": [1, 2],
         "3": [1.5, None, True, "é"],
     }

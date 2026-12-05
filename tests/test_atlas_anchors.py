@@ -7,7 +7,7 @@ from pathlib import Path
 import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-import atlas
+import atlas_shapes
 
 
 def _across(west: float, east: float):
@@ -27,13 +27,13 @@ def test_a_shape_across_the_180th_meridian_named_on_its_larger_parts_side():
     west of the meridian, its smaller part's name was left 360° away, on the other edge of the
     world."""
     for west, east in ((15, 5), (5, 15)):
-        drawn = atlas.area_of(_across(west, east), simplify=0.01)
+        drawn = atlas_shapes.area_of(_across(west, east), simplify=0.01)
         (x0, _, x1, _) = drawn["b"]
-        assert x1 - x0 == 20 * atlas.SCALE  # (in one piece)
+        assert x1 - x0 == 20 * atlas_shapes.SCALE  # (in one piece)
         assert _names_in_frame(drawn), (west, east, drawn["b"], drawn["at"])
         # (on its larger part's side, its smaller part moved by 360°)
-        assert (x0 == (-180 - east) * atlas.SCALE) if west > east else (x1 == (180 + west) * atlas.SCALE)
-        assert all(50 * atlas.SCALE < y < 60 * atlas.SCALE for _, y in drawn["at"])
+        assert (x0 == (-180 - east) * atlas_shapes.SCALE) if west > east else (x1 == (180 + west) * atlas_shapes.SCALE)
+        assert all(50 * atlas_shapes.SCALE < y < 60 * atlas_shapes.SCALE for _, y in drawn["at"])
 
 
 def test_a_shape_off_the_180th_meridian_named_where_it_is():
@@ -41,6 +41,6 @@ def test_a_shape_off_the_180th_meridian_named_where_it_is():
     none moved."""
     for x in (-180, 172):
         sea = shapely.MultiPolygon([shapely.box(x, 50, x + 4, 54), shapely.box(x + 6, 50, x + 8, 54)])
-        drawn = atlas.area_of(sea, simplify=0.01)
-        assert drawn["b"][0] == x * atlas.SCALE and drawn["b"][2] == (x + 8) * atlas.SCALE
-        assert [round(a / atlas.SCALE) for a, _ in drawn["at"]] == [x + 2, x + 7]
+        drawn = atlas_shapes.area_of(sea, simplify=0.01)
+        assert drawn["b"][0] == x * atlas_shapes.SCALE and drawn["b"][2] == (x + 8) * atlas_shapes.SCALE
+        assert [round(a / atlas_shapes.SCALE) for a, _ in drawn["at"]] == [x + 2, x + 7]

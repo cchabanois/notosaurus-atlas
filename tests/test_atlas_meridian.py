@@ -10,7 +10,7 @@ import shapely
 import shapely.affinity
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-import atlas
+import atlas_shapes
 
 
 def _sea(west: float, east: float):
@@ -36,7 +36,7 @@ def _squeezed(xy, edge: float, to: float):
 
 
 def _drawn(drawn: dict):
-    return shapely.Polygon([(x / atlas.SCALE, y / atlas.SCALE) for x, y in drawn["r"][0]])
+    return shapely.Polygon([(x / atlas_shapes.SCALE, y / atlas_shapes.SCALE) for x, y in drawn["r"][0]])
 
 
 def test_a_shape_across_the_180th_meridian_drawn_as_one():
@@ -47,9 +47,9 @@ def test_a_shape_across_the_180th_meridian_drawn_as_one():
     between them."""
     for west, east in ((170, 185), (175, 190)):
         sea = _sea(west, east)
-        away = atlas.area_of(shapely.affinity.translate(sea, -60))  # (the same sea, off the meridian)
+        away = atlas_shapes.area_of(shapely.affinity.translate(sea, -60))  # (the same sea, off the meridian)
         for edges in ((179.999897, -180.0), (179.992, -179.987)):
-            drawn = atlas.area_of(_cut(sea, *edges))
+            drawn = atlas_shapes.area_of(_cut(sea, *edges))
             assert len(drawn["r"]) == 1, (west, east, edges, len(drawn["r"]))
             ring = _drawn(drawn)
             assert ring.is_valid
@@ -57,13 +57,13 @@ def test_a_shape_across_the_180th_meridian_drawn_as_one():
             assert len(drawn["r"][0]) >= 0.9 * len(away["r"][0]), (len(drawn["r"][0]), len(away["r"][0]))
             # (on its larger half's side, in one piece)
             (x0, _, x1, _) = drawn["b"]
-            assert x1 - x0 == (east - west) * atlas.SCALE
-            assert (x1 > 180 * atlas.SCALE) if 180 - west > east - 180 else (x0 < -180 * atlas.SCALE)
+            assert x1 - x0 == (east - west) * atlas_shapes.SCALE
+            assert (x1 > 180 * atlas_shapes.SCALE) if 180 - west > east - 180 else (x0 < -180 * atlas_shapes.SCALE)
 
 
 def test_a_shape_round_the_world_left_as_it_is():
     """A shape round the whole world (the Arctic Ocean, the Southern Ocean): nothing to join it
     on, drawn as before, from one edge of the world to the other."""
     ocean = shapely.Polygon([(-180, 60), (180, 60), (180, 70), (90, 72), (-180, 70)])
-    drawn = atlas.area_of(ocean)
-    assert drawn["b"][0] == -180 * atlas.SCALE and drawn["b"][2] == 180 * atlas.SCALE
+    drawn = atlas_shapes.area_of(ocean)
+    assert drawn["b"][0] == -180 * atlas_shapes.SCALE and drawn["b"][2] == 180 * atlas_shapes.SCALE
