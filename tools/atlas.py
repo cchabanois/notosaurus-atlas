@@ -868,15 +868,20 @@ class Sources:
         self, folder: Path | None, keyed: bool = False, release: Release | None = None, release_only: bool = False
     ) -> None:
         self.folder, self.keyed, self.release, self.release_only = folder, keyed, release, release_only
-        self.used: dict[str, str] = {}
+        self.used: dict[str, dict] = {}
 
     def path(self, name: str, pin: str) -> Path | None:
+        """Where the source is kept (none: nowhere), its use recorded (write_used): by its key
+        (what pins it) and name, as the release indexes it, and where it lies when a folder
+        given keeps it by name."""
+        key = hashlib.sha256(pin.encode()).hexdigest()[:16]
         if self.folder is None:
+            self.used[f"{key}/{name}"] = {"pin": pin}  # (kept nowhere: none to publish)
             return None
         if not self.keyed:
+            self.used[f"{key}/{name}"] = {"pin": pin, "path": str(self.folder / name)}
             return self.folder / name
-        key = hashlib.sha256(pin.encode()).hexdigest()[:16]
-        self.used[f"{key}/{name}"] = pin
+        self.used[f"{key}/{name}"] = {"pin": pin}
         return self.folder / key / name
 
     def get(self, name: str, pin: str, ask: Callable[[], bytes]) -> bytes:
@@ -901,10 +906,13 @@ class Sources:
         return raw
 
     def write_used(self, path: Path) -> None:
-        """The sources a build read, for tools/atlas_sources.py publish: keyed only."""
-        if self.keyed:
-            used = [{"file": f, "pin": p} for f, p in sorted(self.used.items())]
-            path.write_text(json.dumps(used, indent=1) + "\n", encoding="utf-8")
+        """The sources a build read, for tools/atlas_sources.py publish: each by its file as the
+        release indexes it (key/name), its pin, and its path when a folder given keeps it by
+        name; written by every build (never a build of before's list left), "kept": false for
+        one kept nowhere (--no-sources-cache)."""
+        nowhere = {} if self.folder is not None else {"kept": False}
+        used = [{"file": f, **e} | nowhere for f, e in sorted(self.used.items())]
+        path.write_text(json.dumps(used, indent=1) + "\n", encoding="utf-8")
 
 
 def overpass_query(query: str) -> str:

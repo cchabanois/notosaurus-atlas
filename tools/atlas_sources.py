@@ -127,13 +127,20 @@ class Release:
         return raw
 
 
+def lying(entry: dict, folder: Path) -> Path:
+    """Where a source a build read lies: the path its build said (a folder given keeps it by
+    name), else the machine's sources folder, by its key and name."""
+    return Path(entry["path"]) if "path" in entry else folder / entry["file"]
+
+
 def archive(entries: list[dict], folder: Path, out: Path) -> tuple[str, dict]:
     """One source's files at one pin in an archive of their own: its name (the source, its
     pin, a hash of what it holds) and its files' index entries."""
     ((name, version),) = {family(e["pin"]) for e in entries}
-    files = {}
+    files, paths = {}, {}
     for e in sorted(entries, key=lambda e: e["file"]):
-        files[e["file"]] = {"sha256": sha256((folder / e["file"]).read_bytes()), "pin": e["pin"]}
+        paths[e["file"]] = lying(e, folder)
+        files[e["file"]] = {"sha256": sha256(paths[e["file"]].read_bytes()), "pin": e["pin"]}
     digest = sha256(json.dumps({f: v["sha256"] for f, v in files.items()}, sort_keys=True).encode())[:8]
     title = f"{name}-{version}-{digest}.tar.xz"
     said = "".join(f"{f}\n  {v['pin'][:300]}\n" for f, v in files.items())
@@ -144,7 +151,7 @@ def archive(entries: list[dict], folder: Path, out: Path) -> tuple[str, dict]:
         assert xz.stdin is not None
         with tarfile.open(fileobj=xz.stdin, mode="w|") as tar:
             for f in files:
-                tar.add(folder / f, arcname=f)
+                tar.add(paths[f], arcname=f)
             info = tarfile.TarInfo("SOURCES.txt")
             info.size = len(said.encode())
             tar.addfile(info, io.BytesIO(said.encode()))
@@ -163,6 +170,12 @@ def publish(dist: Path, folder: Path, repository: str, dry: bool, download: Call
             read[e["file"]] = e
     if not read:
         sys.exit(f"No build's sources in {dist} (sources*.json: tools/atlas.py and tools/icons.py write them)")
+    nowhere = sorted(f for f, e in read.items() if e.get("kept") is False)
+    if nowhere:
+        sys.exit(
+            f"Sources a build read and kept nowhere (--no-sources-cache): {', '.join(nowhere[:5])}…"
+            " build again keeping them (the machine's folder, or a folder given) to publish them"
+        )
     url = f"https://github.com/{repository}/releases/download/{TAG}/"
     try:
         files = json.loads(download(url + "index.json"))["files"]
@@ -172,7 +185,7 @@ def publish(dist: Path, folder: Path, repository: str, dry: bool, download: Call
         files = {}
     missing = defaultdict(list)
     for f, e in read.items():
-        raw = (folder / f).read_bytes()
+        raw = lying(e, folder).read_bytes()
         if f in files:
             if files[f]["sha256"] != sha256(raw):
                 sys.exit(f"{f}: kept here unlike the release's (its pin's source changed?): neither replaced")

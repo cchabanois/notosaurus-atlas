@@ -299,3 +299,38 @@ def test_a_build_says_what_it_read_and_publish_adds_what_the_release_lacks(tmp_p
         lambda url: download(url.replace("https://github.com/o/r/releases/download/sources/", "r/")),
     )
     assert [p.name.split("-")[0] for p in made] == ["cldr"]
+
+
+def test_a_build_with_a_folder_given_publishes_its_sources(tmp_path):
+    """tools/release.sh <folder>: the build kept its sources in that folder, by name, and wrote
+    no dist/sources.json (publish stopped, "No build's sources", or took a build of before's
+    list). It writes it, each source by its key and name as the release indexes it, and where it
+    lies; publish archives them from there. A build keeping none (--no-sources-cache) says so."""
+    _, _, _, download, _ = _release(tmp_path, {"x.geojson": (NE, b"x")})
+    given = tmp_path / "given"
+    sources = atlas.Sources(given)
+    cldr = atlas.CLDR.format("fr")
+    sources.get("x.geojson", NE, lambda: b"x")
+    sources.get("cldr-fr.json", cldr, lambda: b"{}")
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "sources.json").write_text(json.dumps([{"file": "old/stale.json", "pin": NE}]))  # (a build of before's)
+    sources.write_used(dist / "sources.json")
+    used = json.loads((dist / "sources.json").read_text())
+    key = atlas_sources.key
+    assert {e["file"] for e in used} == {f"{key(NE)}/x.geojson", f"{key(cldr)}/cldr-fr.json"}
+    assert {e["path"] for e in used} == {str(given / "x.geojson"), str(given / "cldr-fr.json")}
+    made = atlas_sources.publish(
+        dist,
+        tmp_path / "machine",  # (not where they lie)
+        "o/r",
+        True,
+        lambda url: download(url.replace("https://github.com/o/r/releases/download/sources/", "r/")),
+    )
+    assert [p.name.split("-")[0] for p in made] == ["cldr"]
+
+    nothing = atlas.Sources(None)
+    nothing.get("cldr-fr.json", cldr, lambda: b"{}")
+    nothing.write_used(dist / "sources.json")
+    with pytest.raises(SystemExit, match="kept nowhere"):
+        atlas_sources.publish(dist, tmp_path / "machine", "o/r", True, download)
