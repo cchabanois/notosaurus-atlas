@@ -281,12 +281,13 @@ class Cache:
         return Step(self, function, inputs, params, name or function.__name__)
 
     def make_all(self, steps: list[Step], workers: int) -> None:
-        """Steps that read none of each other made side by side, each in a process of its own
-        (`workers` at once at most: each holds what it reads and makes), the result each the
-        same as made alone; those kept are read back when asked, as ever. Their inputs are read
-        (or made) here, one step's as it starts, and sent as pickled: a step's or a value's own
-        bytes, never a copy of their objects here for each step running (the countries' shapes,
-        a gigabyte unpickled, read by every year)."""
+        """Steps made side by side, each in a process of its own (`workers` at once at most:
+        each holds what it reads and makes), the result each the same as made alone; those kept
+        are read back when asked, as ever. A step reading another of them is made once that one
+        is; the first in `steps`' order ready is started first. Their inputs are read (or made)
+        here, one step's as it starts, and sent as pickled: a step's or a value's own bytes,
+        never a copy of their objects here for each step running (the countries' shapes, a
+        gigabyte unpickled, read by every year)."""
         todo = [s for s in steps if s._bytes is None and not (self._file(s) and self._file(s).is_file())]
         if workers < 2 or len(todo) < 2:
             return  # (each made when asked)
@@ -295,8 +296,11 @@ class Cache:
         with futures.ProcessPoolExecutor(min(workers, len(todo)), mp_context=context) as pool:
             running: dict = {}
             while todo or running:
-                while todo and len(running) < workers:
-                    step = todo.pop(0)
+                waiting = {id(s) for s in todo} | {id(s) for s in running.values()}
+                ready = [s for s in todo if not any(id(i) in waiting for i in s._inputs)]
+                while ready and len(running) < workers:
+                    step = ready.pop(0)
+                    todo.remove(step)
                     inputs = [_pickled(i) for i in step._inputs]
                     running[pool.submit(_made_from_pickles, step._function, inputs, step._params)] = step
                 done, _ = futures.wait(running, return_when=futures.FIRST_COMPLETED)
