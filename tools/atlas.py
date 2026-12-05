@@ -1652,7 +1652,11 @@ def two_letters(properties: dict) -> str:
     return properties.get("ISO_A2_EH") or "" if code in (None, "-99") else code
 
 
-def atlas(countries: dict, places: dict, usual: dict | None = None, past: list | None = None) -> dict:
+def atlas(
+    countries: dict, places: dict, usual: dict | None = None, past: list | None = None, capital_of: dict | None = None
+) -> dict:
+    """The countries, their cities (`capital_of`: Wikidata's, capital_items'; else Natural Earth's)
+    and the places of history (`past`)."""
     out_countries, codes = {}, {}
     for feature in countries["features"]:
         p = feature["properties"]
@@ -1742,11 +1746,17 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
     for own, found in sorted(by_country.items()):
         code = own if own in codes else found[0]["SOV_A3"]
         found.sort(key=lambda p: -(p.get("POP_MAX") or 0))
+        # its capitals, Wikidata's when it gives some (capitals_of), Natural Earth's ADM0CAP else
+        item = own_properties[code].get("WIKIDATAID") or "" if own == code else ""
+        wikidata = capitals_of(code, item, found, capital_of or {}) if item else None
+        if wikidata is not None:
+            ids = {id(p) for p in wikidata}
+            found = [p | {"ADM0CAP": 1 if id(p) in ids else 0} for p in found]
         # its capital, and its nations' (Edinburgh, Cardiff, Belfast: Natural Earth's "region capital")
         capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
         # (a country none of whose towns Natural Earth marks its capital, South Sudan: the one it
         # classes so, Juba)
-        if not any(p.get("ADM0CAP") == 1 for p in found):
+        if wikidata is None and not any(p.get("ADM0CAP") == 1 for p in found):
             found = [p | {"ADM0CAP": 1} if p.get("FEATURECLA") == "Admin-0 capital" else p for p in found]
             capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
         notable = [p for p in found if (p.get("SCALERANK") or 99) <= NOTABLE]
@@ -2754,6 +2764,73 @@ def region_names(codes: list[str], refresh: bool = False) -> dict[str, dict[str,
     text = json.dumps(kept, ensure_ascii=False, separators=(",", ":"))[1:-1].replace('},"', '},\n"').join("{}")
     written(REGIONS_FILE, (text + "\n").encode())
     return kept
+
+
+# What Wikidata gave for the countries' capitals, kept: Natural Earth's (ADM0CAP) is the seat
+# of government where it differs (Dar es Salaam for Dodoma, Cotonou for Porto-Novo), and not
+# kept up (Gitega since 2019)
+CAPITALS_FILE = ROOT / "tools" / "atlas-capitals.json"
+CAPITAL_NEAR = 0.1  # degrees: a capital no town of Natural Earth is, the town this near it
+
+
+def capital_items(countries: dict, refresh: bool = False) -> dict[str, list[list]]:
+    """Each country's capitals from Wikidata (CC0, its "capital", P36), by the country's item
+    (Natural Earth's WIKIDATAID): [item, English label, longitude, latitude] each; its preferred ones, else its
+    normal ones, never a deprecated one nor one that ended (Malabo, Abidjan); [] when it has
+    none. As CAPITALS_FILE keeps them; the countries it lacks asked (all with `refresh`), then
+    kept."""
+    kept = {} if refresh or not CAPITALS_FILE.is_file() else json.loads(CAPITALS_FILE.read_text(encoding="utf-8"))
+    given = [f["properties"].get("WIKIDATAID") or "" for f in countries["features"]]
+    items = sorted({i for i in given if re.fullmatch(r"Q\d+", i)})
+    missing = [i for i in items if i not in kept]
+    if missing:
+        query = (
+            "SELECT ?c ?cap ?label ?at ?rank ?end WHERE { VALUES ?c { "
+            + " ".join(f"wd:{i}" for i in missing)
+            + " } ?c p:P36 ?s. ?s ps:P36 ?cap; wikibase:rank ?rank. OPTIONAL { ?s pq:P582 ?end }"
+            ' OPTIONAL { ?cap rdfs:label ?label FILTER(LANG(?label) = "en") } OPTIONAL { ?cap wdt:P625 ?at } }'
+        )
+        url = WIKIDATA_SPARQL + "?" + urllib.parse.urlencode({"query": query, "format": "json"})
+        ranked: dict[str, dict[str, list[list]]] = defaultdict(lambda: defaultdict(list))
+        for b in download("wikidata-capitals.json", None, url)["results"]["bindings"]:
+            rank = b["rank"]["value"].rsplit("#", 1)[1]
+            if rank == "DeprecatedRank" or "end" in b:
+                continue
+            at = re.match(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)", b.get("at", {}).get("value", ""))
+            capital = [b["cap"]["value"].rsplit("/", 1)[1], b.get("label", {}).get("value", "")]
+            capital += [round(float(at[1]), 4), round(float(at[2]), 4)] if at else []
+            listed = ranked[b["c"]["value"].rsplit("/", 1)[1]][rank]
+            if not any(c[0] == capital[0] for c in listed):  # (one point each: its first)
+                listed.append(capital)
+        for i in missing:
+            found = ranked.get(i, {})
+            kept[i] = sorted(found.get("PreferredRank") or found.get("NormalRank") or [])
+    written(CAPITALS_FILE, (json.dumps(dict(sorted(kept.items())), ensure_ascii=False, indent=1) + "\n").encode())
+    return kept
+
+
+def capitals_of(code: str, item: str, found: list[dict], capitals: dict) -> list[dict] | None:
+    """A country's capitals among its towns (`found`, Natural Earth's), as Wikidata gives them
+    (`capitals`, capital_items'): each by its item, else by its English name, else the town
+    within CAPITAL_NEAR of its point (Ngerulmud in Melekeok, Saipan's Capitol Hill); None when
+    Wikidata gives it none (Natural Earth's then: ADM0CAP)."""
+    wanted = capitals.get(item) or []
+    if not wanted:
+        return None
+    chosen = []
+    for capital in wanted:
+        item_, label = capital[0], capital[1]
+        by_item = [p for p in found if p.get("WIKIDATAID") == item_]
+        named = lambda p: {fold(p.get("NAME") or ""), fold(p.get("NAME_EN") or "")}  # noqa: E731
+        by_name = [p for p in found if label and fold(label) in named(p)]
+        near = []
+        if len(capital) == 4:
+            far = lambda p, x=capital[2], y=capital[3]: math.hypot(p["_xy"][0] - x, p["_xy"][1] - y)  # noqa: E731
+            near = sorted((p for p in found if far(p) <= CAPITAL_NEAR), key=far)
+        chosen += by_item[:1] or by_name[:1] or near[:1]  # (one town each: the largest, Pyongyang is two)
+    if not chosen:
+        print(f"{code}'s capital ({', '.join(c[1] or c[0] for c in wanted)}): none of its towns", file=sys.stderr)
+    return chosen
 
 
 NATIONS_FILE = ROOT / "tools" / "atlas-nations.json"  # what Wikidata gave for the nations, kept
@@ -3825,9 +3902,9 @@ def shipped(name: str) -> dict[str, str]:
 # year's states), each step given what it reads, its result what the next ones read
 
 
-def _world(countries: dict, places: dict, usual: dict, past: list, lakes: dict) -> dict:
+def _world(countries: dict, places: dict, usual: dict, past: list, lakes: dict, capitals: dict) -> dict:
     """atlas.cbor's countries (Natural Earth's alone), cities, lakes and years."""
-    return atlas(countries, places, usual, past) | {
+    return atlas(countries, places, usual, past, capitals) | {
         "lakes": lake_rings(lakes),
         "years": [[year, start, end] for year, (_, start, end) in LAYERS.items()],
     }
@@ -4285,8 +4362,10 @@ def build(
     )
     lakes = cache.step(drawn_lakes, lakes_50m, lakes_10m, reservoirs)
     usual = cache.value("usual", usual_names(sources))
+    # (the capitals Wikidata gives, kept in CAPITALS_FILE)
+    capitals = cache.value("capitals", capital_items(countries_50m.get(), refresh_history))
     world = cache.step(
-        _world, countries, places, usual, cache.value("history", history(folder, refresh_history)), lakes
+        _world, countries, places, usual, cache.value("history", history(folder, refresh_history)), lakes, capitals
     )
     found_territories = cache.step(_territories, admin1, world, usual, relief)
     small = cache.step(_small_lands, admin1, countries, world, usual)

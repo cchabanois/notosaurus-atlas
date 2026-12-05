@@ -121,6 +121,43 @@ def test_a_country_s_regions_where_the_un_recognise_them():
 
 
 @pytest.mark.parametrize(
+    ("country", "capitals", "not_capitals"),
+    [
+        ("TZA", {"dodoma"}, {"dar es salaam"}),  # Natural Earth's: its seat of government
+        ("BEN", {"porto novo"}, {"cotonou"}),
+        ("BDI", {"gitega"}, {"bujumbura"}),  # since 2019, Natural Earth never told
+        ("CIV", {"yamoussoukro"}, {"abidjan"}),  # Abidjan's ended in 1983, Natural Earth marks both
+        ("NLD", {"amsterdam"}, {"the hague"}),  # (Natural Earth's "official" one: The Hague)
+        ("BOL", {"sucre", "la paz"}, set()),
+        ("GRL", {"nuuk"}, set()),  # a territory's too (Natural Earth marks none)
+        ("GNQ", set(), {"malabo"}),  # Ciudad de la Paz since 2026: a town Natural Earth lacks
+    ],
+)
+def test_a_countrys_capitals_are_wikidatas(country, capitals, not_capitals):
+    """A country's capitals as Wikidata gives them (tools/atlas-capitals.json), not Natural
+    Earth's ADM0CAP: its seat of government where they differ, not kept up."""
+    folder, _ = _atlas_folder()
+    towns = [c for c in read_data(folder / "atlas.cbor")["cities"] if c["c"] == country]
+    marked = {k for c in towns if c["cap"] for k in c["k"]}
+    assert capitals <= marked
+    assert not not_capitals & marked
+    assert len([c for c in towns if c["cap"]]) == len(capitals)
+
+
+def test_every_countrys_capitals_are_kept():
+    """tools/atlas-capitals.json holds every country Natural Earth gives a Wikidata item:
+    a build (the CI's) asks Wikidata nothing."""
+    import sys
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    import atlas
+
+    kept = json.loads(atlas.CAPITALS_FILE.read_text(encoding="utf-8"))
+    assert len(kept) >= 240
+    assert all(isinstance(c, list) and all(len(x) in (2, 4) for x in c) for c in kept.values())
+
+
+@pytest.mark.parametrize(
     ("today", "former"),
     [
         (None, ("Constantinople", "Konstantinopel", "Costantinopoli", "Constantinopla")),  # its old town
