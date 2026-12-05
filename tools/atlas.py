@@ -835,10 +835,15 @@ class Sources:
     sources folder (`keyed`: each under a key of what pins it, so that a pinned source is
     downloaded once), or none (each downloaded every time). Keyed, a source not kept is looked
     for in the repository's release `sources` (tools/atlas_sources.py) before its server is
-    asked; `used`: each source a build read, kept or not, by its file (key/name) and pin."""
+    asked; `used`: each source a build read, kept or not, by its file (key/name) and pin.
+    `release_only` (the CI's: RELEASE_ONLY): every source the release's, none asked of its
+    server; one the release lacks stops the build, even kept on the machine (a CI's cache), to
+    be published first (tools/atlas_sources.py publish)."""
 
-    def __init__(self, folder: Path | None, keyed: bool = False, release: Release | None = None) -> None:
-        self.folder, self.keyed, self.release = folder, keyed, release
+    def __init__(
+        self, folder: Path | None, keyed: bool = False, release: Release | None = None, release_only: bool = False
+    ) -> None:
+        self.folder, self.keyed, self.release, self.release_only = folder, keyed, release, release_only
         self.used: dict[str, str] = {}
 
     def path(self, name: str, pin: str) -> Path | None:
@@ -853,6 +858,11 @@ class Sources:
     def get(self, name: str, pin: str, ask: Callable[[], bytes]) -> bytes:
         """A source's bytes: kept, else the sources' release's, else asked (downloaded) then
         kept, written aside then renamed."""
+        if self.release_only and (self.release is None or not self.release.holds(name, pin)):
+            raise ValueError(
+                f"{name} ({pin[:120]}) is not in the sources' release, and this build asks no server"
+                " (RELEASE_ONLY): publish it first, tools/atlas_sources.py publish after a build that read it"
+            )
         path = self.path(name, pin)
         if path and path.is_file():
             return path.read_bytes()
@@ -4049,16 +4059,21 @@ def write_archives(packages: tuple) -> None:
         )
 
 
+# Set to "1" (the CI's workflows): every source from the release `sources`, never its server's
+RELEASE_ONLY = "ATLAS_SOURCES_RELEASE_ONLY"
+
+
 def sources_for(given: Path | None, bypass: bool = False) -> Sources:
     """Where a build keeps its sources: the folder given (by name), else none when `bypass`,
     else the machine's sources folder (keyed by what pins each), a source not kept looked for
-    in the sources' release first."""
+    in the sources' release first; RELEASE_ONLY set, in it alone."""
     if given is not None:
         return Sources(given)
     if bypass:
         return Sources(None)
     folder = sources_folder()
-    return Sources(folder, keyed=True, release=Release(folder, lambda url: fetch("", None, url)))
+    release = Release(folder, lambda url: fetch("", None, url))
+    return Sources(folder, keyed=True, release=release, release_only=os.environ.get(RELEASE_ONLY) == "1")
 
 
 def cache_folder() -> Path:

@@ -67,12 +67,14 @@ def sha256(raw: bytes) -> str:
 class Release:
     """The release `sources` as a build reads it: its index fetched once, an archive once,
     unpacked into the machine's sources folder, each file checked by its sha256. Unreachable,
-    or without the file: none (the source then asked of its server, as ever)."""
+    or without the file: none (the source then asked of its server, as ever, unless the build
+    reads the release alone: tools/atlas.py's Sources, `release_only`)."""
 
     def __init__(self, folder: Path, download: Callable[[str], bytes], url: str = URL) -> None:
         self.folder, self.download, self.url = folder, download, url
         self.lock = threading.Lock()
         self.files: dict | None = None
+        self.unread: Exception | None = None  # (why its index could not be read)
 
     def index(self) -> dict:
         with self.lock:
@@ -80,12 +82,21 @@ class Release:
                 try:
                     self.files = json.loads(self.download(self.url + "index.json"))["files"]
                 except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+                    self.unread = e
                     print(
                         f"The sources' release ({self.url}): none read ({e}), each source asked of its server",
                         file=sys.stderr,
                     )
                     self.files = {}
             return self.files
+
+    def holds(self, name: str, pin: str) -> bool:
+        """Whether the release holds the file `name` at `pin`; its index out of reach refused
+        (never taken for a release without it)."""
+        files = self.index()
+        if self.unread is not None:
+            raise ValueError(f"The sources' release ({self.url}): its index not read ({self.unread})")
+        return f"{key(pin)}/{name}" in files
 
     def get(self, name: str, pin: str) -> bytes | None:
         """The file `name` at `pin`, from its archive (unpacked whole, every file of it checked);
