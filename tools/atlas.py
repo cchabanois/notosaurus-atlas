@@ -3977,6 +3977,9 @@ def build(
     # (today's package alone, `present_only`: no past, nothing asked of Overpass; a release
     # builds both)
     states = {} if present_only else past_layers()
+    # (the past's years, each read by none of the others and the build's longest steps, three
+    # quarters of a cold build: made side by side, some gigabyte each, the oldest (longest) first)
+    cache.make_all(list(states.values()), workers=min(4, os.process_cpu_count() or 1))
     # (the rivers' names in the page's languages they lack: Wikidata's, kept in RIVERS_FILE)
     found_rivers = cache.step(
         rivers, main_rivers, cache.step(regional_rivers, europe, north_america, australia, main_rivers), lakes
