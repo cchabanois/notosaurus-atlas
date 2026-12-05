@@ -30,13 +30,53 @@
 }
 // A file of places (rivers.cbor, reliefs.cbor, waters.cbor), read back
 #let places-file(name) = cbor(name).map(unpack)
+// Places whose rings are stored in arcs (tools/atlas.py's arced: a border two rings share, one
+// arc, stored once), read back: the arcs' points (each by delta from the one before, the arcs
+// one after the other), then each ring ("r": its arcs, ~i arc i backwards) its arcs' points,
+// each arc's first (the one before's last) once, its last (its first again) left out; their
+// lines ("l", a past state's) by delta, as unpack reads them
+// (one call for a file's places, loops within: a function called for each ring, or a closure,
+// given the arcs, would have Typst hash them all at each call)
+#let arced(items, flat) = {
+  let arcs = ()
+  let (x, y) = (0, 0)
+  for arc in flat {
+    let points = ()
+    for p in arc.chunks(2) {
+      x += p.at(0)
+      y += p.at(1)
+      points.push((x, y))
+    }
+    arcs.push(points)
+  }
+  let out = ()
+  for item in items {
+    if "r" in item {
+      let rings = ()
+      for refs in item.r {
+        let points = ()
+        for i in refs {
+          let arc = if i >= 0 { arcs.at(i) } else { arcs.at(-1 - i).rev() }
+          points += if points.len() == 0 { arc } else { arc.slice(1) }
+        }
+        rings.push(points.slice(0, -1))
+      }
+      item.r = rings
+    }
+    if "l" in item { item.l = item.l.map(unring) }
+    out.push(item)
+  }
+  out
+}
 // A country's regions (regions/<code>.cbor), read back; its outline as they draw it (their
 // union's outer rings: "outline"), none in a file made before it
 #let regions-file(code) = {
   let file = cbor("regions/" + code + ".cbor")
-  file.units = file.units.map(unpack)
-  file.groups = file.groups.map(unpack)
-  file.outline = unpack(file.at("outline", default: (r: ()))).r
+  let flat = file.remove("arcs")
+  let (outline, ..all) = arced((file.at("outline", default: (r: ())), ..file.units, ..file.groups), flat)
+  file.outline = outline.r
+  file.units = all.slice(0, file.units.len())
+  file.groups = all.slice(file.units.len())
   file
 }
 // Outlines by code (coarse.cbor, a past layer's coarse), read back
@@ -86,7 +126,9 @@
     let spans = history.years.map(((_, from, to)) => str(from) + "–" + str(to)).join(", ")
     panic("no borders of " + str(year) + " in the atlas: it has those of " + spans + " and today's (from " + str(today-from) + "); no year for another time")
   }
-  unpacked-states((history.layer)(found.first()).countries)
+  // (its states' rings stored in arcs, the period's: the history's layer gives them so)
+  let layer = (history.layer)(found.first())
+  layer.countries.keys().zip(arced(layer.countries.values(), layer.arcs)).to-dict()
 }
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or
 // those of the layer a year draws; read only by a map that draws them

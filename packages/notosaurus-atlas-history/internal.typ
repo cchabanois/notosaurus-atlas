@@ -26,15 +26,17 @@
 #let past-borders = (
   years: history.years,
   states: history.states,
-  // (a layer's states, each with its rings again)
+  // (a layer's states, each with its rings again, in arcs: the table's, "arcs", which the
+  // present's map reads back)
   layer: year => {
-    let (data, rings) = layer-file(str(year))
+    let (data, table) = layer-file(str(year))
     for (code, state) in data.countries {
       if "r" not in state { continue }
       let back = ()
-      for i in state.r { back.push(rings.at(i)) }
+      for i in state.r { back.push(table.rings.at(i)) }
       data.countries.at(code).r = back
     }
+    data.arcs = table.arcs
     data
   },
   // (a layer's coarse outlines by code, each its rings again)

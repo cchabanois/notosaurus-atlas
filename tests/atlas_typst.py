@@ -216,17 +216,58 @@ def land(rings: list, scale: int = 100):
     return shapely.union_all(polygons(rings, scale))
 
 
+def arced(flat: list, items: list) -> list:
+    """Places whose rings are stored in arcs (tools/atlas.py's arced), each ring its points
+    again, as internal.typ's `arced` reads them: the arcs' points (by delta, from one arc to
+    the next), each ring its arcs' points (~i: arc i backwards), each arc's first once, its
+    last (the ring's first again) left out; their lines ("l", a past state's) by delta."""
+    arcs, x, y = [], 0, 0
+    for arc in flat:
+        points = []
+        for i in range(0, len(arc), 2):
+            x, y = x + arc[i], y + arc[i + 1]
+            points.append([x, y])
+        arcs.append(points)
+
+    def ring(refs: list) -> list:
+        points: list = []
+        for i in refs:
+            arc = arcs[i] if i >= 0 else arcs[~i][::-1]
+            points += arc[1:] if points else arc
+        return points[:-1]
+
+    def read(item: dict) -> dict:
+        lines = {"l": [_points(line) for line in item["l"]]} if "l" in item else {}
+        return item | ({"r": [ring(r) for r in item["r"]]} if "r" in item else {}) | lines
+
+    return [read(item) for item in items]
+
+
 def with_rings(path: Path, data):
     """A past layer (borders/<year>.cbor, its coarse outlines' <year>-coarse.cbor) its rings put
     back from its period's table (tools/atlas.py's shared_rings), as the history's `layer` and
-    `coarse` give it to the present's map; any other file as it is."""
+    `coarse` give it to the present's map (a layer's rings in arcs, its table's "arcs" with
+    it); any other file as it is."""
     if path.parent.name != "borders" or not isinstance(data, dict) or "rings" not in data:
         return data
-    rings = cbor2.loads((path.parent / f"{data['rings']}.cbor").read_bytes())
+    table = cbor2.loads((path.parent / f"{data['rings']}.cbor").read_bytes())
     if path.stem.endswith("-coarse"):
-        return {code: [rings[i] for i in indices] for code, indices in data["countries"].items()}
+        return {code: [table[i] for i in indices] for code, indices in data["countries"].items()}
+    rings = table["rings"]
     states = {code: s | {"r": [rings[i] for i in s["r"]]} if "r" in s else s for code, s in data["countries"].items()}
-    return {k: v for k, v in data.items() if k != "rings"} | {"countries": states}
+    return {k: v for k, v in data.items() if k != "rings"} | {"countries": states, "arcs": table["arcs"]}
+
+
+def _read_arced(data: dict) -> dict:
+    """A file whose rings are in arcs ("arcs": a country's regions, a past layer as `with_rings`
+    gives it), its rings read back."""
+    flat, data = data["arcs"], {k: v for k, v in data.items() if k != "arcs"}
+    if "countries" in data:
+        states = arced(flat, list(data["countries"].values()))
+        return data | {"countries": dict(zip(data["countries"], states, strict=True))}
+    outline, *places = arced(flat, [data["outline"], *data["units"], *data["groups"]])
+    count = len(data["units"])
+    return data | {"units": places[:count], "groups": places[count:], "outline": outline}
 
 
 def read_data(path: Path):
@@ -236,4 +277,6 @@ def read_data(path: Path):
     data = with_rings(path, json.loads(raw) if path.suffix == ".json" else cbor2.loads(raw))
     if path.name in ("ways.cbor", "names.cbor", "history.cbor", "icons.json"):
         return data
+    if isinstance(data, dict) and "arcs" in data:
+        return _read_arced(data)
     return _unpacked(data, outlines=path.name.endswith("coarse.cbor"))

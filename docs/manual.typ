@@ -829,9 +829,9 @@ is said at once.
 
 = Performance <performance>
 
-The atlas is some 3 MB of data (6 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
+The atlas is some 3 MB of data (5.6 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
 outlines stored by delta (a ring's first point, then each point's difference to the one before: a
-third lighter, read back as its file is read). A map
+third lighter, read back as its file is read), a border two regions share once. A map
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
 
 - `atlas.cbor` (the countries, cities, lakes and parts of the world, 0.8 MB) on every map;
@@ -839,7 +839,7 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
   a river, a relief or a water, or frames on a relief or a sea;
 - `ways.cbor` (the sea ways, 1.5 MB) for routes and flows, and for placing the names of several
   countries;
-- `regions/<code>.cbor` (a country's regions, up to 65 kB) only for the countries a region is
+- `regions/<code>.cbor` (a country's regions, up to 62 kB) only for the countries a region is
   looked for in: each country's regions are a file of their own;
 - `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude.
 

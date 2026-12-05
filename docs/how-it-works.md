@@ -52,6 +52,15 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      period's table (`borders/rings-<first year>.cbor`, a state's outline unchanged from one
      year to the next once), the layer giving its index there; the history's `layer` and
      `coarse` put them back, the present's map given each layer as if it held them.
+   - A border two outlines share is stored once (`arced`, TopoJSON's arcs): the rings of a
+     country's regions (`regions/<code>.cbor`: units, groups and outline) and of a past
+     period's table are cut where the rings passing by change, each stretch, an arc, stored
+     once, each ring the arcs it is made of (`~i`: arc `i` backwards); the map puts each ring
+     back as its file is read (`arced`), the same points from the same first one, the same way
+     round. A past period's table holds half as many points so (a border between two states,
+     a state's outline from one year to the next where it did not move), a country's regions
+     a sixth fewer. Today's countries (`atlas.cbor`) and the coarse outlines stay rings: in
+     arcs, they were no lighter.
 3. **What would be slow in Typst, worked out here**
    - The sea ways (`seaways`, `ways.cbor`): nodes off the coasts' corners, in narrow
      channels and over the open sea, each joined to those it sees; each city's port; each
