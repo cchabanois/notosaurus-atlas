@@ -90,13 +90,26 @@ test("completeAt: one dictionary's keys (circles, labels), labels' values, a flo
   assert.deepEqual(keys("#map(circles: (va"), ["values", "unit"]);
   assert.deepEqual(keys('#map(circles: (values: population("Paris"), un'), ["values", "unit"]);
   assert.deepEqual(keys("#map(labels: (rel"), ["countries", "reliefs"]);
-  assert.deepEqual(keys("#map(labels: (reliefs: "), ["auto", "true", "false"]);
+  assert.deepEqual(keys("#map(labels: (reliefs: "), ["auto", "true", "false", "\"numbers\""]);
   assert.deepEqual(keys("#map(flows: ((fr"), ["from", "to", "legend"]);
   assert.deepEqual(keys('#map(flows: ((from: (pl'), ["places", "name"]);
   assert.deepEqual(keys('#map(flows: ((from: "Lyon", to: (places: ("A", "B"), na'), ["places", "name"]);
   // (a list's dictionaries' keys only in their dictionaries: none in routes' list itself)
   assert.equal(keys("#map(routes: (le"), null);
   assert.equal(keys("#map(circles: (values: (Pa"), null);
+});
+
+test("completeAt: the few values a key takes wherever it is (colour, style, by, an icon), north, icon-set", () => {
+  const values = (text, extra = {}) => completeAt(text, text.length, params, false, extra)?.options.map(o => o.label) ?? null;
+  assert.equal(values('#map(groups: ((legend: "A", colour: ').length, 8);
+  assert.ok(values('#map(routes: ((legend: "A", colour: "sk').includes('"sky blue"'));
+  assert.deepEqual(values('#map(lines: ((name: "W", through: ((1, 2), (3, 4)), style: ').slice(0, 2), ['"wall"', '"road"']);
+  assert.deepEqual(values('#map(points: ((at: "Rouen", icon: ', { icon: ["airport", "harbor"] }), ['"airport"', '"harbor"']);
+  assert.deepEqual(values("#map(north: "), ["true", "false"]);
+  assert.deepEqual(values("#map(icon-set: "), ["auto", "none"]);
+  assert.deepEqual(values("#map(labels: "), ["auto", "true", "false", '"numbers"']);
+  // (a key of its own not among them: none)
+  assert.equal(values('#map(groups: ((legend: '), null);
 });
 
 test("helpAt and completeAt: a parameter whose name has a hyphen (icon-set)", () => {

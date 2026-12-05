@@ -3,17 +3,26 @@
 // Its text is the README's table of parameters (params.json, by tools/docs.py site); nothing
 // here but how to read the code. Pure functions: help.test.mjs.
 
-// The values a key takes, when they are few (the README's table says them)
+// The values a parameter takes, when they are few (the README's table says them)
 export const VALUES = {
-  by: ['"sea"', '"land"'],
   pole: ['"north"', '"south"'],
-  labels: ["auto", "true", "false"],
+  labels: ["auto", "true", "false", '"numbers"'],
   insets: ["true", "false"],
   locator: ["true", "false"],
   scale: ["true", "false"],
+  north: ["true", "false"],
   parallels: ["true", "false"],
   print: ['"colour"', '"bw"'],
+  "icon-set": ["auto", "none"],
   lang: ["auto", "none", '"en"', '"fr"', '"de"', '"es"', '"it"', '"pt"'],
+};
+// The values a key of a parameter's dictionaries takes, when they are few, wherever it is: a
+// route's way, a group's, zone's, route's or flow's colour (internal.typ's colour-names), a
+// line's style (its line-styles); a point's icon: the atlas's (completeAt's `extra`)
+export const KEY_VALUES = {
+  by: ['"sea"', '"land"'],
+  colour: ["orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown"].map(c => `"${c}"`),
+  style: ["wall", "road", "rail", "front", "border", "line"].map(s => `"${s}"`),
 };
 
 // Where `pos` is in `text`: none outside map(…); else its depth (0: among map's own
@@ -124,15 +133,17 @@ export function helpAt(text, pos, params) {
   return row && keysAt(params, at).includes(name) ? { from, to, name, row, of: at.param } : null;
 }
 
-// What to complete at `pos`: { from, to?, options: [{ label, apply, row?, type }] }, or none
-export function completeAt(text, pos, params, explicit = false) {
+// What to complete at `pos`: { from, to?, options: [{ label, apply, row?, type }] }, or none;
+// `extra`: the values of keys known once the atlas is read ({ icon: […] }, its icons' names)
+export function completeAt(text, pos, params, explicit = false, extra = {}) {
   const at = where(text, pos);
   if (!at || at.comment) return null;
   const before = text.slice(0, pos);
   // A key's value, when it takes few
-  const value = /([A-Za-z_][\w-]*)\s*:\s*("?[\w-]*)$/.exec(before);
+  const value = /([A-Za-z_][\w-]*)\s*:\s*("?[\w -]*)$/.exec(before);
+  const keyed = { ...KEY_VALUES, ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, v.map(x => `"${x}"`)])) };
   // (labels' kinds take labels' values: labels: (reliefs: false))
-  const few = value && (at.depth === 0 || value[1] === "by" ? VALUES[value[1]] : at.param === "labels" && at.depth === 1 ? VALUES.labels : null);
+  const few = value && (at.depth === 0 ? VALUES[value[1]] : keyed[value[1]] || (at.param === "labels" && at.depth === 1 ? VALUES.labels : null));
   if (few) {
     // (the closing quote the editor has put after an opening one, replaced too)
     const to = value[2].startsWith('"') && text[pos] === '"' ? pos + 1 : pos;

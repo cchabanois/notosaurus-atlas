@@ -114,7 +114,7 @@ const hover = hoverTooltip((v, pos) => {
 let PLACES = null;
 const complete = context => {
   const text = context.state.doc.toString();
-  const found = completeAt(text, context.pos, PARAMS.rows, context.explicit);
+  const found = completeAt(text, context.pos, PARAMS.rows, context.explicit, PLACES ? { icon: PLACES.icons } : {});
   if (!found) {
     // A place, in a string a parameter takes places in: filtered there (a name in any language)
     const at = PLACES && where(text, context.pos);
@@ -129,7 +129,7 @@ const complete = context => {
   return found && {
     from: found.from,
     to: found.to,
-    validFor: /^"?[\w-]*$/,
+    validFor: /^"?[\w -]*$/,
     options: found.options.map(o => ({ label: o.label, apply: o.apply, type: o.type, info: o.row && (() => helpOf({ ...o, name: o.label })) })),
   };
 };
@@ -157,8 +157,9 @@ const status = (text, state) => { $("status").textContent = text; $("dot").class
 const download = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} (${r.status})`); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
 const [bytes, past] = await Promise.all([download(ATLAS), download(HISTORY)]);
 const archives = { "notosaurus-atlas": bytes, "notosaurus-atlas-history": past };
-// (its places for the completion, read meanwhile: some 0.1 s)
-untar(bytes).then(files => { PLACES = indexOf(files); }).catch(e => console.warn("the atlas's places:", e));
+// (its places for the completion, read meanwhile: some 0.1 s; the past's states from the history's)
+Promise.all([untar(bytes), untar(past)]).then(([files, pastFiles]) => { PLACES = indexOf(files, pastFiles); })
+  .catch(e => console.warn("the atlas's places:", e));
 const fonts = await Promise.all(FONTS.map(u => fetch(u).then(r => r.arrayBuffer()).then(b => new Uint8Array(b))));
 const m = new MemoryAccessModel();
 $typst.setCompilerInitOptions({
