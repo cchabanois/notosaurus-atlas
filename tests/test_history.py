@@ -626,6 +626,22 @@ def test_a_past_states_exclave_is_kept_not_left_to_none():
         assert not left, (layer.name, [tuple(round(c, 2) for c in h.representative_point().coords[0]) for h in left])
 
 
+def test_a_tiny_part_of_a_state_inside_its_neighbour_is_kept():
+    """A part of a state smaller than SMALLEST, within a neighbour, borders it all round: kept
+    (#78). Its neighbours were joined, all of them, to test it: the union of every state near
+    Belgium filled the hole Baarle-Hertog makes in the Netherlands, the enclave then bordering
+    none, dropped in 1972. Each neighbour's border now tested alone, around the part: Belgium
+    holds Baarle-Hertog in every year it is a state."""
+    layers = sorted(atlas_folder(PAST).glob("borders/[0-9][0-9][0-9][0-9].cbor"))
+    years = [int(layer.stem) for layer in layers]
+    belgian = [y for y in years if any("Belgium" in s["n"] for s in _past_states(y).values())]
+    assert len(belgian) >= 10, belgian  # (from 1866 at least: a glob or a name gone finds none)
+    for year in belgian:
+        states = _past_states(year)
+        belgium = next(s["n"][0] for s in states.values() if "Belgium" in s["n"])
+        assert belgium in _holding(states, 4.935, 51.435), year  # (Baarle-Hertog)
+
+
 def test_a_ring_the_same_in_several_years_stored_once():
     """A state's outline unchanged from one layer to the next was stored again in each (24,977
     rings in the 20 layers, 4,469 distinct): each ring now once in its period's table, a layer

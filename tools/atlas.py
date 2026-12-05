@@ -64,7 +64,6 @@ once, in arcs: arced); cbor2: the data files written in CBOR, which Typst reads 
 than JSON.
 """
 
-import functools
 import gzip
 import hashlib
 import http.client
@@ -520,8 +519,8 @@ def outline(geometry: dict, simplified_already: bool = False, neighbours=None, o
     """A country's outer rings, simplified (unless `simplified_already`: finer_countries' are,
     together), its tiny islands left out (all of them kept for an island country, its largest at
     least). A ring the simplification makes cross itself (Iceland's fjords at 1:10m) simplified
-    again keeping its shape valid. A tiny part that shares a border with `neighbours` (the land
-    of the others it was simplified with) is no island: kept, an exclave (left out, a hole no
+    again keeping its shape valid. A tiny part that shares a border with one of `neighbours` (the
+    borders of the others it was simplified with) is no island: kept, an exclave (left out, a hole no
     one's: Schwarzburg-Rudolstadt's Frankenhausen in 1815). `one_piece`: its rings across the
     180th meridian brought to one side (`one_side`), as a place framed is; not a land no one
     holds, across the whole world, never framed (its European parts moved by 360°)."""
@@ -553,13 +552,18 @@ def outline(geometry: dict, simplified_already: bool = False, neighbours=None, o
 
 
 def borders(ring: list, neighbours) -> bool:
-    """Whether a ring (in degrees) shares a border with `neighbours` (a land, a function giving
-    it, or None): a line of theirs, not a point."""
-    if callable(neighbours):
-        neighbours = neighbours()
-    if neighbours is None or neighbours.is_empty:
+    """Whether a ring (in degrees) shares a border with one of `neighbours` (the others'
+    borders, their outlines' lines, or None): a line of theirs, not a point."""
+    if not neighbours:
         return False
-    return shapely.Polygon(ring).boundary.intersection(neighbours.boundary).length > 0
+    polygon = shapely.Polygon(ring)
+    # (each one's border alone, cut to a frame a little larger than the ring: their land
+    # joined, all of it, filled small holes, a tiny part in one bordering none (Baarle-Hertog in
+    # 1972), and took a minute, the land left to none's neighbours every state)
+    x0, y0, x1, y1 = polygon.bounds
+    frame = (x0 - 0.1, y0 - 0.1, x1 + 0.1, y1 + 0.1)
+    near = [shapely.clip_by_rect(n, *frame) for n in neighbours if shapely.intersects(n, shapely.box(*frame))]
+    return any(polygon.boundary.intersection(n).length > 0 for n in near)
 
 
 def one_side(rings: list) -> list:
@@ -1436,19 +1440,17 @@ def states_written(year: int, states: list[dict], nations: list, nations_tree) -
     # (each state's neighbours, simplified with it: a tiny part it shares a border with them by
     # is an exclave, kept)
     together_tree = shapely.STRtree([together[i] for i in drawn])
+    edges = [together[i].boundary for i in drawn]  # (their borders, for the exclaves' test)
     countries = {}
     for i in order:
         state = states[i]
         flat = together.get(i, shapely.MultiPolygon())
-        near = [together[drawn[j]] for j in together_tree.query(flat) if drawn[j] != i] if not flat.is_empty else []
-        # (joined once, and only when a tiny part asks whether it borders them: a second a state,
-        # the land left to none's neighbours every state)
-        neighbours = functools.cache(lambda near=near: shapely.union_all(near) if near else None)
+        near = [edges[j] for j in together_tree.query(flat) if drawn[j] != i] if not flat.is_empty else []
         rings = (
             outline(
                 json.loads(shapely.to_geojson(flat)),
                 simplified_already=True,
-                neighbours=neighbours,
+                neighbours=near,
                 one_piece=bool(state["n"]),
             )
             if not flat.is_empty
