@@ -40,7 +40,7 @@ do not overlap, and draws its legend.
 
 It comes as two packages, built together at one version:
 
-- *notosaurus-atlas* draws today's world. Its licence is `MIT AND Unicode-3.0`.
+- *notosaurus-atlas* draws today's world. Its licence is `MIT AND Unicode-3.0 AND CC0-1.0`.
 - *notosaurus-atlas-history* draws the same map with the borders of a past year, from 1815 to
   1991. Its `map` is notosaurus-atlas's, given those borders and a `year`; it has a
   #link(history-manual)[manual of its own], about the past only: this one teaches every other
@@ -78,7 +78,8 @@ Then import one of them, not both:
 #import "@preview/notosaurus-atlas-history:0.23.0": map   // today's world and past years
 ```
 
-Both packages also export `population` (@circles).
+Both packages also export `population` (@circles), and `atlas-icon` and `map-icons`, the map's
+icons and their words (@all-icons).
 
 A map is a block, like an image: put it in a figure, a grid, a page of its own. The examples of
 this manual are compiled on a page as large as the map
@@ -135,10 +136,15 @@ In `countries`, `"Georgia"` is the country; in `regions`, among the United State
 
 #parameter("countries") takes a list of names. Each is a country's usual name in English, French,
 German, Spanish, Italian or Portuguese (Unicode CLDR's), its name in Natural Earth, or its
-three-letter ISO code: `"Germany"`, `"Allemagne"`, `"Deutschland"` and `"DEU"` are one country.
+ISO code, three letters or two: `"Germany"`, `"Allemagne"`, `"Deutschland"`, `"DEU"` and `"DE"`
+are one country.
 A single name can be given without a list. The countries are drawn white and the map is framed on
 them. When two or more are asked, each is named on its land, or beside it with a line when it is
 too small.
+
+A country's land is Natural Earth's, as its government holds it, but where the United Nations
+recognise it to another: Crimea and Sevastopol are Ukraine's, Western Sahara is whole, the Golan
+Heights are Syria's, East Jerusalem is Palestine's; their towns and regions with them.
 
 #example(```typ
 #map(countries: ("Chile", "Argentina"), width: 6cm)
@@ -160,10 +166,11 @@ country, they are drawn in insets under its map (@insets).
 == Cities <cities>
 
 #parameter("cities") puts a red dot on each city, its name beside it; a capital's name is in bold.
-The atlas has some 3,560 cities, from Natural Earth's populated places: every country's capital
+The atlas has some 4,500 cities, from Natural Earth's populated places: every country's capital
 and its other capitals (The Hague, Kyoto); every first-level division's capital (a French
 région's, a US state's, a province's: Rennes, Sacramento); each country's 15 most populated
-cities and every city of half a million people or more (Bonn). It also has some 130 places of
+cities, those Natural Earth ranks most notable (Vladivostok), and every city of 100,000 people
+or more (Bonn, Brest). It also has some 130 places of
 history lessons that Natural Earth lacks or names otherwise, from Wikidata: Troy, Carthage, Aix-la-Chapelle, Verdun, Austerlitz, Wittenberg,
 Ðiện Biên Phủ… A city is found by its name in any of the six languages (`"Seville"`, `"Séville"`,
 `"Sevilla"`), and by a former name (`"Leningrad"`, `"Stalingrad"`, `"Peking"`). A former town
@@ -233,7 +240,9 @@ a region of that country (@performance).
 
 #parameter("rivers") draws rivers as blue lines, named along them. #parameter("reliefs") tints
 mountains, deserts, plains, peninsulas and islands; #parameter("waters") tints oceans, seas,
-gulfs, bays, straits, canals and lakes. A relief or a water too small to see is ringed instead.
+gulfs, bays, straits, canals and lakes. A lake is found bare or with its word for lake, as a
+lesson writes it: `"Tchad"`, `"lac Tchad"`, `"Lake Chad"`; `"lac de Garde"`, `"lago di Garda"`.
+A relief or a water too small to see is ringed instead.
 When a name is shared, the one on the countries shown is taken, the largest first. A water in
 several parts (an ocean's north and south) is drawn whole. Each takes one name alone as
 `countries` does: `rivers: "Loire"`. Natural Earth's world rivers, Europe's smaller ones, North America's of 200 km or
@@ -265,8 +274,8 @@ out of the frame pulls the frame to it, so that its name has room.
 #map(rivers: "Nile", reliefs: "Sahara", width: 6cm)
 ```)
 
-The atlas has some 1,400 rivers (Natural Earth's, with Europe's smaller ones), 1,000 reliefs and
-650 waters, the sea's main straits, channels and canals among them (from Wikidata: the Strait of
+The atlas has some 1,900 rivers (Natural Earth's world rivers, with Europe's, North America's and
+Australia's), 1,000 reliefs and 950 waters, some 630 of them lakes and reservoirs, the sea's main straits, channels and canals among them (from Wikidata: the Strait of
 Hormuz, the Bosporus, the English Channel, the Suez and Panama canals…).
 
 = Colours and legends
@@ -605,8 +614,8 @@ part's inset too. A far part like the country's main land, a state among its sta
 Hawaii), is in its inset whenever the country is shown, asked or not; a part the country's map
 nearly reaches (Kaliningrad beside Russia) is drawn on it, in no inset. Each inset is half the
 map's width at most. #parameter("insets") is `true` (the default); `insets: false` draws them where they
-lie, on one map. A map with routes, flows, groups, zones, circles, points, lines, a frame, a year
-or a pole is always one map.
+lie, on one map. A map with routes, flows, groups, zones, circles, shades, points, lines, a frame,
+a year or a pole is always one map.
 
 #example(```typ
 #map(
@@ -763,8 +772,8 @@ routes and flows pass):
   a name the map chooses itself (a part of the world's countries, a code) is then written in
   English, else in the first of French, German, Spanish, Italian and Portuguese the atlas has,
   else as its source gives it. The atlas has every country's name in all six (CLDR), every
-  relief's, nearly every city's and water's; rivers' names outside Europe and some 230 groups of
-  regions in English only: their sources have no more.
+  relief's, nearly every city's, water's and river's; some 230 groups of regions in English only:
+  their sources have no more.
 
 #example(```typ
 #set text(lang: "de")
@@ -836,12 +845,12 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
 
 - `atlas.cbor` (the countries, cities, lakes and parts of the world, 0.8 MB) on every map;
 - `rivers.cbor`, `reliefs.cbor`, `waters.cbor` (some 0.25 to 0.4 MB each) only when the map asks for
-  a river, a relief or a water, or frames on a relief or a sea;
-- `ways.cbor` (the sea ways, 1.5 MB) for routes and flows, and for placing the names of several
-  countries;
+  a river, a relief or a water, frames on a relief or a sea, or has routes or flows;
+- `ways.cbor` (the sea ways, 1.5 MB) for routes and flows only;
 - `regions/<code>.cbor` (a country's regions, up to 62 kB) only for the countries a region is
   looked for in: each country's regions are a file of their own;
-- `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude.
+- `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude, a map centred on a
+  pole, and the locator.
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
 A document of many maps reads each file once.
@@ -859,11 +868,14 @@ leaves a kind's off.
   columns: (auto, 1fr, auto),
   table.header[Source][What][Licence],
   [#link("https://www.naturalearthdata.com/")[Natural Earth] 5.1.2],
-  [countries, cities, regions, rivers, reliefs, waters, capes; the sea ways computed from them], [public domain],
+  [countries, cities, regions, rivers, lakes, reliefs, waters, capes; its disputed areas, for the
+  lands the UN recognise to another country; the sea ways computed from them], [public domain],
   [#link("https://cldr.unicode.org/")[Unicode CLDR] 46], [the countries' usual names in six languages],
   [Unicode License v3],
   [#link("https://www.wikidata.org/")[Wikidata]],
-  [places of history, straits, canals, the names of regions and nations], [CC0],
+  [places of history, straits, canals, the names of regions, nations and rivers, reservoirs'
+  years], [CC0],
+  [#link("https://github.com/mapbox/maki")[Maki] 8.0.1 (Mapbox)], [the map's icons], [CC0 1.0],
   [the package's `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
 )
 
@@ -874,7 +886,7 @@ leaves a kind's off.
   use] suggest.],
   natural-earth-logo(4.5cm))
 
-notosaurus-atlas is under `MIT AND Unicode-3.0`. Its `NOTICE` says which of its files is under
+notosaurus-atlas is under `MIT AND Unicode-3.0 AND CC0-1.0`. Its `NOTICE` says which of its files is under
 what, and the licences' texts ship with it. Versions up to 0.19.0 were released under the GNU
 Affero General Public License v3.0 or later. notosaurus-atlas-history's sources and licence are
 in #link(history-manual)[its manual].

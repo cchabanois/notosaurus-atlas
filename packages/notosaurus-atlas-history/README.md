@@ -102,7 +102,7 @@ systems. Then:
 
 `year` takes any year from 1815 to 1991. The atlas has twenty layers of borders, nine of them for
 decolonisation, its waves one by one. Each was taken on one day of its year and stands for the
-years around it, a few at most since 1945:
+years around it, a few at most from 1945 to 1978 (1985's: 1979–1991):
 
 | Layer | Stands for | What it shows |
 | --- | --- | --- |
@@ -134,7 +134,8 @@ A state is named as it was then, in any of the six languages (`"Austria-Hungary"
 `"Autriche-Hongrie"`), or by the usual name of today's country on its land when that is the
 state's own (`"Russia"` for the Russian Empire). If today's country was then another state's
 land, the error names the states that were there. A map of a past year takes no `regions`: the
-atlas's regions are today's. A group's `empire: "France"` holds the state and every land it ruled that year: its
+atlas's regions are today's; nor `cities: (largest: 5)`, nor a part of the world (`"East Asia"`):
+both are today's countries'. A group's `empire: "France"` holds the state and every land it ruled that year: its
 colonies and protectorates. Its labels follow the document's language (`lang: auto`), states included ("Austria-Hungary" in an
 English document, "Österreich-Ungarn" in a German one). Every other parameter is notosaurus-atlas's: see its
 [README](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas#readme).
@@ -158,7 +159,7 @@ The package is under `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`:
 
 Made with Natural Earth. Free vector and raster map data @ [naturalearthdata.com](https://www.naturalearthdata.com/).
 
-`NOTICE` says which file is under what. Versions up to 0.23.0 were under `MIT AND GPL-3.0-only`,
+`NOTICE` says which file is under what. Versions up to 0.23.0's release candidates were under `MIT AND GPL-3.0-only`,
 their borders derived in part from André Ourednik's historical-basemaps (GPL-3.0); they stay so.
 
 Source, build and tests: https://github.com/cchabanois/notosaurus-atlas

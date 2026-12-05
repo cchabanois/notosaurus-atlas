@@ -52,7 +52,8 @@ tar -xzf notosaurus-atlas-history-0.23.0.tar.gz -C $dir/notosaurus-atlas-history
 ```
 
 Then import notosaurus-atlas-history alone: its `map` replaces notosaurus-atlas's and draws
-today's world too (without `year`, or with a year from 1992 on). It also exports `population`.
+today's world too (without `year`, or with a year from 1992 on). It also exports `population`,
+`atlas-icon` and `map-icons`.
 
 ```typ
 #import "@preview/notosaurus-atlas-history:0.23.0": map
@@ -79,8 +80,9 @@ inland in 1900) reads as land, never as the sea.
 
 `year` is any year from 1815 to 1991. The atlas has twenty layers of borders, nine of them for
 decolonisation, each taken on one day of its year (the 1st of July; the 1st of January for 1866,
-1963 and 1969) and standing for the years around it, a few at most since 1945.
-A year from 1992 on draws today's countries, as notosaurus-atlas does.
+1963 and 1969) and standing for the years around it, a few at most from 1945 to 1978 (1985's:
+1979–1991). A year from 1992 on draws today's countries, as notosaurus-atlas does: the lands as
+the United Nations recognise them.
 
 #table(
   columns: (auto, auto, 1fr),
@@ -194,9 +196,9 @@ credited here (`tools/atlas-ohm-licences.json`; a build stops on one it doesn't 
 notosaurus-atlas-history is under `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`: its code
 MIT, its borders CC0 and public domain but for those parts, CC BY 4.0 and CC BY-IGO 3.0. Its
 `NOTICE` says which of its files is under what, and the licences' texts ship with it.
-notosaurus-atlas, which it imports, is under `MIT AND Unicode-3.0`. Versions up to 0.19.0 were
+notosaurus-atlas, which it imports, is under `MIT AND Unicode-3.0 AND CC0-1.0`. Versions up to 0.19.0 were
 released under the GNU Affero General Public License v3.0 or later; notosaurus-atlas-history up
-to 0.23.0 under `MIT AND GPL-3.0-only`, its borders derived in part from André Ourednik's
+to 0.23.0's release candidates under `MIT AND GPL-3.0-only`, its borders derived in part from André Ourednik's
 historical-basemaps (GPL-3.0).
 
 = Its parameters <summary>

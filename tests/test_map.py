@@ -179,7 +179,7 @@ def test_a_city_by_a_former_name(today, former):
 def test_the_cities_a_school_atlas_names():
     """Besides each country's capital and its most populated: every first-level division's
     capital (Rennes, a région's; Turku; Sacramento, a state's), a country's other capitals
-    (The Hague, Kyoto) and every city of half a million people or more (Bonn): a lesson's
+    (The Hague, Kyoto) and every city of 100,000 people or more (Bonn): a lesson's
     cities were refused, left out of its map."""
     body = '#map(countries: ("France", "Germany"), cities: ("Paris", "Rennes", "Bonn"), labels: false)'
     assert compile_svg(body).startswith("<svg")

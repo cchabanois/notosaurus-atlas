@@ -1,7 +1,7 @@
 // The map of the figures' "map" family (typst_rules/map.md): countries, cities, regions,
 // rivers, reliefs and waters from the atlas (made by tools/atlas.py from Natural Earth),
 // never placed by the AI. A place is found by any of its names (the page's languages), a
-// country by its three-letter code too; one the atlas doesn't have stops the figure, said
+// country by its three-letter or two-letter code too; one the atlas doesn't have stops the figure, said
 // (never placed by guess). Routes and flows go from place to place, a sea route's way
 // computed over the sea (ways.cbor). The frame holds the countries, regions, groups, cities,
 // routes and flows asked (else the rivers, reliefs and waters); what is around drawn grey,

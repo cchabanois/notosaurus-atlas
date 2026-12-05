@@ -34,12 +34,19 @@ flowchart TD
 
 Nothing is fetched when a map compiles: everything it reads is in the package's archive.
 
-1. **The sources** (`tools/atlas.py`, its docstring lists them all): Natural Earth (countries
-   at 1:10m on 1:50m's list, first-level regions, cities, rivers, lakes, reliefs, seas),
-   Wikidata (names in the six languages, reservoirs' years, straits and places of history),
-   Unicode CLDR (countries' usual names), Maki (the icons), OpenHistoricalMap (the past's
-   borders). Each is pinned in the release `sources`, one archive per source
-   (`tools/atlas_sources.py`), so that the same atlas is built any day.
+1. **The sources** (`tools/atlas.py`, its docstring and its constants' comments): Natural
+   Earth (countries at 1:10m on 1:50m's list, first-level regions, cities, rivers, lakes,
+   reliefs, seas, capes, disputed areas), Wikidata (names in the six languages, reservoirs'
+   years, straits and places of history; kept in `tools/atlas-*.json`), Unicode CLDR
+   (countries' usual names), OpenHistoricalMap (the past's borders); Maki's icons by
+   `tools/icons.py` (`icons.json`, committed). Natural Earth's, CLDR's, OpenHistoricalMap's and
+   Maki's files are pinned in the release `sources` (`tools/atlas_sources.py`), so that the
+   same atlas is built any day; the CI reads them there alone (`ATLAS_SOURCES_RELEASE_ONLY=1`).
+   - Lands as the United Nations recognise them (`RECOGNISED`, Natural Earth's disputed
+     areas): Crimea, Western Sahara, the Golan and East Jerusalem taken from their holder and
+     given, land, towns and regions, to the country they are recognised to
+     (`recognised_countries`, `recognised_regions`, `recognised_places`), before any shape is
+     simplified; the past's fills keep Natural Earth's countries as it holds them.
 2. **Shapes made light and valid**
    - Shapes that tile the land are simplified together, then put on the atlas's grid together
      (`simplified_together`): today's countries (`finer_countries`), each country's regions
@@ -97,11 +104,14 @@ All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
 3. **The language** (`map-language`). `one-map` takes the document's (`text.lang`) or
    `lang:`. Every name is written in it (`label-of`, `name-in`), however it was typed.
 4. **Each name found in the atlas, never guessed**
-   - A country by any of its names in the six languages or its ISO code (`find-country`).
+   - A country by any of its names in the six languages or its ISO code, three letters or two,
+     a code never another country's name (`"RU"` Russia, not « RU », the United Kingdom in
+     Spanish) (`find-country`).
    - A city among the map's countries first (`city-indices`, `find-city`); a homonym far from
      them is refused ("Brest" on a map of France is Brittany's).
    - A region among the countries shown (`region-of`).
-   - Rivers, reliefs and waters by their names, the nearest the countries shown first.
+   - Rivers, reliefs and waters by their names, the nearest the countries shown first; a lake
+     with its word for lake too (`"lac Tchad"`, `"lago di Garda"`: the build's `lake_keys`).
    - A name the atlas lacks stops the map with what to do instead: the nearest names, the
      country to add, the right parameter (`what-is`).
    - In `one-map`: `read-shown`, `read-zones`, `area-colours`, `read-towns` (cities, circles'
