@@ -3333,7 +3333,8 @@ def seaways(world: dict, marine: list, relief: list, points: dict, *layers: dict
     # (each water's area: none for a lake, nor for a passage's point)
     water_areas = [None if w["lake"] or not w["r"] else land_of(w["r"]) for w in marine]
     nodes, adjacent, joined = sea_edges(sea, sea_nodes(sea, obstacles, marine, water_areas), closed)
-    ways = SeaNodes(nodes, np.array(nodes), shapely.points(nodes))
+    node_points = shapely.points(nodes)
+    ways = SeaNodes(nodes, np.array(nodes), node_points, shapely.STRtree(node_points))
     countries = country_ways(world, sea, ways)
     # A past year's states: the nodes off their coasts, as today's countries' (a sea route from
     # France in 1914); none for a state with no coast (Switzerland)
@@ -3402,11 +3403,13 @@ class SeaLand(NamedTuple):
 
 class SeaNodes(NamedTuple):
     """The sea ways' nodes once joined (`sea_edges`): their points in degrees (`nodes`), as an
-    array (`xy`) and as shapely's points (`points`)."""
+    array (`xy`), as shapely's points (`points`) and in an STRtree of them (`tree`: an area's
+    near nodes found among those around it, not all the world's)."""
 
     nodes: list
     xy: Any
     points: Any
+    tree: Any
 
 
 def sea_land(obstacles: list) -> SeaLand:
@@ -3631,8 +3634,7 @@ def by(sea: SeaLand, ways: SeaNodes, area) -> tuple[list[int], list | None]:
     island in the open sea, the nodes a few degrees off: Guam, Réunion), a port off its
     coast, as a city's, and the nodes seen from there. An area with no coast (Switzerland):
     neither."""
-    near = shapely.dwithin(area, ways.points, SEA_PORT)
-    found = [int(i) for i in np.flatnonzero(near)]
+    found = sorted(int(i) for i in ways.tree.query(area, predicate="dwithin", distance=SEA_PORT))
     if found:
         return found, None
     points = [(x, y) for g in parts(area) if g.geom_type == "Polygon" for x, y in g.exterior.coords[:-1]]
