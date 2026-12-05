@@ -9,7 +9,8 @@ import shapely
 from shapely.geometry import mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-import atlas
+import atlas_shapes
+import atlas_world
 
 
 def _division(name: str, geometry, region: str, kind: str = "State") -> dict:
@@ -39,7 +40,7 @@ def _far_parts() -> dict:
         ]
     }
     country = {"n": ["Aland"], "k": ["aland"], "f": [-12000, 3000, -7000, 4500], "b": [-18000, 1500, -6100, 7000]}
-    found = atlas.territories(admin1, {"AAA": country}, {}, {"features": []})
+    found = atlas_world.territories(admin1, {"AAA": country}, {}, {"features": []})
     return {c["n"][0]: c for c in found.values()}
 
 
@@ -51,7 +52,7 @@ def test_a_far_part_across_the_180th_meridian_is_far():
     parts = _far_parts()
     assert "Northland" in parts
     (x0, _, x1, _) = parts["Northland"]["b"]
-    assert x0 < -180 * atlas.SCALE and x1 <= -160 * atlas.SCALE
+    assert x0 < -180 * atlas_shapes.SCALE and x1 <= -160 * atlas_shapes.SCALE
 
 
 def test_a_far_part_like_the_main_land_drawn_whenever_its_country_is():

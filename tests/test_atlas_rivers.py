@@ -6,7 +6,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-import atlas
+import atlas_names
+import atlas_nature
+import atlas_shapes
 
 
 def _line(kind: str, *points) -> dict:
@@ -32,12 +34,12 @@ def test_a_lake_centerline_is_kept_where_no_lake_is_drawn():
         _line("River", (6, 0), (8, 0)),
     ]
     drawn = {"features": [_lake(2, -0.5, 3, 0.5)]}
-    (river,) = atlas.rivers({"features": features}, {"features": []}, drawn)
-    xs = sorted(x / atlas.SCALE for line in river["l"] for x, _ in line)
+    (river,) = atlas_nature.rivers({"features": features}, {"features": []}, drawn)
+    xs = sorted(x / atlas_shapes.SCALE for line in river["l"] for x, _ in line)
     assert xs[0] == 0 and xs[-1] == 8
     assert not any(2.05 < x < 2.95 for x in xs)  # (never over the drawn lake)
     assert len(river["l"]) == 2  # (one line each side of it: none cut at 5 or 6)
-    (before,) = atlas.rivers({"features": features}, {"features": []}, {"features": []})
+    (before,) = atlas_nature.rivers({"features": features}, {"features": []}, {"features": []})
     assert len(before["l"]) == 1  # (no lake drawn: one line, the centerlines kept whole)
 
 
@@ -48,7 +50,7 @@ def test_a_large_lake_of_the_finer_scale_drawn_once():
     fine = {
         "features": [_lake(10, 10, 11, 11, "Known"), _lake(20, 10, 21, 11, "Reservoir"), _lake(30, 10, 30.01, 10.01)]
     }
-    drawn = atlas.drawn_lakes(coarse, fine)
+    drawn = atlas_nature.drawn_lakes(coarse, fine)
     assert [f["properties"]["name"] for f in drawn["features"]] == ["Known", "Reservoir"]
 
 
@@ -75,7 +77,7 @@ def test_a_reservoir_has_its_year_a_natural_lake_none():
         ]
     }
     facts = {"Q1": {"t": ["Q131681"], "y": 1970}, "Q2": {"t": ["Q23397"], "y": None}}
-    drawn = atlas.drawn_lakes(coarse, fine, facts)
+    drawn = atlas_nature.drawn_lakes(coarse, fine, facts)
     years = {f["properties"]["name"]: f["properties"].get("_year") for f in drawn["features"]}
     assert years == {
         "Coarse": 1956,
@@ -85,8 +87,8 @@ def test_a_reservoir_has_its_year_a_natural_lake_none():
         "Raised": None,
         "Unknown": None,
     }
-    assert [r.get("y") for r in atlas.lake_rings(drawn)] == [1956, None, 1937, 1970, None, None]
-    assert atlas.reservoir_items(coarse, fine) == ["Q1", "Q2"]
+    assert [r.get("y") for r in atlas_nature.lake_rings(drawn)] == [1956, None, 1937, 1970, None, None]
+    assert atlas_nature.reservoir_items(coarse, fine) == ["Q1", "Q2"]
 
 
 def test_a_rivers_course_through_a_reservoir_kept_with_its_year():
@@ -98,27 +100,27 @@ def test_a_rivers_course_through_a_reservoir_kept_with_its_year():
         _line("River", (3, 0), (5, 0)),
     ]
     drawn = {"features": [{**_lake(2, -0.5, 3, 0.5), "properties": {"name": "", "_year": 1956}}]}
-    (river,) = atlas.rivers({"features": features}, {"features": []}, drawn)
-    assert not any(2.05 < x / atlas.SCALE < 2.95 for line in river["l"] for x, _ in line)
+    (river,) = atlas_nature.rivers({"features": features}, {"features": []}, drawn)
+    assert not any(2.05 < x / atlas_shapes.SCALE < 2.95 for line in river["l"] for x, _ in line)
     ((under),) = river["h"]
     assert under["y"] == 1956
-    xs = sorted(x / atlas.SCALE for line in under["l"] for x, _ in line)
+    xs = sorted(x / atlas_shapes.SCALE for line in under["l"] for x, _ in line)
     assert xs[0] <= 2.05 and xs[-1] >= 2.95
     # (a lake of no year: no course kept)
-    (plain,) = atlas.rivers({"features": features}, {"features": []}, {"features": [_lake(2, -0.5, 3, 0.5)]})
+    (plain,) = atlas_nature.rivers({"features": features}, {"features": []}, {"features": [_lake(2, -0.5, 3, 0.5)]})
     assert "h" not in plain
 
 
 def test_a_rivers_wikidata_label_short_on_the_map():
     """Wikidata labels a river with a word for river, or what tells it apart: on the map its
     name alone, unless its English name has that word."""
-    assert atlas.short_river("fleuve Columbia", "Columbia") == "Columbia"
-    assert atlas.short_river("Rio Ob", "Ob") == "Ob"
-    assert atlas.short_river("Río Irtich", "Irtysh") == "Irtich"
-    assert atlas.short_river("Columbia River", "Columbia") == "Columbia"
-    assert atlas.short_river("rivière Gila", "Gila") == "Gila"
-    assert atlas.short_river("Lurio (Fluss)", "Lúrio") == "Lurio"
-    assert atlas.short_river("Rio Grande", "Rio Grande") == "Rio Grande"
+    assert atlas_nature.short_river("fleuve Columbia", "Columbia") == "Columbia"
+    assert atlas_nature.short_river("Rio Ob", "Ob") == "Ob"
+    assert atlas_nature.short_river("Río Irtich", "Irtysh") == "Irtich"
+    assert atlas_nature.short_river("Columbia River", "Columbia") == "Columbia"
+    assert atlas_nature.short_river("rivière Gila", "Gila") == "Gila"
+    assert atlas_nature.short_river("Lurio (Fluss)", "Lúrio") == "Lurio"
+    assert atlas_nature.short_river("Rio Grande", "Rio Grande") == "Rio Grande"
 
 
 def test_a_river_named_in_the_languages_it_lacks_by_wikidata():
@@ -128,11 +130,19 @@ def test_a_river_named_in_the_languages_it_lacks_by_wikidata():
     river = {"n": ["Irtysh"], "k": ["irtysh"], "ln": [-1, 0, -1, -1, -1, -1], "b": [6000, 4600, 7400, 6100], "l": []}
     other = {"n": ["Nowhere"], "k": ["nowhere"], "ln": [-1, 0, -1, -1, -1, -1], "b": [0, 0, 100, 100], "l": []}
     labels = {
-        atlas.river_key(river): {"q": "Q128102", "fr": "Irtych", "en": "Irtysh", "es": "Río Irtich", "de": "Irtysch"},
-        atlas.river_key(other): {"q": None},
+        atlas_nature.river_key(river): {
+            "q": "Q128102",
+            "fr": "Irtych",
+            "en": "Irtysh",
+            "es": "Río Irtich",
+            "de": "Irtysch",
+        },
+        atlas_nature.river_key(other): {"q": None},
     }
-    named, same = atlas._named_rivers([river, other], labels)
-    by = {lang: named["n"][j] if j >= 0 else None for lang, j in zip(atlas.CLDR_LANGUAGES, named["ln"], strict=True)}
+    named, same = atlas_nature._named_rivers([river, other], labels)
+    by = {
+        lang: named["n"][j] if j >= 0 else None for lang, j in zip(atlas_names.CLDR_LANGUAGES, named["ln"], strict=True)
+    }
     assert by == {"fr": "Irtych", "en": "Irtysh", "de": "Irtysch", "es": "Irtich", "it": None, "pt": None}
     assert {"irtych", "rio irtich"} <= set(named["k"])
     assert same is other and river["n"] == ["Irtysh"]  # (its input untouched: a step's)
@@ -143,7 +153,7 @@ def test_a_river_natural_earth_names_after_the_one_it_joins_cut_and_named(monkey
     de la Plata up to the Mato Grosso: "Paraguay" in rivers refused ("a country"). Cut where it
     joins (RIVER_PARTS), its course upstream named its own; another feature of the name from
     the same join (the upper Paraná) untouched."""
-    monkeypatch.setattr(atlas, "RIVER_PARTS", [("Main", (2, 0), (2, 3), "Tributary")])
+    monkeypatch.setattr(atlas_nature, "RIVER_PARTS", [("Main", (2, 0), (2, 3), "Tributary")])
     stem = {
         "properties": {"name": "Main", "featurecla": "River"},
         "geometry": {"type": "MultiLineString", "coordinates": [[(2, 5), (2, 2), (2, 0)], [(2, 0), (2, -5)]]},
@@ -152,21 +162,21 @@ def test_a_river_natural_earth_names_after_the_one_it_joins_cut_and_named(monkey
         "properties": {"name": "Main", "featurecla": "River"},
         "geometry": {"type": "LineString", "coordinates": [(2, 0), (8, 1)]},
     }
-    found = {r["n"][0]: r for r in atlas.rivers({"features": [stem, other]}, {"features": []})}
+    found = {r["n"][0]: r for r in atlas_nature.rivers({"features": [stem, other]}, {"features": []})}
     assert set(found) == {"Main", "Tributary"}
-    ys = sorted(y / atlas.SCALE for line in found["Tributary"]["l"] for _, y in line)
+    ys = sorted(y / atlas_shapes.SCALE for line in found["Tributary"]["l"] for _, y in line)
     assert ys[0] == 0 and ys[-1] == 5
-    xs = sorted(x / atlas.SCALE for line in found["Main"]["l"] for x, _ in line)
+    xs = sorted(x / atlas_shapes.SCALE for line in found["Main"]["l"] for x, _ in line)
     assert xs[-1] == 8 and not any(
-        y / atlas.SCALE > 0.01 and x / atlas.SCALE < 2.01 for line in found["Main"]["l"] for x, y in line
+        y / atlas_shapes.SCALE > 0.01 and x / atlas_shapes.SCALE < 2.01 for line in found["Main"]["l"] for x, y in line
     )
 
 
 def test_a_river_looked_for_without_its_accents():
     """Natural Earth writes "Purús", "Tom’"; Wikidata "Purus River", "Tom": each looked for as
     written and without its accents and apostrophes, with " River" too."""
-    assert atlas.river_variants("Purús") == ["Purus", "Purus River", "Purús", "Purús River"]
-    assert "Tom River" in atlas.river_variants("Tom’")
+    assert atlas_nature.river_variants("Purús") == ["Purus", "Purus River", "Purús", "Purús River"]
+    assert "Tom River" in atlas_nature.river_variants("Tom’")
 
 
 def test_a_river_among_several_of_its_name_the_best_known():
@@ -176,11 +186,13 @@ def test_a_river_among_several_of_its_name_the_best_known():
 
     line = shapely.LineString([(13, -6), (25, 0)])
     points = {"Q3503": [(12.45, -6.07)], "Q1": [(19, -3.1)], "Q2": [(30, 10)]}
-    assert atlas.chosen_river(["Q3503", "Q1"], points, {"Q3503": 150, "Q1": 0}, line) == "Q3503"
-    assert atlas.chosen_river(["Q1", "Q2"], points, {}, line) == "Q1"  # (unknown both: the nearest)
-    assert atlas.chosen_river(["Q3503", "Q1"], points, {"Q3503": 2, "Q1": 1}, line) == "Q1"  # (neither known by far)
+    assert atlas_nature.chosen_river(["Q3503", "Q1"], points, {"Q3503": 150, "Q1": 0}, line) == "Q3503"
+    assert atlas_nature.chosen_river(["Q1", "Q2"], points, {}, line) == "Q1"  # (unknown both: the nearest)
+    assert (
+        atlas_nature.chosen_river(["Q3503", "Q1"], points, {"Q3503": 2, "Q1": 1}, line) == "Q1"
+    )  # (neither known by far)
     points["Q4"] = [(19.2, -2.8)]
-    assert atlas.chosen_river(["Q1", "Q4"], points, {}, line) is None  # (neither by far: none)
+    assert atlas_nature.chosen_river(["Q1", "Q4"], points, {}, line) is None  # (neither by far: none)
 
 
 def _river_line(name: str, kind: str, *points, **names) -> dict:
@@ -212,11 +224,11 @@ def test_the_regional_rivers_the_worlds_layer_lacks():
             ),
         ]
     }
-    found = atlas.regional_rivers({"features": []}, north_america, australia, world)["features"]
+    found = atlas_nature.regional_rivers({"features": []}, north_america, australia, world)["features"]
     names = [f["properties"]["name"] for f in found]
     assert names == ["Long", "Same", "Georgina"]
     georgina = found[2]["properties"]
     assert georgina["featurecla"] == "River" and georgina["_intermittent"]
     assert georgina["name_en"] == "Georgina" and georgina["name_es"] == "Georgina"
-    (river,) = [r for r in atlas.rivers({"features": []}, {"features": found[2:]}) if r["n"][0] == "Georgina"]
+    (river,) = [r for r in atlas_nature.rivers({"features": []}, {"features": found[2:]}) if r["n"][0] == "Georgina"]
     assert river["i"] == 1

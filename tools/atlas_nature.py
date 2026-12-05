@@ -1,0 +1,794 @@
+"""Today's rivers, lakes, reliefs and waters (tools/atlas.py: rivers.cbor, reliefs.cbor,
+waters.cbor, atlas.cbor's lakes): Natural Earth's, named in the page's languages (RIVER_NAMES',
+Wikidata's), the reservoirs dated."""
+
+import json
+import math
+import re
+import unicodedata
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+
+import shapely
+from atlas_archives import ROOT
+from atlas_download import WIKIDATA_SPARQL, asked, download, written
+from atlas_names import CLDR_LANGUAGES, fold, in_languages, named, names, tagged
+from atlas_seaways import CANALS
+from atlas_shapes import SCALE, area_of, box, ints, land_of, one_side, parts, tolerance
+from shapely.geometry import shape
+
+REGIONAL_LEAST = 200  # km
+REGIONAL_SAME = 2  # degrees: a regional river this near the world's of its name is that one
+REGIONAL_KINDS = ("River", "River (Intermittent)", "Lake Centerline")
+LAKE_LEAST = 100  # km²: a 1:10m lake this large or more drawn too (smaller: its river's line goes on)
+LAKE_SAME = 0.5  # a 1:10m lake this much within the 1:50m ones is one of them
+RESERVOIRS_FILE = ROOT / "tools" / "atlas-reservoirs.json"  # what Wikidata gave for the reservoirs, kept
+# A reservoir Wikidata calls a lake and nothing made (a natural lake a dam raised: Imandra,
+# Manapouri, Pukaki): never dated, drawn on every map. Natural: lake, group of lakes; made:
+# reservoir, artificial lake, dam, hydroelectric power station
+NATURAL_LAKES = {"Q23397", "Q5398426"}
+MADE_LAKES = {"Q131681", "Q3253281", "Q12323", "Q15911738"}
+
+
+# Rivers Natural Earth names in English or locally only, or in parts named apart (the
+# Yangtze's upper course): Natural Earth's names of its parts, then its names in the page's
+# languages (looked for, never shown: a label is the name the figure was given)
+RIVER_NAMES = [
+    (("Rhine", "Rhein", "Rhin", "Nederrijn"), ("Rhin", "Rhine", "Rhein", "Rin", "Reno")),
+    (("Danube", "Donau"), ("Danube", "Donau", "Danubio", "Danúbio", "Duna", "Dunărea")),
+    (("Thames",), ("Tamise", "Thames", "Themse", "Támesis", "Tamigi", "Tâmisa")),
+    (
+        (
+            "Nile",
+            "Albert Nile",
+            "Victoria Nile",
+            "Bahr el Jebel",
+            "El Bahr el Abyad",
+            "Rosetta Branch",
+            "Damietta Branch",
+        ),
+        ("Nil", "Nile", "Nilo"),
+    ),
+    (("Abay", "El Bahr el Azraq"), ("Nil Bleu", "Blue Nile", "Blauer Nil", "Nilo Azul", "Nilo Azzurro")),
+    (("Amazonas",), ("Amazone", "Amazon", "Amazonas", "Rio delle Amazzoni", "Rio Amazonas")),
+    (
+        ("Yangtze", "Chang Jiang", "Jinsha", "Tongtian"),
+        (
+            "Yangzi Jiang",
+            "Yangzi",
+            "Yangtsé",
+            "Yangtze",
+            "Jangtsekiang",
+            "Yangtsé-Kiang",
+            "Fleuve Bleu",
+            "Fiume Azzurro",
+        ),
+    ),
+    (
+        ("Huang",),
+        ("Fleuve Jaune", "Huang He", "Yellow River", "Gelber Fluss", "Río Amarillo", "Fiume Giallo", "Rio Amarelo"),
+    ),
+    (("Ganges",), ("Gange", "Ganges", "Ganga")),
+    (("Mekong", "Lancang"), ("Mékong", "Mekong", "Mecong")),
+    (("Dnepre", "Dnipro"), ("Dniepr", "Dnieper", "Dnipro", "Dnepr", "Dniéper", "Dnepr")),
+    (("Vistula",), ("Vistule", "Vistula", "Weichsel", "Vístula", "Vistola", "Wisła")),
+    (("Oder",), ("Oder", "Odra")),
+    (("Elbe",), ("Elbe", "Elba", "Labe")),
+    (("Tajo", "Tejo"), ("Tage", "Tagus", "Tajo", "Tejo", "Tago")),
+    (("Euphrates", "Al Furat", "Firat"), ("Euphrate", "Euphrates", "Euphrat", "Éufrates", "Eufrate", "Eufrates")),
+    (("Tigris", "Dicle"), ("Tigre", "Tigris", "Tigri")),
+    (("St. Lawrence",), ("Saint-Laurent", "Saint Lawrence", "Sankt-Lorenz-Strom", "San Lorenzo", "São Lourenço")),
+    (("Zambezi",), ("Zambèze", "Zambezi", "Sambesi", "Zambeze")),
+    (("Sénégal",), ("Sénégal", "Senegal")),
+    (("Severnaya Dvina",), ("Dvina septentrionale", "Northern Dvina", "Nördliche Dwina", "Dvina Septentrional")),
+    (("Amu  Darya",), ("Amou-Daria", "Amu Darya", "Amudarja", "Amu Daria")),
+    (("Syr  Darya",), ("Syr-Daria", "Syr Darya", "Syrdarja", "Sir Daria")),
+    (("São  Francisco",), ("São Francisco", "San Francisco")),
+    (("Ayeyarwady",), ("Irrawaddy", "Ayeyarwady", "Irawadi")),
+    (("Salween", "Nu"), ("Salouen", "Salween", "Saluen")),
+    (("Heilong Jiang", "Amur"), ("Amour", "Amur")),
+    (("Orinoco",), ("Orénoque", "Orinoco", "Orinoko")),
+    (("Ural",), ("Oural", "Ural")),
+    (("Yenisey",), ("Ienisseï", "Yenisei", "Yenisey", "Jenissei", "Yeniséi", "Enisej")),
+    (("Lena",), ("Léna", "Lena")),
+    (("Neva",), ("Néva", "Neva", "Newa")),
+    (("Paraná",), ("Parana", "Paraná")),
+    (("Ebro",), ("Èbre", "Ebro", "Ebre")),
+    (("Po",), ("Pô", "Po")),
+    (("Tevere",), ("Tibre", "Tiber", "Tíber", "Tevere", "Tibre")),
+    (("Mississippi",), ("Mississippi", "Misisipi")),
+    (("Missouri",), ("Missouri", "Misuri")),
+    (("Volga",), ("Volga", "Wolga")),
+    (("Seine",), ("Seine", "Sena")),
+    (("Loire",), ("Loire", "Loira")),
+    (("Rhône",), ("Rhône", "Rhone", "Ródano", "Rodano", "Ródano")),
+    (("Garonne",), ("Garonne", "Garona")),
+    (("Meuse", "Maas"), ("Meuse", "Maas", "Mosa")),
+    (("Moselle", "Mosel"), ("Moselle", "Mosel", "Mosela", "Mosella")),
+]
+RIVER_GAP = 1  # degrees: a river's parts this near each other one river (two Colorados apart)
+# Reliefs Natural Earth misnames (its French name of the Apennines is the Ligurian ones'):
+# their names added, as RIVER_NAMES'
+# RIVER_NAMES' rivers in each of the page's languages (fr, en, de, es, it, pt; "" none known),
+# by Natural Earth's first name of them: the name a map writes in its page's language
+# A river Natural Earth names after the one it flows into, its course drawn on with it as the
+# longest stem (the Paraguay as the Paraná's, from Corrientes up to the Mato Grosso): (Natural
+# Earth's name, the point where it joins, a point on it upstream, its own name). Its course
+# from there cut and named its own (river_parts)
+RIVER_PARTS = [
+    ("Paraná", (-58.605, -27.315), (-57.6, -21.0), "Paraguay"),
+]
+
+
+def regional_rivers(europe: dict, north_america: dict, australia: dict, world: dict) -> dict:
+    """Natural Earth's regional rivers the world's layer lacks: Europe's all (as ever), North
+    America's and Australia's each the world's has not, of its name within REGIONAL_SAME of it
+    (its line kept, never drawn twice; another river of the name elsewhere, South Carolina's
+    Cooper, Australia's kept), North America's only from REGIONAL_LEAST km long."""
+    known: dict = defaultdict(list)
+    for f in world["features"]:
+        if f["geometry"]:
+            known[(f["properties"].get("name") or "").strip()].append(shape(f["geometry"]))
+    out = list(europe["features"])
+    for layer, least in ((north_america, REGIONAL_LEAST), (australia, 0)):
+        length: dict = defaultdict(float)
+        kept = []
+        for f in layer["features"]:
+            name = (f["properties"].get("name") or "").strip()
+            if not name or not f["geometry"] or f["properties"].get("featurecla") not in REGIONAL_KINDS:
+                continue
+            g = shape(f["geometry"])
+            if any(g.distance(w) <= REGIONAL_SAME for w in known.get(name, ())):
+                continue
+            length[name] += g.length * 111.32 * math.cos(math.radians(g.centroid.y))
+            kept.append(f)
+        for f in kept:
+            p = f["properties"]
+            if length[(p.get("name") or "").strip()] >= least:
+                # (its names in the languages without their word for river: "Georgina River",
+                # "Río Georgina": Georgina, as Wikidata's, short_river)
+                own = (p.get("name") or "").strip()
+                p = {
+                    k: short_river(v, own) if k.startswith("name_") and isinstance(v, str) and v else v
+                    for k, v in p.items()
+                }
+                # (a river that runs only in the rains, Australia's Cooper Creek: drawn dashed)
+                if p.get("featurecla") == "River (Intermittent)":
+                    p = {**p, "featurecla": "River", "_intermittent": True}
+                out.append({**f, "properties": p})
+    return {"features": out}
+
+
+def river_parts(features: list) -> list:
+    """Natural Earth's river features, a river named after the one it flows into (RIVER_PARTS)
+    cut where it joins, its course upstream named its own (its languages' names: river_labels')."""
+    out = []
+    for feature in features:
+        p = feature["properties"]
+        rules = [r for r in RIVER_PARTS if (p.get("name") or "").strip() == r[0]]
+        if not rules or not feature["geometry"] or p.get("featurecla") != "River":
+            out.append(feature)
+            continue
+        lines = list(parts(shape(feature["geometry"])))
+        for _, join, on, own in rules:
+            cut = []
+            for line in lines:
+                coords = list(line.coords)
+                # (cut at its point nearest the join, when the join is on it)
+                i = min(range(len(coords)), key=lambda j: math.dist(coords[j], join))
+                if math.dist(coords[i], join) <= 0.05 and 0 < i < len(coords) - 1:
+                    cut += [shapely.LineString(coords[: i + 1]), shapely.LineString(coords[i:])]
+                else:
+                    cut.append(line)
+            lines = cut
+            # (its course: the pieces upstream of the join, the one through `on` and those
+            # joined to it, none past the join)
+            tributary = [min(lines, key=lambda g: g.distance(shapely.Point(on)))]
+            # (a feature of that name elsewhere, the upper Paraná from the same join: none of it)
+            if tributary[0].distance(shapely.Point(on)) > 0.5:
+                continue
+            grown = True
+            while grown:
+                grown = False
+                for g in lines:
+                    if g not in tributary and any(
+                        g.distance(t) < 1e-6 and shapely.Point(join).distance(g.intersection(t)) > 1e-3
+                        for t in tributary
+                    ):
+                        tributary.append(g)
+                        grown = True
+            rest = [g for g in lines if g not in tributary]
+            out.append(
+                {
+                    **feature,
+                    "properties": {"name": own, "name_en": own, "featurecla": "River"},
+                    "geometry": shapely.geometry.mapping(shapely.MultiLineString(tributary)),
+                }
+            )
+            lines = rest
+        if lines:
+            out.append({**feature, "geometry": shapely.geometry.mapping(shapely.MultiLineString(lines))})
+    return out
+
+
+RIVER_LANGUAGES = {
+    "Rhine": ("Rhin", "Rhine", "Rhein", "Rin", "Reno", "Reno"),
+    "Danube": ("Danube", "Danube", "Donau", "Danubio", "Danubio", "Danúbio"),
+    "Thames": ("Tamise", "Thames", "Themse", "Támesis", "Tamigi", "Tâmisa"),
+    "Nile": ("Nil", "Nile", "Nil", "Nilo", "Nilo", "Nilo"),
+    "Abay": ("Nil Bleu", "Blue Nile", "Blauer Nil", "Nilo Azul", "Nilo Azzurro", "Nilo Azul"),
+    "Amazonas": ("Amazone", "Amazon", "Amazonas", "Amazonas", "Rio delle Amazzoni", "Rio Amazonas"),
+    "Yangtze": ("Yangzi Jiang", "Yangtze", "Jangtsekiang", "", "Fiume Azzurro", ""),
+    "Huang": ("Fleuve Jaune", "Yellow River", "Gelber Fluss", "Río Amarillo", "Fiume Giallo", "Rio Amarelo"),
+    "Ganges": ("Gange", "Ganges", "Ganges", "Ganges", "Gange", "Ganges"),
+    "Mekong": ("Mékong", "Mekong", "Mekong", "Mekong", "Mekong", "Mecong"),
+    "Dnepre": ("Dniepr", "Dnieper", "Dnepr", "Dniéper", "Dnepr", ""),
+    "Vistula": ("Vistule", "Vistula", "Weichsel", "Vístula", "Vistola", "Vístula"),
+    "Oder": ("Oder", "Oder", "Oder", "", "Oder", ""),
+    "Elbe": ("Elbe", "Elbe", "Elbe", "Elba", "Elba", "Elba"),
+    "Tajo": ("Tage", "Tagus", "Tajo", "Tajo", "Tago", "Tejo"),
+    "Euphrates": ("Euphrate", "Euphrates", "Euphrat", "Éufrates", "Eufrate", "Eufrates"),
+    "Tigris": ("Tigre", "Tigris", "Tigris", "Tigris", "Tigri", "Tigre"),
+    "St. Lawrence": (
+        "Saint-Laurent",
+        "Saint Lawrence",
+        "Sankt-Lorenz-Strom",
+        "San Lorenzo",
+        "San Lorenzo",
+        "São Lourenço",
+    ),
+    "Zambezi": ("Zambèze", "Zambezi", "Sambesi", "Zambeze", "", "Zambeze"),
+    "Sénégal": ("Sénégal", "Senegal", "Senegal", "Senegal", "Senegal", "Senegal"),
+    "Severnaya Dvina": ("Dvina septentrionale", "Northern Dvina", "Nördliche Dwina", "Dvina Septentrional", "", ""),
+    "Amu  Darya": ("Amou-Daria", "Amu Darya", "Amudarja", "Amu Daria", "Amu Darya", ""),
+    "Syr  Darya": ("Syr-Daria", "Syr Darya", "Syrdarja", "Sir Daria", "Syr Darya", ""),
+    "São  Francisco": (
+        "São Francisco",
+        "São Francisco",
+        "São Francisco",
+        "San Francisco",
+        "São Francisco",
+        "São Francisco",
+    ),
+    "Ayeyarwady": ("Irrawaddy", "Irrawaddy", "Irawadi", "Irawadi", "Irrawaddy", ""),
+    "Salween": ("Salouen", "Salween", "Saluen", "Salween", "Salween", "Salween"),
+    "Heilong Jiang": ("Amour", "Amur", "Amur", "Amur", "Amur", "Amur"),
+    "Orinoco": ("Orénoque", "Orinoco", "Orinoko", "Orinoco", "Orinoco", "Orinoco"),
+    "Ural": ("Oural", "Ural", "Ural", "Ural", "Ural", "Ural"),
+    "Yenisey": ("Ienisseï", "Yenisei", "Jenissei", "Yeniséi", "Enisej", ""),
+    "Lena": ("Léna", "Lena", "Lena", "Lena", "Lena", "Lena"),
+    "Neva": ("Néva", "Neva", "Newa", "Neva", "Neva", "Neva"),
+    "Paraná": ("Parana", "Paraná", "Paraná", "Paraná", "Paraná", "Paraná"),
+    "Ebro": ("Èbre", "Ebro", "Ebro", "Ebro", "Ebro", "Ebro"),
+    "Po": ("Pô", "Po", "Po", "Po", "Po", ""),
+    "Tevere": ("Tibre", "Tiber", "Tiber", "Tíber", "Tevere", "Tibre"),
+    "Mississippi": ("Mississippi", "Mississippi", "Mississippi", "Misisipi", "Mississippi", "Mississippi"),
+    "Missouri": ("Missouri", "Missouri", "Missouri", "Misuri", "Missouri", "Missouri"),
+    "Volga": ("Volga", "Volga", "Wolga", "Volga", "Volga", "Volga"),
+    "Seine": ("Seine", "Seine", "Seine", "Sena", "", "Sena"),
+    "Loire": ("Loire", "Loire", "Loire", "Loira", "Loira", ""),
+    "Rhône": ("Rhône", "Rhone", "Rhone", "Ródano", "Rodano", "Ródano"),
+    "Garonne": ("Garonne", "Garonne", "Garonne", "Garona", "", "Garona"),
+    "Meuse": ("Meuse", "Meuse", "Maas", "Mosa", "Mosa", "Mosa"),
+    "Moselle": ("Moselle", "Moselle", "Mosel", "Mosela", "Mosella", "Mosela"),
+}
+
+
+RELIEF_NAMES = [
+    (("APPENNINI",), ("Apennins", "Apennines", "Apennin", "Apeninos", "Appennini", "Apeninos")),
+]
+# What a relief is drawn as: Natural Earth's classes
+RELIEF_KINDS = {
+    "Range/mtn": "mountain", "Foothills": "mountain", "Gorge": "mountain",
+    "Plateau": "plateau", "Desert": "desert",
+    "Plain": "plain", "Lowland": "plain", "Basin": "plain", "Valley": "plain", "Delta": "plain",
+    "Wetlands": "plain", "Tundra": "plain",
+    "Pen/cape": "land", "Peninsula": "land", "Isthmus": "land", "Island": "land",
+    "Island group": "land", "Coast": "land", "Geoarea": "land", "Continent": "land",
+}  # fmt: skip
+
+
+def km2(geometry) -> float:
+    """A shape's area in square kilometres (its degrees at its latitude)."""
+    return geometry.area * 111.32**2 * math.cos(math.radians(geometry.centroid.y))
+
+
+def drawn_lakes(lakes: dict, lakes_10m: dict, reservoirs: dict | None = None) -> dict:
+    """The lakes every map draws (atlas.cbor's, waters.cbor's): the 1:50m ones, then the 1:10m
+    ones of LAKE_LEAST km² or more that are none of them (the reservoirs of the Volga, the
+    Dnieper, the Tagus): a river's line stops at a lake drawn, never at one left out. A
+    reservoir, its year ("_year": reservoir_year's): a past map before it draws its river."""
+    known = [shapely.make_valid(shape(f["geometry"])) for f in lakes["features"] if f["geometry"]]
+    tree = shapely.STRtree(known)
+    out = list(lakes["features"])
+    for feature in lakes_10m["features"]:
+        if not feature["geometry"]:
+            continue
+        lake = shapely.make_valid(shape(feature["geometry"]))
+        if km2(lake) < LAKE_LEAST:
+            continue
+        within = sum(lake.intersection(known[i]).area for i in tree.query(lake))
+        if within < LAKE_SAME * lake.area:
+            out.append(feature)
+    ten = [f for f in lakes_10m["features"] if f["geometry"]]
+    shapes = [shapely.make_valid(shape(f["geometry"])) for f in ten]
+    ten_tree = shapely.STRtree(shapes)
+    dated = []
+    for feature in out:
+        year = reservoir_year(feature, ten, shapes, ten_tree, reservoirs or {}) if feature["geometry"] else None
+        dated.append(feature if year is None else {**feature, "properties": {**feature["properties"], "_year": year}})
+    return {"features": dated}
+
+
+def reservoir_year(feature: dict, ten: list, shapes: list, tree, reservoirs: dict) -> int | None:
+    """The year a reservoir was filled: Natural Earth's (its 1:10m lake's for a 1:50m one, by
+    its Wikidata item or its area), else Wikidata's (inception, service entry); none for a lake,
+    a reservoir of no year, or one Wikidata calls a natural lake only (a lake a dam raised)."""
+    p = feature["properties"]
+    if p.get("featurecla") != "Reservoir":
+        return None
+    item = p.get("wikidataid")
+    facts = reservoirs.get(item or "", {})
+    kinds = set(facts.get("t", ()))
+    if kinds & NATURAL_LAKES and not kinds & MADE_LAKES:
+        return None
+    year = p.get("year") or 0
+    if year <= 0:
+        lake = shapely.make_valid(shape(feature["geometry"]))
+        same = [ten[i] for i in tree.query(lake) if item and ten[i]["properties"].get("wikidataid") == item]
+        same += [ten[i] for i in tree.query(lake) if lake.intersection(shapes[i]).area > LAKE_SAME * lake.area]
+        year = next((y for f in same if (y := f["properties"].get("year") or 0) > 0), 0)
+    if year <= 0:
+        year = facts.get("y") or 0
+    return year if year > 0 else None
+
+
+def reservoir_items(*lakes: dict) -> list[str]:
+    """The Wikidata items of Natural Earth's reservoirs (1:50m and 1:10m)."""
+    return sorted(
+        {
+            f["properties"]["wikidataid"]
+            for found in lakes
+            for f in found["features"]
+            if f["properties"].get("featurecla") == "Reservoir" and f["properties"].get("wikidataid")
+        }
+    )
+
+
+def reservoir_facts(items: list[str], refresh: bool = False) -> dict[str, dict]:
+    """Each reservoir's kinds (its P31 items) and year (inception, else service entry) from
+    Wikidata (CC0), by its item, as RESERVOIRS_FILE keeps them; the items it lacks asked (all
+    with `refresh`), then kept."""
+    kept = {} if refresh or not RESERVOIRS_FILE.is_file() else json.loads(RESERVOIRS_FILE.read_text(encoding="utf-8"))
+    asked = [i for i in items if i not in kept]
+    for start in range(0, len(asked), 200):
+        batch = asked[start : start + 200]
+        query = (
+            "SELECT ?i ?t ?d WHERE { VALUES ?i {"
+            + " ".join(f"wd:{i}" for i in batch)
+            + "} OPTIONAL { ?i wdt:P31 ?t } OPTIONAL { ?i wdt:P571|wdt:P729 ?d } }"
+        )
+        url = WIKIDATA_SPARQL + "?" + urllib.parse.urlencode({"query": query, "format": "json"})
+        found: dict = {i: {"t": set(), "y": None} for i in batch}
+        for b in download(f"wikidata-reservoirs-{start}.json", None, url)["results"]["bindings"]:
+            item = found[b["i"]["value"].rsplit("/", 1)[1]]
+            if "t" in b:
+                item["t"].add(b["t"]["value"].rsplit("/", 1)[1])
+            year = re.match(r"-?\d+", b.get("d", {}).get("value", ""))
+            if year and int(year.group()) > 0:
+                item["y"] = min(item["y"] or 9999, int(year.group()))
+        kept |= {i: {"t": sorted(f["t"]), "y": f["y"]} for i, f in found.items()}
+    kept = {i: kept[i] for i in items}
+    text = json.dumps(kept, separators=(",", ":"))[1:-1].replace('},"', '},\n"').join("{}")
+    written(RESERVOIRS_FILE, (text + "\n").encode())
+    return kept
+
+
+def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
+    """The rivers, by name: Natural Earth's River lines, and its Lake Centerlines (a river
+    through a lake) where no lake is drawn (`lakes`, drawn_lakes'): a reservoir the map draws
+    the line stops at, one it doesn't the line crosses: never a hole in the river. Its course
+    through a reservoir of a year (drawn_lakes' "_year"), kept ("h": that year, its lines): a
+    past map before it draws the river there, not the reservoir."""
+    aliases = {fold(part): i for i, (found, _) in enumerate(RIVER_NAMES) for part in found}
+    # (each lake as it is drawn, simplified: the line stops at the shore the map draws, never
+    # short of it in a narrow arm the drawing leaves out)
+    drawn = [lake_rings({"features": [f]}) for f in (lakes or {"features": []})["features"] if f["geometry"]]
+    water = land_of([ring for rings in drawn for lake in rings for ring in lake.get("r", [])])
+    shapely.prepare(water)
+    # (the reservoirs of a year, each as drawn)
+    dated = [
+        (
+            lake["y"],
+            land_of(lake["r"]),
+        )
+        for rings in drawn
+        for lake in rings
+        if lake.get("y") and lake.get("r")
+    ]
+    groups: dict = defaultdict(list)
+    for feature in river_parts(main_rivers["features"]) + europe["features"]:
+        p = feature["properties"]
+        own = (p.get("name") or "").strip()
+        kind = p.get("featurecla")
+        if not own or kind not in ("River", "Lake Centerline") or not feature["geometry"]:
+            continue
+        line = shape(feature["geometry"])
+        hidden: list = []
+        if kind == "Lake Centerline":
+            hidden = [(year, line.intersection(lake)) for year, lake in dated if lake.intersects(line)]
+            hidden = [(year, g) for year, g in hidden if not g.is_empty and g.length > 0]
+            line = line.difference(water) if water.intersects(line) else line
+            if line.is_empty and not hidden:
+                continue
+        key = aliases.get(fold(own), fold(own))
+        groups[key].append(
+            (names(p, own, p.get("name_en") or ""), line, in_languages(p), hidden, bool(p.get("_intermittent")))
+        )
+    out = []
+    for key, found in groups.items():
+        # Its parts near each other: one river each (the Colorado of the United States, Argentina's)
+        clusters: list[list] = []
+
+        def course(item) -> object:  # (where it runs: its course through reservoirs too)
+            return shapely.union_all([item[1], *(g for _, g in item[3])])
+
+        for item in found:
+            near = [c for c in clusters if any(course(item).distance(course(other)) <= RIVER_GAP for other in c)]
+            for c in near:
+                clusters.remove(c)
+            clusters.append([item] + [x for c in near for x in c])
+        for cluster in clusters:
+            whole = shapely.line_merge(shapely.union_all([g for _, g, _, _, _ in cluster if not g.is_empty]))
+            line = whole.simplify(tolerance(whole) / 2)
+            lines = one_side([list(g.coords) for g in parts(line) if len(g.coords) >= 2])
+            lines = [ints(points) for points in lines]
+            if not lines:
+                continue
+            by_year: dict = defaultdict(list)
+            for _, _, _, hidden, _ in cluster:
+                for year, g in hidden:
+                    by_year[year].append(g)
+            under = []
+            for year, found_lines in sorted(by_year.items()):
+                merged = shapely.line_merge(shapely.union_all(found_lines)).simplify(tolerance(whole) / 2)
+                kept = [
+                    ints(points) for points in one_side([list(g.coords) for g in parts(merged) if len(g.coords) >= 2])
+                ]
+                if kept:
+                    under.append({"y": year, "l": kept})
+            own = [n for found_names, _, _, _, _ in cluster for n in found_names]
+            all_names = list(dict.fromkeys(list(RIVER_NAMES[key][1]) + own if isinstance(key, int) else own))
+            river = named(
+                all_names,
+                {"b": box(lines), "l": lines, "len": round(line.length * 10)}
+                | ({"h": under} if under else {})
+                # (dry but in the rains, all its lines: drawn dashed)
+                | ({"i": 1} if all(item[4] for item in cluster) else {}),
+            )
+            curated = RIVER_LANGUAGES.get(RIVER_NAMES[key][0][0], ()) if isinstance(key, int) else ()
+            out.append(
+                tagged(
+                    river, dict(zip(CLDR_LANGUAGES, curated, strict=False)), *(langs for _, _, langs, _, _ in cluster)
+                )
+            )
+    return out
+
+
+RIVERS_FILE = ROOT / "tools" / "atlas-rivers.json"  # what Wikidata gave for the rivers, kept
+# Wikidata's watercourses (a river, a stream, a canal…: watercourse and its subclasses)
+WATERCOURSE = "Q355304"
+RIVER_NEAR = 1  # degrees: a Wikidata watercourse's point this near a river's box is that river's
+RIVER_PIECES = 3  # degrees: a river's piece this near another of its name found is the same river
+# A river's name as Wikidata labels it with a word for river ("fleuve Columbia", "Rio Ob", "Río
+# Irtich", "Columbia River" copied into German): the word left off on the map, unless the
+# river's English name has it ("Rio Grande"), its whole label a key still
+RIVER_WORDS = ("fleuve", "rivière", "riviere", "río", "rio", "fiume", "fluss", "river")
+
+
+def river_key(river: dict) -> str:
+    """A river's key in RIVERS_FILE: its English name and its box's middle, in degrees."""
+    english = river["n"][river["ln"][1]] if river.get("ln") and river["ln"][1] >= 0 else river["n"][0]
+    x0, y0, x1, y1 = river["b"]
+    return f"{english} {round((x0 + x1) / 2 / SCALE)} {round((y0 + y1) / 2 / SCALE)}"
+
+
+def river_variants(name: str) -> list[str]:
+    """The labels a river is looked for by: its name as Natural Earth writes it, without its
+    accents and apostrophes ("Purús": "Purus", "Tom’": "Tom"), each with " River" too."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    plain = re.sub(r"[’'ʼ`]", "", plain)
+    return sorted({v for base in (name, plain) for v in (base, f"{base} River")})
+
+
+def chosen_river(items: list[str], points: dict, links: dict, line) -> str | None:
+    """Among Wikidata's watercourses of a river's name near it, the river: the only one; else
+    the one far better known (its Wikipedias: the Congo, not an Angolan stream of its name);
+    else the nearest to its line by far; else none."""
+    if len(items) == 1:
+        return items[0]
+    known = sorted(items, key=lambda i: -links.get(i, 0))
+    if links.get(known[0], 0) >= max(3, 3 * links.get(known[1], 0)):
+        return known[0]
+    far = sorted((min(line.distance(shapely.Point(p)) for p in points[i]), i) for i in items)
+    return far[0][1] if far[0][0] < 0.5 and far[1][0] > 2 * far[0][0] else None
+
+
+def short_river(label: str, english: str) -> str:
+    """A river's label without its word for river ("fleuve Columbia": "Columbia"), unless its
+    English name has that word ("Rio Grande"), nor what Wikidata tells it apart by ("Lurio
+    (Fluss)": "Lurio")."""
+    label = re.sub(r"\s*\([^)]*\)$", "", label).strip()
+    words = set(fold(english).split())
+    for word in RIVER_WORDS:
+        if word in words:
+            continue
+        folded = fold(label)
+        if folded.startswith(word + " ") and len(label) > len(word) + 1:
+            label = label[len(word) + 1 :].strip()
+        elif folded.endswith(" " + word):
+            label = label[: -len(word) - 1].strip()
+    return label[:1].upper() + label[1:] if label else label
+
+
+def river_labels(rivers_found: list, refresh: bool = False) -> dict[str, dict]:
+    """Each river's Wikidata item and labels in the page's languages (CC0), by river_key, as
+    RIVERS_FILE keeps them; the rivers it lacks asked (all with `refresh`), then kept. A river
+    is the watercourse its name (river_variants') labels or aliases in one of the page's
+    languages whose point (P625) lies within RIVER_NEAR of its box (chosen_river's choice
+    among several), else its nearby piece's of its name; none found: kept as none, never
+    asked again."""
+    kept = {} if refresh or not RIVERS_FILE.is_file() else json.loads(RIVERS_FILE.read_text(encoding="utf-8"))
+    keys = {river_key(r): r for r in rivers_found}
+    missing = [k for k in keys if k not in kept]
+
+    def sparql(query: str) -> list:
+        request = urllib.request.Request(
+            WIKIDATA_SPARQL,
+            data=urllib.parse.urlencode({"query": query, "format": "json"}).encode(),
+            headers={"User-Agent": "notosaurus-atlas (tools/atlas.py)"},
+        )
+        return json.loads(asked_bytes(request))["results"]["bindings"]
+
+    def asked_bytes(request) -> bytes:
+        return asked(request, timeout=300, waits=(10, 30, 60))
+
+    english = {k: k.rsplit(" ", 2)[0] for k in missing}
+    variants: dict = defaultdict(set)
+    for name in english.values():
+        for v in river_variants(name):
+            variants[v].add(name)
+    labels_asked = sorted(variants)
+    items: dict = defaultdict(set)
+    points: dict = defaultdict(set)
+    links: dict = {}  # (its articles in Wikipedias: how known it is)
+    for start in range(0, len(labels_asked), 40):
+        batch = labels_asked[start : start + 40]
+        query = (
+            "SELECT ?i ?s ?c ?n WHERE { VALUES ?s {"
+            # (its name as Natural Earth gives it is often its country's: "Caquetá", "Guainía")
+            + " ".join(json.dumps(n) + "@" + lang for n in batch for lang in CLDR_LANGUAGES)
+            + "} { ?i rdfs:label ?s } UNION { ?i skos:altLabel ?s } "
+            + f"?i wdt:P31/wdt:P279* wd:{WATERCOURSE}. OPTIONAL {{ ?i wdt:P625 ?c }} "
+            + "OPTIONAL { ?i wikibase:sitelinks ?n } }"
+        )
+        for b in sparql(query):
+            item = b["i"]["value"].rsplit("/", 1)[1]
+            for name in variants[b["s"]["value"]]:
+                items[name].add(item)
+            links[item] = int(b.get("n", {}).get("value", 0))
+            found = re.match(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)", b.get("c", {}).get("value", ""))
+            if found:
+                points[item].add((float(found[1]), float(found[2])))
+    chosen = {}
+    for k in missing:
+        river = keys[k]
+        x0, y0, x1, y1 = (v / SCALE for v in river["b"])
+        near = [
+            i
+            for i in items.get(english[k], ())
+            if any(
+                x0 - RIVER_NEAR <= x <= x1 + RIVER_NEAR and y0 - RIVER_NEAR <= y <= y1 + RIVER_NEAR
+                for x, y in points[i]
+            )
+        ]
+        line = shapely.MultiLineString(
+            [[(x / SCALE, y / SCALE) for x, y in part] for part in river["l"] if len(part) >= 2]
+        )
+        near = [chosen_river(near, {i: points[i] for i in near}, links, line)] if near else []
+        near = [i for i in near if i]
+        chosen[k] = near[0] if len(near) == 1 else None
+    # A piece of a river Natural Earth cut (the Brahmaputra's Tibetan course): its piece's
+    # item nearby of its name, when it found none of its own
+    found_items = {k: v["q"] for k, v in kept.items() if v.get("q")} | {k: i for k, i in chosen.items() if i}
+
+    def apart(a: str, b: str) -> float:
+        (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = ([v / SCALE for v in keys[k]["b"]] for k in (a, b))
+        return max(bx0 - ax1, ax0 - bx1, by0 - ay1, ay0 - by1, 0)
+
+    for k in [k for k, i in chosen.items() if not i]:
+        same = [
+            o
+            for o in found_items
+            if o != k and o in keys and o.rsplit(" ", 2)[0] == english[k] and apart(k, o) <= RIVER_PIECES
+        ]
+        if len({found_items[o] for o in same}) == 1:
+            chosen[k] = found_items[same[0]]
+    wanted = sorted({i for i in chosen.values() if i})
+    found_labels: dict = defaultdict(dict)
+    for start in range(0, len(wanted), 300):
+        query = (
+            "SELECT ?i ?l WHERE { VALUES ?i {"
+            + " ".join(f"wd:{i}" for i in wanted[start : start + 300])
+            + '} ?i rdfs:label ?l. FILTER(LANG(?l) IN ("fr","en","de","es","it","pt")) }'
+        )
+        for b in sparql(query):
+            found_labels[b["i"]["value"].rsplit("/", 1)[1]][b["l"]["xml:lang"]] = b["l"]["value"]
+    for k, item in chosen.items():
+        kept[k] = (
+            {
+                "q": item,
+                **{lang: found_labels[item][lang] for lang in CLDR_LANGUAGES if lang in found_labels.get(item, {})},
+            }
+            if item
+            else {"q": None}
+        )
+    kept = {k: kept[k] for k in sorted(keys)}
+    text = json.dumps(kept, ensure_ascii=False, separators=(",", ":"))[1:-1].replace('},"', '},\n"').join("{}")
+    written(RIVERS_FILE, (text + "\n").encode())
+    return kept
+
+
+def _named_rivers(rivers_found: list, labels: dict) -> list:
+    """The rivers with their names in the page's languages they lack, Wikidata's (river_labels'),
+    its word for river left off ("Irtych", "Douro", "Dniestr"); its whole labels keys too."""
+    out = []
+    for river in rivers_found:
+        entry = labels.get(river_key(river), {})
+        if not entry.get("q"):
+            out.append(river)
+            continue
+        river = {**river, "n": list(river["n"]), "k": list(river["k"])}
+        english = river["n"][river["ln"][1]] if river.get("ln") and river["ln"][1] >= 0 else river["n"][0]
+        own = {lang: river["n"][j] for lang, j in zip(CLDR_LANGUAGES, river.get("ln", ()), strict=False) if j >= 0}
+        theirs = {lang: short_river(entry[lang], english) for lang in CLDR_LANGUAGES if entry.get(lang)}
+        river = tagged(river, own, theirs)
+        river["k"] = sorted(set(river["k"]) | {fold(entry[lang]) for lang in CLDR_LANGUAGES if entry.get(lang)})
+        out.append(river)
+    return out
+
+
+def reliefs(regions: dict) -> list:
+    added = {fold(part): more for found, more in RELIEF_NAMES for part in found}
+    out = []
+    for feature in regions["features"]:
+        p = feature["properties"]
+        kind = RELIEF_KINDS.get(p.get("FEATURECLA"))
+        drawn = area_of(shape(feature["geometry"])) if kind and feature["geometry"] else {}
+        if drawn:
+            more = added.get(fold(p["NAME"]), ())
+            all_names = list(dict.fromkeys([*more, *names(p, p["NAME"], p.get("NAMEALT") or "")]))
+            curated = dict(zip(CLDR_LANGUAGES, more, strict=False)) if len(more) >= len(CLDR_LANGUAGES) else {}
+            out.append(tagged(named(all_names, drawn | {"c": kind}), curated, in_languages(p)))
+    return out
+
+
+# Seas' and oceans' short names that their long ones don't give (water_keys does the rest:
+# "Méditerranée", "Atlantic"), by Natural Earth's English name
+WATER_NAMES = {
+    "Atlantic Ocean": ("Atlantik",),
+    "Pacific Ocean": ("Pazifik",),
+    "Indian Ocean": ("Indik",),
+    "Adriatic Sea": ("Adria",),
+    "Aegean Sea": ("Ägäis",),
+    "Caribbean Sea": ("Caraïbes", "Karibik", "Caribe", "mar do Caribe", "Caraibi", "mar dei Caraibi"),
+    "English Channel": ("Manica", "Mancha"),
+    "Laptev Sea": ("mer des Laptev",),  # (the French say both)
+    "Baffin Bay": ("baie de Baffin",),
+}
+_GENERIC = ("mer ", "ocean ", "oceano ", "mar ", "mare ", "la ")  # folded, before a sea's own name
+_LINKS = {"du", "de", "des", "d", "of", "del", "dei", "della", "do", "da", "das", "dos", "di", "degli"}
+
+
+def water_keys(all_names: list[str]) -> set[str]:
+    """A sea's names as a lesson writes them, short: without "mer", "océan", "mar", "oceano"
+    ahead or "Sea", "Ocean" behind ("Méditerranée", "Atlantique", "Pacific"), unless what is
+    left starts with a link ("mer du Nord"), and WATER_NAMES'."""
+    keys = set()
+    for name in all_names:
+        key = fold(name)
+        for generic in _GENERIC:
+            rest = key.removeprefix(generic)
+            if rest != key and rest and rest.split()[0] not in _LINKS:
+                keys.add(rest)
+        for generic in (" ocean", " sea"):
+            if key.endswith(generic) and key != generic.strip():
+                keys.add(key.removesuffix(generic))
+        keys |= {fold(n) for n in WATER_NAMES.get(name, ())}
+    return keys
+
+
+# Folded words that say a water is a lake, a lagoon or a reservoir: a name with one is no bare name
+_LAKE_WORDS = {
+    *("lac", "lacs", "lake", "lakes", "lago", "laghi", "lagos", "lagoa", "laguna", "lagune", "lagoon"),
+    *("ozero", "see", "embalse", "presa", "represa", "barrage", "reservoir", "mer", "sea", "mar", "loch", "lough"),
+}
+# Folded, ahead of a lake's own name, as the page's languages write it: « lac Tchad », « lac de
+# Constance », « lac d'Annecy », « lago di Garda », « lago de Maracaibo »
+_LAKE_AHEAD = ("lac ", "lac de ", "lake ", "lago ", "lago de ", "lago di ")
+
+
+def lake_keys(all_names: list[str]) -> set[str]:
+    """A lake's names as a lesson writes them: Natural Earth names most lakes bare in the
+    page's languages (« Tchad », « Victoria », « Garde »), a lesson with their word for lake
+    (« lac Tchad », « lac de Garde », « lago di Garda », « Lake Victoria », « Victoriasee »). A
+    name with that word already is kept as it is: its other names give it bare, and one
+    stripped would be another lake's (Natural Earth's « Lac Dongting » for Dongping)."""
+    keys = set()
+    for name in all_names:
+        key = fold(name)
+        if not key or set(key.split()) & _LAKE_WORDS or key.endswith("see"):
+            continue
+        keys |= {ahead + key for ahead in _LAKE_AHEAD}
+        if key[0] in "aeiouyh":
+            keys |= {f"lac d {key}", f"lago d {key}"}
+        keys |= {f"{key} lake", f"{key}see"}
+    return keys
+
+
+PASSAGE_NEAR = 10  # degrees: a passage's point this near a water of the same name's area is that water
+
+
+def waters(marine: dict, lakes: dict, passages: list | None = None) -> list:
+    """The seas, gulfs, straits and lakes (Natural Earth's), then the passages (PASSAGES) it
+    lacks: a point each ("r" empty), with the canals' names (CANALS) when it is one."""
+    out = []
+    for feature in marine["features"] + lakes["features"]:
+        p = feature["properties"]
+        own = (p.get("name") or "").strip()
+        drawn = area_of(shape(feature["geometry"])) if own and feature["geometry"] else {}
+        if drawn:
+            lake = feature in lakes["features"]  # drawn over the land, not under it
+            water = named(names(p, own, p.get("namealt") or "", p.get("name_alt") or ""), drawn | {"lake": lake})
+            water["k"] = sorted(set(water["k"]) | water_keys(water["n"]) | (lake_keys(water["n"]) if lake else set()))
+            out.append(tagged(water, in_languages(p)))
+    canals = {fold(n): canal_names for canal_names, _ in CANALS for n in canal_names}
+    for passage in passages or []:
+        more = [n for found in passage["n"] if fold(found) in canals for n in canals[fold(found)]]
+        all_names = list(dict.fromkeys([*passage["n"], *more]))
+        keys = {fold(n) for n in all_names}
+        x, y = passage["xy"]
+        near = PASSAGE_NEAR * SCALE
+        at = [round(x * SCALE), round(y * SCALE)]
+        same = [
+            w
+            for w in out
+            if not w["lake"]
+            and keys & set(w["k"])
+            and w["b"][0] - near <= at[0] <= w["b"][2] + near
+            and w["b"][1] - near <= at[1] <= w["b"][3] + near
+        ]
+        if same:
+            for w in same:
+                w["n"] = list(dict.fromkeys([*w["n"], *all_names]))
+                w["k"] = sorted(set(w["k"]) | keys | water_keys(all_names))
+                # (its names in the languages Natural Earth lacks: Wikidata's)
+                indices = w.get("ln", [-1] * len(CLDR_LANGUAGES))
+                given = {lang: w["n"][i] for lang, i in zip(CLDR_LANGUAGES, indices, strict=True) if i >= 0}
+                tagged(w, given, passage.get("l", {}))
+            continue
+        water = named(all_names, {"b": [*at, *at], "r": [], "at": [at], "lake": False})
+        water["k"] = sorted(set(water["k"]) | water_keys(all_names))
+        out.append(tagged(water, passage.get("l", {})))
+    return out
+
+
+def lake_rings(lakes: dict) -> list:
+    """Every map's lakes (Geneva's, the Great Lakes): drawn as water, nothing more; a
+    reservoir's year ("y"): a past map before it doesn't draw it; one smaller than the atlas's
+    grid, none."""
+    drawn = [(area_of(shape(f["geometry"])), f) for f in lakes["features"] if f["geometry"]]
+    return [
+        lake | ({"y": f["properties"]["_year"]} if f["properties"].get("_year") else {}) for lake, f in drawn if lake
+    ]

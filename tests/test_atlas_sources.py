@@ -12,27 +12,28 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-import atlas
+import atlas_download
+import atlas_past
 
 
 def test_the_machines_sources_folder_honours_xdg(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
-    assert atlas.sources_folder() == tmp_path / "notosaurus-atlas-sources"
+    assert atlas_download.sources_folder() == tmp_path / "notosaurus-atlas-sources"
     monkeypatch.delenv("XDG_CACHE_HOME")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    assert atlas.sources_folder() == tmp_path / "home" / ".cache" / "notosaurus-atlas-sources"
+    assert atlas_download.sources_folder() == tmp_path / "home" / ".cache" / "notosaurus-atlas-sources"
 
 
 def test_where_a_build_keeps_its_sources(monkeypatch, tmp_path):
     """A folder given: its own, each source by its name (as before); none: the machine's,
     keyed; --no-sources-cache: none kept."""
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
-    given = atlas.sources_for(tmp_path / "mine")
+    given = atlas_download.sources_for(tmp_path / "mine")
     assert given.path("x.json", "https://a/v1/x.json") == tmp_path / "mine" / "x.json"
-    default = atlas.sources_for(None)
+    default = atlas_download.sources_for(None)
     path = default.path("x.json", "https://a/v1/x.json")
     assert path is not None and path.parent.parent == tmp_path / "notosaurus-atlas-sources" and path.name == "x.json"
-    assert atlas.sources_for(None, bypass=True).path("x.json", "https://a/v1/x.json") is None
+    assert atlas_download.sources_for(None, bypass=True).path("x.json", "https://a/v1/x.json") is None
 
 
 def test_a_pinned_source_is_downloaded_once(tmp_path):
@@ -42,7 +43,7 @@ def test_a_pinned_source_is_downloaded_once(tmp_path):
     def download(raw: bytes):
         return lambda: calls.append(raw) or raw
 
-    sources = atlas.Sources(tmp_path, keyed=True)
+    sources = atlas_download.Sources(tmp_path, keyed=True)
     assert sources.get("x.json", "https://a/v1/x.json", download(b"one")) == b"one"
     assert sources.get("x.json", "https://a/v1/x.json", download(b"two")) == b"one"
     assert sources.get("x.json", "https://a/v2/x.json", download(b"three")) == b"three"
@@ -54,11 +55,11 @@ def test_a_download_stopped_leaves_no_half_file(tmp_path):
     def broken():
         raise OSError("cut")
 
-    sources = atlas.Sources(tmp_path, keyed=True)
+    sources = atlas_download.Sources(tmp_path, keyed=True)
     with pytest.raises(OSError):
         sources.get("x.json", "https://a/v1/x.json", broken)
     assert not [p for p in tmp_path.rglob("*") if p.is_file()]
-    nothing = atlas.Sources(None)
+    nothing = atlas_download.Sources(None)
     calls = []
     for _ in range(2):
         nothing.get("x.json", "pin", lambda: calls.append(1) or b"x")
@@ -71,8 +72,8 @@ class _Network:
 
     def __init__(self, monkeypatch, *answers):
         self.answers, self.calls, self.waits = list(answers), 0, []
-        monkeypatch.setattr(atlas.urllib.request, "urlopen", self.urlopen)
-        monkeypatch.setattr(atlas.time, "sleep", self.waits.append)
+        monkeypatch.setattr(atlas_download.urllib.request, "urlopen", self.urlopen)
+        monkeypatch.setattr(atlas_download.time, "sleep", self.waits.append)
 
     def urlopen(self, request, timeout=None):
         self.calls += 1
@@ -92,33 +93,33 @@ def test_an_overpass_answer_cut_short_is_refused_never_kept(monkeypatch, tmp_pat
     again, then refused; never written to the sources folder."""
     cut = json.dumps({"elements": [{"id": 1}], "remark": "runtime error: Query timed out"}).encode()
     network = _Network(monkeypatch, cut)
-    sources = atlas.Sources(tmp_path, keyed=True)
-    with pytest.raises(atlas.OverpassError, match="timed out"):
-        sources.get("ohm-1914.json", "pin", lambda: atlas.overpass("query"))
+    sources = atlas_download.Sources(tmp_path, keyed=True)
+    with pytest.raises(atlas_past.OverpassError, match="timed out"):
+        sources.get("ohm-1914.json", "pin", lambda: atlas_past.overpass("query"))
     assert network.calls == 4 and network.waits == [30, 60, 120]
     assert not [p for p in tmp_path.rglob("*") if p.is_file()]
     for bad in (b'{"elements": [{"id": 1}', b'{"version": 0.6}'):
-        with pytest.raises(atlas.OverpassError):
-            atlas.overpass_checked(bad)
+        with pytest.raises(atlas_past.OverpassError):
+            atlas_past.overpass_checked(bad)
     whole = json.dumps({"elements": [{"id": 1}]}).encode()
     network = _Network(monkeypatch, cut, whole)
-    assert sources.get("ohm-1914.json", "pin", lambda: atlas.overpass("query")) == whole
-    assert network.calls == 2 and atlas.overpass_checked(whole) == {"elements": [{"id": 1}]}
+    assert sources.get("ohm-1914.json", "pin", lambda: atlas_past.overpass("query")) == whole
+    assert network.calls == 2 and atlas_past.overpass_checked(whole) == {"elements": [{"id": 1}]}
 
 
 def test_a_download_is_asked_again_when_the_network_fails(monkeypatch):
     """No connection, a timeout, a server failing (5xx) or busy (429): asked again after a
     wait, a few times, then the failure raised; a 404 at once."""
     network = _Network(monkeypatch, urllib.error.URLError("no route"), TimeoutError(), _http(503), b"data")
-    assert atlas.fetch("x.json", None, "https://a/x.json") == b"data"
+    assert atlas_download.fetch("x.json", None, "https://a/x.json") == b"data"
     assert network.calls == 4 and network.waits == [10, 30, 60]
     network = _Network(monkeypatch, urllib.error.URLError("no route"))
     with pytest.raises(urllib.error.URLError):
-        atlas.fetch("x.json", None, "https://a/x.json")
+        atlas_download.fetch("x.json", None, "https://a/x.json")
     assert network.calls == 4
     network = _Network(monkeypatch, _http(404))
     with pytest.raises(urllib.error.HTTPError):
-        atlas.fetch("x.json", None, "https://a/x.json")
+        atlas_download.fetch("x.json", None, "https://a/x.json")
     assert network.calls == 1 and network.waits == []
 
 
@@ -126,14 +127,14 @@ def test_a_file_written_whole_or_not_at_all(monkeypatch, tmp_path):
     """The files the build writes (a source kept, the lists kept in tools/): aside then renamed;
     a write stopped halfway leaves the file as it was, and no part beside it."""
     path = tmp_path / "kept.json"
-    atlas.written(path, b"before")
+    atlas_download.written(path, b"before")
 
     def broken(self, data):
         raise OSError("disk full")
 
     monkeypatch.setattr(Path, "write_bytes", broken)
     with pytest.raises(OSError):
-        atlas.written(path, b"after")
+        atlas_download.written(path, b"after")
     monkeypatch.undo()
     assert path.read_bytes() == b"before" and [p.name for p in tmp_path.iterdir()] == ["kept.json"]
 
@@ -177,7 +178,7 @@ def test_a_source_not_kept_is_the_releases_not_its_servers(tmp_path):
         tmp_path, {"x.geojson": (NE, b"x"), "y.geojson": (NE.replace("x.", "y."), b"y")}
     )
     folder = tmp_path / "machine"
-    sources = atlas.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
+    sources = atlas_download.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
 
     def server():
         raise AssertionError("asked of its server")
@@ -194,7 +195,7 @@ def test_a_file_unlike_the_releases_index_refused(tmp_path):
         entry["sha256"] = "0" * 64
     served["r/index.json"] = json.dumps({"files": held}).encode()
     folder = tmp_path / "machine"
-    sources = atlas.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
+    sources = atlas_download.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
     with pytest.raises(ValueError, match="not the one the index holds"):
         sources.get("x.geojson", NE, lambda: b"x")
 
@@ -205,14 +206,14 @@ def test_a_source_the_release_lacks_asked_of_its_server(tmp_path):
     _, _, _, download, _ = _release(tmp_path, {"x.geojson": (NE, b"x")})
     other = NE.replace("v5.1.2", "v5.2.0")
     folder = tmp_path / "machine"
-    sources = atlas.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
+    sources = atlas_download.Sources(folder, keyed=True, release=atlas_sources.Release(folder, download, "r/"))
     assert sources.get("x.geojson", other, lambda: b"new") == b"new"
 
     def unreachable(url: str) -> bytes:
         raise urllib.error.URLError("offline")
 
     elsewhere = tmp_path / "elsewhere"
-    sources = atlas.Sources(elsewhere, keyed=True, release=atlas_sources.Release(elsewhere, unreachable, "r/"))
+    sources = atlas_download.Sources(elsewhere, keyed=True, release=atlas_sources.Release(elsewhere, unreachable, "r/"))
     assert sources.get("x.geojson", NE, lambda: b"server") == b"server"
 
 
@@ -229,7 +230,7 @@ def test_the_cis_build_asks_no_server(monkeypatch, tmp_path):
 
     folder = tmp_path / "machine"
     release = atlas_sources.Release(folder, download, "r/")
-    sources = atlas.Sources(folder, keyed=True, release=release, release_only=True)
+    sources = atlas_download.Sources(folder, keyed=True, release=release, release_only=True)
     assert sources.get("x.geojson", NE, server) == b"x"
     with pytest.raises(ValueError, match=r"not in the sources' release.*publish it first"):
         sources.get("z.geojson", other, server)
@@ -245,14 +246,14 @@ def test_the_cis_build_asks_no_server(monkeypatch, tmp_path):
 
     elsewhere = tmp_path / "elsewhere"
     release = atlas_sources.Release(elsewhere, unreachable, "r/")
-    sources = atlas.Sources(elsewhere, keyed=True, release=release, release_only=True)
+    sources = atlas_download.Sources(elsewhere, keyed=True, release=release, release_only=True)
     with pytest.raises(ValueError, match="index not read"):
         sources.get("x.geojson", NE, server)
-    monkeypatch.setenv(atlas.RELEASE_ONLY, "1")
+    monkeypatch.setenv(atlas_download.RELEASE_ONLY, "1")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    assert atlas.sources_for(None).release_only
-    monkeypatch.delenv(atlas.RELEASE_ONLY)
-    assert not atlas.sources_for(None).release_only
+    assert atlas_download.sources_for(None).release_only
+    monkeypatch.delenv(atlas_download.RELEASE_ONLY)
+    assert not atlas_download.sources_for(None).release_only
 
 
 def test_every_source_a_build_reads_has_its_archive():
@@ -261,9 +262,9 @@ def test_every_source_a_build_reads_has_its_archive():
     import icons
 
     pins = {
-        atlas.SOURCE + "ne_50m_lakes.geojson": ("natural-earth", "5.1.2"),
-        atlas.CLDR.format("fr"): ("cldr", "46.0.0"),
-        f"{atlas.OHM} {atlas.overpass_query('rel(id:1);out geom;')}": ("ohm", atlas.OHM_DATE[:10]),
+        atlas_download.SOURCE + "ne_50m_lakes.geojson": ("natural-earth", "5.1.2"),
+        atlas_download.CLDR.format("fr"): ("cldr", "46.0.0"),
+        f"{atlas_past.OHM} {atlas_past.overpass_query('rel(id:1);out geom;')}": ("ohm", atlas_past.OHM_DATE[:10]),
         icons.SOURCE + "icons/harbor.svg": ("maki", icons.MAKI.removeprefix("v")),
     }
     for pin, said in pins.items():
@@ -283,8 +284,8 @@ def test_a_build_says_what_it_read_and_publish_adds_what_the_release_lacks(tmp_p
     GitHub told nothing)."""
     _, _, _, download, _ = _release(tmp_path, {"x.geojson": (NE, b"x")})
     folder = tmp_path / "kept"
-    sources = atlas.Sources(folder, keyed=True)
-    cldr = atlas.CLDR.format("fr")
+    sources = atlas_download.Sources(folder, keyed=True)
+    cldr = atlas_download.CLDR.format("fr")
     sources.get("x.geojson", NE, lambda: b"x")
     sources.get("cldr-fr.json", cldr, lambda: b"{}")
     dist = tmp_path / "dist"
@@ -308,8 +309,8 @@ def test_a_build_with_a_folder_given_publishes_its_sources(tmp_path):
     lies; publish archives them from there. A build keeping none (--no-sources-cache) says so."""
     _, _, _, download, _ = _release(tmp_path, {"x.geojson": (NE, b"x")})
     given = tmp_path / "given"
-    sources = atlas.Sources(given)
-    cldr = atlas.CLDR.format("fr")
+    sources = atlas_download.Sources(given)
+    cldr = atlas_download.CLDR.format("fr")
     sources.get("x.geojson", NE, lambda: b"x")
     sources.get("cldr-fr.json", cldr, lambda: b"{}")
     dist = tmp_path / "dist"
@@ -329,7 +330,7 @@ def test_a_build_with_a_folder_given_publishes_its_sources(tmp_path):
     )
     assert [p.name.split("-")[0] for p in made] == ["cldr"]
 
-    nothing = atlas.Sources(None)
+    nothing = atlas_download.Sources(None)
     nothing.get("cldr-fr.json", cldr, lambda: b"{}")
     nothing.write_used(dist / "sources.json")
     with pytest.raises(SystemExit, match="kept nowhere"):

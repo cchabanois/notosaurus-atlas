@@ -11,13 +11,16 @@ from atlas_typst import land
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import atlas
+import atlas_archives
 import atlas_cache
+import atlas_past
+import atlas_shapes
 
 FILLS = atlas.past_fills()
 
 
 def test_every_layer_filled_from_the_file():
-    assert sorted(map(int, FILLS)) == sorted(atlas.LAYERS)
+    assert sorted(map(int, FILLS)) == sorted(atlas_past.LAYERS)
 
 
 def test_the_history_package_free_of_historical_basemaps():
@@ -26,12 +29,12 @@ def test_the_history_package_free_of_historical_basemaps():
     of it (its pin refused: tests/test_atlas_sources.py)."""
     import tomllib
 
-    package = atlas.PACKAGES[atlas.PAST]
+    package = atlas_archives.PACKAGES[atlas_archives.PAST]
     manifest = tomllib.loads((package / "typst.toml").read_text(encoding="utf-8"))
     assert manifest["package"]["license"] == "MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO"
     assert not (package / "LICENSE-historical-basemaps").exists()
-    assert all("historical-basemaps" not in name for name in atlas.SHIPPED[atlas.PAST])
-    source = (Path(atlas.__file__)).read_text(encoding="utf-8")
+    assert all("historical-basemaps" not in name for name in atlas_archives.SHIPPED[atlas_archives.PAST])
+    source = "".join(p.read_text(encoding="utf-8") for p in Path(atlas.__file__).parent.glob("atlas*.py"))
     assert "aourednik" not in source
 
 
@@ -47,7 +50,7 @@ def test_each_fill_a_state_or_land_joined_its_source_said(year):
         else:
             assert fill["item"].startswith("Q") and fill["en"], fill
         if "ruler" in fill:
-            assert atlas.empire_of(fill["ruler"]) is not None, fill  # (an EMPIRES name)
+            assert atlas_past.empire_of(fill["ruler"]) is not None, fill  # (an EMPIRES name)
         if "within" in fill:
             west, south, east, north = fill["within"]
             assert west < east and south < north, fill
@@ -66,7 +69,7 @@ def _ohm_state(name: str, box: tuple) -> dict:
 def _drawn(found: dict, name: str):
     """A state's land as the atlas keeps it (hundredths of a degree, back to degrees)."""
     (entry,) = [c for c in found["countries"].values() if name in c["n"]]
-    return land(entry["r"], atlas.SCALE)
+    return land(entry["r"], atlas_shapes.SCALE)
 
 
 def test_a_fill_takes_only_the_land_left_to_none():
@@ -80,7 +83,7 @@ def test_a_fill_takes_only_the_land_left_to_none():
         {"join": "Held", "land": ["BBB"], "source": "a test"},
     ]
     named = {"items": {}, "articles": {}}
-    found = atlas.past_states(1946, ohm, named, {}, [(["Somewhere"], country)], fills, pieces)
+    found = atlas_past.past_states(1946, ohm, named, {}, [(["Somewhere"], country)], fills, pieces)
     filled, held = _drawn(found, "Filled"), _drawn(found, "Held")
     assert filled.area == pytest.approx(4, rel=0.02)  # (1 to 3: not OHM's quarter)
     assert filled.bounds[0] == pytest.approx(1, abs=0.02)
@@ -92,7 +95,7 @@ def test_a_fill_on_land_ohm_holds_says_so():
     ohm = {"elements": [_ohm_state("Held", (0, 0, 2, 2))]}
     fills = [{"item": "Q1", "en": "Filled", "land": ["AAA"], "source": "a test"}]
     with pytest.raises(ValueError, match="Filled"):
-        atlas.past_states(
+        atlas_past.past_states(
             1946,
             ohm,
             {"items": {}, "articles": {}},
@@ -129,17 +132,20 @@ def test_ohm_data_of_a_licence_of_its_own_credited_by_its_source():
             _tagged("way", 12, license="cc0"),
         ]
     }
-    assert atlas.ohm_credits(ways, KNOWN, layer) == [("CC-BY-3.0-IGO", "Board B via HDX"), ("CC-BY-4.0", "Agency A")]
-    assert atlas.ohm_credits({"elements": []}, KNOWN, layer) == []
+    assert atlas_past.ohm_credits(ways, KNOWN, layer) == [
+        ("CC-BY-3.0-IGO", "Board B via HDX"),
+        ("CC-BY-4.0", "Agency A"),
+    ]
+    assert atlas_past.ohm_credits({"elements": []}, KNOWN, layer) == []
     unknown = {"elements": [_tagged("way", 13, license="CC-BY-SA-4.0", source="Somewhere")]}
     with pytest.raises(ValueError, match=r"way 13 'way 13': CC-BY-SA-4.0 \(source 'Somewhere'\)"):
-        atlas.ohm_credits(unknown, KNOWN, layer)
+        atlas_past.ohm_credits(unknown, KNOWN, layer)
 
 
 def test_the_ways_licences_asked_of_every_layers_states():
     """The ways' licences asked once for every layer's states (their ids, each once, in order),
     their tags only."""
-    query = atlas.ohm_ways_licensed_query({1815: "12,3", 1866: "3,7"})
+    query = atlas_past.ohm_ways_licensed_query({1815: "12,3", 1866: "3,7"})
     assert query == 'rel(id:3,7,12)->.s;(way(r.s)["license"];way(r.s)["source:license"];);out tags;'
 
 
@@ -147,13 +153,13 @@ def test_the_history_package_credits_every_source_its_data_owes():
     """Every source tools/atlas-ohm-licences.json credits: its licence in the history package's
     typst.toml, its text shipped (LICENSE-<id>), its credit in its NOTICE; the build checks the
     same of the sources its data uses (check_ohm_credited), stopping when one is lacking."""
-    known = atlas.ohm_licences()
+    known = atlas_past.ohm_licences()
     used = sorted({(s["licence"], s["credit"]) for s in known["sources"]})
-    atlas.check_ohm_credited(used)
+    atlas_past.check_ohm_credited(used)
     with pytest.raises(SystemExit, match=r"'Nobody': in NOTICE"):
-        atlas.check_ohm_credited([*used, ("CC-BY-4.0", "Nobody")])
+        atlas_past.check_ohm_credited([*used, ("CC-BY-4.0", "Nobody")])
     with pytest.raises(SystemExit, match=r"CC-BY-SA-4.0: in typst.toml's license"):
-        atlas.check_ohm_credited([("CC-BY-SA-4.0", known["sources"][0]["credit"])])
+        atlas_past.check_ohm_credited([("CC-BY-SA-4.0", known["sources"][0]["credit"])])
 
 
 @pytest.mark.parametrize(
@@ -167,6 +173,6 @@ def test_a_past_years_stage_changed_keys_only_its_step_anew(monkeypatch, stage, 
     (a step after it made again by its input's key, as ever)."""
     steps = ("_past_found", "_past_filled", "_past_written")
     before = {step: atlas_cache.code_key(getattr(atlas, step)) for step in steps}
-    monkeypatch.setattr(atlas, stage, atlas.ruled_by)  # (another code, of the same module)
+    monkeypatch.setattr(atlas_past, stage, atlas_past.ruled_by)  # (another code, of the stages' module)
     after = {step: atlas_cache.code_key(getattr(atlas, step)) for step in steps}
     assert {step for step in steps if after[step] != before[step]} == changed

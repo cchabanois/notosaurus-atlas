@@ -1,10 +1,10 @@
 """The atlas's steps kept (tools/atlas.py): each step's result stored under a key made of what
 it reads (the sources' bytes, the results of the steps before it, its parameters) and of its
-code (its function's code, the code of every function and the value of every constant of its
-module it reaches, however deep), so that a build redoes only the steps whose code or data
-changed, and gives what a whole build gives: a result kept is the very object the step made
-(pickled), and every step is given its own copy of what it reads (a step that changes its
-input changes nobody else's).
+code (its function's code, the code of every function of the build (its module's and those
+beside it, tools/atlas_*.py) and the value of every constant it reaches, however deep), so
+that a build redoes only the steps whose code or data changed, and gives what a whole build
+gives: a result kept is the very object the step made (pickled), and every step is given its
+own copy of what it reads (a step that changes its input changes nobody else's).
 
   cache = Cache(folder, salt="the libraries' versions")
   borders = cache.source("ohm-1914.json", lambda: load(...), cache.file_key(path))
@@ -20,6 +20,7 @@ import json
 import multiprocessing
 import os
 import pickle
+import sys
 import textwrap
 import threading
 import time
@@ -112,17 +113,38 @@ def _decorators(function: Callable) -> str:
     return ast.dump(ast.List(getattr(defined, "decorator_list", []))) if defined else ""
 
 
+def _folder(value: Any) -> Path | None:
+    """The folder of the file a function, a class or a module is defined in; none for what
+    Python has no file of (a built-in)."""
+    if isinstance(value, types.ModuleType):
+        file = getattr(value, "__file__", None)
+    elif isinstance(value, types.FunctionType):
+        file = value.__code__.co_filename
+    else:
+        file = getattr(sys.modules.get(getattr(value, "__module__", "")), "__file__", None)
+    return Path(file).resolve().parent if file else None
+
+
 def code_key(function: Callable, root: Path | None = None) -> str:
-    """What a step's code is: its function's code, and that of every function of its module it
-    names and the value of every constant of its module it names, then of those they name, and
-    so on (a helper's change, a list of names', a threshold's: a new key; a comment's or a
-    docstring's, none: `_code`). What other modules give (shapely, json) is the caller's salt:
-    their versions."""
+    """What a step's code is: its function's code, and that of every function of the build it
+    names and the value of every constant it names, then of those they name, and so on (a
+    helper's change, a list of names', a threshold's: a new key; a comment's or a docstring's,
+    none: `_code`). The build's functions: those of its module and of the modules beside it
+    (tools/atlas_*.py), named as imported or as a module's (`atlas_shapes.area`). What other
+    modules give (shapely, json) is the caller's salt: their versions."""
     module = getattr(function, "__module__", None)
+    home = _folder(function)
     seen: dict[str, str] = {}
     pending: list[Callable] = [function]
     done: set[int] = set()
     decorated: set[int] = set()  # (the functions found decorated, by their id)
+
+    def label(value: Any) -> str:
+        """A function's or a class's name in the key: its module's too, but the step's own
+        (two modules' functions of one name, both keyed)."""
+        own = getattr(value, "__module__", None)
+        return value.__qualname__ if own == module else f"{own}.{value.__qualname__}"
+
     while pending:
         current = pending.pop()
         if id(current) in done:
@@ -130,18 +152,26 @@ def code_key(function: Callable, root: Path | None = None) -> str:
         done.add(id(current))
         code = getattr(current, "__code__", None)
         if code is None:  # (a class)
-            seen[f"{current.__qualname__}()"] = _class(current)
+            seen[f"{label(current)}()"] = _class(current)
             continue
         defaults = (getattr(current, "__defaults__", None), getattr(current, "__kwdefaults__", None))
-        seen[f"{current.__qualname__}()"] = _code(code) + repr(defaults)
+        seen[f"{label(current)}()"] = _code(code) + repr(defaults)
         if id(current) in decorated:
-            seen[f"{current.__qualname__}()"] += _decorators(current)
+            seen[f"{label(current)}()"] += _decorators(current)
         found = getattr(current, "__globals__", {})
-        for name in sorted({n for c in _codes(code) for n in c.co_names}):
-            if name not in found or name in seen:
-                continue
-            value = found[name]
+        prefix = "" if current.__module__ == module else f"{current.__module__}."
+        used = sorted({n for c in _codes(code) for n in c.co_names})
+        named: list[tuple[str, Any]] = []
+        for name in used:
+            value = found.get(name)
             if isinstance(value, types.ModuleType):
+                # (a module of the build, its names read as its attributes: those the code names)
+                if _folder(value) == home:
+                    named += [(f"{value.__name__}.{n}", getattr(value, n)) for n in used if hasattr(value, n)]
+            elif name in found:
+                named.append((prefix + name, value))
+        for name, value in named:
+            if name in seen:
                 continue
             # (a function decorated, `functools.cache`'s: the one it wraps, and its decorators)
             wrapped = getattr(value, "__wrapped__", None) if not isinstance(value, type) else None
@@ -149,8 +179,10 @@ def code_key(function: Callable, root: Path | None = None) -> str:
                 decorated.add(id(wrapped))
                 value = wrapped
             if isinstance(value, (types.FunctionType, type)):
-                if getattr(value, "__module__", None) == module:
+                if _folder(value) == home:
                     pending.append(value)
+                continue
+            if isinstance(value, types.ModuleType):
                 continue
             if callable(value) and not isinstance(value, (dict, list, tuple, set, frozenset)):
                 continue  # (another module's function: shapely's `shape`)

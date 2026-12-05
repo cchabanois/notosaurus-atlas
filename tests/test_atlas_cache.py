@@ -285,6 +285,62 @@ def test_a_change_of_the_code_in_a_step_or_what_it_reaches_makes_it_again(tmp_pa
     assert made == ["scaled"] and value == changed.scaled([1, 2])
 
 
+HELPERS = """
+LIMIT = 2
+
+def helper(x):
+    '''Doubled.'''
+    # (a comment)
+    return x * LIMIT
+"""
+
+CROSSED = """
+import helpers
+from helpers import helper
+
+def imported(data):
+    return [helper(x) for x in data]
+
+def attribute(data):
+    return [helpers.helper(x) for x in data]
+"""
+
+
+def crossed(folder: Path, **changes: str):
+    """A module of steps calling a function of another module beside it (as tools/atlas.py's
+    steps call atlas_past's, atlas_world's…), both written in `folder`, `changes` replacing a
+    line of the other."""
+    folder.mkdir()
+    text = HELPERS
+    for old, new in changes.items():
+        text = text.replace(old, new)
+    (folder / "helpers.py").write_text(textwrap.dedent(text), encoding="utf-8")
+    (folder / "crossed.py").write_text(textwrap.dedent(CROSSED), encoding="utf-8")
+    _load("helpers", folder / "helpers.py")  # (the one crossed.py imports)
+    return _load("crossed", folder / "crossed.py")
+
+
+@pytest.mark.parametrize("step", ["imported", "attribute"])  # (`from helpers import helper`, `helpers.helper`)
+@pytest.mark.parametrize(
+    ("change", "made"),
+    [
+        ({"    return x * LIMIT": "    return LIMIT * x"}, True),  # its code
+        ({"LIMIT = 2": "LIMIT = 3"}, True),  # a constant it reads
+        ({"'''Doubled.'''": "'''Twice.'''"}, False),  # its docstring
+        ({"    # (a comment)": "    # (a comment, said otherwise)"}, False),
+    ],
+)
+def test_a_function_of_another_module_of_the_build_keys_the_step(tmp_path, step, change, made):
+    """A step calling a function of another module of the build (tools/atlas_*.py) is made
+    again when that function's code or a constant it reads changes (its result never served
+    stale), not when its docstring or a comment does."""
+    build(tmp_path / "cache", crossed(tmp_path / "before"), [1, 2], step=step)
+    changed = crossed(tmp_path / "after", **change)
+    value, remade, _ = build(tmp_path / "cache", changed, [1, 2], step=step)
+    assert remade == ([step] if made else [])
+    assert value == getattr(changed, step)([1, 2])
+
+
 def test_a_set_keys_the_same_in_every_run(tmp_path):
     """A set's repr follows its strings' hashes (PYTHONHASHSEED): other in each process."""
     script = (

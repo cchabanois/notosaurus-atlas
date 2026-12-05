@@ -17,7 +17,8 @@ from PIL import Image
 from test_map import _apart, _labels
 
 sys.path.insert(0, str(ROOT / "tools"))
-import atlas
+import atlas_archives
+import atlas_past
 
 
 def compile_svg(body: str) -> str:
@@ -199,7 +200,7 @@ def test_a_past_states_coast_nodes_shipped_light_and_read_back():
     """A past state's nodes off its coast are shipped as differences (a few bytes each, not a
     node's number) and read back as they were made; a state with none, none."""
     layer = {"year": 1914, "countries": {"A": {"k": ["a"]}, "B": {"k": ["b"]}}}
-    shipped = atlas.with_ways(layer, {"A": {"s": [3519, 24141, 24142, 24146], "p": [1, 2, 3519]}})
+    shipped = atlas_archives.with_ways(layer, {"A": {"s": [3519, 24141, 24142, 24146], "p": [1, 2, 3519]}})
     assert shipped["countries"]["A"] == {"k": ["a"], "s": [3519, 20622, 1, 4], "p": [1, 2, 3519]}
     assert shipped["countries"]["B"] == {"k": ["b"]}
     read = internals("#metadata(coast-nodes((3519, 20622, 1, 4))) <found>")
@@ -243,12 +244,11 @@ def test_the_past_states_names_kept_as_listed():
     import sys
 
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
 
-    kept = json.loads(atlas.BORDERS_FILE.read_text(encoding="utf-8"))
+    kept = json.loads(atlas_past.BORDERS_FILE.read_text(encoding="utf-8"))
     english = {item["en"] for item in kept["items"].values()} | set(kept["articles"])
-    assert set(atlas.ALSO) <= english | set(atlas.RULED) | set(atlas.OHM_ONLY)
-    assert all(kept["articles"].get(article) for _, article in atlas.ITEMS.values())
+    assert set(atlas_past.ALSO) <= english | set(atlas_past.RULED) | set(atlas_past.OHM_ONLY)
+    assert all(kept["articles"].get(article) for _, article in atlas_past.ITEMS.values())
 
 
 def _past_states(year: int) -> dict:
@@ -445,10 +445,9 @@ def test_the_two_packages_at_one_version():
     import sys
 
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
 
-    atlas.check_packages()
-    assert atlas.VERSION == VERSION
+    atlas_archives.check_packages()
+    assert atlas_archives.VERSION == VERSION
 
 
 def _red_dot(png: bytes) -> tuple[int, int]:
@@ -490,7 +489,7 @@ def test_a_land_no_state_holds_is_drawn_as_land():
         assert plain.getpixel((x, y)) == (228, 228, 228), name
 
 
-@pytest.mark.parametrize("year", sorted(atlas.LAYERS))
+@pytest.mark.parametrize("year", sorted(atlas_past.LAYERS))
 def test_no_state_white_unless_asked(year):
     """Every layer's states: white only when asked (countries), every other grey."""
     for frame in ("Africa", "Europe"):
@@ -652,16 +651,16 @@ def test_a_ring_the_same_in_several_years_stored_once():
         1914: {"year": 1914, "countries": {"X": {"n": ["X"], "r": [a, b], "ln": [0]}, "Y": {"n": ["Y"]}}},
         1925: {"year": 1925, "countries": {"X": {"n": ["X"], "r": [b, c]}}},
     }
-    files = atlas.shared_rings(layers)
+    files = atlas_archives.shared_rings(layers)
     table = files["borders/rings-1914.cbor"]
-    assert arced(table["arcs"], [{"r": table["rings"]}])[0]["r"] == [atlas.undelta(r) for r in (a, b, c)]
+    assert arced(table["arcs"], [{"r": table["rings"]}])[0]["r"] == [atlas_archives.undelta(r) for r in (a, b, c)]
     assert files["borders/1914.cbor"] == {
         "rings": "rings-1914",
         "year": 1914,
         "countries": {"X": {"n": ["X"], "r": [0, 1], "ln": [0]}, "Y": {"n": ["Y"]}},
     }
     assert files["borders/1925.cbor"]["countries"]["X"]["r"] == [1, 2]
-    coarse = atlas.shared_rings({1914: {"X": [a]}, 1925: {"X": [a], "Z": [c]}}, "-coarse")
+    coarse = atlas_archives.shared_rings({1914: {"X": [a]}, 1925: {"X": [a], "Z": [c]}}, "-coarse")
     assert coarse == {
         "borders/1914-coarse.cbor": {"rings": "rings-1914-coarse", "countries": {"X": [0]}},
         "borders/1925-coarse.cbor": {"rings": "rings-1914-coarse", "countries": {"X": [0], "Z": [1]}},
@@ -669,8 +668,8 @@ def test_a_ring_the_same_in_several_years_stored_once():
     }
     # (years sharing no ring: a period of three layers at most; sharing them: one period)
     many = {year: [[year, k, 0, 0] for k in range(10)] for year in (1900, 1914, 1925, 1938)}
-    assert atlas.periods(many) == [[1900, 1914, 1925], [1938]]
-    assert atlas.periods({1900: [a, b], 1914: [a, b], 1925: [a, c]}) == [[1900, 1914, 1925]]
+    assert atlas_archives.periods(many) == [[1900, 1914, 1925], [1938]]
+    assert atlas_archives.periods({1900: [a, b], 1914: [a, b], 1925: [a, c]}) == [[1900, 1914, 1925]]
 
 
 def test_the_history_gives_the_present_each_layer_as_it_was():
@@ -707,5 +706,5 @@ def test_the_present_reads_a_layers_rings_back_from_their_arcs():
         lines = {code: s["l"] for code, s in stored.items() if "l" in s}
         assert lines or year != 1815
         assert {code: drawn[code]["l"] for code in lines} == {
-            code: [atlas.undelta(line) for line in ls] for code, ls in lines.items()
+            code: [atlas_archives.undelta(line) for line in ls] for code, ls in lines.items()
         }

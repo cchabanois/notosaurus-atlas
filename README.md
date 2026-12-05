@@ -113,6 +113,7 @@ The packages are not on Typst Universe yet.
   (tools/atlas.py checks it).
 - `tools/atlas.py`: builds the data and writes `dist/notosaurus-atlas-<version>.tar.gz` and
   `dist/notosaurus-atlas-history-<version>.tar.gz` (its docstring and its constants' comments: every source, every step);
+  the code its steps run in `tools/atlas_*.py`, by concern (its docstring says which holds what);
   `tools/atlas_cache.py` keeps its steps.
 - `tools/atlas-*.json`: what Wikidata gave (places of history, straits, regions', nations', rivers' and
   past states' names, reservoirs' years), and the lists kept by hand (`atlas-past-fills.json`,

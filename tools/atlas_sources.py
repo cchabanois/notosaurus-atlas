@@ -229,7 +229,7 @@ def publish(dist: Path, folder: Path, repository: str, dry: bool, download: Call
 
 def main() -> None:
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
+    import atlas_download
 
     arguments = sys.argv[1:]
     if not arguments or arguments[0] != "publish":
@@ -240,10 +240,10 @@ def main() -> None:
 
     publish(
         Path(option("--dist", str(ROOT / "dist"))),
-        atlas.sources_folder(),
+        atlas_download.sources_folder(),
         option("--repo", REPOSITORY),
         "--dry-run" in arguments,
-        lambda url: atlas.fetch("", None, url),
+        lambda url: atlas_download.fetch("", None, url),
     )
 
 
