@@ -45,7 +45,9 @@ def test_the_packages_ship_their_outlines_by_delta():
     river = cbor2.loads((present / "rivers.cbor").read_bytes())[0]["l"][0]
     assert all(isinstance(v, int) for v in river)
     layer = with_rings(past / "borders" / "1914.cbor", cbor2.loads((past / "borders" / "1914.cbor").read_bytes()))
-    assert all(isinstance(v, int) for v in next(iter(layer["countries"].values()))["r"][0])
+    assert all(isinstance(v, int) for arc in layer["arcs"] for v in arc)
+    regions = cbor2.loads((present / "regions" / "FRA.cbor").read_bytes())
+    assert all(isinstance(v, int) for arc in regions["arcs"] for v in arc)
 
 
 def test_lib_reads_a_ring_back_as_the_build_wrote_it():

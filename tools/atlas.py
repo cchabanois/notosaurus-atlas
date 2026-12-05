@@ -59,8 +59,9 @@ tools/atlas-passages.json, committed: the same atlas whatever day it is made; Wi
 only with --refresh-history (HISTORY or PASSAGES changed, or their data refreshed), which writes
 those files again.
 
-Needs shapely (requirements.txt): regions simplified together, their borders shared; cbor2: the
-data files written in CBOR, which Typst reads (cbor), lighter than JSON.
+Needs shapely (requirements.txt): regions simplified together, their borders shared (and stored
+once, in arcs: arced); cbor2: the data files written in CBOR, which Typst reads (cbor), lighter
+than JSON.
 """
 
 import gzip
@@ -3903,8 +3904,11 @@ def shared_rings(layers: dict[int, dict], kind: str = "") -> dict[str, dict | li
     states, each its rings "r") or "-coarse" (a layer's coarse outlines by code), each ring the
     index of its numbers in its period's table (`periods`), borders/rings-<first year><kind>.cbor,
     named in the file ("rings"): a ring the same in several years (a state's outline unchanged)
-    stored once, 4,469 rings in the 20 layers, not 24,977. The history's `layer` and `coarse`
-    (its internal.typ) put the rings back."""
+    stored once, 4,469 rings in the 20 layers, not 24,977. A layer's table holds its rings in
+    arcs ({"arcs", "rings"}: `arced`), a border two states share, or a state's versions across
+    the period, stored once (a coarse layer's table its rings, by delta: in arcs, a coarse
+    outline's border is a few points, its arcs' own numbers more than they save). The
+    history's `layer` and `coarse` (its internal.typ) put the rings back."""
     lists = (
         (lambda layer: layer.values())
         if kind
@@ -3924,8 +3928,79 @@ def shared_rings(layers: dict[int, dict], kind: str = "") -> dict[str, dict | li
                 }
                 shipped = {"rings": name} | layer | {"countries": countries}
             files[f"borders/{year}{kind}.cbor"] = shipped
-        files[f"borders/{name}.cbor"] = [list(r) for r in table]
+        if kind:
+            files[f"borders/{name}.cbor"] = [list(r) for r in table]
+        else:
+            arcs, refs = arced([undelta(list(r)) for r in table])
+            files[f"borders/{name}.cbor"] = {"arcs": arcs, "rings": refs}
     return files
+
+
+def arced(rings: list) -> tuple[list[list[int]], list[list[int]]]:
+    """Rings (each its points, not closed) cut in arcs, TopoJSON's way, each arc stored once:
+    (the arcs, each ring the arcs it is made of). Neighbours simplified together share their
+    border's points (`simplified_together`), and a state's versions across years most of
+    theirs: a ring is cut at its first point and wherever the rings passing by change (a
+    point whose neighbours in one ring, or at one pass, are not those it has in another), so
+    that a stretch two rings share is one arc, the same points, one ring going along it and
+    the other back (~i: arc i backwards). Each arc's points by delta from the one before it, the first arc's first from
+    (0, 0), each next arc's first from the last arc's last (they mostly follow each other).
+    A ring again: its arcs' points one after the other, each arc's first (the last one's last)
+    once, its last point (its first again) left out; the same points from the same one, the
+    same way round (internal.typ's arced)."""
+    seen: dict[tuple, tuple] = {}
+    junctions: set[tuple] = set()
+    for ring in rings:
+        points = [tuple(p) for p in ring]
+        junctions.add(points[0])
+        for i, p in enumerate(points):
+            a, b = points[i - 1], points[(i + 1) % len(points)]
+            if seen.setdefault(p, min((a, b), (b, a))) != min((a, b), (b, a)):
+                junctions.add(p)
+    found: dict[tuple, int] = {}
+    arcs: list[list[int]] = []
+    x0 = y0 = 0
+    refs: list[list[int]] = []
+    for ring in rings:
+        points = [tuple(p) for p in ring]
+        own: list[int] = []
+        arc = [points[0]]
+        for p in points[1:] + points[:1]:
+            arc.append(p)
+            if p not in junctions:
+                continue
+            key = tuple(arc)
+            if key in found:
+                own.append(found[key])
+            elif key[::-1] in found:
+                own.append(~found[key[::-1]])
+            else:
+                found[key] = len(arcs)
+                own.append(len(arcs))
+                flat: list[int] = []
+                for x, y in arc:
+                    flat += [x - x0, y - y0]
+                    x0, y0 = x, y
+                arcs.append(flat)
+            arc = [p]
+        refs.append(own)
+    return arcs, refs
+
+
+def arced_regions(data: dict) -> dict:
+    """A country's regions as shipped (regions/<code>.cbor): their rings, units', groups' and
+    the outline's (they tile the same land, each border shared), in arcs (`arced`), "arcs"
+    holding them, each ring ("r") its arcs."""
+    items = [*data["units"], *data["groups"], data["outline"]]
+    arcs, refs = arced([r for item in items for r in item.get("r", [])])
+    left = iter(refs)
+    take = lambda item: item | {"r": [next(left) for _ in item["r"]]} if "r" in item else item  # noqa: E731
+    return {
+        "arcs": arcs,
+        "units": [take(u) for u in data["units"]],
+        "groups": [take(g) for g in data["groups"]],
+        "outline": take(data["outline"]),
+    }
 
 
 def write_archives(packages: tuple) -> None:
@@ -4112,7 +4187,7 @@ def build(
         for name, step in made.items()
         if name != "atlas.cbor"
     }
-    present |= {f"regions/{code}.cbor": _outlines(data) for code, data in sorted(all_regions.get().items())}
+    present |= {f"regions/{code}.cbor": _data(arced_regions(data)) for code, data in sorted(all_regions.get().items())}
     # Each country's outline for a wide frame (a world map drawn as fast as a country's)
     present["coarse.cbor"] = _outlines(coarsen(world_data["countries"]), outlines=True)
     present["names.cbor"] = _data({"regions": names["regions"]})

@@ -11,7 +11,7 @@ import sys
 
 import cbor2
 import pytest
-from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, internals, land, read_data, to_png
+from atlas_typst import PAST, ROOT, VERSION, Refused, arced, atlas_folder, internals, land, read_data, to_png
 from atlas_typst import compile_svg as _compile
 from PIL import Image
 from test_map import _apart, _labels
@@ -637,7 +637,8 @@ def test_a_ring_the_same_in_several_years_stored_once():
         1925: {"year": 1925, "countries": {"X": {"n": ["X"], "r": [b, c]}}},
     }
     files = atlas.shared_rings(layers)
-    assert files["borders/rings-1914.cbor"] == [a, b, c]
+    table = files["borders/rings-1914.cbor"]
+    assert arced(table["arcs"], [{"r": table["rings"]}])[0]["r"] == [atlas.undelta(r) for r in (a, b, c)]
     assert files["borders/1914.cbor"] == {
         "rings": "rings-1914",
         "year": 1914,
@@ -659,17 +660,36 @@ def test_a_ring_the_same_in_several_years_stored_once():
 def test_the_history_gives_the_present_each_layer_as_it_was():
     """The present's map reads the past only through the history's `layer` and `coarse`: each
     gives a year's states, and its coarse outlines, as the file of that year once held them,
-    every ring in its place (the table read back), nothing else (no "rings")."""
+    every ring in its place (the table read back: a state's rings as their arcs, the table's
+    "arcs" with them, which the present's map reads back), nothing else (no "rings")."""
     folder = atlas_folder(PAST)
     tables = sorted(p.name for p in folder.glob("borders/rings-*.cbor"))
     assert tables and len(tables) < len(list(folder.glob("borders/[0-9][0-9][0-9][0-9].cbor")))
     for year in (1815, 1914, 1985):
         layer, coarse = _atlas_value(None, f"((past-borders.layer)({year}), (past-borders.coarse)({year}))")
         stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())
-        assert list(layer) == ["year", "countries"] and layer["year"] == year
-        rings = cbor2.loads((folder / "borders" / f"{stored['rings']}.cbor").read_bytes())
+        assert list(layer) == ["year", "countries", "arcs"] and layer["year"] == year
+        table = cbor2.loads((folder / "borders" / f"{stored['rings']}.cbor").read_bytes())
+        assert layer["arcs"] == table["arcs"]
         for code, state in stored["countries"].items():
-            assert layer["countries"][code] == state | {"r": [rings[i] for i in state["r"]]}, (year, code)
+            assert layer["countries"][code] == state | {"r": [table["rings"][i] for i in state["r"]]}, (year, code)
         stored = cbor2.loads((folder / "borders" / f"{year}-coarse.cbor").read_bytes())
         rings = cbor2.loads((folder / "borders" / f"{stored['rings']}.cbor").read_bytes())
         assert coarse == {code: [rings[i] for i in indices] for code, indices in stored["countries"].items()}
+
+
+def test_the_present_reads_a_layers_rings_back_from_their_arcs():
+    """A past year's states as the present's map draws them (year-borders: their rings rebuilt
+    from the period's arcs, in Typst) are the points the build gave them (read back in Python,
+    `read_data`), each ring from its first point, the same way round; a state's lines ("l":
+    the part of its outline its fills make) read back by delta, as before."""
+    folder = atlas_folder(PAST)
+    for year in (1815, 1914, 1972):
+        drawn = _atlas_value(None, f"year-borders({year}, past-borders)")
+        assert drawn == read_data(folder / "borders" / f"{year}.cbor")["countries"], year
+        stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())["countries"]
+        lines = {code: s["l"] for code, s in stored.items() if "l" in s}
+        assert lines or year != 1815
+        assert {code: drawn[code]["l"] for code in lines} == {
+            code: [atlas.undelta(line) for line in ls] for code, ls in lines.items()
+        }
