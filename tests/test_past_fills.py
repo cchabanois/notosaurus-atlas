@@ -11,6 +11,7 @@ from atlas_typst import land
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import atlas
+import atlas_cache
 
 FILLS = atlas.past_fills()
 
@@ -153,3 +154,19 @@ def test_the_history_package_credits_every_source_its_data_owes():
         atlas.check_ohm_credited([*used, ("CC-BY-4.0", "Nobody")])
     with pytest.raises(SystemExit, match=r"CC-BY-SA-4.0: in typst.toml's license"):
         atlas.check_ohm_credited([("CC-BY-SA-4.0", known["sources"][0]["credit"])])
+
+
+@pytest.mark.parametrize(
+    ("stage", "changed"),
+    [("states_written", {"_past_written"}), ("filled", {"_past_filled"}), ("ohm_states", {"_past_found"})],
+)
+def test_a_past_years_stage_changed_keys_only_its_step_anew(monkeypatch, stage, changed):
+    """A past year is three steps, `past_states`' stages: its states found (`_past_found`),
+    filled (`_past_filled`), written (`_past_written`). A change to a stage's code keys its step
+    anew, never another's: the writing changed, the year's states are not found nor filled again
+    (a step after it made again by its input's key, as ever)."""
+    steps = ("_past_found", "_past_filled", "_past_written")
+    before = {step: atlas_cache.code_key(getattr(atlas, step)) for step in steps}
+    monkeypatch.setattr(atlas, stage, atlas.ruled_by)  # (another code, of the same module)
+    after = {step: atlas_cache.code_key(getattr(atlas, step)) for step in steps}
+    assert {step for step in steps if after[step] != before[step]} == changed

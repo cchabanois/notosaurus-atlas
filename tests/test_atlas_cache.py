@@ -124,6 +124,24 @@ def test_steps_made_side_by_side_are_as_made_alone(tmp_path, monkeypatch):
     assert again.made == []
 
 
+def test_steps_reading_each_other_made_side_by_side_in_order(tmp_path, monkeypatch):
+    """A past year's two steps (its shapes, then their writing) made side by side with the
+    other years': each the same as made alone, a step made only once the one it reads is."""
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    module = steps(tmp_path, name="chained_steps")
+    cache = atlas_cache.Cache(tmp_path / "cache", salt="test")
+    made = []
+    for data in ([1], [2, 3], [4]):
+        first = cache.step(module.double, cache.value("data", data), name=f"double {data}")
+        made += [first, cache.step(module.scaled, first, name=f"scaled {data}")]
+    cache.make_all(made, workers=2)
+    assert [step.get() for step in made] == [[2], [9], [4, 6], [15, 21], [8], [27]]
+    assert sorted(cache.made) == sorted(step.name for step in made)
+    for data in ([1], [2, 3], [4]):
+        assert cache.made.index(f"double {data}") < cache.made.index(f"scaled {data}")
+
+
 def test_a_step_is_made_again_when_its_input_changes(tmp_path):
     module = steps(tmp_path)
     build(tmp_path / "cache", module, [1, 2])

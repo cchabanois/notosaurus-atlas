@@ -99,7 +99,7 @@ import cbor2
 import numpy as np
 import shapely
 import shapely.affinity
-from atlas_cache import Cache, Node
+from atlas_cache import Cache, Node, Step
 from atlas_sources import Release
 from shapely.geometry import shape
 from shapely.ops import polygonize, polylabel
@@ -1228,15 +1228,45 @@ def past_states(
     France's departments; Angola, Portugal's province); the land left to none, the states of
     FILLS_FILE (`fills`, made of `fill_land`: today's countries and divisions by their codes),
     or joined to OHM's that held it; the rest drawn, nameless.
-    `nations`: today's countries' names and land (Natural Earth's)."""
+    `nations`: today's countries' names and land (Natural Earth's). Three steps of the build
+    (`past_found`, `past_filled`, `past_written`): a change to a stage makes it and those after it
+    again, not those before."""
+    found = past_found(year, data, named, today, nations)
+    return past_written(year, past_filled(year, found, named, today, nations, fills, fill_land), nations)
+
+
+def past_found(year: int, data: dict, named: dict, today: dict, nations: list) -> list[dict]:
+    """A year's states (`past_states`) as OHM has them, named, a smaller one taken from a larger
+    one, each one's lands far from its own found."""
     land = shapely.union_all([nation for _, nation in nations])
     nations_tree = shapely.STRtree([nation for _, nation in nations])
-    states = ohm_states(year, data, named, today, land)
-    states = taken_from_larger(states)
+    states = taken_from_larger(ohm_states(year, data, named, today, land))
     far_lands(states, nations, nations_tree)
+    return states
+
+
+def past_filled(
+    year: int,
+    states: list[dict],
+    named: dict,
+    today: dict,
+    nations: list,
+    fills: list | None = None,
+    fill_land: dict | None = None,
+) -> list[dict]:
+    """A year's states (`past_found`) with the land left to none filled, named as today's
+    countries they are most of; that land left the last ("~")."""
+    land = shapely.union_all([nation for _, nation in nations])
+    nations_tree = shapely.STRtree([nation for _, nation in nations])
     left = filled(year, states, land, nations, named, today, fills, fill_land)
     named_as_today(states, nations, nations_tree)
     states.append({"key": "~", "n": [], "shape": left, "said": []})  # (the land no state was given)
+    return states
+
+
+def past_written(year: int, states: list[dict], nations: list) -> dict:
+    """A year's states (`past_filled`) as the atlas's countries (`past_states`)."""
+    nations_tree = shapely.STRtree([nation for _, nation in nations])
     return {"year": year, "countries": states_written(year, states, nations, nations_tree)}
 
 
@@ -4013,9 +4043,18 @@ def _nations(countries: dict, world: dict) -> tuple[dict, list]:
     return today, nations
 
 
-def _past_states(data: dict, named: dict, nations: tuple[dict, list], pieces: dict, fills: list, year: int) -> dict:
+def _past_found(data: dict, named: dict, nations: tuple[dict, list], year: int) -> list:
     today, lands = nations
-    return past_states(year, data, named, today, lands, fills, pieces)
+    return past_found(year, data, named, today, lands)
+
+
+def _past_filled(states: list, named: dict, nations: tuple[dict, list], pieces: dict, fills: list, year: int) -> list:
+    today, lands = nations
+    return past_filled(year, states, named, today, lands, fills, pieces)
+
+
+def _past_written(states: list, nations: tuple[dict, list], year: int) -> dict:
+    return past_written(year, states, nations[1])
 
 
 def past_fills() -> dict[str, list]:
@@ -4417,26 +4456,27 @@ def build(
         ids = cache.step(_state_items, ever, fills, *ohm.values())
         titles = cache.step(_state_articles)
         named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
-        return {
-            year: cache.step(
-                _past_states,
-                ohm[year],
-                named,
-                nations,
-                pieces,
-                cache.value(f"fills {year}", fills.get().get(str(year), [])),
-                year=year,
-                name=f"states {year}",
+
+        # (each year three steps, `past_states`' stages: a change to the writing, the end most often
+        # changed, makes only it again)
+        def stages(year: int) -> tuple[Step, ...]:
+            found = cache.step(_past_found, ohm[year], named, nations, year=year, name=f"found {year}")
+            year_fills = cache.value(f"fills {year}", fills.get().get(str(year), []))
+            whole = cache.step(
+                _past_filled, found, named, nations, pieces, year_fills, year=year, name=f"filled {year}"
             )
-            for year in LAYERS
-        }
+            return found, whole, cache.step(_past_written, whole, nations, year=year, name=f"states {year}")
+
+        return {year: stages(year) for year in LAYERS}
 
     # (today's package alone, `present_only`: the past's states and the history package not
     # made, the build's longest steps; a release builds both)
-    states = {} if present_only else past_layers()
+    layers = {} if present_only else past_layers()
     # (the past's years, each read by none of the others and the build's longest steps, three
-    # quarters of a cold build: made side by side, some gigabyte each, the oldest (longest) first)
-    cache.make_all(list(states.values()), workers=min(4, os.process_cpu_count() or 1))
+    # quarters of a cold build: made side by side, some gigabyte each, the oldest (longest) first,
+    # a year's next stage as soon as the one before is made)
+    cache.make_all([step for steps in layers.values() for step in steps], workers=min(4, os.process_cpu_count() or 1))
+    states = {year: steps[-1] for year, steps in layers.items()}
     # (the rivers' names in the page's languages they lack: Wikidata's, kept in RIVERS_FILE)
     found_rivers = cache.step(
         rivers, main_rivers, cache.step(regional_rivers, europe, north_america, australia, main_rivers), lakes
