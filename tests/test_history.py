@@ -599,12 +599,14 @@ def test_a_past_states_exclave_is_kept_not_left_to_none():
     lakes; a strip between two states' borders OHM draws apart, thin, is another matter)."""
     import shapely
 
-    states = read_data(atlas_folder(PAST) / "borders" / "1815.json")["countries"]
+    states = read_data(atlas_folder(PAST) / "borders" / "1815.cbor")["countries"]
     (rudolstadt,) = [s for s in states.values() if "principauté de Schwarzbourg-Rudolstadt" in s["n"]]
     assert _land_of({"r": rudolstadt}).contains(shapely.Point(11.10, 51.36))  # (Frankenhausen)
-    today = read_data(atlas_folder() / "atlas.json")
+    today = read_data(atlas_folder() / "atlas.cbor")
     land = _land_of(today["countries"]).difference(_land_of(dict(enumerate(today["lakes"]))))
-    for layer in sorted(atlas_folder(PAST).glob("borders/[0-9][0-9][0-9][0-9].json")):
+    layers = sorted(atlas_folder(PAST).glob("borders/[0-9][0-9][0-9][0-9].cbor"))
+    assert len(layers) >= 20  # (every year's: a glob of another file name finds none, the test then empty)
+    for layer in layers:
         then = _land_of(read_data(layer)["countries"])
         holes = [
             shapely.Polygon(hole)
