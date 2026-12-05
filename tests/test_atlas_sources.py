@@ -216,6 +216,45 @@ def test_a_source_the_release_lacks_asked_of_its_server(tmp_path):
     assert sources.get("x.geojson", NE, lambda: b"server") == b"server"
 
 
+def test_the_cis_build_asks_no_server(monkeypatch, tmp_path):
+    """The CI's builds (ATLAS_SOURCES_RELEASE_ONLY=1, its workflows): a source the release
+    lacks stopped the build, never asked of its server, even kept on the machine (the CI's
+    cache, a download of a run before): to be published first. The release out of reach: the
+    same. One the release holds: read as ever."""
+    _, _, _, download, _ = _release(tmp_path, {"x.geojson": (NE, b"x")})
+    other = NE.replace("x.", "z.")
+
+    def server():
+        raise AssertionError("asked of its server")
+
+    folder = tmp_path / "machine"
+    release = atlas_sources.Release(folder, download, "r/")
+    sources = atlas.Sources(folder, keyed=True, release=release, release_only=True)
+    assert sources.get("x.geojson", NE, server) == b"x"
+    with pytest.raises(ValueError, match=r"not in the sources' release.*publish it first"):
+        sources.get("z.geojson", other, server)
+    kept = sources.path("z.geojson", other)
+    assert kept is not None
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    kept.write_bytes(b"z")  # (kept by a run before, the release still without it)
+    with pytest.raises(ValueError, match="not in the sources' release"):
+        sources.get("z.geojson", other, server)
+
+    def unreachable(url: str) -> bytes:
+        raise urllib.error.URLError("offline")
+
+    elsewhere = tmp_path / "elsewhere"
+    release = atlas_sources.Release(elsewhere, unreachable, "r/")
+    sources = atlas.Sources(elsewhere, keyed=True, release=release, release_only=True)
+    with pytest.raises(ValueError, match="index not read"):
+        sources.get("x.geojson", NE, server)
+    monkeypatch.setenv(atlas.RELEASE_ONLY, "1")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    assert atlas.sources_for(None).release_only
+    monkeypatch.delenv(atlas.RELEASE_ONLY)
+    assert not atlas.sources_for(None).release_only
+
+
 def test_every_source_a_build_reads_has_its_archive():
     """Each pin the builds use (tools/atlas.py, tools/icons.py) names its source and version:
     an archive of its own; a pin of another source refused, never archived nameless."""
