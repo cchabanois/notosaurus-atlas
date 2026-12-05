@@ -3900,9 +3900,22 @@ def canal_ways(world: dict, cities: list) -> list:
 # What each archive ships beside its data: its lib.typ, its README.md, its LICENSE (the repository's: MIT), its
 # NOTICE (which file is under what), the licences' texts its data's sources ask to go with them
 # (LICENSE-CLDR: CLDR_LICENCE's), committed
-# in its folder
+# in its folder; the present's code, internal.typ and the files it imports (in their order)
+PRESENT_CODE = (
+    "data.typ",
+    "geometry.typ",
+    "names.typ",
+    "find.typ",
+    "ways.typ",
+    "read.typ",
+    "frame.typ",
+    "labels.typ",
+    "draw.typ",
+    "around.typ",
+    "internal.typ",
+)
 SHIPPED = {
-    PRESENT: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-CLDR", "icons.json", "LICENSE-Maki"),
+    PRESENT: ("lib.typ", *PRESENT_CODE, "README.md", "NOTICE", "LICENSE-CLDR", "icons.json", "LICENSE-Maki"),
     PAST: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-CC-BY-4.0", "LICENSE-CC-BY-3.0-IGO"),
 }
 
@@ -4123,7 +4136,7 @@ def _names(all_regions: dict, world: dict, *states: dict) -> dict:
 def with_ways(layer: dict, ways: dict) -> dict:
     """A past layer as shipped: each state by the sea with its nodes off its coast ("s", sorted,
     stored as the first and each one's difference to the one before: some 130 KB the 20 layers,
-    not 1.7 MB; internal.typ's coast-nodes reads them back) and "p", a port off an island's coast,
+    not 1.7 MB; find.typ's coast-nodes reads them back) and "p", a port off an island's coast,
     as ways.cbor's countries (seaways' "past")."""
 
     def own(entry: dict) -> dict:
@@ -4263,7 +4276,7 @@ def arced(rings: list) -> tuple[list[list[int]], list[list[int]]]:
     (0, 0), each next arc's first from the last arc's last (they mostly follow each other).
     A ring again: its arcs' points one after the other, each arc's first (the last one's last)
     once, its last point (its first again) left out; the same points from the same one, the
-    same way round (internal.typ's arced)."""
+    same way round (data.typ's arced)."""
     seen: dict[tuple, tuple] = {}
     junctions: set[tuple] = set()
     for ring in rings:

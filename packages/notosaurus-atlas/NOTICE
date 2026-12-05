@@ -1,6 +1,6 @@
 notosaurus-atlas: which file is under what.
 
-- lib.typ and internal.typ (the map function): MIT License, its text in LICENSE.
+- lib.typ, internal.typ and the .typ files it imports (the map function): MIT License, its text in LICENSE.
 - The data (the .cbor files), made by tools/atlas.py (https://github.com/cchabanois/notosaurus-atlas):
   - from Natural Earth (https://www.naturalearthdata.com/), public domain: 1:50m countries (which)
     and lakes; 1:10m countries (their outlines), lakes (of 100 km² or more: the reservoirs), populated places, rivers, geographic

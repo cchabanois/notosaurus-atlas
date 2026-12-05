@@ -1,5 +1,5 @@
 """Rings stored in arcs (tools/atlas.py's arced, TopoJSON's way): a border two rings share
-stored once, each ring the arcs it is made of; read back (internal.typ's arced, atlas_typst's
+stored once, each ring the arcs it is made of; read back (data.typ's arced, atlas_typst's
 the same in Python), every ring the points it was made of, from the same first point, the same
 way round: the same maps."""
 
@@ -62,7 +62,7 @@ def test_the_atlas_rings_read_back_from_their_arcs():
 
 
 def test_typst_reads_a_regions_file_as_python_does():
-    """A country's regions as the map reads them (internal.typ's regions-file: its arcs read
+    """A country's regions as the map reads them (data.typ's regions-file: its arcs read
     back in Typst) are the ones read back here, the arcs gone (the outline its rings); the file
     ships them in arcs."""
     shipped = cbor2.loads((atlas_folder() / "regions" / "FRA.cbor").read_bytes())

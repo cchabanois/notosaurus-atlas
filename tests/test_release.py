@@ -29,6 +29,14 @@ def test_an_archive_of_the_checkout_passes(tmp_path):
         assert release_check.differences(archive, package) == []
 
 
+def test_every_file_of_the_code_is_shipped():
+    """Each package's .typ files all in its archive (the present's internal.typ imports the
+    others: one left out, the package compiles nowhere)."""
+    for package in (atlas.PRESENT, atlas.PAST):
+        code = {p.name for p in (ROOT / "packages" / package).glob("*.typ")}
+        assert code and code <= set(atlas.SHIPPED[package]), code - set(atlas.SHIPPED[package])
+
+
 def test_an_archive_of_another_commit_is_refused(tmp_path):
     """An archive built before a change of lib.typ (or of the licences, the version): its own
     files said, never uploaded as this commit's."""

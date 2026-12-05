@@ -6,7 +6,7 @@ folder of their own.
 The archives: in $ATLAS_DIST, else dist/ (tools/atlas.py's, or a release's downloaded: `gh
 release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --dir dist`, as CI
 does), each package's at the checkout's version, else its newest. An atlas whose data is JSON
-(0.23.0's drafts and older) is refused: the checkout's internal.typ reads CBOR.
+(0.23.0's drafts and older) is refused: the checkout's data.typ reads CBOR.
 
 A map is drawn as Notosaurus draws it (its figures' "map" family): on a page as large as the map,
 in DejaVu Sans (tests/fonts/), no other font, nothing downloaded; with notosaurus-atlas's map,
@@ -165,8 +165,9 @@ def to_png(svg: str) -> bytes:
 
 def internals(body: str, past: bool = False):
     """What `body` (Typst ending in `#metadata(…) <found>`) finds with the packages' internals
-    (internal.typ: the functions lib.typ never exports), the present's and, when `past`, the
-    history's too; its files read by their path from the packages' folder ("preview/…")."""
+    (internal.typ and the files it imports: the functions lib.typ never exports), the present's
+    and, when `past`, the history's too; its files read by their path from the packages' folder
+    ("preview/…")."""
     import uuid
 
     folder = packages()
@@ -223,7 +224,7 @@ def land(rings: list, scale: int = 100):
 
 def arced(flat: list, items: list) -> list:
     """Places whose rings are stored in arcs (tools/atlas.py's arced), each ring its points
-    again, as internal.typ's `arced` reads them: the arcs' points (by delta, from one arc to
+    again, as data.typ's `arced` reads them: the arcs' points (by delta, from one arc to
     the next), each ring its arcs' points (~i: arc i backwards), each arc's first once, its
     last (the ring's first again) left out; their lines ("l", a past state's) by delta."""
     arcs, x, y = [], 0, 0

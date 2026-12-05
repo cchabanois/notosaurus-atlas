@@ -876,7 +876,7 @@ leaves a kind's off.
   [places of history, straits, canals, the names of regions, nations and rivers, reservoirs'
   years], [CC0],
   [#link("https://github.com/mapbox/maki")[Maki] 8.0.1 (Mapbox)], [the map's icons], [CC0 1.0],
-  [the package's `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
+  [the package's `.typ` files, the build tool], [the code], [MIT],
 )
 
 #grid(columns: (1fr, auto), column-gutter: 12pt, align: horizon,

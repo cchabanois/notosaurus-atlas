@@ -17,7 +17,7 @@ export const VALUES = {
   lang: ["auto", "none", '"en"', '"fr"', '"de"', '"es"', '"it"', '"pt"'],
 };
 // The values a key of a parameter's dictionaries takes, when they are few, wherever it is: a
-// route's way, a group's, zone's, route's or flow's colour (internal.typ's colour-names), a
+// route's way, a group's, zone's, route's or flow's colour (read.typ's colour-names), a
 // line's style (its line-styles); a point's icon: the atlas's (completeAt's `extra`)
 export const KEY_VALUES = {
   by: ['"sea"', '"land"'],

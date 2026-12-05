@@ -103,7 +103,7 @@ The packages are not on Typst Universe yet.
 ## Layout
 
 - `packages/notosaurus-atlas/`: the present's own files, shipped as they are: `lib.typ` (its entrypoint:
-  it exports `map`, `population`, `atlas-icon` and `map-icons` only), `internal.typ` (the rest), `typst.toml`, `NOTICE` (which file is under what),
+  it exports `map`, `population`, `atlas-icon` and `map-icons` only), `internal.typ` (`one-map` and `map`) and the files it imports (`data.typ` … `around.typ`: the rest, `docs/how-it-works.md` says which holds what), `typst.toml`, `NOTICE` (which file is under what),
   `LICENSE-CLDR`, `LICENSE-Maki`, `icons.json` (the icons, `tools/icons.py`), `README.md`; `examples/` (the README's examples and their images, never
   shipped: `exclude` in `typst.toml`).
 - `packages/notosaurus-atlas-history/`: the past's: `lib.typ` (its entrypoint, the same
