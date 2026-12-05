@@ -32,7 +32,7 @@ jobs:
         env:
           ATLAS_QUICK: "1"
 
-  tests:
+  build:
     # The checkout's two packages and build tool on the data that build makes (tools/atlas.py,
     # both packages), its sources from the release `sources` (tools/atlas_sources.py: no
     # server asked, OpenHistoricalMap's Overpass the least), its steps kept between runs: a
@@ -49,10 +49,10 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: ruff check . && ruff format --check .
       # (the steps and the sources kept: each run restores the newest, saves its own when the
-      # build tool changed)
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # build tool changed, as soon as it is built)
+      - id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/notosaurus-atlas
@@ -60,6 +60,41 @@ jobs:
           key: atlas-build-${{ hashFiles('tools/*.py', 'tools/*.json', 'packages/*/typst.toml') }}
           restore-keys: atlas-build-
       - run: python tools/atlas.py
+      - if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/notosaurus-atlas
+            ~/.cache/notosaurus-atlas-sources
+          key: ${{ steps.restore.outputs.cache-primary-key }}
+      # (the archives it built, for the tests' shares and the site: one build a pull request)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-archives
+          path: dist/*.tar.gz
+          retention-days: 1
+
+  shard:
+    # The tests, in three shares run at once (tests/conftest.py: ATLAS_SHARD), on the archives
+    # the build's job made
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: atlas-archives
+          path: dist
       # (the live demo's packages: its test reads the archive built with them, cborg its CBOR)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -68,17 +103,13 @@ jobs:
           cache-dependency-path: tools/demo/package-lock.json
       - run: npm ci --prefix tools/demo
       - run: pytest -n auto
-      # (the archives it built, for the site's job: one build a pull request)
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: atlas-archives
-          path: dist/*.tar.gz
-          retention-days: 1
+        env:
+          ATLAS_SHARD: ${{ matrix.share }}/3
 
   site:
     # The documentation site (tools/docs.py site, as pages.yml makes it on main): its examples
-    # and gallery's maps drawn on the archives the tests' job built, never built a second time
-    needs: tests
+    # and gallery's maps drawn on the archives the build's job made, beside the tests
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,3 +130,16 @@ jobs:
           cache-dependency-path: tools/demo/package-lock.json
       - run: npm ci --prefix tools/demo && npm run build --prefix tools/demo
       - run: python tools/docs.py site _site
+
+  tests:
+    # The check main requires: the lint, the build and every share of the tests passed (a job
+    # failed, cancelled or skipped fails it)
+    needs: [quick, build, shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ needs.quick.result }} ${{ needs.build.result }} ${{ needs.shard.result }}
+        run: |
+          echo "quick, build, shard: $RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
