@@ -13,8 +13,8 @@ import cbor2
 import pytest
 from atlas_typst import PAST, ROOT, VERSION, Refused, arced, atlas_folder, internals, land, read_data, to_png
 from atlas_typst import compile_svg as _compile
+from map_helpers import _apart, _labels
 from PIL import Image
-from test_map import _apart, _labels
 
 sys.path.insert(0, str(ROOT / "tools"))
 import atlas
