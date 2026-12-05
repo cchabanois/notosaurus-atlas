@@ -68,6 +68,11 @@ def _files(path: Path) -> dict[str, bytes]:
 def data() -> dict[str, dict[str, bytes]]:
     """Each package's data files, by their names."""
     present, past = archive(PRESENT), archive(PAST)
+    if present is None and os.environ.get("ATLAS_QUICK"):
+        # (the quick job, tests.yml's: no atlas built, the tests that draw maps left to the full one)
+        import pytest
+
+        pytest.skip("needs the built atlas (ATLAS_QUICK: the tests that need none only)")
     if present is None:
         raise FileNotFoundError(
             "No built atlas: run tools/atlas.py, or download a release's archives into dist/ "

@@ -225,8 +225,10 @@ def test_the_live_demo_completes_places_from_the_atlas():
     node = shutil.which("node")
     if node is None:
         pytest.skip("no Node.js for places.test.mjs")
-    assert (ROOT / "tools" / "demo" / "node_modules" / "cborg").is_dir(), "npm ci --prefix tools/demo"
     built = archive(PRESENT)
+    if built is None and os.environ.get("ATLAS_QUICK"):
+        pytest.skip("needs the built atlas (ATLAS_QUICK: the tests that need none only)")
+    assert (ROOT / "tools" / "demo" / "node_modules" / "cborg").is_dir(), "npm ci --prefix tools/demo"
     assert built is not None, "no notosaurus-atlas archive: python tools/atlas.py"
     run = subprocess.run(
         [node, "--test", "tools/demo/places.test.mjs"],
