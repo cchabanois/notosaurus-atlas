@@ -51,6 +51,29 @@ def test_a_country_natural_earth_codes_otherwise_than_iso():
     assert juba["c"] == "SDS" and juba["cap"]
 
 
+def test_a_two_letter_code_is_its_own_country_alone():
+    """« RU », the United Kingdom's short name in Spanish (CLDR), was one of its keys, Russia's
+    code too: "RU" drew the United Kingdom, "Moscou, RU" and Russia's largest city each
+    (`each: true`, "Moscow, RU") were refused. Each country's two-letter code is its key and
+    no other's."""
+    folder, _ = _atlas_folder()
+    countries = read_data(folder / "atlas.cbor")["countries"]
+    owners: dict[str, set[str]] = {}
+    for code, country in countries.items():
+        for key in country["k"]:
+            owners.setdefault(key, set()).add(code)
+    shared = {
+        key: held
+        for code, country in countries.items()
+        for key in country["k"]
+        if len(key) == 2 and key.isalpha() and (held := owners[key]) != {code}
+    }
+    assert not shared
+    assert compile_svg('#map(countries: ("RU",))') == compile_svg('#map(countries: ("Russie",))')
+    compile_svg('#map(cities: ("Moscou, RU",))')
+    compile_svg('#map(countries: ("Russie", "Royaume-Uni"), cities: (largest: 1, each: true))')
+
+
 @pytest.mark.parametrize(
     ("today", "former"),
     [
@@ -769,6 +792,27 @@ def test_the_arctic_waters_as_french_writes_them(water):
     """« mer des Laptev » and « baie de Baffin », as French writes them too (Natural Earth:
     « mer de Laptev », « mer de Baffin »)."""
     assert compile_svg(f'#map(pole: "north", waters: ("{water}",))').startswith("<svg")
+
+
+@pytest.mark.parametrize(
+    ("bare", "written"),
+    [
+        ("Tchad", ("lac Tchad", "Lake Chad", "lago Ciad")),
+        ("Victoria", ("lac Victoria", "Lake Victoria", "Victoriasee", "lago Vitória")),
+        ("Constance", ("lac de Constance", "lago di Costanza", "lago de Constanza")),
+        ("Garde", ("lac de Garde", "lago di Garda")),
+        ("Tibériade", ("lac de Tibériade",)),
+        ("Baïkal", ("lac Baïkal",)),
+        ("Titicaca", ("lac Titicaca", "lago Titicaca")),
+        ("Ontario", ("lac Ontario", "lac d'Ontario")),
+    ],
+)
+def test_a_lake_as_a_lesson_writes_it(bare, written):
+    """Natural Earth names most lakes bare (« Tchad », « Victoria »), a lesson with its word for
+    lake: « lac Tchad » was refused, « lac Léman » alone found (Natural Earth's own name). The
+    same map either way."""
+    maps = {compile_svg(f'#map(waters: ("{w}",), labels: false)') for w in (bare, *written)}
+    assert len(maps) == 1
 
 
 def test_a_water_named_where_it_is_on_a_map_centred_on_a_pole():

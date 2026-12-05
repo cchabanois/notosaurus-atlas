@@ -1578,6 +1578,11 @@ def atlas(countries: dict, places: dict, usual: dict | None = None, past: list |
     for code, country in out_countries.items():
         for key in country["k"]:
             taken[key].add(code)
+    # (each two-letter code its country's before any usual name: the United Kingdom's short
+    # name in Spanish, « RU », is Russia's code)
+    for two, held in holders.items():
+        if two.isalpha() and len(held) == 1:
+            taken[fold(two)].add(held[0])
     added: dict[str, set[str]] = defaultdict(set)
     for two, held in holders.items():
         if two and len(held) == 1:
@@ -2499,6 +2504,34 @@ def water_keys(all_names: list[str]) -> set[str]:
     return keys
 
 
+# Folded words that say a water is a lake, a lagoon or a reservoir: a name with one is no bare name
+_LAKE_WORDS = {
+    *("lac", "lacs", "lake", "lakes", "lago", "laghi", "lagos", "lagoa", "laguna", "lagune", "lagoon"),
+    *("ozero", "see", "embalse", "presa", "represa", "barrage", "reservoir", "mer", "sea", "mar", "loch", "lough"),
+}
+# Folded, ahead of a lake's own name, as the page's languages write it: « lac Tchad », « lac de
+# Constance », « lac d'Annecy », « lago di Garda », « lago de Maracaibo »
+_LAKE_AHEAD = ("lac ", "lac de ", "lake ", "lago ", "lago de ", "lago di ")
+
+
+def lake_keys(all_names: list[str]) -> set[str]:
+    """A lake's names as a lesson writes them: Natural Earth names most lakes bare in the
+    page's languages (« Tchad », « Victoria », « Garde »), a lesson with their word for lake
+    (« lac Tchad », « lac de Garde », « lago di Garda », « Lake Victoria », « Victoriasee »). A
+    name with that word already is kept as it is: its other names give it bare, and one
+    stripped would be another lake's (Natural Earth's « Lac Dongting » for Dongping)."""
+    keys = set()
+    for name in all_names:
+        key = fold(name)
+        if not key or set(key.split()) & _LAKE_WORDS or key.endswith("see"):
+            continue
+        keys |= {ahead + key for ahead in _LAKE_AHEAD}
+        if key[0] in "aeiouyh":
+            keys |= {f"lac d {key}", f"lago d {key}"}
+        keys |= {f"{key} lake", f"{key}see"}
+    return keys
+
+
 PASSAGE_NEAR = 10  # degrees: a passage's point this near a water of the same name's area is that water
 
 
@@ -2513,7 +2546,7 @@ def waters(marine: dict, lakes: dict, passages: list | None = None) -> list:
         if drawn:
             lake = feature in lakes["features"]  # drawn over the land, not under it
             water = named(names(p, own, p.get("namealt") or "", p.get("name_alt") or ""), drawn | {"lake": lake})
-            water["k"] = sorted(set(water["k"]) | water_keys(water["n"]))
+            water["k"] = sorted(set(water["k"]) | water_keys(water["n"]) | (lake_keys(water["n"]) if lake else set()))
             out.append(tagged(water, in_languages(p)))
     canals = {fold(n): canal_names for canal_names, _ in CANALS for n in canal_names}
     for passage in passages or []:
