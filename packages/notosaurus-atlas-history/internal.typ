@@ -13,11 +13,40 @@
 // Its layers (year, from, to: the years each stands for) and the past states' names (their
 // keys, the years that have them: a refusal says so)
 #let history = json("history.json")
+// A layer's file and its rings: each ring stored once in its period's table, the file naming
+// that table ("rings") and giving each ring as its index there (tools/atlas.py's shared_rings: a
+// state's outline unchanged from one year to the next stored once)
+#let layer-file(name) = {
+  let data = json("borders/" + name + ".json")
+  let rings = json("borders/" + data.remove("rings") + ".json")
+  (data, rings)
+}
+// (each ring put back by a loop: a function or a closure given the table, as
+// .map(i => rings.at(i)), has Typst hash the whole table at each call, a second more a map)
 #let past-borders = (
   years: history.years,
   states: history.states,
-  layer: year => json("borders/" + str(year) + ".json"),
-  coarse: year => json("borders/" + str(year) + "-coarse.json"),
+  // (a layer's states, each with its rings again)
+  layer: year => {
+    let (data, rings) = layer-file(str(year))
+    for (code, state) in data.countries {
+      if "r" not in state { continue }
+      let back = ()
+      for i in state.r { back.push(rings.at(i)) }
+      data.countries.at(code).r = back
+    }
+    data
+  },
+  // (a layer's coarse outlines by code, each its rings again)
+  coarse: year => {
+    let (data, rings) = layer-file(str(year) + "-coarse")
+    for (code, indices) in data.countries {
+      let back = ()
+      for i in indices { back.push(rings.at(i)) }
+      data.countries.at(code) = back
+    }
+    data.countries
+  },
 )
 
 // notosaurus-atlas's map, `year` drawing the states of then (from 1815 to 1991)

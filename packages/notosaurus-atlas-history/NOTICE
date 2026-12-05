@@ -2,7 +2,8 @@ notosaurus-atlas-history: which file is under what.
 
 - lib.typ and internal.typ (the map of a past year, notosaurus-atlas's given the borders of then): MIT License,
   its text in LICENSE.
-- The data (history.json, borders/<year>.json, borders/<year>-coarse.json), made by tools/atlas.py
+- The data (history.json, borders/<year>.json, borders/<year>-coarse.json, their rings
+  borders/rings-<year>.json and borders/rings-<year>-coarse.json), made by tools/atlas.py
   (https://github.com/cchabanois/notosaurus-atlas), the states of each year:
   - from OpenHistoricalMap (https://www.openhistoricalmap.org/, its contributors), as its
     database stood on the day tools/atlas.py fixes: "Map data courtesy of the OpenHistoricalMap

@@ -3861,6 +3861,67 @@ def _outlines(data, outlines: bool = False) -> str:
     return _text(encoded(data, outlines))
 
 
+# How many numbers a past period's table of rings holds at most, as a multiple of its largest
+# layer's own (a map of one year reads its period's table whole: at 3, four periods, a past map
+# some 0.03 s longer to read than its layer alone; one table for the 20 layers, 0.1 s)
+RING_TABLE = 3
+
+
+def periods(rings: dict[int, list]) -> list[list[int]]:
+    """The past's years cut in periods, each one table of its layers' rings (`rings`: each
+    year's, encoded): a period takes the next year while its table's numbers stay within
+    RING_TABLE times its largest layer's own; else that year starts the next."""
+    numbers = lambda table: sum(len(r) for r in table)  # noqa: E731
+    out: list[list[int]] = []
+    table: set[tuple] = set()
+    largest = 0
+    for year in sorted(rings):
+        own = {tuple(r) for r in rings[year]}
+        largest = max(largest, numbers(own))
+        if out and numbers(table | own) <= RING_TABLE * largest:
+            out[-1].append(year)
+            table |= own
+        else:
+            out.append([year])
+            table, largest = own, numbers(own)
+    return out
+
+
+def indexed(rings: list, table: dict[tuple, int]) -> list[int]:
+    """Rings as their indices in `table` (by their numbers), a ring it lacks added to it."""
+    return [table.setdefault(tuple(r), len(table)) for r in rings]
+
+
+def shared_rings(layers: dict[int, dict], kind: str = "") -> dict[str, dict | list]:
+    """The past's layers as shipped (encoded): borders/<year><kind>.json, `kind` "" (a layer's
+    states, each its rings "r") or "-coarse" (a layer's coarse outlines by code), each ring the
+    index of its numbers in its period's table (`periods`), borders/rings-<first year><kind>.json,
+    named in the file ("rings"): a ring the same in several years (a state's outline unchanged)
+    stored once, 4,469 rings in the 20 layers, not 24,977. The history's `layer` and `coarse`
+    (its internal.typ) put the rings back."""
+    lists = (
+        (lambda layer: layer.values())
+        if kind
+        else (lambda layer: [s.get("r", []) for s in layer["countries"].values()])
+    )
+    files: dict[str, dict | list] = {}
+    for years in periods({year: [r for rs in lists(layer) for r in rs] for year, layer in layers.items()}):
+        name = f"rings-{years[0]}{kind}"
+        table: dict[tuple, int] = {}
+        for year in years:
+            layer = layers[year]
+            if kind:
+                shipped = {"rings": name, "countries": {code: indexed(rs, table) for code, rs in layer.items()}}
+            else:
+                countries = {
+                    code: s | {"r": indexed(s["r"], table)} if "r" in s else s for code, s in layer["countries"].items()
+                }
+                shipped = {"rings": name} | layer | {"countries": countries}
+            files[f"borders/{year}{kind}.json"] = shipped
+        files[f"borders/{name}.json"] = [list(r) for r in table]
+    return files
+
+
 def write_archives(packages: tuple) -> None:
     """Each package's archive (its name, its files' contents) written in TARGET, an older
     version's taken out, its size and its files' printed."""
@@ -4051,14 +4112,10 @@ def build(
     present["names.json"] = _text({"regions": names["regions"]})
     past = shipped(PAST)
     past["history.json"] = _text({"years": world_data["years"], "states": names["states"]})
-    past |= {
-        f"borders/{year}.json": _outlines(with_ways(step.get(), past_ways.get(str(year), {})))
-        for year, step in states.items()
-    }
-    past |= {
-        f"borders/{year}-coarse.json": _outlines(coarsen(step.get()["countries"]), outlines=True)
-        for year, step in states.items()
-    }
+    # (each layer's rings in its period's table, a ring the same from one year to the next once)
+    fine = {year: encoded(with_ways(step.get(), past_ways.get(str(year), {}))) for year, step in states.items()}
+    coarse = {year: encoded(coarsen(step.get()["countries"]), outlines=True) for year, step in states.items()}
+    past |= {name: _text(data) for name, data in (shared_rings(fine) | shared_rings(coarse, "-coarse")).items()}
     write_archives(((PRESENT, present), (PAST, past))[: 1 if present_only else 2])
     # (each step made with its own time: where a build's time goes)
     made = ", ".join(f"{name} {cache.seconds.get(name, 0):.0f} s" for name in cache.made)

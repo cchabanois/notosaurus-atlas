@@ -621,3 +621,52 @@ def test_a_past_states_exclave_is_kept_not_left_to_none():
             and h.intersection(land).area >= 0.9 * h.area
         ]
         assert not left, (layer.name, [tuple(round(c, 2) for c in h.representative_point().coords[0]) for h in left])
+
+
+def test_a_ring_the_same_in_several_years_stored_once():
+    """A state's outline unchanged from one layer to the next was stored again in each (24,977
+    rings in the 20 layers, 4,469 distinct): each ring now once in its period's table, a layer
+    giving its index (fine and coarse alike); a period cut where its table would outgrow
+    RING_TABLE times its largest layer (a map of one year reads its period's table whole)."""
+    a, b, c = [1, 2, 3, 4], [5, 6, 7, 8], [9, 9, 9, 9]
+    layers = {
+        1914: {"year": 1914, "countries": {"X": {"n": ["X"], "r": [a, b], "ln": [0]}, "Y": {"n": ["Y"]}}},
+        1925: {"year": 1925, "countries": {"X": {"n": ["X"], "r": [b, c]}}},
+    }
+    files = atlas.shared_rings(layers)
+    assert files["borders/rings-1914.json"] == [a, b, c]
+    assert files["borders/1914.json"] == {
+        "rings": "rings-1914",
+        "year": 1914,
+        "countries": {"X": {"n": ["X"], "r": [0, 1], "ln": [0]}, "Y": {"n": ["Y"]}},
+    }
+    assert files["borders/1925.json"]["countries"]["X"]["r"] == [1, 2]
+    coarse = atlas.shared_rings({1914: {"X": [a]}, 1925: {"X": [a], "Z": [c]}}, "-coarse")
+    assert coarse == {
+        "borders/1914-coarse.json": {"rings": "rings-1914-coarse", "countries": {"X": [0]}},
+        "borders/1925-coarse.json": {"rings": "rings-1914-coarse", "countries": {"X": [0], "Z": [1]}},
+        "borders/rings-1914-coarse.json": [a, c],
+    }
+    # (years sharing no ring: a period of three layers at most; sharing them: one period)
+    many = {year: [[year, k, 0, 0] for k in range(10)] for year in (1900, 1914, 1925, 1938)}
+    assert atlas.periods(many) == [[1900, 1914, 1925], [1938]]
+    assert atlas.periods({1900: [a, b], 1914: [a, b], 1925: [a, c]}) == [[1900, 1914, 1925]]
+
+
+def test_the_history_gives_the_present_each_layer_as_it_was():
+    """The present's map reads the past only through the history's `layer` and `coarse`: each
+    gives a year's states, and its coarse outlines, as the file of that year once held them,
+    every ring in its place (the table read back), nothing else (no "rings")."""
+    folder = atlas_folder(PAST)
+    tables = sorted(p.name for p in folder.glob("borders/rings-*.json"))
+    assert tables and len(tables) < len(list(folder.glob("borders/[0-9][0-9][0-9][0-9].json")))
+    for year in (1815, 1914, 1985):
+        layer, coarse = _atlas_value(None, f"((past-borders.layer)({year}), (past-borders.coarse)({year}))")
+        stored = json.loads((folder / "borders" / f"{year}.json").read_text(encoding="utf-8"))
+        assert list(layer) == ["year", "countries"] and layer["year"] == year
+        rings = json.loads((folder / "borders" / f"{stored['rings']}.json").read_text(encoding="utf-8"))
+        for code, state in stored["countries"].items():
+            assert layer["countries"][code] == state | {"r": [rings[i] for i in state["r"]]}, (year, code)
+        stored = json.loads((folder / "borders" / f"{year}-coarse.json").read_text(encoding="utf-8"))
+        rings = json.loads((folder / "borders" / f"{stored['rings']}.json").read_text(encoding="utf-8"))
+        assert coarse == {code: [rings[i] for i in indices] for code, indices in stored["countries"].items()}

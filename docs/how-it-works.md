@@ -48,6 +48,10 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
    - Every point is on the atlas's grid, a hundredth of a degree (`SCALE`), each outline kept
      valid (`set_precision`, `on_grid`: rounding each point alone made rings cross themselves).
    - Rings are stored by delta (`delta`): each point as its difference to the one before.
+   - A past layer's rings are stored once for several years (`shared_rings`): each in its
+     period's table (`borders/rings-<first year>.json`, a state's outline unchanged from one
+     year to the next once), the layer giving its index there; the history's `layer` and
+     `coarse` put them back, the present's map given each layer as if it held them.
 3. **What would be slow in Typst, worked out here**
    - The sea ways (`seaways`, `ways.json`): nodes off the coasts' corners, in narrow
      channels and over the open sea, each joined to those it sees; each city's port; each
@@ -58,7 +62,9 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
 4. **The archive's files**: `atlas.json` (countries, cities, lakes, parts of the world),
    `regions/<code>.json`, `rivers.json`, `reliefs.json`, `waters.json`, `ways.json`,
    `coarse.json`, `names.json` (which country a region's name belongs to), `icons.json`. The
-   history's archive adds `history.json` and `borders/<year>.json`.
+   history's archive adds `history.json`, `borders/<year>.json`, `borders/<year>-coarse.json`
+   and their periods' tables of rings, `borders/rings-<first year>.json` and
+   `borders/rings-<first year>-coarse.json`.
 
 ## 2. During compilation: what `map` does
 

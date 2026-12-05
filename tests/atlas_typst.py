@@ -232,9 +232,22 @@ def land(rings: list, scale: int = 100):
     return shapely.union_all(polygons(rings, scale))
 
 
+def with_rings(path: Path, data):
+    """A past layer (borders/<year>.json, its coarse outlines' -coarse.json) its rings put back
+    from its period's table (tools/atlas.py's shared_rings), as the history's `layer` and
+    `coarse` give it to the present's map; a layer of an atlas made before, as it is."""
+    if path.parent.name != "borders" or not isinstance(data, dict) or "rings" not in data:
+        return data
+    rings = json.loads((path.parent / f"{data['rings']}.json").read_text(encoding="utf-8"))
+    if path.stem.endswith("-coarse"):
+        return {code: [rings[i] for i in indices] for code, indices in data["countries"].items()}
+    states = {code: s | {"r": [rings[i] for i in s["r"]]} if "r" in s else s for code, s in data["countries"].items()}
+    return {k: v for k, v in data.items() if k != "rings"} | {"countries": states}
+
+
 def read_data(path: Path):
     """A package's data file, its outlines read back as points (as lib.typ reads them)."""
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = with_rings(path, json.loads(path.read_text(encoding="utf-8")))
     if path.name in ("ways.json", "names.json", "history.json", "icons.json"):
         return data
     return _unpacked(data, outlines=path.name.endswith("coarse.json"))

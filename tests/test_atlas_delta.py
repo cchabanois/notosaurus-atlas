@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from atlas_typst import PAST, atlas_folder, internals
+from atlas_typst import PAST, atlas_folder, internals, with_rings
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import atlas
@@ -44,8 +44,8 @@ def test_the_packages_ship_their_outlines_by_delta():
     assert all(isinstance(v, int) for v in france)
     river = json.loads((present / "rivers.json").read_text(encoding="utf-8"))[0]["l"][0]
     assert all(isinstance(v, int) for v in river)
-    layer = json.loads((past / "borders" / "1914.json").read_text(encoding="utf-8"))["countries"]
-    assert all(isinstance(v, int) for v in next(iter(layer.values()))["r"][0])
+    layer = with_rings(past / "borders" / "1914.json", json.loads((past / "borders" / "1914.json").read_text("utf-8")))
+    assert all(isinstance(v, int) for v in next(iter(layer["countries"].values()))["r"][0])
 
 
 def test_lib_reads_a_ring_back_as_the_build_wrote_it():
