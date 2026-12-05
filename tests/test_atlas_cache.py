@@ -25,6 +25,7 @@ def _load(name: str, path: Path):
 atlas_cache = _load("atlas_cache", ROOT / "tools" / "atlas_cache.py")
 
 STEPS = """
+import functools
 from pathlib import Path
 
 LIMIT = 2
@@ -43,6 +44,25 @@ def named(data):
 
 def other(data):
     return UNUSED
+
+class Box:
+    '''A box.'''
+
+    def __init__(self, x):
+        self.x = x  # its value
+
+@functools.lru_cache(maxsize=8)
+def cached(x):
+    '''Kept.'''
+    return x + 1
+
+def scaled(data):
+    '''Each scaled.'''
+    # (a comment)
+    def by(x, factor=3):
+        '''By the factor.'''
+        return x * factor
+    return [by(cached(Box(x).x)) for x in data]
 """
 
 
@@ -209,6 +229,42 @@ def test_a_comment_or_a_function_moved_keys_the_same(tmp_path):
     before = steps(tmp_path, "moved")
     after = steps(tmp_path, "moved_after", **{"def helper(x):": "# a comment\n\n\ndef helper(x):"})
     assert atlas_cache.code_key(before.double) == atlas_cache.code_key(after.double)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"    # (a comment)": "    # (a comment, said otherwise)"},
+        {"'''Each scaled.'''": "'''Each one scaled.'''"},  # its docstring
+        {"'''By the factor.'''": "'''By its factor.'''"},  # a function's in it
+        {"        '''By the factor.'''\n": ""},  # gone (Python 3.14: its constants shifted)
+        {"'''Kept.'''": "'''Kept, said otherwise.'''"},  # a helper's
+        {"self.x = x  # its value": "self.x = x  # the value"},  # a class's comment
+        {"    '''A box.'''\n": ""},  # its docstring, gone
+    ],
+)
+def test_a_comment_or_a_docstring_changed_makes_no_step_again(tmp_path, change):
+    """A step is keyed by its code, not its words: #80's ".json" to ".cbor" in docstrings made
+    every past year and the sea ways again (23 minutes of the next pull request's run)."""
+    build(tmp_path / "cache", steps(tmp_path, "documented"), [1, 2], step="scaled")
+    assert build(tmp_path / "cache", steps(tmp_path, "documented_after", **change), [1, 2], step="scaled")[1] == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"        return x * factor": "        return x * factor + 0"},  # a function's in it
+        {"def by(x, factor=3):": "def by(x, factor=4):"},  # its default
+        {"self.x = x  # its value": "self.x = -x  # its value"},  # a class's code
+        {"    return x + 1": "    return x + 2"},  # a decorated helper's code
+        {"maxsize=8": "maxsize=9"},  # its decorator's
+    ],
+)
+def test_a_change_of_the_code_in_a_step_or_what_it_reaches_makes_it_again(tmp_path, change):
+    build(tmp_path / "cache", steps(tmp_path, "reached"), [1, 2], step="scaled")
+    changed = steps(tmp_path, "reached_after", **change)
+    value, made, _ = build(tmp_path / "cache", changed, [1, 2], step="scaled")
+    assert made == ["scaled"] and value == changed.scaled([1, 2])
 
 
 def test_a_set_keys_the_same_in_every_run(tmp_path):

@@ -12,12 +12,15 @@ input changes nobody else's).
   states.get()  # kept: read back; else made (its inputs made or read back first), then kept
 """
 
+import ast
+import dis
 import hashlib
 import inspect
 import json
 import multiprocessing
 import os
 import pickle
+import textwrap
 import threading
 import time
 import types
@@ -62,22 +65,64 @@ def _constant(value: Any, root: Path | None) -> str:
 
 
 def _code(code: types.CodeType) -> str:
-    """A code object as its key reads it: its bytecode, the names and constants it uses, the
-    functions inside it; not its file nor its lines (a function moved keys the same), and
-    read from what Python runs, not from the file (edited meanwhile, perhaps)."""
-    consts = [_code(c) if isinstance(c, types.CodeType) else _constant(c, None) for c in code.co_consts]
-    return repr((code.co_name, code.co_code.hex(), code.co_names, code.co_varnames, code.co_freevars, consts))
+    """A code object as its key reads it: its instructions, each constant one reads by its
+    value (the functions inside it so), the names it uses; not its file nor its lines (a
+    function moved keys the same), nor its comments (never compiled) nor its docstrings (a
+    constant no instruction reads), and read from what Python runs, not from the file (edited
+    meanwhile, perhaps)."""
+    # (a constant by its value, not by its place among the code's constants: a docstring
+    # added shifts them, Python 3.14's; EXTENDED_ARG only says that place is beyond 255)
+    instructions = [
+        (i.opname, _code(i.argval) if isinstance(i.argval, types.CodeType) else _constant(i.argval, None))
+        if i.opcode in dis.hasconst
+        else (i.opname, i.arg)
+        for i in dis.get_instructions(code)
+        if i.opname != "EXTENDED_ARG"
+    ]
+    return repr((code.co_name, instructions, code.co_names, code.co_varnames, code.co_freevars))
+
+
+def _parsed(value: Any) -> ast.Module | None:
+    """A class's or a function's source parsed, its docstrings left out (its comments, never
+    parsed, with them); none when Python has no source for it."""
+    try:
+        tree = ast.parse(textwrap.dedent(inspect.getsource(value)))
+    except (OSError, TypeError, SyntaxError):
+        return None
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            first = node.body[0]
+            said = first.value.value if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) else None
+            if isinstance(said, str):
+                node.body = node.body[1:] or [ast.Pass()]
+    return tree
+
+
+def _class(value: type) -> str:
+    """A class as its key reads it: its source (`_parsed`), else its repr."""
+    tree = _parsed(value)
+    return ast.dump(tree) if tree is not None else repr(value)
+
+
+def _decorators(function: Callable) -> str:
+    """A decorated function's decorators as its key reads them: their expressions, their
+    arguments (`_parsed`)."""
+    tree = _parsed(function)
+    defined = tree.body[0] if tree is not None and tree.body else None
+    return ast.dump(ast.List(getattr(defined, "decorator_list", []))) if defined else ""
 
 
 def code_key(function: Callable, root: Path | None = None) -> str:
     """What a step's code is: its function's code, and that of every function of its module it
     names and the value of every constant of its module it names, then of those they name, and
-    so on (a helper's change, a list of names', a threshold's: a new key). What other modules
-    give (shapely, json) is the caller's salt: their versions."""
+    so on (a helper's change, a list of names', a threshold's: a new key; a comment's or a
+    docstring's, none: `_code`). What other modules give (shapely, json) is the caller's salt:
+    their versions."""
     module = getattr(function, "__module__", None)
     seen: dict[str, str] = {}
     pending: list[Callable] = [function]
     done: set[int] = set()
+    decorated: set[int] = set()  # (the functions found decorated, by their id)
     while pending:
         current = pending.pop()
         if id(current) in done:
@@ -85,13 +130,12 @@ def code_key(function: Callable, root: Path | None = None) -> str:
         done.add(id(current))
         code = getattr(current, "__code__", None)
         if code is None:  # (a class)
-            try:
-                seen[f"{current.__qualname__}()"] = inspect.getsource(current)
-            except (OSError, TypeError):
-                seen[f"{current.__qualname__}()"] = repr(current)
+            seen[f"{current.__qualname__}()"] = _class(current)
             continue
         defaults = (getattr(current, "__defaults__", None), getattr(current, "__kwdefaults__", None))
         seen[f"{current.__qualname__}()"] = _code(code) + repr(defaults)
+        if id(current) in decorated:
+            seen[f"{current.__qualname__}()"] += _decorators(current)
         found = getattr(current, "__globals__", {})
         for name in sorted({n for c in _codes(code) for n in c.co_names}):
             if name not in found or name in seen:
@@ -99,6 +143,11 @@ def code_key(function: Callable, root: Path | None = None) -> str:
             value = found[name]
             if isinstance(value, types.ModuleType):
                 continue
+            # (a function decorated, `functools.cache`'s: the one it wraps, and its decorators)
+            wrapped = getattr(value, "__wrapped__", None) if not isinstance(value, type) else None
+            if isinstance(wrapped, types.FunctionType):
+                decorated.add(id(wrapped))
+                value = wrapped
             if isinstance(value, (types.FunctionType, type)):
                 if getattr(value, "__module__", None) == module:
                     pending.append(value)
