@@ -9,6 +9,7 @@ import math
 import re
 import sys
 
+import cbor2
 import pytest
 from atlas_typst import PAST, ROOT, VERSION, Refused, atlas_folder, internals, land, read_data, to_png
 from atlas_typst import compile_svg as _compile
@@ -251,8 +252,8 @@ def test_the_past_states_names_kept_as_listed():
 
 
 def _past_states(year: int) -> dict:
-    """A year's states as the atlas ships them (borders/<year>.json in its archive)."""
-    return read_data(atlas_folder(PAST) / "borders" / f"{year}.json")["countries"]
+    """A year's states as the atlas ships them (borders/<year>.cbor in its archive)."""
+    return read_data(atlas_folder(PAST) / "borders" / f"{year}.cbor")["countries"]
 
 
 def _holding(states: dict, lon: float, lat: float) -> list[str]:
@@ -369,7 +370,7 @@ def test_an_empire_with_a_land_of_no_name():
 def test_an_empire_holds_its_dominions():
     """The British Empire of 1914 holds its dominions: Australia (a "country" in OpenHistoricalMap,
     no colony_of) was grey on every map of the empires of 1914."""
-    states = read_data(atlas_folder(PAST) / "borders" / "1914.json")["countries"]
+    states = read_data(atlas_folder(PAST) / "borders" / "1914.cbor")["countries"]
     britain = next(code for code, s in states.items() if "United Kingdom of Great Britain and Ireland" in s["n"])
     for dominion in ("Australia", "Canada", "Dominion of New Zealand"):
         code = next(code for code, s in states.items() if dominion in s["n"])
@@ -419,9 +420,9 @@ def test_wide_maps_of_the_past_read_coarse_outlines():
     """Each past year's coarse outlines in a file of their own (read only by a wide map), fewer
     points than its fine ones."""
     folder = atlas_folder(PAST)
-    for year, _, _ in read_data(folder / "history.json")["years"]:
-        fine = read_data(folder / "borders" / f"{year}.json")["countries"]
-        coarse = read_data(folder / "borders" / f"{year}-coarse.json")
+    for year, _, _ in read_data(folder / "history.cbor")["years"]:
+        fine = read_data(folder / "borders" / f"{year}.cbor")["countries"]
+        coarse = read_data(folder / "borders" / f"{year}-coarse.cbor")
         count = lambda rings: sum(len(r) for r in rings)  # noqa: E731
         assert sum(count(r) for r in coarse.values()) * 2 < sum(count(fine[c]["r"]) for c in coarse), year
 
@@ -543,7 +544,7 @@ def test_a_past_states_coast_is_todays_not_its_waters():
 
     folder = atlas_folder(PAST)
     strait = shapely.box(7.5, 38.5, 10.5, 43.5)
-    for layer in sorted(folder.glob("borders/[0-9][0-9][0-9][0-9].json")):
+    for layer in sorted(folder.glob("borders/[0-9][0-9][0-9][0-9].cbor")):
         states = read_data(layer)["countries"]
         lands = [land(s["r"]) for s in states.values()]
         corsica = next(g for g in lands if g.contains(shapely.Point(9.15, 42.2)))
@@ -558,7 +559,7 @@ def test_two_past_states_share_their_border_on_the_same_points():
     Italy's."""
     import shapely
 
-    states = read_data(atlas_folder(PAST) / "borders" / "1914.json")["countries"]
+    states = read_data(atlas_folder(PAST) / "borders" / "1914.cbor")["countries"]
 
     def named(name):
         return next(s for s in states.values() if name in s["n"])
@@ -598,12 +599,14 @@ def test_a_past_states_exclave_is_kept_not_left_to_none():
     lakes; a strip between two states' borders OHM draws apart, thin, is another matter)."""
     import shapely
 
-    states = read_data(atlas_folder(PAST) / "borders" / "1815.json")["countries"]
+    states = read_data(atlas_folder(PAST) / "borders" / "1815.cbor")["countries"]
     (rudolstadt,) = [s for s in states.values() if "principauté de Schwarzbourg-Rudolstadt" in s["n"]]
     assert _land_of({"r": rudolstadt}).contains(shapely.Point(11.10, 51.36))  # (Frankenhausen)
-    today = read_data(atlas_folder() / "atlas.json")
+    today = read_data(atlas_folder() / "atlas.cbor")
     land = _land_of(today["countries"]).difference(_land_of(dict(enumerate(today["lakes"]))))
-    for layer in sorted(atlas_folder(PAST).glob("borders/[0-9][0-9][0-9][0-9].json")):
+    layers = sorted(atlas_folder(PAST).glob("borders/[0-9][0-9][0-9][0-9].cbor"))
+    assert len(layers) >= 20  # (every year's: a glob of another file name finds none, the test then empty)
+    for layer in layers:
         then = _land_of(read_data(layer)["countries"])
         holes = [
             shapely.Polygon(hole)
@@ -621,3 +624,52 @@ def test_a_past_states_exclave_is_kept_not_left_to_none():
             and h.intersection(land).area >= 0.9 * h.area
         ]
         assert not left, (layer.name, [tuple(round(c, 2) for c in h.representative_point().coords[0]) for h in left])
+
+
+def test_a_ring_the_same_in_several_years_stored_once():
+    """A state's outline unchanged from one layer to the next was stored again in each (24,977
+    rings in the 20 layers, 4,469 distinct): each ring now once in its period's table, a layer
+    giving its index (fine and coarse alike); a period cut where its table would outgrow
+    RING_TABLE times its largest layer (a map of one year reads its period's table whole)."""
+    a, b, c = [1, 2, 3, 4], [5, 6, 7, 8], [9, 9, 9, 9]
+    layers = {
+        1914: {"year": 1914, "countries": {"X": {"n": ["X"], "r": [a, b], "ln": [0]}, "Y": {"n": ["Y"]}}},
+        1925: {"year": 1925, "countries": {"X": {"n": ["X"], "r": [b, c]}}},
+    }
+    files = atlas.shared_rings(layers)
+    assert files["borders/rings-1914.cbor"] == [a, b, c]
+    assert files["borders/1914.cbor"] == {
+        "rings": "rings-1914",
+        "year": 1914,
+        "countries": {"X": {"n": ["X"], "r": [0, 1], "ln": [0]}, "Y": {"n": ["Y"]}},
+    }
+    assert files["borders/1925.cbor"]["countries"]["X"]["r"] == [1, 2]
+    coarse = atlas.shared_rings({1914: {"X": [a]}, 1925: {"X": [a], "Z": [c]}}, "-coarse")
+    assert coarse == {
+        "borders/1914-coarse.cbor": {"rings": "rings-1914-coarse", "countries": {"X": [0]}},
+        "borders/1925-coarse.cbor": {"rings": "rings-1914-coarse", "countries": {"X": [0], "Z": [1]}},
+        "borders/rings-1914-coarse.cbor": [a, c],
+    }
+    # (years sharing no ring: a period of three layers at most; sharing them: one period)
+    many = {year: [[year, k, 0, 0] for k in range(10)] for year in (1900, 1914, 1925, 1938)}
+    assert atlas.periods(many) == [[1900, 1914, 1925], [1938]]
+    assert atlas.periods({1900: [a, b], 1914: [a, b], 1925: [a, c]}) == [[1900, 1914, 1925]]
+
+
+def test_the_history_gives_the_present_each_layer_as_it_was():
+    """The present's map reads the past only through the history's `layer` and `coarse`: each
+    gives a year's states, and its coarse outlines, as the file of that year once held them,
+    every ring in its place (the table read back), nothing else (no "rings")."""
+    folder = atlas_folder(PAST)
+    tables = sorted(p.name for p in folder.glob("borders/rings-*.cbor"))
+    assert tables and len(tables) < len(list(folder.glob("borders/[0-9][0-9][0-9][0-9].cbor")))
+    for year in (1815, 1914, 1985):
+        layer, coarse = _atlas_value(None, f"((past-borders.layer)({year}), (past-borders.coarse)({year}))")
+        stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())
+        assert list(layer) == ["year", "countries"] and layer["year"] == year
+        rings = cbor2.loads((folder / "borders" / f"{stored['rings']}.cbor").read_bytes())
+        for code, state in stored["countries"].items():
+            assert layer["countries"][code] == state | {"r": [rings[i] for i in state["r"]]}, (year, code)
+        stored = cbor2.loads((folder / "borders" / f"{year}-coarse.cbor").read_bytes())
+        rings = cbor2.loads((folder / "borders" / f"{stored['rings']}.cbor").read_bytes())
+        assert coarse == {code: [rings[i] for i in indices] for code, indices in stored["countries"].items()}

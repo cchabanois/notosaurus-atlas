@@ -3,6 +3,7 @@
 // a parameter takes offered, the map's own first: a city among the countries on the map, by
 // population; a river, relief or water touching them. Typed in any of the atlas's six
 // languages, written in the map's. Pure functions but `untar`: places.test.mjs.
+import { decode } from "cborg";
 
 // The atlas's languages, in the order of a place's names ("ln": an index in its "n", -1 none)
 const LANGUAGES = ["fr", "en", "de", "es", "it", "pt"];
@@ -41,29 +42,29 @@ export async function untar(gzipped) {
   return files;
 }
 
-// The atlas's places, from its files (a map of path to bytes or to parsed JSON): the
-// countries (by code), cities, parts of the world, rivers, reliefs, waters, capes and canals;
-// a country's regions read when asked (regions/<code>.json)
+// The atlas's places, from its files (a map of path to bytes, CBOR as the atlas ships them, or
+// to their values): the countries (by code), cities, parts of the world, rivers, reliefs,
+// waters, capes and canals; a country's regions read when asked (regions/<code>.cbor)
 export function indexOf(files) {
-  const json = path => {
+  const read = path => {
     const found = files.get(path);
     if (found === undefined) return null;
-    return found instanceof Uint8Array ? JSON.parse(new TextDecoder().decode(found)) : found;
+    return found instanceof Uint8Array ? decode(found) : found;
   };
-  const atlas = json("atlas.json"), ways = json("ways.json");
+  const atlas = read("atlas.cbor"), ways = read("ways.cbor");
   const regions = new Map();
   return {
     countries: atlas.countries,
     cities: atlas.cities,
     areas: atlas.areas || [],
-    rivers: json("rivers.json"),
-    reliefs: json("reliefs.json"),
-    waters: json("waters.json"),
+    rivers: read("rivers.cbor"),
+    reliefs: read("reliefs.cbor"),
+    waters: read("waters.cbor"),
     capes: ways.capes,
     canals: ways.canals,
     regions(code) {
       if (!regions.has(code)) {
-        const found = json(`regions/${code}.json`);
+        const found = read(`regions/${code}.cbor`);
         regions.set(code, found ? [...found.groups, ...found.units] : []);
       }
       return regions.get(code);

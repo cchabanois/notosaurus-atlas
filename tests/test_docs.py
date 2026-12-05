@@ -218,12 +218,14 @@ def test_the_live_demo_shows_no_link_that_runs_script():
 
 def test_the_live_demo_completes_places_from_the_atlas():
     """The live demo's editor completes places from the atlas's own archive (places.js), as the
-    page reads it: places.test.mjs, on its small atlas and on the archive built."""
+    page reads it: places.test.mjs, on its small atlas and on the archive built (its CBOR read
+    by cborg, the demo's package: npm ci --prefix tools/demo first)."""
     import os
 
     node = shutil.which("node")
     if node is None:
         pytest.skip("no Node.js for places.test.mjs")
+    assert (ROOT / "tools" / "demo" / "node_modules" / "cborg").is_dir(), "npm ci --prefix tools/demo"
     built = archive(PRESENT)
     assert built is not None, "no notosaurus-atlas archive: python tools/atlas.py"
     run = subprocess.run(

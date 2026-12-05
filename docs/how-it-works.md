@@ -10,7 +10,7 @@ flowchart TD
         S["Sources<br/>Natural Earth, Wikidata, CLDR, Maki, OpenHistoricalMap<br/>(release sources)"]
         S --> SH["Shapes simplified together<br/>put on the grid, kept valid"]
         S --> PRE["Worked out ahead<br/>sea ways, name points,<br/>coarse outlines, regions' outline"]
-        SH --> ARC[("Archive<br/>atlas.json, regions/, rivers.json,<br/>reliefs.json, waters.json, ways.json…")]
+        SH --> ARC[("Archive<br/>atlas.cbor, regions/, rivers.cbor,<br/>reliefs.cbor, waters.cbor, ways.cbor…")]
         PRE --> ARC
     end
     subgraph compile["2. During compilation: map, in internal.typ"]
@@ -48,26 +48,34 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
    - Every point is on the atlas's grid, a hundredth of a degree (`SCALE`), each outline kept
      valid (`set_precision`, `on_grid`: rounding each point alone made rings cross themselves).
    - Rings are stored by delta (`delta`): each point as its difference to the one before.
+   - A past layer's rings are stored once for several years (`shared_rings`): each in its
+     period's table (`borders/rings-<first year>.cbor`, a state's outline unchanged from one
+     year to the next once), the layer giving its index there; the history's `layer` and
+     `coarse` put them back, the present's map given each layer as if it held them.
 3. **What would be slow in Typst, worked out here**
-   - The sea ways (`seaways`, `ways.json`): nodes off the coasts' corners, in narrow
+   - The sea ways (`seaways`, `ways.cbor`): nodes off the coasts' corners, in narrow
      channels and over the open sea, each joined to those it sees; each city's port; each
      country's nodes and its name point (`name_point`), each past state's nodes too (in its
-     `borders/<year>.json`); the canals; the straits the grid closes, joined (`joined`).
-   - The countries' coarse outlines for world maps (`coarse.json`).
-   - A country's outline as its regions make it (each `regions/<code>.json`'s `outline`).
-4. **The archive's files**: `atlas.json` (countries, cities, lakes, parts of the world),
-   `regions/<code>.json`, `rivers.json`, `reliefs.json`, `waters.json`, `ways.json`,
-   `coarse.json`, `names.json` (which country a region's name belongs to), `icons.json`. The
-   history's archive adds `history.json` and `borders/<year>.json`.
+     `borders/<year>.cbor`); the canals; the straits the grid closes, joined (`joined`).
+   - The countries' coarse outlines for world maps (`coarse.cbor`).
+   - A country's outline as its regions make it (each `regions/<code>.cbor`'s `outline`).
+4. **The archive's files**: `atlas.cbor` (countries, cities, lakes, parts of the world),
+   `regions/<code>.cbor`, `rivers.cbor`, `reliefs.cbor`, `waters.cbor`, `ways.cbor`,
+   `coarse.cbor`, `names.cbor` (which country a region's name belongs to), `icons.json`. The
+   history's archive adds `history.cbor`, `borders/<year>.cbor`, `borders/<year>-coarse.cbor`
+   and their periods' tables of rings, `borders/rings-<first year>.cbor` and
+   `borders/rings-<first year>-coarse.cbor`. Each is CBOR (`_data`), which Typst reads
+   (`cbor`): lighter than JSON's text, packed or not; `icons.json` alone stays JSON, a file
+   committed in the package's folder (`tools/icons.py`), its changes read in a diff.
 
 ## 2. During compilation: what `map` does
 
 All in `packages/notosaurus-atlas/internal.typ`; `lib.typ` only exports `map`,
 `population`, `atlas-icon` and `map-icons`.
 
-1. **The data read.** `atlas.json` is read with the first map (`atlas`) and kept by Typst's
-   memo for the others; every other file only when a map needs it: `regions/FRA.json` for
-   France's regions (`regions-file`), `ways.json` for a route or a country's name, `coarse.json`
+1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
+   memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
+   France's regions (`regions-file`), `ways.cbor` for a route or a country's name, `coarse.cbor`
    for a wide frame.
 2. **`map` puts its parameters in shape.** A single place becomes a list (`countries:
    "France"`); places asked as `(name: …, label: false)` are read (`read-labels`); `labels`,

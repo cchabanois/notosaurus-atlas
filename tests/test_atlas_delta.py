@@ -2,11 +2,11 @@
 line flat, its first point, then each point's difference to the one before; read back, the
 same points, the same maps."""
 
-import json
 import sys
 from pathlib import Path
 
-from atlas_typst import PAST, atlas_folder, internals
+import cbor2
+from atlas_typst import PAST, atlas_folder, internals, with_rings
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import atlas
@@ -21,7 +21,7 @@ def test_a_ring_stored_by_delta_and_read_back():
 
 def test_a_build_writes_every_outline_by_delta_and_nothing_else():
     """The places' rings ("r", at any depth: a layer's states, a country's regions) and lines
-    ("l"), and a file of rings by code (coarse.json); every other value as it was."""
+    ("l"), and a file of rings by code (coarse.cbor); every other value as it was."""
     ring = [[1, 2], [3, 5], [2, 2]]
     data = {
         "scale": 100,
@@ -29,23 +29,23 @@ def test_a_build_writes_every_outline_by_delta_and_nothing_else():
         "lakes": [{"r": [ring, ring]}],
         "units": [{"l": [ring], "k": ["x"]}],
     }
-    shipped = json.loads(atlas._outlines(data))
+    shipped = cbor2.loads(atlas._outlines(data))
     assert shipped["countries"]["FRA"]["r"] == [[1, 2, 2, 3, -1, -3]]
     assert shipped["countries"]["FRA"]["b"] == [1, 2, 3, 5] and shipped["countries"]["FRA"]["at"] == [[2, 3]]
     assert shipped["lakes"][0]["r"] == [[1, 2, 2, 3, -1, -3]] * 2 and shipped["units"][0]["l"] == [[1, 2, 2, 3, -1, -3]]
-    assert json.loads(atlas._outlines({"FRA": [ring]}, outlines=True)) == {"FRA": [[1, 2, 2, 3, -1, -3]]}
+    assert cbor2.loads(atlas._outlines({"FRA": [ring]}, outlines=True)) == {"FRA": [[1, 2, 2, 3, -1, -3]]}
 
 
 def test_the_packages_ship_their_outlines_by_delta():
     """The data as shipped (both packages): flat rings, a third lighter (the nested points
     were 8.6 MB in the present's files, 5.6 by delta)."""
     present, past = atlas_folder(), atlas_folder(PAST)
-    france = json.loads((present / "atlas.json").read_text(encoding="utf-8"))["countries"]["FRA"]["r"][0]
+    france = cbor2.loads((present / "atlas.cbor").read_bytes())["countries"]["FRA"]["r"][0]
     assert all(isinstance(v, int) for v in france)
-    river = json.loads((present / "rivers.json").read_text(encoding="utf-8"))[0]["l"][0]
+    river = cbor2.loads((present / "rivers.cbor").read_bytes())[0]["l"][0]
     assert all(isinstance(v, int) for v in river)
-    layer = json.loads((past / "borders" / "1914.json").read_text(encoding="utf-8"))["countries"]
-    assert all(isinstance(v, int) for v in next(iter(layer.values()))["r"][0])
+    layer = with_rings(past / "borders" / "1914.cbor", cbor2.loads((past / "borders" / "1914.cbor").read_bytes()))
+    assert all(isinstance(v, int) for v in next(iter(layer["countries"].values()))["r"][0])
 
 
 def test_lib_reads_a_ring_back_as_the_build_wrote_it():
@@ -54,7 +54,7 @@ def test_lib_reads_a_ring_back_as_the_build_wrote_it():
     assert internals(f"#metadata(unring(({flat},))) <found>") == ring
     # (the atlas's own: France as a map draws it, its first point the one stored first)
     first = internals('#metadata(atlas.countries.at("FRA").r.first().first()) <found>')
-    stored = json.loads((atlas_folder() / "atlas.json").read_text(encoding="utf-8"))["countries"]["FRA"]["r"][0][:2]
+    stored = cbor2.loads((atlas_folder() / "atlas.cbor").read_bytes())["countries"]["FRA"]["r"][0][:2]
     assert first == stored
 
 
@@ -69,3 +69,19 @@ def test_a_countrys_outline_the_one_its_regions_make():
     (ring,) = atlas.outer_rings([left, right, speck], 0.03)
     corners = {(x / atlas.SCALE, y / atlas.SCALE) for x, y in ring}
     assert corners >= {(0, 0), (2, 0), (2, 1), (0, 1)} and corners <= {(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1)}
+
+
+def test_the_packages_ship_their_data_in_cbor():
+    """Every data file CBOR (Typst's cbor reads it: 45 % lighter than JSON's text), holding what
+    JSON held (a key text, a tuple a list); icons.json alone JSON, committed in the package's
+    folder (tools/icons.py), its changes read in a diff."""
+    assert cbor2.loads(atlas._data({"a": (1, 2), 3: [1.5, None, True, "é"]})) == {
+        "a": [1, 2],
+        "3": [1.5, None, True, "é"],
+    }
+    for folder in (atlas_folder(), atlas_folder(PAST)):
+        data = [p for p in folder.rglob("*") if p.suffix in (".json", ".cbor")]
+        assert [p.name for p in data if p.suffix == ".json"] == (["icons.json"] if folder == atlas_folder() else [])
+        for path in data:
+            if path.suffix == ".cbor":
+                assert isinstance(cbor2.loads(path.read_bytes()), (dict, list)), path

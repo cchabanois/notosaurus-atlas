@@ -2,16 +2,16 @@
 simplified, with the map function, as two Typst packages built together at one version (their
 typst.toml in packages/<name>/, the only place to change it): dist/notosaurus-atlas-<version>.tar.gz
 (today's world: packages/notosaurus-atlas/lib.typ, its data below) and
-dist/notosaurus-atlas-history-<version>.tar.gz (the past: borders/<year>.json and history.json,
+dist/notosaurus-atlas-history-<version>.tar.gz (the past: borders/<year>.cbor and history.cbor,
 packages/notosaurus-atlas-history/lib.typ, a map that gives them to the present's). The archives
 Notosaurus pins (its figures' "map" family). Nothing is downloaded when a map is drawn. Run again
 to change the data or the functions (the version raised with them), then release the archives
 (tools/release.sh).
 
-Besides atlas.json (countries, cities, lakes: every map reads it), files a map reads only
-when it asks for them: rivers.json, reliefs.json (mountains, deserts, plains, peninsulas,
-islands), waters.json (oceans, seas, gulfs, straits, lakes: their short names too), regions/<country code>.json
-(its first-level divisions, and the groups Natural Earth gives them: France's régions), ways.json
+Besides atlas.cbor (countries, cities, lakes: every map reads it), files a map reads only
+when it asks for them: rivers.cbor, reliefs.cbor (mountains, deserts, plains, peninsulas,
+islands), waters.cbor (oceans, seas, gulfs, straits, lakes: their short names too), regions/<country code>.cbor
+(its first-level divisions, and the groups Natural Earth gives them: France's régions), ways.cbor
 (the sea ways a map's routes go by, made from the countries' outlines: seaways; with the
 ports, the capes and the canals routes and flows pass).
 
@@ -40,14 +40,14 @@ in tools/atlas-regions.json (the codes it lacks asked; all of them again with --
 A country's nations (the United Kingdom's Scotland, Wales…) are groups of its regions too, their
 names from Wikidata kept in tools/atlas-nations.json the same way.
 A country's far parts (its overseas departments, its archipelagos across the sea) are places of
-their own in atlas.json ("t", "o" their country); the world's parts (UN M49) groups of countries
-("areas"); names.json what a name the map refuses is otherwise (a region), history.json's states
+their own in atlas.cbor ("t", "o" their country); the world's parts (UN M49) groups of countries
+("areas"); names.cbor what a name the map refuses is otherwise (a region), history.cbor's states
 the same for the past's states (a state of the past: the history's map says so).
 
-notosaurus-atlas-history: borders/<year>.json, the states of each of LAYERS' days from
+notosaurus-atlas-history: borders/<year>.cbor, the states of each of LAYERS' days from
 OpenHistoricalMap (CC0), as its database stood on OHM_DATE; the states it lacks made of Natural
 Earth's countries and divisions (FILLS_FILE); each state by the sea with its nodes off its coast
-(ways.json's, as a country's: seaways); history.json the layers' years; their names from
+(ways.cbor's, as a country's: seaways); history.cbor the layers' years; their names from
 Wikidata (kept in
 tools/atlas-borders.json, asked again with --refresh-history). OHM's answers are kept in
 `folder`, when given (some 150 MB a layer).
@@ -59,7 +59,8 @@ tools/atlas-passages.json, committed: the same atlas whatever day it is made; Wi
 only with --refresh-history (HISTORY or PASSAGES changed, or their data refreshed), which writes
 those files again.
 
-Needs shapely (requirements.txt): regions simplified together, their borders shared.
+Needs shapely (requirements.txt): regions simplified together, their borders shared; cbor2: the
+data files written in CBOR, which Typst reads (cbor), lighter than JSON.
 """
 
 import gzip
@@ -85,6 +86,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, NamedTuple
 
+import cbor2
 import numpy as np
 import shapely
 import shapely.affinity
@@ -195,7 +197,7 @@ HISTORY = [
 # names in two languages only: from Wikidata (CC0), each by its English Wikipedia article, its
 # names in the page's languages and its point, plus names Wikidata lacks; one Natural Earth
 # has (a name in common, its point in or by its area) given these names too, else a water of
-# its own, at its point (waters.json: no area, drawn as a mark at any scale)
+# its own, at its point (waters.cbor: no area, drawn as a mark at any scale)
 PASSAGES_FILE = ROOT / "tools" / "atlas-passages.json"  # what Wikidata gave for PASSAGES, kept
 PASSAGES = [
     # Straits and channels: the seas' ways and their narrows
@@ -467,7 +469,7 @@ FAR = 0.8  # degrees: a past state's land farther from its own, on another count
 
 def _letters() -> dict[str, str]:
     """Each lower-case Latin letter with a mark, as its plain letters ("é": "e", "œ": "oe"):
-    the one table both folds use (this one, lib.typ's: given in atlas.json), Typst having no
+    the one table both folds use (this one, lib.typ's: given in atlas.cbor), Typst having no
     Unicode decomposition."""
     table = {"œ": "oe", "æ": "ae", "ß": "ss", "ø": "o", "ł": "l", "đ": "d", "ħ": "h", "ı": "i", "ŀ": "l"}
     for code in range(0xC0, 0x250):
@@ -2055,7 +2057,7 @@ def km2(geometry) -> float:
 
 
 def drawn_lakes(lakes: dict, lakes_10m: dict, reservoirs: dict | None = None) -> dict:
-    """The lakes every map draws (atlas.json's, waters.json's): the 1:50m ones, then the 1:10m
+    """The lakes every map draws (atlas.cbor's, waters.cbor's): the 1:50m ones, then the 1:10m
     ones of LAKE_LEAST km² or more that are none of them (the reservoirs of the Volga, the
     Dnieper, the Tagus): a river's line stops at a lake drawn, never at one left out. A
     reservoir, its year ("_year": reservoir_year's): a past map before it draws its river."""
@@ -3073,7 +3075,7 @@ def areas(countries_geo: dict, countries: dict, usual: dict) -> list[dict]:
     return [a for a in out if a["k"]]
 
 
-# The sea ways (ways.json): what a map's routes go by. Nodes off the coasts and over the open
+# The sea ways (ways.cbor): what a map's routes go by. Nodes off the coasts and over the open
 # sea, each joined to the nearest it sees (no land between) in each direction; a sea route is
 # the shortest way through them, found when the map is drawn (lib.typ)
 SEA_ISLAND = 0.05  # square degrees: a smaller island is no obstacle (a route may cross Malta)
@@ -3137,10 +3139,10 @@ def seaways(world: dict, marine: list, relief: list, points: dict, *layers: dict
     …, in hundredths of a degree, a degree of longitude shortened by its latitude's cosine);
     for each city a port ("cities": where it meets the sea, then its nodes, or null), for each
     country its point (polylabel's) and the nodes off its coast, for each water ("waters",
-    waters.json's order) and each island, peninsula or coast ("reliefs") the nodes in or by
+    waters.cbor's order) and each island, peninsula or coast ("reliefs") the nodes in or by
     it, the capes, the canals (CANALS). With the past's `layers` (each a year's states), each
     state's nodes off its coast too, as a country's ("past": by year, then by code; the
-    history package's, out of ways.json)."""
+    history package's, out of ways.cbor)."""
     land = land_of([ring for c in world["countries"].values() for ring in c["r"]])
     closed = closed_passages(marine, land)
     obstacles = sea_obstacles(land, closed)
@@ -3320,7 +3322,7 @@ def sea_nodes(sea: SeaLand, obstacles: list, marine: list, water_areas: list) ->
         grid += [(-180 + i * step, y) for i in range(math.ceil(360 / step))]
     open_sea = shapely.distance(sea.wrapped, shapely.points(grid)) > 1
     found += [(x, y, False) for (x, y), k in zip(grid, open_sea, strict=True) if k]
-    # One node a cell, smaller in the channels; where ways.json keeps it (to its hundredth of a
+    # One node a cell, smaller in the channels; where ways.cbor keeps it (to its hundredth of a
     # degree: what is seen from there is seen from where it is drawn), off the land still
     nodes, seen = [], set()
     for x, y, narrow in found:
@@ -3378,14 +3380,14 @@ def apart(a, b) -> float:
 
 def sea_edges(sea: SeaLand, nodes: list, closed: list) -> tuple[list, list, list]:
     """The nodes joined to the others (renumbered), each one's neighbours and how far
-    (ways.json's "a"), the closed passages' ways through (its "joined")."""
+    (ways.cbor's "a"), the closed passages' ways through (its "joined")."""
     edges = {}
     for i, seen_from in enumerate(toward(sea, nodes, nodes)):
         for j, d in seen_from:
             edges[(min(i, j), max(i, j))] = d
 
     # A closed passage's two pieces joined: each its nearest node that sees it, a way through
-    # (over the land the map draws: ways.json's "joined", as a canal's)
+    # (over the land the map draws: ways.cbor's "joined", as a canal's)
     joined = []
     for pair in closed:
         ends = []
@@ -3542,7 +3544,7 @@ def state_ways(layer: dict, sea: SeaLand, ways: SeaNodes) -> dict:
 
 
 def water_ways(marine: list, water_areas: list, ways: SeaNodes) -> list:
-    """Each water's nodes, in waters.json's order (`seaways`' "waters")."""
+    """Each water's nodes, in waters.cbor's order (`seaways`' "waters")."""
     waters_nodes = []
     for w, area in zip(marine, water_areas, strict=True):
         inside = [] if area is None else [int(i) for i in np.flatnonzero(shapely.contains(area, ways.points))]
@@ -3611,16 +3613,16 @@ def check_packages() -> None:
         )
 
 
-def write_archive(path: Path, contents: dict[str, str]) -> None:
-    """A package's archive: gzip's header without a date (mtime=0), as the files': the same
-    sources, the same archive."""
+def write_archive(path: Path, contents: dict[str, str | bytes]) -> None:
+    """A package's archive (its files' text or bytes): gzip's header without a date (mtime=0),
+    as the files': the same sources, the same archive."""
     with (
         path.open("wb") as raw,
         gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as packed,
         tarfile.open(fileobj=packed, mode="w") as tar,
     ):
         for name, content in contents.items():
-            data = content.encode()
+            data = content.encode() if isinstance(content, str) else content
             info = tarfile.TarInfo(name)
             info.size, info.mtime, info.mode = len(data), 0, 0o644
             tar.addfile(info, io.BytesIO(data))
@@ -3639,7 +3641,7 @@ def shipped(name: str) -> dict[str, str]:
 
 
 def _world(countries: dict, places: dict, usual: dict, past: list, lakes: dict) -> dict:
-    """atlas.json's countries (Natural Earth's alone), cities, lakes and years."""
+    """atlas.cbor's countries (Natural Earth's alone), cities, lakes and years."""
     return atlas(countries, places, usual, past) | {
         "lakes": lake_rings(lakes),
         "years": [[year, start, end] for year, (_, start, end) in LAYERS.items()],
@@ -3660,7 +3662,7 @@ def _small_lands(admin1: dict, countries: dict, world: dict, usual: dict) -> dic
 
 def coarsen(countries: dict) -> dict[str, list]:
     """Each country's outline at a wide frame's scale (a continent or the world, where the
-    map's lib draws it; in a file of their own, coarse.json or borders/<year>-coarse.json,
+    map's lib draws it; in a file of their own, coarse.cbor or borders/<year>-coarse.cbor,
     read only by such a map), as cartography generalises by scale (Natural Earth's 1:110m beside its
     1:50m, a web map's tiles by zoom): the countries simplified together, a border two share
     simplified once (shapely's coverage simplification: neighbours stay joined), the islands
@@ -3696,7 +3698,7 @@ def coarsen(countries: dict) -> dict[str, list]:
 
 
 def _whole_world(world: dict, areas_found: list, found_territories: dict, small: dict, admin1: dict) -> dict:
-    """atlas.json: Natural Earth's countries, their far parts and small lands (outlined from the
+    """atlas.cbor: Natural Earth's countries, their far parts and small lands (outlined from the
     1:10m regions, refine_small), the world's parts."""
     world["areas"] = areas_found
     world["countries"] |= found_territories | small
@@ -3805,7 +3807,7 @@ def with_ways(layer: dict, ways: dict) -> dict:
     """A past layer as shipped: each state by the sea with its nodes off its coast ("s", sorted,
     stored as the first and each one's difference to the one before: some 130 KB the 20 layers,
     not 1.7 MB; internal.typ's coast-nodes reads them back) and "p", a port off an island's coast,
-    as ways.json's countries (seaways' "past")."""
+    as ways.cbor's countries (seaways' "past")."""
 
     def own(entry: dict) -> dict:
         nodes = entry["s"]
@@ -3816,8 +3818,11 @@ def with_ways(layer: dict, ways: dict) -> dict:
     }
 
 
-def _text(data) -> str:
-    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+def _data(data) -> bytes:
+    """A data file as a package ships it: CBOR (Typst's cbor reads it), some 45 % lighter than
+    JSON's text unpacked (a few % once gzipped), a map drawn in the same time; what JSON held
+    (its keys text, its tuples lists), the same values for the map."""
+    return cbor2.dumps(json.loads(json.dumps(data, ensure_ascii=False)))
 
 
 def delta(points: list) -> list[int]:
@@ -3844,7 +3849,7 @@ def undelta(flat: list[int]) -> list[list[int]]:
 
 def encoded(data, outlines: bool = False):
     """A data file as a package ships it: every place's rings ("r") and lines ("l") stored by
-    delta, at any depth; `outlines`: a file of rings by code (coarse.json, borders' coarse)."""
+    delta, at any depth; `outlines`: a file of rings by code (coarse.cbor, borders' coarse)."""
     if outlines:
         return {code: [delta(ring) for ring in rings] for code, rings in data.items()}
     if isinstance(data, dict):
@@ -3856,9 +3861,71 @@ def encoded(data, outlines: bool = False):
     return data
 
 
-def _outlines(data, outlines: bool = False) -> str:
-    """A data file with outlines (atlas.json, rivers, reliefs, waters, regions, borders), as shipped."""
-    return _text(encoded(data, outlines))
+def _outlines(data, outlines: bool = False) -> bytes:
+    """A data file with outlines (atlas.cbor, rivers, reliefs, waters, regions, borders), as shipped."""
+    return _data(encoded(data, outlines))
+
+
+# How many numbers a past period's table of rings holds at most, as a multiple of its largest
+# layer's own (a map of one year reads its period's table whole): at 3, four periods, Belgium in
+# 1914 drawn in 1.16 s (1.12 with a file a layer, every ring in it); one table for the 20
+# layers, 1.23 s, its archive 0.35 MB lighter
+RING_TABLE = 3
+
+
+def periods(rings: dict[int, list]) -> list[list[int]]:
+    """The past's years cut in periods, each one table of its layers' rings (`rings`: each
+    year's, encoded): a period takes the next year while its table's numbers stay within
+    RING_TABLE times its largest layer's own; else that year starts the next."""
+    numbers = lambda table: sum(len(r) for r in table)  # noqa: E731
+    out: list[list[int]] = []
+    table: set[tuple] = set()
+    largest = 0
+    for year in sorted(rings):
+        own = {tuple(r) for r in rings[year]}
+        largest = max(largest, numbers(own))
+        if out and numbers(table | own) <= RING_TABLE * largest:
+            out[-1].append(year)
+            table |= own
+        else:
+            out.append([year])
+            table, largest = own, numbers(own)
+    return out
+
+
+def indexed(rings: list, table: dict[tuple, int]) -> list[int]:
+    """Rings as their indices in `table` (by their numbers), a ring it lacks added to it."""
+    return [table.setdefault(tuple(r), len(table)) for r in rings]
+
+
+def shared_rings(layers: dict[int, dict], kind: str = "") -> dict[str, dict | list]:
+    """The past's layers as shipped (encoded): borders/<year><kind>.cbor, `kind` "" (a layer's
+    states, each its rings "r") or "-coarse" (a layer's coarse outlines by code), each ring the
+    index of its numbers in its period's table (`periods`), borders/rings-<first year><kind>.cbor,
+    named in the file ("rings"): a ring the same in several years (a state's outline unchanged)
+    stored once, 4,469 rings in the 20 layers, not 24,977. The history's `layer` and `coarse`
+    (its internal.typ) put the rings back."""
+    lists = (
+        (lambda layer: layer.values())
+        if kind
+        else (lambda layer: [s.get("r", []) for s in layer["countries"].values()])
+    )
+    files: dict[str, dict | list] = {}
+    for years in periods({year: [r for rs in lists(layer) for r in rs] for year, layer in layers.items()}):
+        name = f"rings-{years[0]}{kind}"
+        table: dict[tuple, int] = {}
+        for year in years:
+            layer = layers[year]
+            if kind:
+                shipped = {"rings": name, "countries": {code: indexed(rs, table) for code, rs in layer.items()}}
+            else:
+                countries = {
+                    code: s | {"r": indexed(s["r"], table)} if "r" in s else s for code, s in layer["countries"].items()
+                }
+                shipped = {"rings": name} | layer | {"countries": countries}
+            files[f"borders/{year}{kind}.cbor"] = shipped
+        files[f"borders/{name}.cbor"] = [list(r) for r in table]
+    return files
 
 
 def write_archives(packages: tuple) -> None:
@@ -3870,7 +3937,7 @@ def write_archives(packages: tuple) -> None:
             old.unlink()
         archive = TARGET / f"{name}-{VERSION}.tar.gz"
         write_archive(archive, contents)
-        kb = lambda files: sum(len(c.encode()) for c in files) // 1024  # noqa: E731
+        kb = lambda files: sum(len(c.encode() if isinstance(c, str) else c) for c in files) // 1024  # noqa: E731
         folders = ("regions/", "borders/")
         sizes = [f"{n} {kb([c])} KB" for n, c in contents.items() if not n.startswith(folders)]
         sizes += [f"{f} {kb(c for n, c in contents.items() if n.startswith(f))} KB" for f in folders]
@@ -4017,48 +4084,44 @@ def build(
         _named_rivers, found_rivers, cache.value("river names", river_labels(found_rivers.get(), refresh_history))
     )
     made = {
-        "atlas.json": whole,
-        "rivers.json": named_rivers,
-        "reliefs.json": all_reliefs,
-        "waters.json": all_waters,
-        "ways.json": cache.step(seaways, whole, all_waters, all_reliefs, capes, *states.values()),
+        "atlas.cbor": whole,
+        "rivers.cbor": named_rivers,
+        "reliefs.cbor": all_reliefs,
+        "waters.cbor": all_waters,
+        "ways.cbor": cache.step(seaways, whole, all_waters, all_reliefs, capes, *states.values()),
     }
     # (the past states' nodes off their coasts: the history package's, each in its layer)
-    past_ways = made["ways.json"].get().pop("past", {})
+    past_ways = made["ways.cbor"].get().pop("past", {})
     world_data = whole.get()
     names = cache.step(_names, all_regions, whole, *states.values()).get()
     present = shipped(PRESENT)
-    # (every outline stored by delta: encoded; ways.json's nodes are no line, names.json none)
-    # (each country's name point, ways.json's, in atlas.json too: a map naming its countries reads
-    # no ways.json, three times larger, unless it has routes or flows)
-    points = {code: c["at"] for code, c in made["ways.json"].get()["countries"].items()}
+    # (every outline stored by delta: encoded; ways.cbor's nodes are no line, names.cbor none)
+    # (each country's name point, ways.cbor's, in atlas.cbor too: a map naming its countries reads
+    # no ways.cbor, three times larger, unless it has routes or flows)
+    points = {code: c["at"] for code, c in made["ways.cbor"].get()["countries"].items()}
     countries = {
         code: c | ({"at": points[code]} if code in points else {}) for code, c in world_data["countries"].items()
     }
     present |= {
-        "atlas.json": _outlines({k: v for k, v in world_data.items() if k != "years"} | {"countries": countries})
+        "atlas.cbor": _outlines({k: v for k, v in world_data.items() if k != "years"} | {"countries": countries})
     }
     present |= {
-        name: _text({k: v for k, v in step.get().items() if k != "past"})
-        if name == "ways.json"
+        name: _data({k: v for k, v in step.get().items() if k != "past"})
+        if name == "ways.cbor"
         else _outlines(step.get())
         for name, step in made.items()
-        if name != "atlas.json"
+        if name != "atlas.cbor"
     }
-    present |= {f"regions/{code}.json": _outlines(data) for code, data in sorted(all_regions.get().items())}
+    present |= {f"regions/{code}.cbor": _outlines(data) for code, data in sorted(all_regions.get().items())}
     # Each country's outline for a wide frame (a world map drawn as fast as a country's)
-    present["coarse.json"] = _outlines(coarsen(world_data["countries"]), outlines=True)
-    present["names.json"] = _text({"regions": names["regions"]})
+    present["coarse.cbor"] = _outlines(coarsen(world_data["countries"]), outlines=True)
+    present["names.cbor"] = _data({"regions": names["regions"]})
     past = shipped(PAST)
-    past["history.json"] = _text({"years": world_data["years"], "states": names["states"]})
-    past |= {
-        f"borders/{year}.json": _outlines(with_ways(step.get(), past_ways.get(str(year), {})))
-        for year, step in states.items()
-    }
-    past |= {
-        f"borders/{year}-coarse.json": _outlines(coarsen(step.get()["countries"]), outlines=True)
-        for year, step in states.items()
-    }
+    past["history.cbor"] = _data({"years": world_data["years"], "states": names["states"]})
+    # (each layer's rings in its period's table, a ring the same from one year to the next once)
+    fine = {year: encoded(with_ways(step.get(), past_ways.get(str(year), {}))) for year, step in states.items()}
+    coarse = {year: encoded(coarsen(step.get()["countries"]), outlines=True) for year, step in states.items()}
+    past |= {name: _data(data) for name, data in (shared_rings(fine) | shared_rings(coarse, "-coarse")).items()}
     write_archives(((PRESENT, present), (PAST, past))[: 1 if present_only else 2])
     # (each step made with its own time: where a build's time goes)
     made = ", ".join(f"{name} {cache.seconds.get(name, 0):.0f} s" for name in cache.made)

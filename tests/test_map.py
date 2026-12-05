@@ -47,7 +47,7 @@ def test_a_country_natural_earth_codes_otherwise_than_iso():
         compile_svg(f'#map(countries: ("{code}",))')
     compile_svg('#map(countries: ("SSD",), cities: ("Juba", "Malakal"))')
     folder, _ = _atlas_folder()
-    (juba,) = [c for c in read_data(folder / "atlas.json")["cities"] if "juba" in c["k"]]
+    (juba,) = [c for c in read_data(folder / "atlas.cbor")["cities"] if "juba" in c["k"]]
     assert juba["c"] == "SDS" and juba["cap"]
 
 
@@ -295,7 +295,7 @@ def _query(function: str, items: tuple[str, ...], what: str) -> list:
     return internals(
         f"#let found = {function}(("
         + "".join(r + "," for r in items)
-        + f'), (), json("{data}ways.json"), json("{data}waters.json"), json("{data}reliefs.json"))\n'
+        + f'), (), cbor("{data}ways.cbor"), cbor("{data}waters.cbor"), cbor("{data}reliefs.cbor"))\n'
         f"#metadata(found.map(r => {what})) <found>\n"
     )
 
@@ -317,7 +317,7 @@ def _land():
     import atlas
 
     folder, _ = _atlas_folder()
-    countries = read_data(folder / "atlas.json")["countries"]
+    countries = read_data(folder / "atlas.cbor")["countries"]
     world = land([r for c in countries.values() for r in c["r"]])
     # (a land's holes water: its lakes, a sea a closed passage leads into, the Black Sea)
     parts = [g for g in getattr(world, "geoms", [world]) if g.area >= atlas.SEA_ISLAND]
@@ -354,14 +354,14 @@ def test_a_sea_route_goes_by_sea(route, check):
     """A sea route's way is computed over the sea: none of its legs crosses land, but a port's
     way in from its coast (a city a little inland, up its river's mouth: to its port, and from
     there to the nodes it sees) and a passage the land closes, joined (the Bosporus at 1:10m:
-    ways.json's "joined")."""
+    ways.cbor's "joined")."""
     import shapely
 
     land = _land()
     (way,) = _ways(route)
     folder, _ = _atlas_folder()
-    cities = {(c["x"] / 100, c["y"] / 100) for c in read_data(folder / "atlas.json")["cities"]}
-    ways = read_data(folder / "ways.json")
+    cities = {(c["x"] / 100, c["y"] / 100) for c in read_data(folder / "atlas.cbor")["cities"]}
+    ways = read_data(folder / "ways.cbor")
     cities |= {(p[0] / 100, p[1] / 100) for p in ways["cities"] if p}
     joined = {
         frozenset((ways["p"][i][0] / 100, ways["p"][i][1] / 100) for i in pair) for pair in ways.get("joined", [])
@@ -386,8 +386,8 @@ def test_an_island_in_the_open_sea_is_a_sea_routes_place():
     import shapely
 
     folder, _ = _atlas_folder()
-    countries = read_data(folder / "atlas.json")["countries"]
-    ways = read_data(folder / "ways.json")["countries"]
+    countries = read_data(folder / "atlas.cbor")["countries"]
+    ways = read_data(folder / "ways.cbor")["countries"]
     areas = {code: land(c["r"]) for code, c in countries.items()}
     # (an island: each piece of land it is on no larger than itself; Baikonur, within Kazakhstan's,
     # none)
@@ -409,7 +409,7 @@ def test_a_country_is_by_the_sea_when_its_own_land_has_a_coast():
     coast (Monaco's, Bosnia's at Neum, Jordan's at Aqaba); one with no coast is not, however near
     the sea (Austria, within a degree of the Gulf of Trieste, was by the sea). A country whose
     only shore is the Caspian's is not either: the Caspian is a lake to the sea ways."""
-    ways = read_data(atlas_folder() / "ways.json")["countries"]
+    ways = read_data(atlas_folder() / "ways.cbor")["countries"]
     coasts = ("SVN", "BEL", "BIH", "IRQ", "COD", "JOR", "MCO", "HRV", "ITA", "RUS", "IRN")
     landlocked = (
         *("AUT", "CHE", "HUN", "SVK", "CZE", "SRB", "MKD", "LUX", "LIE", "BLR", "MDA"),
@@ -508,7 +508,7 @@ def test_a_route_or_flow_wrongly_written_said(asked, said):
 def _point(name: str) -> tuple[float, float]:
     """A city's point in the atlas, in degrees (the first of that name)."""
     folder, _ = _atlas_folder()
-    for c in read_data(folder / "atlas.json")["cities"]:
+    for c in read_data(folder / "atlas.cbor")["cities"]:
         if name in c["n"]:
             return c["x"] / 100, c["y"] / 100
     raise KeyError(name)
@@ -549,7 +549,7 @@ def test_a_flow_from_a_region_named_tinted_and_from_its_nearest_place():
     flow = '(from: (places: ("Mexique", "Brésil", "Colombie"), name: "Amérique latine"), to: "États-Unis")'
     ((start, end),) = _query("read-flows", (flow,), "(r.from.at, r.to.at)")
     folder, _ = _atlas_folder()
-    ways = read_data(folder / "ways.json")
+    ways = read_data(folder / "ways.cbor")
     assert start == ways["countries"]["MEX"]["at"] and end == ways["countries"]["USA"]["at"]
     # A region's name that is a city's too (Kuwait) is the country
     gulf = '(from: "Inde", to: (places: ("Arabie saoudite", "Koweït"), name: "Golfe"))'
@@ -648,10 +648,10 @@ def _atlas_value(tmp_path, expression: str):
 
 
 def test_a_canal_is_a_water_drawn_where_it_is():
-    """A canal the atlas knows (a sea route's, ways.json) is a water too, by any of its names:
+    """A canal the atlas knows (a sea route's, ways.cbor) is a water too, by any of its names:
     "canal de Suez" in `waters` stopped the figure ("no water called"), the AI then leaving it out."""
     folder, _ = _atlas_folder()
-    canals = read_data(folder / "ways.json")["canals"]
+    canals = read_data(folder / "ways.cbor")["canals"]
     for canal in canals:
         maps = {compile_svg(f'#map(waters: ("{n}",), labels: false)') for n in canal["n"]}
         assert len(maps) == 1, canal["n"]
@@ -676,11 +676,11 @@ def test_a_strait_by_its_name_in_every_language(names):
 
 
 def test_every_water_has_its_sea_ways():
-    """ways.json's waters are waters.json's, in its order: a passage added (a point) has the
+    """ways.cbor's waters are waters.cbor's, in its order: a passage added (a point) has the
     nodes a sea route passing it goes by (test_a_sea_route_goes_by_sea: through Hormuz)."""
     folder, _ = _atlas_folder()
-    waters = read_data(folder / "waters.json")
-    ways = read_data(folder / "ways.json")
+    waters = read_data(folder / "waters.cbor")
+    ways = read_data(folder / "ways.cbor")
     assert len(ways["waters"]) == len(waters)
 
 
@@ -971,7 +971,7 @@ def test_a_countrys_copies_of_its_far_parts_found():
     coarser (France's five overseas départements, Portugal's Azores and Madeira, Hawaii,
     Kaliningrad…): each such copy found (within its part's box), the country's other land kept."""
     folder, _ = _atlas_folder()
-    countries = read_data(folder / "atlas.json")["countries"]
+    countries = read_data(folder / "atlas.cbor")["countries"]
     parts: dict = {}
     for code, c in countries.items():
         if "t" in c and "o" in c:
@@ -980,7 +980,7 @@ def test_a_countrys_copies_of_its_far_parts_found():
     for owner, codes in parts.items():
         boxes = [countries[c]["b"] for c in codes]
         typst_boxes = "(" + "".join(f"({x0}, {y0}, {x1}, {y1})," for x0, y0, x1, y1 in boxes) + ")"
-        rings = f'json("preview/notosaurus-atlas/{VERSION}/atlas.json").countries.at("{owner}").r.map(unring)'
+        rings = f'cbor("preview/notosaurus-atlas/{VERSION}/atlas.cbor").countries.at("{owner}").r.map(unring)'
         kept = internals(f"#metadata(without-copies({rings}, {typst_boxes}).len()) <found>")
         left[owner] = (len(countries[owner]["r"]) - kept, kept)
     copied = {o for o, (gone, _) in left.items() if gone}
@@ -1093,7 +1093,7 @@ def test_population_and_the_map_take_the_same_city(name, home, code, two):
     so written, the map draws the very city whose number it is."""
     with pytest.raises(Refused, match=rf'several cities called "{name}".*"{name}, {two}"'):
         compile_svg(f'#population("{name}")')
-    atlas = read_data(atlas_folder() / "atlas.json")
+    atlas = read_data(atlas_folder() / "atlas.cbor")
     city = next(c for c in atlas["cities"] if name.lower() in c["k"] and c["c"] == code)
     value = max(0.1, round(city["p"] / 1_000_000, 1))
     qualified = f"{name}, {two}"
@@ -1216,7 +1216,7 @@ def test_a_small_land_has_its_real_outline(land):
     own size (La Réunion was a heptagon, Bermuda and Saint Helena triangles: the countries'
     1:50m outline simplified at their scale)."""
     folder, _ = _atlas_folder()
-    countries = read_data(folder / "atlas.json")["countries"]
+    countries = read_data(folder / "atlas.cbor")["countries"]
     code = next(code for code, c in countries.items() if land.lower() in (n.lower() for n in c["n"]))
     assert max(len(r) for r in countries[code]["r"]) >= 14, countries[code]["r"]
 
@@ -1254,7 +1254,7 @@ def test_more_places_of_history_lessons(place):
 def _city_degrees(name: str) -> tuple[float, float]:
     """A city of the atlas, (latitude, longitude) in degrees, as the atlas keeps it."""
     folder, _ = _atlas_folder()
-    atlas = read_data(folder / "atlas.json")
+    atlas = read_data(folder / "atlas.cbor")
     city = next(c for c in atlas["cities"] if name in c["n"])
     return city["y"] / atlas["scale"], city["x"] / atlas["scale"]
 
@@ -1346,8 +1346,8 @@ def test_wide_maps_read_coarse_outlines():
     """The atlas ships each country's coarse outline in a file of its own (read only by a
     wide map), fewer points than the fine ones (the past's: test_history)."""
     folder, _ = _atlas_folder()
-    fine = read_data(folder / "atlas.json")["countries"]
-    coarse = read_data(folder / "coarse.json")
+    fine = read_data(folder / "atlas.cbor")["countries"]
+    coarse = read_data(folder / "coarse.cbor")
     assert len(coarse) > 150
     count = lambda rings: sum(len(r) for r in rings)  # noqa: E731
     assert sum(count(r) for r in coarse.values()) * 3 < sum(count(fine[c]["r"]) for c in coarse)
@@ -1383,9 +1383,9 @@ def test_the_present_package_holds_no_past():
     """Nothing of the past's data in notosaurus-atlas: no borders, no years, no past states'
     names (a name refused on today's map said a state of the past only by the history's map)."""
     folder = atlas_folder()
-    assert not (folder / "borders").exists() and not (folder / "history.json").exists()
-    assert "years" not in read_data(folder / "atlas.json")
-    assert set(read_data(folder / "names.json")) == {"regions"}
+    assert not (folder / "borders").exists() and not (folder / "history.cbor").exists()
+    assert "years" not in read_data(folder / "atlas.cbor")
+    assert set(read_data(folder / "names.cbor")) == {"regions"}
     with pytest.raises(Refused) as refused:
         compile_svg('#map(countries: ("Prusse",))')
     assert "state of the past" not in str(refused.value)
@@ -1514,10 +1514,10 @@ def test_every_name_placed_in_its_places_frame():
     outline is. Its larger part west of the meridian, its smaller part's place was left 360°
     away, the name put on the other edge of the world."""
     folder = atlas_folder()
-    found = [*read_data(folder / "waters.json"), *read_data(folder / "reliefs.json")]
-    world = read_data(folder / "atlas.json")
+    found = [*read_data(folder / "waters.cbor"), *read_data(folder / "reliefs.cbor")]
+    world = read_data(folder / "atlas.cbor")
     found += [*world["lakes"], *world["areas"]]
-    for path in sorted((folder / "regions").glob("*.json")):
+    for path in sorted((folder / "regions").glob("*.cbor")):
         regions = read_data(path)
         found += [*regions["units"], *regions["groups"]]
     astray = [
@@ -1537,8 +1537,8 @@ def test_every_shape_across_the_180th_meridian_in_one_piece():
     whole world (the Arctic Ocean). Its halves were simplified apart, as coarsely as if each
     were as wide as the world, drawn as a wedge with a seam between them."""
     folder = atlas_folder()
-    found = [*read_data(folder / "waters.json"), *read_data(folder / "reliefs.json")]
-    for path in sorted((folder / "regions").glob("*.json")):
+    found = [*read_data(folder / "waters.cbor"), *read_data(folder / "reliefs.cbor")]
+    for path in sorted((folder / "regions").glob("*.cbor")):
         regions = read_data(path)
         found += [*regions["units"], *regions["groups"]]
 
@@ -1567,7 +1567,7 @@ def test_a_sea_across_the_180th_meridian_drawn_in_one_piece():
     svg = compile_svg('#map(waters: ("Bering Sea",), width: 12cm, height: 8cm)')
     (sea,) = re.findall(r'<path fill="#b5d2ec"[^>]*\sd="([^"]*)"', svg)
     assert sea.count("l ") + sea.count("v ") + sea.count("h ") >= 50
-    (bering,) = [w for w in read_data(atlas_folder() / "waters.json") if "Bering Sea" in w["n"]]
+    (bering,) = [w for w in read_data(atlas_folder() / "waters.cbor") if "Bering Sea" in w["n"]]
     sea_shape = shapely.Polygon([(x / 100, y / 100) for x, y in bering["r"][0]])
     assert len(bering["r"]) == 1 and sea_shape.is_valid
     assert sea_shape.contains(shapely.Point(bering["at"][0][0] / 100, bering["at"][0][1] / 100))
@@ -1705,8 +1705,8 @@ def _rivers_and_lakes():
     import shapely
 
     folder = atlas_folder()
-    atlas = read_data(folder / "atlas.json")
-    rivers = read_data(folder / "rivers.json")
+    atlas = read_data(folder / "atlas.cbor")
+    rivers = read_data(folder / "rivers.cbor")
     s = atlas["scale"]
     lakes = [g for lake in atlas["lakes"] for g in polygons(lake["r"], s)]
     lines = {
@@ -2126,7 +2126,7 @@ def test_a_country_whose_regions_are_drawn_outlined_as_they_make_it():
     """France's regions drawn, its black outline was its own (Natural Earth's 1:50m country,
     simplified alone): a coarser line beside the regions' (1:10m, simplified together), the
     regions over it here and there. Its outline now the one its regions make (their union's
-    outer rings, regions/<code>.json's "outline"): its points theirs."""
+    outer rings, regions/<code>.cbor's "outline"): its points theirs."""
     svg = compile_svg('#map(countries: "France", regions: ("Bretagne", "Normandie"), labels: false)')
     outline = _vertices(svg, "#000000")
     regions = set(_vertices(svg, "#969696"))
@@ -2143,7 +2143,7 @@ def test_the_countries_are_drawn_at_1_10m_on_valid_outlines():
     import shapely
 
     folder, _ = _atlas_folder()
-    countries = read_data(folder / "atlas.json")["countries"]
+    countries = read_data(folder / "atlas.cbor")["countries"]
     crossing = [
         code
         for code, c in countries.items()
@@ -2154,7 +2154,7 @@ def test_the_countries_are_drawn_at_1_10m_on_valid_outlines():
     assert norway > 2000  # (1:50m's: some 900)
     kazakhstan = land(countries["KAZ"]["r"])
     assert kazakhstan.contains(shapely.Point(63.3, 45.9))  # (Baikonur)
-    assert read_data(folder / "ways.json")["joined"]
+    assert read_data(folder / "ways.cbor")["joined"]
 
 
 _SEVILLE_VALUED = 'circles: (values: ("Seville": 1), unit: "millions")'
@@ -2191,19 +2191,19 @@ def test_a_name_has_a_halo_not_a_pale_box():
     assert len(_labels(svg)) >= 3  # (the names' places: Paris, Normandie, Bretagne)
 
 
-def test_a_countrys_name_point_is_in_atlas_json():
-    """A map naming its countries read ways.json (its largest file, 2.7 MB) for their name
+def test_a_countrys_name_point_is_in_atlas_cbor():
+    """A map naming its countries read ways.cbor (its largest file, 1.5 MB) for their name
     points alone: France and Spain named took 2.8 s, 1 s without. Each country's point is in
-    atlas.json too, ways.json's own; a map with no route nor flow never reads ways.json."""
+    atlas.cbor too, ways.cbor's own; a map with no route nor flow never reads ways.cbor."""
     folder, _ = _atlas_folder()
-    countries = read_data(folder / "atlas.json")["countries"]
-    ways = read_data(folder / "ways.json")["countries"]
+    countries = read_data(folder / "atlas.cbor")["countries"]
+    ways = read_data(folder / "ways.cbor")["countries"]
     assert all("at" in c for c in countries.values())
     assert {code: c["at"] for code, c in countries.items() if code in ways} == {
         code: w["at"] for code, w in ways.items() if code in countries
     }
     internal = (ROOT / "packages" / "notosaurus-atlas" / "internal.typ").read_text(encoding="utf-8")
-    assert internal.count('json("ways.json")') == 1  # (read-routes' and read-flows' only)
+    assert internal.count('cbor("ways.cbor")') == 1  # (read-routes' and read-flows' only)
 
 
 def _new(svg: str, plain: str) -> set[str]:
@@ -2282,7 +2282,7 @@ def test_the_largest_cities_of_the_maps_countries():
     or in a zone), each named in the document's language, alone or among cities named; `each`:
     n of each country's."""
     folder, _ = _atlas_folder()
-    cities = read_data(folder / "atlas.json")["cities"]
+    cities = read_data(folder / "atlas.cbor")["cities"]
     biggest = lambda code, n: sorted((c for c in cities if c["c"] == code), key=lambda c: -c["p"])[:n]  # noqa: E731
     five = compile_svg('#set text(lang: "fr")\n#map(countries: "France", cities: (largest: 5))')
     # (the same map as those five named by hand, in the document's language)

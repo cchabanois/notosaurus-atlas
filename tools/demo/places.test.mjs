@@ -6,10 +6,11 @@ import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fold, nameIn, untar, indexOf, languageOf, shownCountries, kindsAt, placesAt } from "./places.js";
 import { where } from "./help.js";
+import { encode } from "cborg";
 
 const country = (n, ln, k, b) => ({ n, ln, k, b, f: b });
 const files = new Map(Object.entries({
-  "atlas.json": {
+  "atlas.cbor": {
     countries: {
       FRA: country(["France", "Frankreich", "Francia", "França"], [0, 0, 1, 2, 2, 3], ["fr", "fra", "france", "frankreich", "francia", "franca"], [0, 0, 10, 10]),
       ESP: country(["Espagne", "Spain", "Spanien", "España", "Spagna", "Espanha"], [0, 1, 2, 3, 4, 5], ["es", "esp", "espagne", "spain", "spanien", "espana", "spagna", "espanha"], [-10, -10, 0, 0]),
@@ -28,18 +29,18 @@ const files = new Map(Object.entries({
     ],
     areas: [{ n: ["Europe"], ln: [0, 0, 0, 0, 0, 0], k: ["europe"], c: ["FRA", "ESP", "DEU"] }],
   },
-  "ways.json": { capes: [{ n: ["cap Horn", "Cape Horn"], ln: [0, 1, 1, 1, 1, 1], k: ["cap horn", "cape horn"] }], canals: [{ n: ["canal de Suez", "Suez Canal"], k: ["canal de suez", "suez canal"] }] },
-  "rivers.json": [
+  "ways.cbor": { capes: [{ n: ["cap Horn", "Cape Horn"], ln: [0, 1, 1, 1, 1, 1], k: ["cap horn", "cape horn"] }], canals: [{ n: ["canal de Suez", "Suez Canal"], k: ["canal de suez", "suez canal"] }] },
+  "rivers.cbor": [
     { n: ["Loire"], ln: [0, 0, 0, 0, 0, 0], k: ["loire"], b: [1, 1, 5, 5], len: 1000 },
     { n: ["Seine"], ln: [0, 0, 0, 0, 0, 0], k: ["seine"], b: [2, 2, 4, 4], len: 700 },
     { n: ["Orinoco"], ln: [0, 0, 0, 0, 0, 0], k: ["orinoco"], b: [-49, 1, -41, 9], len: 2000 },
   ],
-  "reliefs.json": [{ n: ["Alpes", "Alps"], ln: [0, 1, 1, 1, 1, 1], k: ["alpes", "alps"], b: [8, 8, 12, 12], c: "mountain" }],
-  "waters.json": [
+  "reliefs.cbor": [{ n: ["Alpes", "Alps"], ln: [0, 1, 1, 1, 1, 1], k: ["alpes", "alps"], b: [8, 8, 12, 12], c: "mountain" }],
+  "waters.cbor": [
     { n: ["Méditerranée", "Mediterranean Sea"], ln: [0, 1, 1, 1, 1, 1], k: ["mediterranee", "mediterranean sea"], b: [-5, -5, 15, 5], lake: false },
     { n: ["lac Léman", "Lake Geneva"], ln: [0, 1, 1, 1, 1, 1], k: ["lac leman", "lake geneva"], b: [12, 12, 13, 13], lake: true },
   ],
-  "regions/FRA.json": { groups: [{ n: ["Bretagne"], k: ["bretagne"] }, { n: ["Finistère"], k: ["finistere"] }], units: [{ n: ["Finistère"], ln: [0, 0, 0, 0, 0, 0], k: ["finistere"] }] },
+  "regions/FRA.cbor": { groups: [{ n: ["Bretagne"], k: ["bretagne"] }, { n: ["Finistère"], k: ["finistere"] }], units: [{ n: ["Finistère"], ln: [0, 0, 0, 0, 0, 0], k: ["finistere"] }] },
 }));
 const index = indexOf(files);
 // Completing at the end of `before` (the editor's closing quote and the rest after it)
@@ -53,6 +54,14 @@ test("fold and nameIn: as the atlas compares and writes names", () => {
   assert.equal(fold("Saint-Étienne’s"), "saint etienne s");
   const spain = index.countries.ESP;
   assert.deepEqual([nameIn(spain, "fr"), nameIn(spain, "de"), nameIn(index.canals[0], "en")], ["Espagne", "Spanien", "canal de Suez"]);
+});
+
+test("indexOf: the atlas's files as it ships them, CBOR", () => {
+  const shipped = new Map([...files].map(([path, value]) => [path, encode(value)]));
+  const read = indexOf(shipped);
+  assert.deepEqual(read.countries, index.countries);
+  assert.deepEqual([read.cities, read.rivers, read.canals], [index.cities, index.rivers, index.canals]);
+  assert.deepEqual(read.regions("FRA"), index.regions("FRA"));
 });
 
 test("untar: the files of a .tar.gz", async () => {

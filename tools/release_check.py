@@ -25,7 +25,7 @@ def differences(archive: Path, package: str) -> list[str]:
         elif files[name] != content.encode():
             found.append(f"{name}: not the checkout's")
     own = set(atlas.shipped(package))
-    found += [f"{n}: not a file of the package" for n in sorted(files) if n not in own and not n.endswith(".json")]
+    found += [f"{n}: not a file of the package" for n in sorted(files) if n not in own and not n.endswith(".cbor")]
     return found
 
 

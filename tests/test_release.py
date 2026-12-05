@@ -25,7 +25,7 @@ def _archive(path: Path, files: dict[str, str]) -> Path:
 
 def test_an_archive_of_the_checkout_passes(tmp_path):
     for package in (atlas.PRESENT, atlas.PAST):
-        archive = _archive(tmp_path / f"{package}.tar.gz", {**atlas.shipped(package), "atlas.json": "{}"})
+        archive = _archive(tmp_path / f"{package}.tar.gz", {**atlas.shipped(package), "atlas.cbor": "{}"})
         assert release_check.differences(archive, package) == []
 
 

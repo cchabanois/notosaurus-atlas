@@ -5,8 +5,8 @@ folder of their own.
 
 The archives: in $ATLAS_DIST, else dist/ (tools/atlas.py's, or a release's downloaded: `gh
 release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --dir dist`, as CI
-does), each package's at the checkout's version, else its newest. An atlas of before the split
-(0.19.0 and older: one package, the past's borders in it) is split as tools/atlas.py splits it.
+does), each package's at the checkout's version, else its newest. An atlas whose data is JSON
+(0.23.0's drafts and older) is refused: the checkout's internal.typ reads CBOR.
 
 A map is drawn as Notosaurus draws it (its figures' "map" family): on a page as large as the map,
 in DejaVu Sans (tests/fonts/), no other font, nothing downloaded; with notosaurus-atlas's map,
@@ -23,6 +23,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
+import cbor2
 import typst
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,20 +65,6 @@ def _files(path: Path) -> dict[str, bytes]:
         return {m.name: tar.extractfile(m).read() for m in tar.getmembers() if m.isfile()}  # type: ignore[union-attr]
 
 
-def _split(combined: dict[str, bytes]) -> tuple[dict[str, bytes], dict[str, bytes]]:
-    """An atlas of before the split as the two packages (their data; their own files the
-    checkout's): the years and the past states' names out of atlas.json and names.json."""
-    atlas = json.loads(combined["atlas.json"])
-    names = json.loads(combined["names.json"])
-    text = lambda data: json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()  # noqa: E731
-    present = {n: d for n, d in combined.items() if n.endswith(".json") and not n.startswith("borders/")}
-    present["atlas.json"] = text({k: v for k, v in atlas.items() if k != "years"})
-    present["names.json"] = text({"regions": names["regions"]})
-    past = {n: d for n, d in combined.items() if n.startswith("borders/")}
-    past["history.json"] = text({"years": atlas["years"], "states": names["states"]})
-    return present, past
-
-
 def data() -> dict[str, dict[str, bytes]]:
     """Each package's data files, by their names."""
     present, past = archive(PRESENT), archive(PAST)
@@ -87,11 +74,11 @@ def data() -> dict[str, dict[str, bytes]]:
             "(gh release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --dir dist)"
         )
     files = _files(present)
-    if any(n.startswith("borders/") for n in files):  # (before the split: one package)
-        return dict(zip((PRESENT, PAST), _split(files), strict=True))
+    if "atlas.cbor" not in files:
+        raise FileNotFoundError(f"{present.name}: its data JSON, not CBOR (an older atlas): run tools/atlas.py")
     if past is None:
         raise FileNotFoundError(f"No built {PAST} beside {present.name}: run tools/atlas.py")
-    keep = lambda files: {n: d for n, d in files.items() if n.endswith(".json")}  # noqa: E731
+    keep = lambda files: {n: d for n, d in files.items() if n.endswith(".cbor")}  # noqa: E731
     return {PRESENT: keep(files), PAST: keep(_files(past))}
 
 
@@ -193,10 +180,7 @@ def internals(body: str, past: bool = False):
 
 
 def _points(flat: list) -> list:
-    """A ring or a line as shipped (tools/atlas.py's delta), its points again; one of an atlas
-    of before the delta (0.23.0's rc.1 and older: its points already), as it is."""
-    if flat and isinstance(flat[0], list):
-        return flat
+    """A ring or a line as shipped (tools/atlas.py's delta), its points again."""
     out, x, y = [], 0, 0
     for i in range(0, len(flat), 2):
         x, y = x + flat[i], y + flat[i + 1]
@@ -232,9 +216,24 @@ def land(rings: list, scale: int = 100):
     return shapely.union_all(polygons(rings, scale))
 
 
-def read_data(path: Path):
-    """A package's data file, its outlines read back as points (as lib.typ reads them)."""
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if path.name in ("ways.json", "names.json", "history.json", "icons.json"):
+def with_rings(path: Path, data):
+    """A past layer (borders/<year>.cbor, its coarse outlines' <year>-coarse.cbor) its rings put
+    back from its period's table (tools/atlas.py's shared_rings), as the history's `layer` and
+    `coarse` give it to the present's map; any other file as it is."""
+    if path.parent.name != "borders" or not isinstance(data, dict) or "rings" not in data:
         return data
-    return _unpacked(data, outlines=path.name.endswith("coarse.json"))
+    rings = cbor2.loads((path.parent / f"{data['rings']}.cbor").read_bytes())
+    if path.stem.endswith("-coarse"):
+        return {code: [rings[i] for i in indices] for code, indices in data["countries"].items()}
+    states = {code: s | {"r": [rings[i] for i in s["r"]]} if "r" in s else s for code, s in data["countries"].items()}
+    return {k: v for k, v in data.items() if k != "rings"} | {"countries": states}
+
+
+def read_data(path: Path):
+    """A package's data file, its outlines read back as points (as lib.typ reads them); icons.json
+    (the package's own, committed) as JSON."""
+    raw = path.read_bytes()
+    data = with_rings(path, json.loads(raw) if path.suffix == ".json" else cbor2.loads(raw))
+    if path.name in ("ways.cbor", "names.cbor", "history.cbor", "icons.json"):
+        return data
+    return _unpacked(data, outlines=path.name.endswith("coarse.cbor"))
