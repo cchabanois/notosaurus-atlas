@@ -235,6 +235,24 @@
 // The frame's width (in degrees) from which a country is drawn with its coarse outline
 #let COARSE = 120
 #let touches(b, c) = b.at(2) >= c.at(0) and b.at(0) <= c.at(2) and b.at(3) >= c.at(1) and b.at(1) <= c.at(3)
+// A shape's sides along the 180th meridian, in all its rings: their latitudes (lowest first)
+#let on-meridian(x) = calc.abs(calc.abs(x) - 180 * atlas.scale) <= 0.01 * atlas.scale
+#let meridian-sides(rings) = rings.map(points => (..points, points.first()).windows(2)
+  .filter(((a, b)) => on-meridian(a.at(0)) and on-meridian(b.at(0)) and a.at(1) != b.at(1))
+  .map(((a, b)) => (calc.min(a.at(1), b.at(1)), calc.max(a.at(1), b.at(1))))).join(default: ())
+// A ring's side that is a seam: where Natural Earth cuts a shape along the 180th meridian, a
+// side on it beside another of the same shape's (`cut`: its meridian-sides), the other half
+// of the land (Chukotka's, Wrangel Island's) or the ring's own other edge (Antarctica's); or,
+// on a map centred on a pole (`sign` its side), on the pole. Its outline drawn without them: a
+// line down Chukotka at the meridian, from Antarctica's coast to the pole. A coast on the
+// meridian with no land beyond it (Taveuni's, its east half too small for the atlas) is a
+// coast; a side beyond the meridian (Chukotka's east, moved by 360° to Russia's side) too
+#let seam-side(a, b, cut, sign: none) = {
+  let side = (calc.min(a.at(1), b.at(1)), calc.max(a.at(1), b.at(1)))
+  (on-meridian(a.at(0)) and on-meridian(b.at(0)) and side.at(0) < side.at(1)
+    and cut.filter(((lo, hi)) => lo < side.at(1) and side.at(0) < hi).len() >= 2) or (
+    sign != none and sign * a.at(1) >= 89.9 * atlas.scale and sign * b.at(1) >= 89.9 * atlas.scale)
+}
 // The moves round the world (0, +360°, −360° on a map crossed by routes) whose copy of a
 // box `b` meets the frame: the others left out before any of its points is worked out
 #let copies(b, spans, frame) = spans.filter(d => b == none or touches((b.at(0) + d, b.at(1), b.at(2) + d, b.at(3)), frame))
@@ -1885,34 +1903,45 @@
   // (and on a frame across the 180th meridian: what lies beyond it drawn there, Fiji's east)
   let spans = if pole == none and (moving or left < -180 * s or right > 180 * s) { (0, full, -full) } else { (0,) }
   let moved(points, d) = if d == 0 { points } else { points.map(((x, y)) => (x + d, y)) }
-  let ring(points, fill, stroke, b: none) = if pole != none {
-    // (its seams: the sides along the 180th meridian or on the pole, where Natural Earth cuts
-    // a ring round the world; its outline drawn apart then, without them: a line from
-    // Antarctica's coast to the pole, along Chukotka's edge else)
-    let seam(a, b) = (calc.abs(a.at(0)) >= 179.99 * s and calc.abs(b.at(0)) >= 179.99 * s) or (
-      sign * a.at(1) >= 89.9 * s and sign * b.at(1) >= 89.9 * s)
-    let sides = (..points, points.first()).windows(2)
-    let seamed = stroke != none and sides.any(((a, b)) => seam(a, b))
-    let kept = thinned(clipped(curved(points).map(flat)))
-    if kept.len() >= 3 { place(polygon(fill: fill, stroke: if seamed { none } else { stroke }, ..kept)) }
-    if seamed and kept.len() >= 3 {
-      let pieces = ((points.first(),),)
-      for (a, b) in sides {
-        if seam(a, b) { pieces.push((b,)) } else { pieces.last().push(b) }
-      }
-      for piece in pieces.filter(p => p.len() >= 2) {
-        for run in runs(curved(piece, closed: false).map(flat)) {
-          let line = thinned(run)
-          if line.len() >= 2 { place(curve(stroke: stroke, curve.move(line.first()), ..line.slice(1).map(curve.line))) }
-        }
-      }
+  // (its sides but the seams, as lines: each run from one seam to the next)
+  let unseamed(points, seam) = {
+    let pieces = ((points.first(),),)
+    for (a, b) in (..points, points.first()).windows(2) {
+      if seam(a, b) { pieces.push((b,)) } else { pieces.last().push(b) }
     }
-  } else {
+    // (the last run on into the first when the ring's start is no seam: one line, no break)
+    if pieces.len() > 1 and pieces.last().len() >= 2 {
+      pieces = (pieces.last() + pieces.first().slice(1), ..pieces.slice(1, -1))
+    }
+    pieces.filter(p => p.len() >= 2)
+  }
+  // A ring drawn: `cut` its shape's sides along the 180th meridian (meridian-sides of all its
+  // rings; its own alone by default)
+  let ring(points, fill, stroke, b: none, cut: none) = {
+    let cut = if cut == none { meridian-sides((points,)) } else { cut }
+    let seam(a, b) = seam-side(a, b, cut, sign: if pole == none { none } else { sign })
+    let seams = (..points, points.first()).windows(2).filter(((a, b)) => seam(a, b))
+    let seamed = stroke != none and seams.len() > 0
+    let lines(runs-of, stroke) = for run in runs-of {
+      let line = thinned(run)
+      if line.len() >= 2 { place(curve(stroke: stroke, curve.move(line.first()), ..line.slice(1).map(curve.line))) }
+    }
+    // (its seams covered in its own colour: two parts of a land side by side, the page showed
+    // through between them, a pale line down Chukotka; an opaque colour only, a tint left alone)
+    let cover = if seams.len() > 0 and type(fill) == color and fill.components().last() == 100% {
+      (paint: fill, thickness: 0.8pt)
+    }
+    // (its points on the page's plane, a copy moved by `d`: its sides cut to the frame)
+    let on-plane(points, d) = if pole != none { runs(curved(points, closed: false).map(flat)) } else { runs(moved(points, d)) }
     // (a copy moved round the world drawn only where it meets the frame: on a world map
     // crossed by routes, each ring is worked out once, not three times)
-    for d in copies(b, spans, (fx0, fy0, fx1, fy1)) {
-      let kept = thinned(clipped(moved(points, d)))
-      if kept.len() >= 3 { place(polygon(fill: fill, stroke: stroke, ..kept)) }
+    for d in if pole != none { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
+      let kept = thinned(clipped(if pole != none { curved(points).map(flat) } else { moved(points, d) }))
+      if kept.len() >= 3 {
+        place(polygon(fill: fill, stroke: if seamed { none } else { stroke }, ..kept))
+        if cover != none { for side in seams { lines(on-plane(side, d), cover) } }
+        if seamed { for piece in unseamed(points, seam) { lines(on-plane(piece, d), stroke) } }
+      }
     }
   }
   (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, clipped: clipped, thinned: thinned, runs: runs, full: full,
@@ -2579,27 +2608,36 @@
   let atlas = atlas-of()
   let all = (m.states)()
   for w in seas {
-    for points in w.item.r { ring(points, rgb("#b5d2ec"), none) }
+    let cut = meridian-sides(w.item.r)
+    for points in w.item.r { ring(points, rgb("#b5d2ec"), none, cut: cut) }
   }
   // A past year: today's land under its states, grey, unoutlined (a land its sources leave
   // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
   if past {
     let today = if coarse { unpacked-outlines(json("coarse.json")) } else { (:) }
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
-      for points in today.at(code, default: c.r) { ring(points, luma(228), none, b: c.b) }
+      let rings = today.at(code, default: c.r)
+      let cut = meridian-sides(rings)
+      for points in rings { ring(points, luma(228), none, b: c.b, cut: cut) }
     }
   }
   for (code, c) in others.map(code => (code, all.at(code))) {
-    for points in drawn-of(code) { ring(points, luma(228), 0.4pt + luma(160), b: c.b) }
+    let rings = drawn-of(code)
+    let cut = meridian-sides(rings)
+    for points in rings { ring(points, luma(228), 0.4pt + luma(160), b: c.b, cut: cut) }
     if approximate(code) { dashed(code, luma(228), 0.4pt, luma(160)) }
   }
   for code in shown {
-    for points in drawn-of(code) { ring(points, white, none, b: all.at(code).b) }
+    let rings = drawn-of(code)
+    let cut = meridian-sides(rings)
+    for points in rings { ring(points, white, none, b: all.at(code).b, cut: cut) }
   }
   // Each group's countries in its colour, their borders seen
   for (i, g) in sets.enumerate() {
     for code in g.countries {
-      for points in drawn-of(code) { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b) }
+      let rings = drawn-of(code)
+      let cut = meridian-sides(rings)
+      for points in rings { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b, cut: cut) }
       if approximate(code) { dashed(code, tint(i), 0.4pt, luma(110)) }
     }
   }
@@ -2618,7 +2656,8 @@
           let found = in-group.find(a => a.at.index == i)
           if found == none { none } else { tint(found.group) }
         }
-        for points in r.r { ring(points, fill, 0.4pt + luma(150), b: r.b) }
+        let cut = meridian-sides(r.r)
+        for points in r.r { ring(points, fill, 0.4pt + luma(150), b: r.b, cut: cut) }
       }
     }
   }
@@ -2686,7 +2725,9 @@
     }
   }
   for code in shown {
-    for points in drawn-of(code) { ring(points, none, 0.7pt + black, b: all.at(code).b) }
+    let rings = drawn-of(code)
+    let cut = meridian-sides(rings)
+    for points in rings { ring(points, none, 0.7pt + black, b: all.at(code).b, cut: cut) }
     if approximate(code) { dashed(code, white, 0.7pt, black) }
   }
   // Centred on a pole: its polar circle, dashed
@@ -2732,7 +2773,8 @@
     ..) = m
   let atlas = atlas-of()
   for l in lands {
-    for points in l.item.r { ring(points, tints.at(l.item.c), none) }
+    let cut = meridian-sides(l.item.r)
+    for points in l.item.r { ring(points, tints.at(l.item.c), none, cut: cut) }
   }
   // (a lake a river drawn ends at, its course cut there: drawn as that river's water, its
   // outline the river's blue, a reservoir as thin as the river read as its course, not a gap)
@@ -2749,7 +2791,8 @@
     }
   }
   for w in seas.filter(w => w.item.lake) {
-    for points in w.item.r { ring(points, rgb("#b5d2ec"), 0.3pt + luma(160)) }
+    let cut = meridian-sides(w.item.r)
+    for points in w.item.r { ring(points, rgb("#b5d2ec"), 0.3pt + luma(160), cut: cut) }
   }
   for l in lines {
     // (a past map: its course through the reservoirs not filled yet too)

@@ -1946,10 +1946,46 @@ def tolerance(*geometries) -> float:
     return max(TOLERANCE, min(max(x1 - x0, y1 - y0), 180) / DETAIL)
 
 
+# A point this near the 180th meridian is on it: Natural Earth cuts its shapes at 179.999897°,
+# some a little short of it (the Aleutians' halves at 179.992° and -179.987°)
+MERIDIAN_GAP = TOLERANCE
+
+
+def joined_across(geometry):
+    """A shape Natural Earth cuts along the 180th meridian (the Bering Sea, the Aleutians), its
+    halves at either edge of the world, as one shape on its larger half's side: the smaller half
+    moved by 360°, the two joined along the meridian. Its halves apart, as wide as the world,
+    were simplified as coarsely as an ocean (the Bering Sea's west a wedge of nine points), each
+    its own way along the meridian, a seam between them. A shape off the meridian, or round the
+    whole world (the Arctic Ocean), as it is."""
+    polygons = [g for g in parts(geometry) if g.geom_type == "Polygon"]
+    if not polygons or shapely.total_bounds(polygons)[2] - shapely.total_bounds(polygons)[0] <= 300:
+        return geometry
+    east = sum(g.area for g in polygons if g.centroid.x > 0)
+    west = sum(g.area for g in polygons if g.centroid.x <= 0)
+    shift = -360 if east < west else 360
+
+    def onto_meridian(xy):  # (both halves' edges exactly on it: joined, no sliver between them)
+        near = np.abs(np.abs(xy[:, 0]) - 180) < MERIDIAN_GAP
+        xy[near, 0] = np.sign(xy[near, 0]) * 180
+        return xy
+
+    moved = []
+    for g in polygons:
+        g = shapely.make_valid(shapely.transform(g, onto_meridian))
+        moved.append(shapely.affinity.translate(g, shift) if (g.centroid.x > 0) == (shift < 0) else g)
+    x0, _, x1, _ = shapely.total_bounds(moved)
+    if x1 - x0 > 300:  # (round the whole world: no side to join it on)
+        return geometry
+    return shapely.union_all(moved)
+
+
 def area_of(geometry, simplify: float | None = None) -> dict:
     """A drawn area: its outer rings (simplified, unless it already is: `simplify` its
     tolerance; its parts too small to see left out but its largest), the places a name goes
-    (each part's point farthest inside it, the largest first)."""
+    (each part's point farthest inside it, the largest first). A shape across the 180th
+    meridian joined on one side of it first (`joined_across`)."""
+    geometry = joined_across(geometry)
     detail = simplify or tolerance(geometry)
     polygons = sorted(parts(geometry.simplify(detail) if simplify is None else geometry), key=lambda g: -g.area)
     polygons = [g for g in polygons if g.geom_type == "Polygon"]
