@@ -5,7 +5,7 @@ numbers (atlas_typst: how a map is drawn here)."""
 import re
 
 import pytest
-from atlas_typst import Refused, atlas_folder, compile_svg, internals, read_data
+from atlas_typst import ROOT, Refused, atlas_folder, compile_svg, internals, read_data
 from map_helpers import _apart, _labels
 
 
@@ -353,3 +353,16 @@ def test_marks_never_left_out_on_a_dense_map():
 def test_marks_wrongly_asked_said(asked, said):
     with pytest.raises(Refused, match=said):
         compile_svg(f"#map({asked})")
+
+
+def test_no_text_on_a_map_smaller_than_7pt():
+    """The parallels' names were 6.5pt, every other text of the map 7pt or more: a map with
+    parallels fitted to a phone (Notosaurus's cards) read at 6.5px, too small. Every size the
+    packages give a text is 7pt or more."""
+    sizes = {
+        (path.name, float(size))
+        for package in ("notosaurus-atlas", "notosaurus-atlas-history")
+        for path in (ROOT / "packages" / package).glob("*.typ")
+        for size in re.findall(r"text\((\d+(?:\.\d+)?)pt", path.read_text(encoding="utf-8"))
+    }
+    assert sizes and all(size >= 7 for _, size in sizes), sorted(s for s in sizes if s[1] < 7)
