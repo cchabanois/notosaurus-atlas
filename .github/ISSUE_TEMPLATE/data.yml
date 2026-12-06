@@ -1,0 +1,32 @@
+name: 📍 A place missing or wrong
+description: A place the atlas lacks or gets wrong (a city, a region, a river, a sea, a name in a language, a past state or border).
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! A source helps (Wikidata, Natural Earth, OpenHistoricalMap, an atlas): the atlas only says what its sources say.
+  - type: input
+    id: place
+    attributes:
+      label: The place
+      description: Its name as you wrote it, and its country (and the year, for a past map).
+      placeholder: "Brest, France"
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is missing or wrong
+      description: Refused, found elsewhere, its name in a language, its outline, its capital, its border in that year…
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Where it is right (a Wikidata item such as Q90, a link).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.24.0"
