@@ -353,3 +353,61 @@ def test_a_heavy_map_drawn_within_a_figures_memory():
     run = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=300)
     assert run.returncode == 0, run.stderr[-500:]
     assert int(run.stdout.split()[-1]) < 300, f"{run.stdout.split()[-1]} MB at its peak"
+
+
+def _sea_pieces(ways: dict) -> list[int]:
+    """Each node's piece of the sea ways (its connected component, by "a", joined passages
+    included): the same number, the same sea."""
+    adjacent, piece = ways["a"], [-1] * len(ways["p"])
+    for start in range(len(piece)):
+        if piece[start] >= 0:
+            continue
+        piece[start], todo = start, [start]
+        while todo:
+            node = todo.pop()
+            for other in adjacent[node][0::2]:
+                if piece[other] < 0:
+                    piece[other] = start
+                    todo.append(other)
+    return piece
+
+
+# The ports the sea ways leave off the open sea (test_the_open_seas_are_one_sea_every_port_on_it):
+# at the far end of a lagoon whose outlet (a kilometre wide) no node sees through, and the open
+# sea's nodes beyond SEA_PORT and SEA_OFF (open_ports: the others' ports taken on the open sea)
+CUT_OFF = {
+    *("Porto Alegre", "Canoas", "Novo Hamburgo", "Caxias do Sul"),  # the Lagoa dos Patos's far end
+    *("Ibadan", "Abeokuta"),  # inland, behind Lagos's lagoon
+}
+
+
+def test_the_open_seas_are_one_sea_every_port_on_it():
+    """At 1:10m the sea ways were in 412 pieces: the Atlantic none with the Barents Sea, 61 ports
+    cut off in their bays (Murmansk, Boston, Nuuk), the routes between them refused. Each node
+    now tries the nearest in each direction however far (not only among its 500 nearest: deep
+    in a fjord, all in it), and a cell keeps a node each side of a fjord's bend (one that sees
+    none the cell kept). Every sea has nodes on the one open sea, every port too, but those
+    behind an outlet whose bends the nodes, one a cell, don't see round:
+    four waters (the Lincoln Sea, ice-bound north of Greenland beyond the open sea's grid; the
+    Lagoa dos Patos and its ports; Seno Otway behind Patagonia's channels; Guba Gusinaya, a bay
+    of Novaya Zemlya) and the ports up a river's mouth or in a lagoon (CUT_OFF)."""
+    ways = read_data(atlas_folder() / "ways.cbor")
+    piece = _sea_pieces(ways)
+    sea = max(set(piece), key=piece.count)
+    waters = read_data(atlas_folder() / "waters.cbor")
+    known = {"Lincoln Sea", "Patos Lagoon", "Seno Otway", "Guba Gusinaya"}
+    apart = [
+        waters[i]["n"][0]
+        for i, nodes in enumerate(ways["waters"])
+        if nodes and not any(piece[n] == sea for n in nodes) and not known & set(waters[i]["n"])
+    ]
+    assert apart == [], apart
+    cities = read_data(atlas_folder() / "atlas.cbor")["cities"]
+    cut = {
+        cities[i]["n"][0]
+        for i, port in enumerate(ways["cities"])
+        if port and not any(piece[n] == sea for n in port[2:])
+    }
+    assert cut <= CUT_OFF, cut - CUT_OFF
+    for start, end in (("Murmansk", "Kara Sea"), ("Rotterdam", "Barents Sea"), ("Boston", "New York")):
+        compile_svg(f'#map(routes: ((legend: "R", places: ("{start}", "{end}"), by: "sea"),))')
