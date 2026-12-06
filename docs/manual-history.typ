@@ -37,8 +37,9 @@ taught by #link(atlas-manual)[notosaurus-atlas's manual], and works the same on 
 
 == Installing
 
-The packages are not on Typst Universe. notosaurus-atlas-history imports notosaurus-atlas at its
-own version: download both archives of a
+The packages are on Typst Universe: importing notosaurus-atlas-history is enough, Typst downloads
+it and notosaurus-atlas, which it imports at its own version. To use them offline, or a release
+not on Typst Universe yet, download both archives of a
 #link("https://github.com/cchabanois/notosaurus-atlas/releases")[release] and unpack each as a
 local package, in `{data-dir}/typst/packages/preview/<name>/<version>/`. On Linux `{data-dir}`
 is `~/.local/share`; #link("https://github.com/typst/packages#local-packages")[Typst's packages]

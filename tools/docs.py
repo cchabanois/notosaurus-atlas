@@ -175,7 +175,8 @@ polar views, insets for far lands.</li>
 the same map with the borders of a past year, 1815 to 1991.</li>
 </ul>
 <h2>Install</h2>
-<p>The packages are not on Typst Universe: download both archives of the
+<p>The packages are on Typst Universe: importing them is enough, Typst downloads them. To use them
+offline, or a release not on Typst Universe yet, download both archives of the
 <a href="{repository}/releases/latest">latest release</a> and unpack each as a local package, in
 <code>{{data-dir}}/typst/packages/preview/&lt;name&gt;/{version}/</code> (on Linux
 <code>~/.local/share/typst/packages/preview/</code>; see
