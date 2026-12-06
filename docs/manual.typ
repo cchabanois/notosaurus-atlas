@@ -730,6 +730,12 @@ language where its name hides nothing.
 default. The map keeps its proportions, so one of them is usually less; the legend and the insets
 come under it.
 
+#parameter("detail") is the least distance between two points of an outline on the page: `1pt` by
+default. A larger one makes a lighter map, its coasts a little smoother: `2pt` keeps a map of
+Canada, its thousands of islands and lakes, under 200 KB in SVG (Notosaurus's figures take it).
+Lakes and lands around smaller than a point across are left out whatever it is: they would not
+be seen.
+
 == Your own defaults
 
 A Typst function has no `set` rule: give the map your settings once with `map.with`, and use

@@ -241,9 +241,9 @@
     if p.len() > 0 { p = cut(p, q => q.at(1) <= fy1, (a, b) => at-y(a, b, fy1)) }
     p
   }
-  // Points as drawn (thin), a point square of the page its cell
+  // Points as drawn (thin), a square of the page `detail` wide its cell (a point by default)
   // (centred on a pole, every coast of the Arctic in the frame: a point and a half)
-  let step = if pole != none { 1.6 } else { 1 }
+  let step = (if pole != none { 1.6 } else { 1 }) * m.at("detail", default: 1pt).abs / 1pt
   let thinned(points) = thin(points.map(q => (px(q.at(0)), py(q.at(1)))), step)
   // A river's lines: the runs of points within the frame (a little beyond), one point past
   let runs(points) = {
@@ -282,8 +282,9 @@
     pieces.filter(p => p.len() >= 2)
   }
   // A ring drawn: `cut` its shape's sides along the 180th meridian (meridian-sides of all its
-  // rings; its own alone by default)
-  let ring(points, fill, stroke, b: none, cut: none) = {
+  // rings; its own alone by default); `least`, the size on the page it is drawn from (a lake, a
+  // land around: one too small to see left out, the figure light; a place asked always drawn)
+  let ring(points, fill, stroke, b: none, cut: none, least: 0pt) = {
     let cut = if cut == none { meridian-sides((points,)) } else { cut }
     let seam(a, b) = seam-side(a, b, cut, sign: if pole == none { none } else { sign })
     let seams = (..points, points.first()).windows(2).filter(((a, b)) => seam(a, b))
@@ -303,7 +304,12 @@
     // crossed by routes, each ring is worked out once, not three times)
     for d in if pole != none { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
       let kept = thinned(clipped(if pole != none { curved(points).map(flat) } else { moved(points, d) }))
-      if kept.len() >= 3 {
+      // (its size on the page, across: a ring smaller than `least` left out)
+      let seen = least == 0pt or kept.len() >= 3 and {
+        let (xs, ys) = (kept.map(p => p.at(0)).sorted(), kept.map(p => p.at(1)).sorted())
+        xs.last() - xs.first() >= least or ys.last() - ys.first() >= least
+      }
+      if kept.len() >= 3 and seen {
         place(polygon(fill: fill, stroke: if seamed { none } else { stroke }, ..kept))
         if cover != none { for side in seams { lines(on-plane(side, d), cover) } }
         if seamed { for piece in unseamed(points, seam) { lines(on-plane(piece, d), stroke) } }

@@ -9,6 +9,11 @@
 // The parallels a map can draw (parallels: true): the equator, the tropics and the polar
 // circles, their latitude (the tropics' and circles' as the Earth's tilt puts them, 23.44°) and
 // their names in the page's languages
+// The least a lake or a land around measures on the page, across, to be drawn: smaller, unseen
+// (a 100 km² lake on a map of the United States 8 cm wide: 0.4 pt), its outline only weight in
+// the figure (a map of the United States, 222 lakes, most of them Canada's, 146 KB)
+#let UNSEEN = 1pt
+
 #let PARALLELS = (
   (at: 0, names: (fr: "Équateur", en: "Equator", de: "Äquator", es: "Ecuador", it: "Equatore", pt: "Equador")),
   (at: 23.44, names: (fr: "Tropique du Cancer", en: "Tropic of Cancer", de: "Wendekreis des Krebses",
@@ -60,13 +65,13 @@
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
       let rings = today.at(code, default: c.r)
       let cut = meridian-sides(rings)
-      for points in rings { ring(points, luma(228), none, b: c.b, cut: cut) }
+      for points in rings { ring(points, luma(228), none, b: c.b, cut: cut, least: UNSEEN) }
     }
   }
   for (code, c) in others.map(code => (code, all.at(code))) {
     let rings = drawn-of(code)
     let cut = meridian-sides(rings)
-    for points in rings { ring(points, luma(228), 0.4pt + luma(160), b: c.b, cut: cut) }
+    for points in rings { ring(points, luma(228), 0.4pt + luma(160), b: c.b, cut: cut, least: UNSEEN) }
     if approximate(code) { dashed(code, luma(228), 0.4pt, luma(160)) }
   }
   for code in shown {
@@ -228,7 +233,9 @@
       let (x0, y0, x1, y1) = lake.b
       let fed = river-ends.any(((x, y)) => x >= x0 - 5 and x <= x1 + 5 and y >= y0 - 5 and y <= y1 + 5)
       for points in lake.r.map(unring) {
-        if fed { ring(points, rgb("#b5d2ec"), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round")) } else { ring(points, water, 0.3pt + luma(160)) }
+        if fed {
+          ring(points, rgb("#b5d2ec"), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round"), least: UNSEEN)
+        } else { ring(points, water, 0.3pt + luma(160), least: UNSEEN) }
       }
     }
   }

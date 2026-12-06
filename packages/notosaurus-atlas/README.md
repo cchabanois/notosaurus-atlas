@@ -200,6 +200,7 @@ place is that place alone: `countries: "France"`.
 | `print` | `"colour"`, `"bw"` | `"bw"`: groups and zones in black patterns, for a page printed in black and white |
 | `icon-set` | `auto` (the map's own 45), `none`, or your function | what draws the points' icons |
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |
+| `detail` | a length (`1pt`) | the least distance between two points of an outline on the page: `1pt` by default; `2pt` a map lighter, its coasts a little smoother (Notosaurus's figures) |
 | `lang` | `auto`, a language's code, `none` | the labels' language: the document's by default |
 
 Your own defaults, once: `#let my-map = map.with(lang: "fr", print: "bw")`.

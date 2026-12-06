@@ -29,7 +29,8 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, hatch: false, shades: none) = context {
+  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, hatch: false, shades: none,
+  detail: 1pt) = context {
   if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
   if north and pole != none {
     panic("a map centred on a pole has no one north (it lies toward the pole, or away from it): north: false")
@@ -68,7 +69,7 @@
   m += frame-extent(m, least)
   if m.moving and pole == none and not m.framed { m += names-room(m, width, height) }
   m += map-projection(m, width, height)
-  m += map-clip(m)
+  m += map-clip(m + (detail: detail))
   m += map-page(m)
   m += map-outlines(m)
   // The names wanted, then placed
@@ -112,7 +113,11 @@
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, print: "colour", icon-set: auto,
-  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none) = {
+  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt) = {
+  // (the least distance between two points of an outline on the page: finer, heavier)
+  if type(detail) != length or detail.em != 0 or detail.abs <= 0pt {
+    panic("detail is a length on the page, the least between two points of an outline: 1pt by default, 2pt lighter (coasts a little smoother), not " + repr(detail))
+  }
   if print not in ("colour", "bw") {
     panic("print is \"colour\" or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
   }
@@ -191,7 +196,8 @@
   }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
-    lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades)
+    lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades,
+    detail: detail)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0

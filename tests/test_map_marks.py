@@ -373,3 +373,18 @@ def test_a_north_arrow_under_the_map_beside_its_scale():
         compile_svg('#map(countries: "Norway", pole: "north", north: true)')
     with pytest.raises(Refused, match=r"north is true .* or false, not .yes."):
         compile_svg('#map(countries: "France", north: "yes")')
+
+
+def test_detail_the_least_distance_between_two_points_of_an_outline():
+    """An outline drawn at 1:10m kept a point for each point of the page: a map of Canada,
+    its thousands of islands and lakes, past what Notosaurus takes in a figure (200 KB). `detail`
+    is that distance (1pt by default): larger, a lighter map; and a lake or a land around smaller
+    than a point across is never drawn (unseen: a map of the United States drew 222 lakes,
+    most of them Canada's, at a point or less)."""
+    usa = '#map(countries: ("United States of America",){})'
+    fine, light = compile_svg(usa.format("")), compile_svg(usa.format(", detail: 2pt"))
+    assert len(light) < 0.7 * len(fine)
+    assert fine.count('fill="#e8f1f8" fill-rule="nonzero" stroke="#a0a0a0"') < 180
+    for wrong in ("0pt", "2", "1em", '"fine"'):
+        with pytest.raises(Refused, match="detail is a length"):
+            compile_svg(usa.format(f", detail: {wrong}"))
