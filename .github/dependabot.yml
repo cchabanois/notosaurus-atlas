@@ -1,0 +1,25 @@
+# Dependencies kept up to date: a pull request a week for each kind, grouped (the actions pinned
+# by their SHA, the build's and the tests' Python packages, the live demo's npm packages)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /tools/demo
+    schedule:
+      interval: weekly
+    groups:
+      demo:
+        patterns: ["*"]
