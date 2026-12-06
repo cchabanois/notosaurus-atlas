@@ -1,5 +1,5 @@
 // The Nile: from Lake Victoria to the Mediterranean
-#import "@preview/notosaurus-atlas:0.24.0": map
+#import "@preview/notosaurus-atlas:0.25.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(

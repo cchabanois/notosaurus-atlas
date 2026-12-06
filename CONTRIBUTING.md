@@ -102,11 +102,13 @@ draft GitHub release ready for the packages' version: both archives built from `
 release `sources`, no server asked), checked to hold the commit's own files, tested, the manuals
 compiled, the four attached with their sha256 in the notes, downloaded back and compared
 (`tools/release.sh --draft`). The notes begin with the version's section of
-[CHANGELOG.md](CHANGELOG.md), kept by hand: write it before the release (`tools/changelog_section.py`;
-no section, no draft, and `tests/test_changelog.py` fails). To release: raise `version` in both
-`typst.toml` (and the version the history's `internal.typ` imports, the examples', the manuals' and
-the READMEs' imports) in a pull request, with its changelog section; once it is merged and the draft
-made, publish the draft on GitHub, which tags `v<version>` at that commit. Once a version is published, nothing is drafted until it is raised.
+[CHANGELOG.md](CHANGELOG.md), kept by hand (`tools/changelog_section.py`): a draft without one
+says it is still to be written; a release without one stops. The version is raised as soon as the
+last one is published: `version` in both `typst.toml` (and the version the history's
+`internal.typ` imports, the examples', the manuals' and the READMEs' imports) in a pull request, so
+that a draft of the next one is kept after every merge. To release: write the version's section
+of the changelog in a pull request; once it is merged and the draft made again, publish the draft on
+GitHub, which tags `v<version>` at that commit.
 
 The same by hand, from a clean checkout as origin has it, gh signed in (`--rc <n>`: a
 pre-release of a branch, `v<version>-rc.<n>`, published at once: rare, pull requests building
