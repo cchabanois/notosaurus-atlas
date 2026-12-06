@@ -24,7 +24,7 @@ A country, its cities, its rivers and its mountains:
 ![France with eight cities, four rivers and its mountains](examples/france.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.24.0": map
+#import "@preview/notosaurus-atlas:0.25.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
@@ -93,7 +93,7 @@ largest, these are the UN's World Urbanization Prospects (2007 revision) estimat
 others, LandScan-derived. A name cities of several countries share is refused: write the one
 meant with its country, `population("Hyderabad, PK")`, and the map draws that city. Import it
 with the map:
-`#import "@preview/notosaurus-atlas:0.24.0": map, population`.
+`#import "@preview/notosaurus-atlas:0.25.0": map, population`.
 
 A country's far lands, each in an inset:
 
@@ -156,14 +156,14 @@ atlas knows (Königsberg, Bombay), is kept as written. `lang: "de"` forces a lan
 
 ## Quick start
 
-The package is not on Typst Universe yet. Download `notosaurus-atlas-0.24.0.tar.gz` from the
+The package is not on Typst Universe yet. Download `notosaurus-atlas-0.25.0.tar.gz` from the
 [releases](https://github.com/cchabanois/notosaurus-atlas/releases) and unpack it as a local package
-in `{data-dir}/typst/packages/preview/notosaurus-atlas/0.24.0/`. On Linux, `{data-dir}` is
+in `{data-dir}/typst/packages/preview/notosaurus-atlas/0.25.0/`. On Linux, `{data-dir}` is
 `~/.local/share`. [Typst's local packages](https://github.com/typst/packages#local-packages)
 gives it for other systems. Then:
 
 ```typ
-#import "@preview/notosaurus-atlas:0.24.0": map
+#import "@preview/notosaurus-atlas:0.25.0": map
 
 #map(countries: "Spain", cities: ("Madrid", "Barcelona", "Seville"))
 ```

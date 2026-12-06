@@ -14,7 +14,7 @@ const params = [
   { names: ["flows"], takes: "`(from: …, to: …, legend: …)`, an end of several places `(places: (…), name: \"…\")`", draws: "curved arrows" },
   { names: ["icon-set"], takes: "`auto`, `none`, or your function", draws: "the points' icons" },
 ];
-const code = `#import "@preview/notosaurus-atlas:0.24.0": map
+const code = `#import "@preview/notosaurus-atlas:0.25.0": map
 // map(pole: none) in a comment
 #map(
   countries: ("France", "Spain"),
