@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📖 The manual
+    url: https://cchabanois.github.io/notosaurus-atlas/manual.pdf
+    about: Every parameter, with examples.
+  - name: 🎮 The live demo
+    url: https://cchabanois.github.io/notosaurus-atlas/demo.html
+    about: Try a map in your browser before reporting it.

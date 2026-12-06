@@ -1,0 +1,40 @@
+name: 🗺️ A map drawn wrong
+description: A map refused, or drawn not as it should be (a name over another, a border, a frame, a route…).
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! The map's code is what helps most: with it, the map can be drawn again exactly.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version in your `#import` (`@preview/notosaurus-atlas:…` or `notosaurus-atlas-history:…`).
+      placeholder: "0.24.0"
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The map's code
+      description: "The `#map(…)` call, with its `#import` and `#set text(lang: …)` if any."
+      render: typst
+      placeholder: |
+        #import "@preview/notosaurus-atlas:0.24.0": map
+        #map(countries: ("France",), cities: ("Paris", "Lyon"))
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong
+      description: What you see (a screenshot helps), and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: typst
+    attributes:
+      label: Typst
+      description: "Where you compile: the web app, the CLI (`typst --version`), Notosaurus, the live demo…"
+      placeholder: "typst 0.15.2"
