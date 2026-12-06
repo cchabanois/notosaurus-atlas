@@ -17,6 +17,16 @@ The [manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf) teaches e
 and the [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html) shows every example
 with its code.
 
+## Quick start
+
+Import the map function and draw a map from names:
+
+```typ
+#import "@preview/notosaurus-atlas:0.25.1": map
+
+#map(countries: "Spain", cities: ("Madrid", "Barcelona", "Seville"))
+```
+
 ## Examples
 
 A country, its cities, its rivers and its mountains:
@@ -129,7 +139,7 @@ One map by codes, its names written in the document's language (here French, the
 
 ![The same map in French and in German](examples/two-languages.png)
 
-The [examples folder](examples/) has more: regions, flows, a polar view, names in German.
+The [examples folder](https://github.com/cchabanois/notosaurus-atlas/tree/v0.25.1/packages/notosaurus-atlas/examples) has more: regions, flows, a polar view, names in German.
 
 ## Naming places safely
 
@@ -153,20 +163,6 @@ French, English, German, Spanish, Italian and Portuguese: a code, or a name in a
 becomes the place's name in the document's; a name in its language already, or a former name the
 atlas knows (Königsberg, Bombay), is kept as written. `lang: "de"` forces a language;
 `lang: none`, or a document in another language, writes names as given.
-
-## Quick start
-
-The package is not on Typst Universe yet. Download `notosaurus-atlas-0.25.1.tar.gz` from the
-[releases](https://github.com/cchabanois/notosaurus-atlas/releases) and unpack it as a local package
-in `{data-dir}/typst/packages/preview/notosaurus-atlas/0.25.1/`. On Linux, `{data-dir}` is
-`~/.local/share`. [Typst's local packages](https://github.com/typst/packages#local-packages)
-gives it for other systems. Then:
-
-```typ
-#import "@preview/notosaurus-atlas:0.25.1": map
-
-#map(countries: "Spain", cities: ("Madrid", "Barcelona", "Seville"))
-```
 
 ## Parameters
 
@@ -206,7 +202,7 @@ place is that place alone: `countries: "France"`.
 Your own defaults, once: `#let my-map = map.with(lang: "fr", print: "bw")`.
 
 A map of a past year (`year: 1914`) is drawn by
-[notosaurus-atlas-history](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas-history),
+[notosaurus-atlas-history](https://github.com/cchabanois/notosaurus-atlas/tree/v0.25.1/packages/notosaurus-atlas-history),
 whose `map` is this one with the borders of that year.
 
 ## Data and licences

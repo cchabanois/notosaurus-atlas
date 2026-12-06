@@ -53,7 +53,8 @@ what it has nearest (@refusals), so that the next try is right.
 
 == Installing
 
-The packages are not on Typst Universe. Download both archives of a
+The packages are on Typst Universe: importing them is enough, Typst downloads them. To use them
+offline, or a release not on Typst Universe yet, download both archives of a
 #link("https://github.com/cchabanois/notosaurus-atlas/releases")[release] and unpack each as a
 local package, in `{data-dir}/typst/packages/preview/<name>/<version>/`. On Linux `{data-dir}`
 is `~/.local/share`; #link("https://github.com/typst/packages#local-packages")[Typst's packages]
