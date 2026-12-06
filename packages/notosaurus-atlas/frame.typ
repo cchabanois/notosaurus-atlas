@@ -216,35 +216,46 @@
 // What outlines are drawn with: cut to the frame, a little beyond (fx0, fx1, fy0, fy1; clipped,
 // runs), thinned, seen a turn east or west too (spans, moved), drawn (ring)
 #let map-clip(m) = {
-  let (pole, s, sign, flat, curved, cy, h, left, right, px, py, moving, ..) = m
+  let (pole, s, sign, flat, curved, cx, cy, w, h, k, unit, left, right, px, py, moving, ..) = m
   // A ring cut to the frame, a little beyond (Sutherland-Hodgman): what isn't seen isn't
   // drawn, the figure stays light
   let (fx0, fx1) = (left - (right - left) * 0.05, right + (right - left) * 0.05)
   let (fy0, fy1) = (cy - h * 0.55, cy + h * 0.55)
-  let cut(points, keep, cross) = {
+  let at-x(a, b, x) = (x, a.at(1) + (b.at(1) - a.at(1)) * (x - a.at(0)) / (b.at(0) - a.at(0)))
+  let at-y(a, b, y) = (a.at(0) + (b.at(0) - a.at(0)) * (y - a.at(1)) / (b.at(1) - a.at(1)), y)
+  // (a side of the frame: its axis, 0 x or 1 y, its bound, the side kept, low or high; the test
+  // written in the loop, never a function called a point: Typst keeps some 300 bytes for each
+  // call, a map's tens of thousands of points hundreds of megabytes)
+  let cut(points, axis, bound, low) = {
     let out = ()
     for (i, b) in points.enumerate() {
       let a = points.at(i - 1)
-      if keep(b) {
-        if not keep(a) { out.push(cross(a, b)) }
+      let (va, vb) = (a.at(axis), b.at(axis))
+      let (in-a, in-b) = if low { (va >= bound, vb >= bound) } else { (va <= bound, vb <= bound) }
+      if in-b {
+        if not in-a { out.push(if axis == 0 { at-x(a, b, bound) } else { at-y(a, b, bound) }) }
         out.push(b)
-      } else if keep(a) { out.push(cross(a, b)) }
+      } else if in-a { out.push(if axis == 0 { at-x(a, b, bound) } else { at-y(a, b, bound) }) }
     }
     out
   }
-  let at-x(a, b, x) = (x, a.at(1) + (b.at(1) - a.at(1)) * (x - a.at(0)) / (b.at(0) - a.at(0)))
-  let at-y(a, b, y) = (a.at(0) + (b.at(0) - a.at(0)) * (y - a.at(1)) / (b.at(1) - a.at(1)), y)
   let clipped(points) = {
-    let p = cut(points, q => q.at(0) >= fx0, (a, b) => at-x(a, b, fx0))
-    if p.len() > 0 { p = cut(p, q => q.at(0) <= fx1, (a, b) => at-x(a, b, fx1)) }
-    if p.len() > 0 { p = cut(p, q => q.at(1) >= fy0, (a, b) => at-y(a, b, fy0)) }
-    if p.len() > 0 { p = cut(p, q => q.at(1) <= fy1, (a, b) => at-y(a, b, fy1)) }
+    let p = cut(points, 0, fx0, true)
+    if p.len() > 0 { p = cut(p, 0, fx1, false) }
+    if p.len() > 0 { p = cut(p, 1, fy0, true) }
+    if p.len() > 0 { p = cut(p, 1, fy1, false) }
     p
   }
   // Points as drawn (thin), a square of the page `detail` wide its cell (a point by default)
   // (centred on a pole, every coast of the Arctic in the frame: a point and a half)
   let step = (if pole != none { 1.6 } else { 1 }) * m.at("detail", default: 1pt).abs / 1pt
-  let thinned(points) = thin(points.map(q => (px(q.at(0)), py(q.at(1)))), step)
+  // (px and py written in the loop, as the projection writes them: no call a point)
+  let (x0, y0) = (cx - w / 2, cy + h / 2)
+  let thinned(points) = {
+    let on-page = ()
+    for q in points { on-page.push(((q.at(0) * k - x0) * unit, (y0 - q.at(1)) * unit)) }
+    thin(on-page, step)
+  }
   // A river's lines: the runs of points within the frame (a little beyond), one point past
   let runs(points) = {
     let out = ()
@@ -268,7 +279,11 @@
   let full = 360 * s
   // (and on a frame across the 180th meridian: what lies beyond it drawn there, Fiji's east)
   let spans = if pole == none and (moving or left < -180 * s or right > 180 * s) { (0, full, -full) } else { (0,) }
-  let moved(points, d) = if d == 0 { points } else { points.map(((x, y)) => (x + d, y)) }
+  let moved(points, d) = if d == 0 { points } else {
+    let out = ()
+    for (x, y) in points { out.push((x + d, y)) }
+    out
+  }
   // (its sides but the seams, as lines: each run from one seam to the next)
   let unseamed(points, seam) = {
     let pieces = ((points.first(),),)
@@ -287,7 +302,15 @@
   let ring(points, fill, stroke, b: none, cut: none, least: 0pt) = {
     let cut = if cut == none { meridian-sides((points,)) } else { cut }
     let seam(a, b) = seam-side(a, b, cut, sign: if pole == none { none } else { sign })
-    let seams = (..points, points.first()).windows(2).filter(((a, b)) => seam(a, b))
+    // (a side on the meridian, or any on a map centred on a pole, asked whether a seam: the
+    // test in the loop, no call a side)
+    let seams = ()
+    let (edge, near, n) = (180 * s, 0.01 * s, points.len())
+    for i in range(n) {
+      let (a, b) = (points.at(i), points.at(calc.rem(i + 1, n)))
+      let both = calc.abs(calc.abs(a.at(0)) - edge) <= near and calc.abs(calc.abs(b.at(0)) - edge) <= near
+      if (pole != none or both) and seam(a, b) { seams.push((a, b)) }
+    }
     let seamed = stroke != none and seams.len() > 0
     let lines(runs-of, stroke) = for run in runs-of {
       let line = thinned(run)

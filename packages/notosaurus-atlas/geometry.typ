@@ -22,9 +22,21 @@
 // A shape's sides along the 180th meridian, in all its rings: their latitudes (lowest first)
 #let on-meridian(x) = calc.abs(calc.abs(x) - 180 * atlas.scale) <= 0.01 * atlas.scale
 
-#let meridian-sides(rings) = rings.map(points => (..points, points.first()).windows(2)
-  .filter(((a, b)) => on-meridian(a.at(0)) and on-meridian(b.at(0)) and a.at(1) != b.at(1))
-  .map(((a, b)) => (calc.min(a.at(1), b.at(1)), calc.max(a.at(1), b.at(1))))).join(default: ())
+#let meridian-sides(rings) = {
+  // (on-meridian written in the loop: no call a side, each kept by Typst)
+  let (edge, near) = (180 * atlas.scale, 0.01 * atlas.scale)
+  let out = ()
+  for points in rings {
+    let n = points.len()
+    for i in range(n) {
+      let (a, b) = (points.at(i), points.at(calc.rem(i + 1, n)))
+      if calc.abs(calc.abs(a.at(0)) - edge) <= near and calc.abs(calc.abs(b.at(0)) - edge) <= near and a.at(1) != b.at(1) {
+        out.push((calc.min(a.at(1), b.at(1)), calc.max(a.at(1), b.at(1))))
+      }
+    }
+  }
+  out
+}
 
 // A ring's side that is a seam: where Natural Earth cuts a shape along the 180th meridian, a
 // side on it beside another of the same shape's (`cut`: its meridian-sides), the other half

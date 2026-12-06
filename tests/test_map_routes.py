@@ -319,3 +319,37 @@ def test_a_flows_end_of_several_places_and_the_region_they_make():
         compile_svg('#map(flows: ((from: "India", to: (places: ("Kuwait",), region: "G")),))')
     with pytest.raises(Refused, match='not "kind"'):
         compile_svg('#map(flows: ((from: "India", to: "Kuwait", kind: "Oil"),))')
+
+
+def test_a_heavy_map_drawn_within_a_figures_memory():
+    """Notosaurus compiles a figure with 1 GB of address space at most: a map of the United
+    States with three flows across the world took 830 MB at 1:10m, past it with the threads'
+    reserve. Each point of an outline passed through a function of its own (`.map(q => …)`,
+    `windows(2).filter(…)`), and Typst keeps some 300 bytes for each such call: tens of
+    thousands of points, hundreds of megabytes. Written as loops, the same map in 180 MB: its
+    peak, measured in a process of its own, kept under 300 MB (a regression to twice as much
+    caught, not only one past Notosaurus's limit), and within that limit."""
+    import subprocess
+    import sys
+
+    if not sys.platform.startswith("linux"):
+        pytest.skip("a process's own peak, /proc/self/status's VmHWM: Linux's (CI's)")
+    atlas_folder()  # (the atlas built, here: else skipped as every map's test, ATLAS_QUICK's job)
+    flows = ", ".join(
+        f'(from: "United States of America", to: "{to}", legend: "F")'
+        for to in ("Europe", "East Asia", "Latin America")
+    )
+    point = '(at: "New York", icon: "harbor", legend: "P")'
+    body = f'#map(countries: ("United States of America",), points: ({point},), flows: ({flows},))'
+    script = (
+        "import resource, sys\n"
+        "resource.setrlimit(resource.RLIMIT_AS, (1024 ** 3, 1024 ** 3))\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
+        "from atlas_typst import compile_svg\n"
+        f"compile_svg({body!r})\n"
+        # (its own peak, VmHWM: ru_maxrss keeps the parent's at the fork, pytest's hundreds of MB)
+        "print([int(l.split()[1]) // 1024 for l in open('/proc/self/status') if l.startswith('VmHWM')][0])\n"
+    )
+    run = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=300)
+    assert run.returncode == 0, run.stderr[-500:]
+    assert int(run.stdout.split()[-1]) < 300, f"{run.stdout.split()[-1]} MB at its peak"
