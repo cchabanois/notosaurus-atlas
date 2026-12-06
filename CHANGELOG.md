@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to notosaurus-atlas and notosaurus-atlas-history (one version for both). The
+format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Updated by hand before
+each release: a release's notes on GitHub are its section here (`tools/changelog_section.py`).
+Versions up to 0.21.0: their release notes on GitHub.
+
+## [0.24.0]
+
+### Added
+
+- `locator: true`, a small map of where the map lies; `scale: true`, a scale bar; `parallels: true`, the equator, the tropics and the polar circles; `north: true`, a north arrow.
+- `shades`: a choropleth, each country's or region's value in its class's shade.
+- `cities: (largest: 5)`: the map's countries' most populated cities.
+- Maps for exercises: places marked by numbers or letters in place of their names (`labels: "numbers"`), or drawn without their name (`(name: "…", label: false)`).
+- Shapes of one's own: a zone's or a line's GeoJSON (`shape: json("….geojson")`).
+- A group's, a zone's, a route's or a flow's colour asked by its name (`colour: "blue"`).
+- `print: "bw"`: groups and zones in black patterns, for a page printed in black and white.
+- A past state whose borders are approximate drawn dashed, its legend saying so.
+- Decolonisation year by year: nine past years more, from 1948 to 1976; France's borders from 1815 to 1925 and its colonial empire from 1900 to 1963.
+- Alaska and Hawaii in insets under the United States.
+- A manual for each package, attached to each release.
+- A live demo on the site (Typst in the browser, a map drawn as one types, its parameters' help and completion), and a gallery of maps by region of the world.
+
+### Changed
+
+- **The map's parameters reviewed** before a first release: `legend` for what a group, a zone, a route or a flow says; `points` (a place, its name, its icon, its legend); `circles`; `labels` for every kind's names; a flow's end of several places; `icon-set`. Maps written for 0.21.0 need these names.
+- The countries at 1:10m (finer coasts and borders, at the scale of the regions, lakes and rivers); a border two countries share drawn once.
+- A name drawn with a halo, legible over a border, the region's colour kept around it.
+- The countries as the UN recognises them (Crimea, Western Sahara, the Golan, East Jerusalem), and their capitals as Wikidata gives them.
+- Names placed where they fit: a relief's, a river's or a sea's name that finds no room left out rather than laid over another; names across the 180th meridian on their larger part's side.
+- Rivers drawn whole through their lakes and reservoirs (a reservoir drawn only from its year on a past map), more rivers named in the six languages, North America's and Australia's rivers, those that run only in the rains dashed.
+- The packages much lighter: their data in CBOR, the past's outlines shared across years, a border two outlines share stored once (some 10 MB unpacked for both, from some 28).
+- notosaurus-atlas-history under `MIT AND CC0-1.0` (OpenHistoricalMap's borders of a licence of their own credited: CC BY 4.0, CC BY-IGO): no more GPL-3.0 data.
+
+### Fixed
+
+- Corsica and Sardinia apart on every past map: a past state's coast is today's, not its waters.
+- A past state's exclaves kept (Schwarzburg-Rudolstadt's Frankenhausen in 1815, Liechtenstein, Belgium's Baarle-Hertog), never left as land of no one.
+- Shapes across the 180th meridian drawn in one piece.
+- A country by the sea only when its own land has a coast; a past state by the sea is a sea route's place.
+- A dominion no empire's after the year it left it.
+- A city asked twice drawn once; `population()` and the map take the same city.
+- "RU" is Russia; a lake found as a lesson writes it ("lac Tchad").

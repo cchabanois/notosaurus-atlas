@@ -194,10 +194,12 @@ Releases are made by CI. After every merge on `main`, `.github/workflows/draft-r
 draft GitHub release ready for the packages' version: both archives built from `main` (from the
 release `sources`, no server asked), checked to hold the commit's own files, tested, the manuals
 compiled, the four attached with their sha256 in the notes, downloaded back and compared
-(`tools/release.sh --draft`). To release: raise `version` in both `typst.toml` (and the version
-the history's `internal.typ` imports, the examples', the manuals' and the READMEs' imports) in a pull
-request; once it is merged and the draft made, publish the draft on GitHub, which tags
-`v<version>` at that commit. Once a version is published, nothing is drafted until it is raised.
+(`tools/release.sh --draft`). The notes begin with the version's section of
+[CHANGELOG.md](CHANGELOG.md), kept by hand: write it before the release (`tools/changelog_section.py`;
+no section, no draft, and `tests/test_changelog.py` fails). To release: raise `version` in both
+`typst.toml` (and the version the history's `internal.typ` imports, the examples', the manuals' and
+the READMEs' imports) in a pull request, with its changelog section; once it is merged and the draft
+made, publish the draft on GitHub, which tags `v<version>` at that commit. Once a version is published, nothing is drafted until it is raised.
 
 The same by hand, from a clean checkout as origin has it, gh signed in (`--rc <n>`: a
 pre-release of a branch, `v<version>-rc.<n>`, published at once: rare, pull requests building

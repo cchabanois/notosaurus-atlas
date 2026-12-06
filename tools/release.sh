@@ -101,7 +101,12 @@ ATLAS_DIST=$dist "$python" tools/docs.py manual notosaurus-atlas-history "$past_
 sums=$(cd "$dist" && sha256sum "notosaurus-atlas-$version.tar.gz" "notosaurus-atlas-history-$version.tar.gz" \
   "notosaurus-atlas-manual-$version.pdf" "notosaurus-atlas-history-manual-$version.pdf")
 title="notosaurus-atlas $version${rc:+ (release candidate $rc)}"
-notes="The Typst packages notosaurus-atlas $version (today's maps) and notosaurus-atlas-history $version (maps of a past year): unpack each in a packages folder as preview/<name>/$version/. The manuals: notosaurus-atlas-manual-$version.pdf and notosaurus-atlas-history-manual-$version.pdf.
+# (what changed: the version's section of CHANGELOG.md, written by hand before the release; none,
+# the release stops here)
+changes=$("$python" tools/changelog_section.py "$version")
+notes="$changes
+
+The Typst packages notosaurus-atlas $version (today's maps) and notosaurus-atlas-history $version (maps of a past year): unpack each in a packages folder as preview/<name>/$version/. The manuals: notosaurus-atlas-manual-$version.pdf and notosaurus-atlas-history-manual-$version.pdf.
 
 sha256:
 \`\`\`
