@@ -326,10 +326,14 @@ def test_a_heavy_map_drawn_within_a_figures_memory():
     States with three flows across the world took 830 MB at 1:10m, past it with the threads'
     reserve. Each point of an outline passed through a function of its own (`.map(q => …)`,
     `windows(2).filter(…)`), and Typst keeps some 300 bytes for each such call: tens of
-    thousands of points, hundreds of megabytes. Written as loops, the same map in a third."""
+    thousands of points, hundreds of megabytes. Written as loops, the same map in 180 MB: its
+    peak, measured in a process of its own, kept under 300 MB (a regression to twice as much
+    caught, not only one past Notosaurus's limit), and within that limit."""
     import subprocess
     import sys
 
+    if not sys.platform.startswith("linux"):
+        pytest.skip("ru_maxrss in kilobytes: Linux's (CI's)")
     flows = ", ".join(
         f'(from: "United States of America", to: "{to}", legend: "F")'
         for to in ("Europe", "East Asia", "Latin America")
@@ -342,6 +346,8 @@ def test_a_heavy_map_drawn_within_a_figures_memory():
         f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
         "from atlas_typst import compile_svg\n"
         f"compile_svg({body!r})\n"
+        "print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)\n"
     )
     run = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=300)
     assert run.returncode == 0, run.stderr[-500:]
+    assert int(run.stdout.split()[-1]) < 300, f"{run.stdout.split()[-1]} MB at its peak"
