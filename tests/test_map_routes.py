@@ -373,16 +373,11 @@ def _sea_pieces(ways: dict) -> list[int]:
 
 
 # The ports the sea ways leave off the open sea (test_the_open_seas_are_one_sea_every_port_on_it):
-# up a river's mouth or in a lagoon whose outlet's bends their nodes don't see round, by outlet
+# at the far end of a lagoon whose outlet (a kilometre wide) no node sees through, and the open
+# sea's nodes beyond SEA_PORT and SEA_OFF (open_ports: the others' ports taken on the open sea)
 CUT_OFF = {
-    *("Porto Alegre", "Canoas", "Novo Hamburgo", "Caxias do Sul", "Pelotas", "Rio Grande"),  # Lagoa dos Patos
-    *("Lagos", "Ibadan", "Abeokuta", "Ijebu Ode"),  # Lagos Lagoon
-    *("Leeds", "Sheffield", "Nottingham", "York"),  # the Humber
-    *("Foshan", "Zhaoqing"),  # the Pearl River
-    *("Linhai", "Huangyan"),  # Taizhou's river
-    *("Paysandú", "Mercedes"),  # the Uruguay River
-    *("Divo", "Cienfuegos", "Puerto Lempira", "Kilinochchi", "Los Mochis", "Skien", "Leikanger"),
-    *("Curitiba", "Kaolack", "Chanthaburi"),
+    *("Porto Alegre", "Canoas", "Novo Hamburgo", "Caxias do Sul"),  # the Lagoa dos Patos's far end
+    *("Ibadan", "Abeokuta"),  # inland, behind Lagos's lagoon
 }
 
 

@@ -96,7 +96,8 @@ def seaways(world: dict, marine: list, relief: list, points: dict, *layers: dict
     # A past year's states: the nodes off their coasts, as today's countries' (a sea route from
     # France in 1914); none for a state with no coast (Switzerland)
     past = {str(layer["year"]): state_ways(layer, sea, ways) for layer in layers}
-    cities = ports(sea, ways, [(c["x"] / SCALE, c["y"] / SCALE) for c in world["cities"]])
+    places = [(c["x"] / SCALE, c["y"] / SCALE) for c in world["cities"]]
+    cities = open_ports(ports(sea, ways, places), places, ways, adjacent)
     waters_nodes = water_ways(marine, water_areas, ways)
     reliefs_nodes = [by(sea, ways, land_of(r["r"]))[0] if r["c"] == "land" else [] for r in relief]
     capes = cape_ways(points, sea, ways)
@@ -408,6 +409,48 @@ def ports(sea: SeaLand, ways: SeaNodes, places: list) -> list:
             seen = [int(j) for j in np.argsort(d)[:3] if d[j] <= SEA_PORT]
         out.append([*a, *seen] if seen else None)
     return out
+
+
+def open_ports(found: list, places: list, ways: SeaNodes, adjacent: list) -> list:
+    """Ports on the open sea: one whose nodes lie only in a basin the open sea's don't reach (a
+    lagoon, a river's mouth narrower than the nodes see through: Lagos's, Porto Alegre's on the
+    Lagoa dos Patos, Leeds's on the Humber, at 1:10m) taken on the open sea instead, at its node
+    nearest the place: a coast within SEA_PORT, its nodes SEA_OFF off it, as 0.22's were at 1:50m
+    (such a basin land, the port off the outer coast); none that near: left as it was."""
+    piece = np.array(sea_pieces(adjacent))
+    sea = np.bincount(piece).argmax()
+    open_nodes = np.flatnonzero(piece == sea)
+    out = []
+    for (x, y), found_port in zip(places, found, strict=True):
+        if found_port is None or any(piece[n] == sea for n in found_port[2:]):
+            out.append(found_port)
+            continue
+        xy = ways.xy[open_nodes]
+        d = np.hypot(_east(xy[:, 0] - x) * math.cos(math.radians(y)), xy[:, 1] - y)
+        j = int(np.argmin(d))
+        if d[j] > SEA_PORT + SEA_OFF:
+            out.append(found_port)
+            continue
+        node = int(open_nodes[j])
+        out.append([round(ways.xy[node, 0] * SCALE), round(ways.xy[node, 1] * SCALE), node])
+    return out
+
+
+def sea_pieces(adjacent: list) -> list[int]:
+    """Each node's piece of the sea ways (its connected component, joined passages included):
+    the same number, the same sea."""
+    piece = [-1] * len(adjacent)
+    for start in range(len(piece)):
+        if piece[start] >= 0:
+            continue
+        piece[start], todo = start, [start]
+        while todo:
+            node = todo.pop()
+            for other in adjacent[node][0::2]:
+                if piece[other] < 0:
+                    piece[other] = start
+                    todo.append(other)
+    return piece
 
 
 def by(sea: SeaLand, ways: SeaNodes, area) -> tuple[list[int], list | None]:
