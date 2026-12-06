@@ -334,6 +334,7 @@ def test_a_heavy_map_drawn_within_a_figures_memory():
 
     if not sys.platform.startswith("linux"):
         pytest.skip("a process's own peak, /proc/self/status's VmHWM: Linux's (CI's)")
+    atlas_folder()  # (the atlas built, here: else skipped as every map's test, ATLAS_QUICK's job)
     flows = ", ".join(
         f'(from: "United States of America", to: "{to}", legend: "F")'
         for to in ("Europe", "East Asia", "Latin America")
