@@ -1,5 +1,5 @@
 // The Caribbean: its islands and its seas
-#import "@preview/notosaurus-atlas:0.25.0": map
+#import "@preview/notosaurus-atlas:0.25.1": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(

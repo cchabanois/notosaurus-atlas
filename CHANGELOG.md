@@ -5,6 +5,12 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Updated
 each release: a release's notes on GitHub are its section here (`tools/changelog_section.py`).
 Versions up to 0.21.0: their release notes on GitHub.
 
+## [0.25.1]
+
+### Changed
+
+- The packages' descriptions, as Typst Universe lists them: "Draw maps of countries, cities and seas from their names." and "Draw maps with the borders of any year from 1815 to 1991."
+
 ## [0.25.0]
 
 ### Added
