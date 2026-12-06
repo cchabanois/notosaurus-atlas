@@ -319,3 +319,29 @@ def test_a_flows_end_of_several_places_and_the_region_they_make():
         compile_svg('#map(flows: ((from: "India", to: (places: ("Kuwait",), region: "G")),))')
     with pytest.raises(Refused, match='not "kind"'):
         compile_svg('#map(flows: ((from: "India", to: "Kuwait", kind: "Oil"),))')
+
+
+def test_a_heavy_map_drawn_within_a_figures_memory():
+    """Notosaurus compiles a figure with 1 GB of address space at most: a map of the United
+    States with three flows across the world took 830 MB at 1:10m, past it with the threads'
+    reserve. Each point of an outline passed through a function of its own (`.map(q => …)`,
+    `windows(2).filter(…)`), and Typst keeps some 300 bytes for each such call: tens of
+    thousands of points, hundreds of megabytes. Written as loops, the same map in a third."""
+    import subprocess
+    import sys
+
+    flows = ", ".join(
+        f'(from: "United States of America", to: "{to}", legend: "F")'
+        for to in ("Europe", "East Asia", "Latin America")
+    )
+    point = '(at: "New York", icon: "harbor", legend: "P")'
+    body = f'#map(countries: ("United States of America",), points: ({point},), flows: ({flows},))'
+    script = (
+        "import resource, sys\n"
+        "resource.setrlimit(resource.RLIMIT_AS, (1024 ** 3, 1024 ** 3))\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
+        "from atlas_typst import compile_svg\n"
+        f"compile_svg({body!r})\n"
+    )
+    run = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=300)
+    assert run.returncode == 0, run.stderr[-500:]
