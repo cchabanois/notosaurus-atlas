@@ -333,7 +333,7 @@ def test_a_heavy_map_drawn_within_a_figures_memory():
     import sys
 
     if not sys.platform.startswith("linux"):
-        pytest.skip("ru_maxrss in kilobytes: Linux's (CI's)")
+        pytest.skip("a process's own peak, /proc/self/status's VmHWM: Linux's (CI's)")
     flows = ", ".join(
         f'(from: "United States of America", to: "{to}", legend: "F")'
         for to in ("Europe", "East Asia", "Latin America")
@@ -346,7 +346,8 @@ def test_a_heavy_map_drawn_within_a_figures_memory():
         f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
         "from atlas_typst import compile_svg\n"
         f"compile_svg({body!r})\n"
-        "print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)\n"
+        # (its own peak, VmHWM: ru_maxrss keeps the parent's at the fork, pytest's hundreds of MB)
+        "print([int(l.split()[1]) // 1024 for l in open('/proc/self/status') if l.startswith('VmHWM')][0])\n"
     )
     run = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=300)
     assert run.returncode == 0, run.stderr[-500:]
