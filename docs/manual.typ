@@ -736,6 +736,22 @@ Canada, its thousands of islands and lakes, under 200 KB in SVG (Notosaurus's fi
 Lakes and lands around smaller than a point across are left out whatever it is: they would not
 be seen.
 
+France at the default `1pt` and at `4pt`: 56 KB and 23 KB in SVG, its coasts as one sees them at
+this size.
+
+#example(```typ
+#grid(
+  columns: 2,
+  gutter: 1em,
+  map(countries: "France", width: 3.5cm),
+  map(
+    countries: "France",
+    width: 3.5cm,
+    detail: 4pt,
+  ),
+)
+```)
+
 == Your own defaults
 
 A Typst function has no `set` rule: give the map your settings once with `map.with`, and use
