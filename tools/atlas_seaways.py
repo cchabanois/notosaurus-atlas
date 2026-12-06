@@ -20,6 +20,8 @@ SEA_ISLAND = 0.05  # square degrees: a smaller island is no obstacle (a route ma
 SEA_OFF = 0.25  # degrees: a node this far off a coast's corner, in the middle of a channel narrower
 SEA_CORNERS = 0.1  # degrees: the coasts simplified this much, their corners kept as nodes
 SEA_GRID = 8  # degrees between the open sea's nodes
+SEA_CELL = 0.3  # degrees: a cell of the nodes off the coasts and over the open sea (one a cell)
+SEA_CHANNEL_CELL = 0.08  # degrees: a cell of the channels' nodes
 SEA_CONES = 12  # directions a node is joined in: the nearest it sees in each
 SEA_SEEN = 10  # nodes tried in each direction, the nearest first
 SEA_PORT = 1  # degrees: a city this near a coast is a port, a country's or an island's nodes this near it
@@ -263,15 +265,11 @@ def sea_nodes(sea: SeaLand, obstacles: list, marine: list, water_areas: list) ->
         grid += [(-180 + i * step, y) for i in range(math.ceil(360 / step))]
     open_sea = shapely.distance(sea.wrapped, shapely.points(grid)) > 1
     found += [(x, y, False) for (x, y), k in zip(grid, open_sea, strict=True) if k]
-    # One node a cell, smaller in the channels; where ways.cbor keeps it (to its hundredth of a
-    # degree: what is seen from there is seen from where it is drawn), off the land still
-    nodes, seen = [], set()
-    for x, y, narrow in found:
-        cell = 0.08 if narrow else 0.3
-        key = (narrow, round(_east(x) / cell), round(y / cell))
-        if key not in seen:
-            seen.add(key)
-            nodes.append((round(_east(x) * SCALE) / SCALE, round(y * SCALE) / SCALE))
+    # One node a cell, smaller in the channels, among those that see each other (a fjord's
+    # bend: a node on each side of it, else neither sees past it); where ways.cbor keeps it
+    # (to its hundredth of a degree: what is seen from there is seen from where it is drawn),
+    # off the land still
+    nodes = one_a_cell(sea, found)
     nodes = [
         n for n, inland in zip(nodes, shapely.contains(sea.wrapped, shapely.points(nodes)), strict=True) if not inland
     ]
@@ -287,6 +285,29 @@ def sea_nodes(sea: SeaLand, obstacles: list, marine: list, water_areas: list) ->
     return nodes
 
 
+def one_a_cell(sea: SeaLand, found: list) -> list:
+    """The nodes found (x, y, in a channel), rounded to ways.cbor's hundredth of a degree, one
+    a cell (SEA_CELL, SEA_CHANNEL_CELL in a channel) among those that see each other: a node
+    left out when one already kept in its cell is seen from it, kept when none is (the cell
+    across a fjord's bend: a node each side)."""
+    cells: dict = {}
+    for x, y, narrow in found:
+        cell = SEA_CHANNEL_CELL if narrow else SEA_CELL
+        key = (narrow, round(_east(x) / cell), round(y / cell))
+        cells.setdefault(key, []).append((round(_east(x) * SCALE) / SCALE, round(y * SCALE) / SCALE))
+    kept = {key: [points[0]] for key, points in cells.items()}
+    # (the cells' r-th nodes at once, each against those its cell kept before it)
+    for r in range(1, max(map(len, cells.values()), default=0)):
+        pairs = [(key, q) for key, points in cells.items() if len(points) > r for q in kept[key]]
+        hidden: dict = {}
+        for (key, _), b in zip(pairs, blocked(sea, [[cells[key][r], q] for key, q in pairs]), strict=True):
+            hidden[key] = hidden.get(key, True) and bool(b)
+        for key, all_hidden in hidden.items():
+            if all_hidden and cells[key][r] not in kept[key]:
+                kept[key].append(cells[key][r])
+    return [p for points in kept.values() for p in points]
+
+
 def toward(sea: SeaLand, nodes: list, sources: list, limit: float = 60) -> list:
     """For each point, the nodes it sees, the nearest in each direction: (node, distance)."""
     nodes_xy = np.array(nodes)
@@ -296,14 +317,19 @@ def toward(sea: SeaLand, nodes: list, sources: list, limit: float = 60) -> list:
         ex, ey = dx * np.cos(np.radians((nodes_xy[:, 1] + y) / 2)), nodes_xy[:, 1] - y
         d = np.hypot(ex, ey)
         cone = ((np.arctan2(ey, ex) + math.pi) / (2 * math.pi) * SEA_CONES).astype(int) % SEA_CONES
-        counts = [0] * SEA_CONES
-        for j in np.argsort(d)[:500]:
-            if d[j] > limit:
-                break
-            if d[j] > 1e-9 and counts[cone[j]] < SEA_SEEN:
-                counts[cone[j]] += 1
-                segments.append([(x, y), (x + dx[j], nodes_xy[j, 1])])
-                meta.append((i, int(j), int(cone[j]), float(d[j])))
+        # Each direction's SEA_SEEN nearest within the limit, however far: not only among the
+        # nearest of all (a node deep in a fjord, its nearest hundreds all in it, saw nothing
+        # off its mouth)
+        order = np.argsort(d, kind="stable")
+        order = order[(d[order] > 1e-9) & (d[order] <= limit)]
+        in_cone = cone[order]
+        rank = np.zeros(len(order), int)
+        for c in range(SEA_CONES):
+            here = in_cone == c
+            rank[here] = np.arange(np.count_nonzero(here))
+        for j in order[rank < SEA_SEEN]:
+            segments.append([(x, y), (x + dx[j], nodes_xy[j, 1])])
+            meta.append((i, int(j), int(cone[j]), float(d[j])))
     best: dict = {}
     for (i, j, c, d), b in zip(meta, blocked(sea, segments), strict=True):
         if not b and ((i, c) not in best or d < best[(i, c)][1]):
