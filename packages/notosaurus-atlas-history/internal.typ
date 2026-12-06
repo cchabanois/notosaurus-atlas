@@ -7,8 +7,8 @@
 
 // The present's functions a document uses, from here too (lib.typ: a document importing this
 // package alone); the present package itself as `present`
-#import "@preview/notosaurus-atlas:0.25.0": population, atlas-icon, map-icons
-#import "@preview/notosaurus-atlas:0.25.0" as present
+#import "@preview/notosaurus-atlas:0.25.1": population, atlas-icon, map-icons
+#import "@preview/notosaurus-atlas:0.25.1" as present
 
 // Its layers (year, from, to: the years each stands for) and the past states' names (their
 // keys, the years that have them: a refusal says so)

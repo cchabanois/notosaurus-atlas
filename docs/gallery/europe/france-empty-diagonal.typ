@@ -1,5 +1,5 @@
 // In French: France's empty diagonal, a zone of its own outline
-#import "@preview/notosaurus-atlas:0.25.0": map
+#import "@preview/notosaurus-atlas:0.25.1": map
 #set page(width: auto, height: auto, margin: 6pt)
 #set text(lang: "fr")
 
