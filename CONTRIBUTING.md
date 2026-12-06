@@ -1,0 +1,123 @@
+# Contributing to notosaurus-atlas
+
+How the repository is laid out, how the data is built, how the tests run and how a version is
+released. What the packages do and how to use them: [README.md](README.md); how a map is made,
+step by step: [docs/how-it-works.md](docs/how-it-works.md).
+
+A change goes through a pull request on `main`; the `tests` check (CI's build of the data and the
+whole suite) must pass before it is merged.
+
+## Layout
+
+- `packages/notosaurus-atlas/`: the present's own files, shipped as they are: `lib.typ` (its entrypoint:
+  it exports `map`, `population`, `atlas-icon` and `map-icons` only), `internal.typ` (`one-map` and `map`) and the files it imports (`data.typ` … `around.typ`: the rest, `docs/how-it-works.md` says which holds what), `typst.toml`, `NOTICE` (which file is under what),
+  `LICENSE-CLDR`, `LICENSE-Maki`, `icons.json` (the icons, `tools/icons.py`), `README.md`; `examples/` (the README's examples and their images, never
+  shipped: `exclude` in `typst.toml`).
+- `packages/notosaurus-atlas-history/`: the past's: `lib.typ` (its entrypoint, the same
+  exports), `internal.typ` (the present's `map` given the borders of then, its `borders`), `typst.toml`, `NOTICE`, `LICENSE-CC-BY-4.0`,
+  `LICENSE-CC-BY-3.0-IGO`, `README.md`, `examples/`.
+- Both typst.toml at one version, the history's `internal.typ` importing the present's at it
+  (tools/atlas.py checks it).
+- `tools/atlas.py`: builds the data and writes `dist/notosaurus-atlas-<version>.tar.gz` and
+  `dist/notosaurus-atlas-history-<version>.tar.gz` (its docstring and its constants' comments: every source, every step);
+  the code its steps run in `tools/atlas_*.py`, by concern (its docstring says which holds what);
+  `tools/atlas_cache.py` keeps its steps.
+- `tools/atlas-*.json`: what Wikidata gave (places of history, straits, regions', nations', rivers' and
+  past states' names, reservoirs' years), and the lists kept by hand (`atlas-past-fills.json`,
+  `atlas-ohm-licences.json`), committed so that the same atlas is built whatever day it is made.
+- `tools/docs.py`: the examples' images (`images`), each package's manual (`manual`,
+  from `docs/manual.typ` and `docs/manual-history.typ`) and the documentation site (`site`), its style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to
+  GitHub Pages from main.
+- `tests/`: the build tool's cache, each package's map on built archives' data, the examples
+  (`test_docs.py`).
+
+## Building
+
+```sh
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python tools/atlas.py [sources folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache] [--present-only]
+```
+
+`--present-only` builds notosaurus-atlas alone, without the past's states (each year's, the
+build's longest steps) nor the history package: a minute, not twelve. To try a change of today's
+data; a release builds both.
+
+The sources are Natural Earth 5.1.2 (its world rivers and its European, North American and Australian ones), Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
+150 MB a year of borders). Each is downloaded once per machine and kept in
+`$XDG_CACHE_HOME/notosaurus-atlas-sources` (else `~/.cache/notosaurus-atlas-sources`), under a
+key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):
+a pin raised downloads it anew. A folder given keeps them instead, each by its name;
+`--no-sources-cache` keeps none. A source the machine doesn't keep is taken from the release
+[`sources`](https://github.com/cchabanois/notosaurus-atlas/releases/tag/sources) before its
+server is asked: one archive or more per source and pin, each publish adding one for the files the
+release lacked (`natural-earth-5.1.2-<hash>…`, `ohm-2026-11-01-<hash>…`), `index.json` each file's
+archive and sha256, a file unlike it refused. With `ATLAS_SOURCES_RELEASE_ONLY=1` (the CI's
+workflows), every source comes from the release alone, never its server: one it lacks stops the
+build, even kept on the machine. A new source (a pin raised, a file added) is published first:
+build it here, then `python tools/atlas_sources.py publish`. So the atlas is made again
+any day, on any machine, without OpenHistoricalMap's Overpass. `python tools/atlas_sources.py
+publish` adds what a build read (`dist/sources.json`) and the release lacks, in new archives,
+never replacing one; `tools/release.sh` runs it before each release. Downloads are written aside then renamed, so a build stopped
+midway leaves no half file; a download that fails is asked again a few times, and an Overpass
+answer cut short (its `remark`) is refused, never kept. `tools/release.sh` builds with the
+machine's folder too: it checks that the archives' own files are the checkout's
+(`tools/release_check.py`), makes a draft release at the commit origin has, downloads its
+assets back to compare their sha256, and only then publishes it (the tag made then);
+`--rc <n>` makes a pre-release, `--dry-run` says what it would tell GitHub.
+Each step's result is kept in `$XDG_CACHE_HOME/notosaurus-atlas` (else `~/.cache/notosaurus-atlas`;
+`--cache=<dir>` another, `--no-cache` none), so a build redoes only what changed
+and writes the archives a whole build would, byte for byte. A whole build takes some 12 minutes;
+a `lib.typ` alone changed, a few seconds. Wikidata is asked only for what `tools/atlas-*.json`
+lacks (a region, a river, a state, a place added), all of it again with `--refresh-history`.
+
+## Tests
+
+```sh
+gh release download --repo cchabanois/notosaurus-atlas --pattern '*.tar.gz' --dir dist  # or build them
+npm ci --prefix tools/demo  # the live demo's test reads the archive with cborg
+.venv/bin/pytest -n auto
+```
+
+The tests draw maps with the checkout's packages on the data of `dist/`'s archives (the
+packages' version if built, else the newest; `ATLAS_DIST=<folder>` another), as Notosaurus draws
+them. CI builds that data itself (`tools/atlas.py`, both packages) from the release `sources`
+alone (`ATLAS_SOURCES_RELEASE_ONLY=1`: a source it lacks stops the build), its steps kept between runs: a change of the data is tried in its own pull request, no
+pre-release first. The site builds it the same way, its gallery (`docs/gallery/<region>/`, maps of
+its own besides the packages' examples) drawn on it.
+
+The examples (`packages/<name>/examples/*.typ`) are drawn by the tests too, each against the
+image beside it: after a change to an example or to a `lib.typ` that changes how it draws, make
+the images again and commit them.
+
+```sh
+.venv/bin/python tools/docs.py images           # each example's PNG beside it
+.venv/bin/python tools/docs.py manual notosaurus-atlas manual.pdf  # a package's manual
+.venv/bin/python tools/docs.py site _site       # the documentation site, as Pages serves it
+```
+
+## Releasing
+
+Releases are made by CI. After every merge on `main`, `.github/workflows/draft-release.yml` keeps a
+draft GitHub release ready for the packages' version: both archives built from `main` (from the
+release `sources`, no server asked), checked to hold the commit's own files, tested, the manuals
+compiled, the four attached with their sha256 in the notes, downloaded back and compared
+(`tools/release.sh --draft`). The notes begin with the version's section of
+[CHANGELOG.md](CHANGELOG.md), kept by hand: write it before the release (`tools/changelog_section.py`;
+no section, no draft, and `tests/test_changelog.py` fails). To release: raise `version` in both
+`typst.toml` (and the version the history's `internal.typ` imports, the examples', the manuals' and
+the READMEs' imports) in a pull request, with its changelog section; once it is merged and the draft
+made, publish the draft on GitHub, which tags `v<version>` at that commit. Once a version is published, nothing is drafted until it is raised.
+
+The same by hand, from a clean checkout as origin has it, gh signed in (`--rc <n>`: a
+pre-release of a branch, `v<version>-rc.<n>`, published at once: rare, pull requests building
+their own data; Notosaurus tries an atlas unreleased with `NOTOSAURUS_ATLAS_DIR`):
+
+```sh
+tools/release.sh [--rc <n> | --draft] [--dry-run] [sources folder] [--refresh-history]
+tools/release.sh [--rc <n> | --draft] [--dry-run] --upload <folder>  # archives built already
+```
+
+When new data changes how an example draws, the pull request's tests say its image is outdated:
+build (`tools/atlas.py`), make the images (`tools/docs.py images`), commit them. Notosaurus then
+pins a release with its `tools/atlas_fetch.py <version>`. Never rebuild a released version under
+the same name: Notosaurus unpacks archives once, into a cache named after them.
