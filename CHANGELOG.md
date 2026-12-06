@@ -5,6 +5,21 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Updated
 each release: a release's notes on GitHub are its section here (`tools/changelog_section.py`).
 Versions up to 0.21.0: their release notes on GitHub.
 
+## [0.25.0]
+
+### Added
+
+- `detail`: the least distance on the page between two points of an outline (1pt by default); a figure kept light, for a phone or a web page, at `2pt`.
+
+### Changed
+
+- Lakes and lands around too small to see on the page left out: a large country's map lighter, nothing seen lost.
+- A heavy map drawn in a fifth of the memory (an outline's points in loops): a continent's map compiles within a modest limit.
+
+### Fixed
+
+- Sea routes found again from nearly every port (61 cut off from the open sea in 0.24.0, 6 now, behind a lagoon or inland): the sea ways joined at 1:10m, each direction's nearest node however far, a node each side of a fjord's bend.
+
 ## [0.24.0]
 
 ### Added
