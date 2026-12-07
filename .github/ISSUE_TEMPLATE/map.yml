@@ -11,7 +11,7 @@ body:
     attributes:
       label: Version
       description: The version in your `#import` (`@preview/notosaurus-atlas:…` or `notosaurus-atlas-history:…`).
-      placeholder: "0.25.0"
+      placeholder: "0.25.1"
     validations:
       required: true
   - type: textarea
@@ -21,7 +21,7 @@ body:
       description: "The `#map(…)` call, with its `#import` and `#set text(lang: …)` if any."
       render: typst
       placeholder: |
-        #import "@preview/notosaurus-atlas:0.25.0": map
+        #import "@preview/notosaurus-atlas:0.25.1": map
         #map(countries: ("France",), cities: ("Paris", "Lyon"))
     validations:
       required: true

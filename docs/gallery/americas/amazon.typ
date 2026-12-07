@@ -1,5 +1,5 @@
 // The Amazon basin
-#import "@preview/notosaurus-atlas:0.25.1": map
+#import "@preview/notosaurus-atlas:0.26.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(

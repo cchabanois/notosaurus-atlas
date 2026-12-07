@@ -1,5 +1,5 @@
 // Germany in 1946: the four occupation zones
-#import "@preview/notosaurus-atlas-history:0.25.1": map
+#import "@preview/notosaurus-atlas-history:0.26.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1946, groups: (

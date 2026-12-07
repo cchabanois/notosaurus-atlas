@@ -2,12 +2,12 @@
 // (tools/docs.py manual; tests/test_docs.py checks each refusal it quotes against Typst's own
 // message). notosaurus-atlas-history's is docs/manual-history.typ; their style
 // docs/manual-style.typ
-#import "@preview/notosaurus-atlas:0.25.1": map, population, atlas-icon, map-icons
+#import "@preview/notosaurus-atlas:0.26.0": map, population, atlas-icon, map-icons
 // (a package of another's: flagada, its flags as a point's icons, @icons; downloaded by Typst)
 #import "@preview/flagada:1.0.1": flag
 #import "manual-style.typ": manual, refusal, parameter, natural-earth-credit, natural-earth-logo
 #import "manual-style.typ" as style
-#let version = "0.25.1"
+#let version = "0.26.0"
 #let history-manual = "https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf"
 #let example = style.example.with(scope: (map: map, population: population, flag: flag))
 
@@ -65,9 +65,9 @@ give it for other systems.
 
 ```sh
 dir=~/.local/share/typst/packages/preview
-mkdir -p $dir/notosaurus-atlas/0.25.1 $dir/notosaurus-atlas-history/0.25.1
-tar -xzf notosaurus-atlas-0.25.1.tar.gz -C $dir/notosaurus-atlas/0.25.1
-tar -xzf notosaurus-atlas-history-0.25.1.tar.gz -C $dir/notosaurus-atlas-history/0.25.1
+mkdir -p $dir/notosaurus-atlas/0.26.0 $dir/notosaurus-atlas-history/0.26.0
+tar -xzf notosaurus-atlas-0.26.0.tar.gz -C $dir/notosaurus-atlas/0.26.0
+tar -xzf notosaurus-atlas-history-0.26.0.tar.gz -C $dir/notosaurus-atlas-history/0.26.0
 ```
 
 Then import one of them, not both:
@@ -78,8 +78,8 @@ Then import one of them, not both:
   document needs no other import.
 
 ```typ
-#import "@preview/notosaurus-atlas:0.25.1": map           // today's world
-#import "@preview/notosaurus-atlas-history:0.25.1": map   // today's world and past years
+#import "@preview/notosaurus-atlas:0.26.0": map           // today's world
+#import "@preview/notosaurus-atlas-history:0.26.0": map   // today's world and past years
 ```
 
 Both packages also export `population` (@circles), and `atlas-icon` and `map-icons`, the map's

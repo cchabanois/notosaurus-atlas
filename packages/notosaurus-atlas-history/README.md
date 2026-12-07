@@ -1,7 +1,7 @@
 # notosaurus-atlas-history
 
 School maps of a past year for Typst: the map of
-[notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/v0.25.1/packages/notosaurus-atlas),
+[notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/v0.26.0/packages/notosaurus-atlas),
 with the borders of any year from 1815 to 1991.
 
 Its `map` is notosaurus-atlas's, the same in every way. `year` draws the states of that year:
@@ -15,15 +15,15 @@ code.
 
 ## Quick start
 
-The package is not on Typst Universe yet: download `notosaurus-atlas-history-0.25.1.tar.gz` from
+The package is not on Typst Universe yet: download `notosaurus-atlas-history-0.26.0.tar.gz` from
 the [releases](https://github.com/cchabanois/notosaurus-atlas/releases) and unpack it as a local
-package in `{data-dir}/typst/packages/preview/notosaurus-atlas-history/0.25.1/`. On Linux,
+package in `{data-dir}/typst/packages/preview/notosaurus-atlas-history/0.26.0/`. On Linux,
 `{data-dir}` is `~/.local/share`. [Typst's local packages](https://github.com/typst/packages#local-packages)
 gives it for other systems. notosaurus-atlas, which it imports at the same version, is on Typst
 Universe: Typst downloads it. Then import its map function and draw a past year:
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.25.1": map
+#import "@preview/notosaurus-atlas-history:0.26.0": map
 
 #map(year: 1938, countries: "Czechoslovakia", cities: "Prague")
 ```
@@ -35,7 +35,7 @@ Two alliances in 1914:
 ![Europe in 1914: the Triple Entente and the Triple Alliance](examples/europe-1914.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.25.1": map
+#import "@preview/notosaurus-atlas-history:0.26.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1914, groups: (
@@ -137,7 +137,7 @@ atlas's regions are today's; nor `cities: (largest: 5)`, nor a part of the world
 both are today's countries'. A group's `empire: "France"` holds the state and every land it ruled that year: its
 colonies and protectorates. Its labels follow the document's language (`lang: auto`), states included ("Austria-Hungary" in an
 English document, "Österreich-Ungarn" in a German one). Every other parameter is notosaurus-atlas's: see its
-[README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.25.1/packages/notosaurus-atlas#readme).
+[README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.26.0/packages/notosaurus-atlas#readme).
 
 ## Data and licences
 
