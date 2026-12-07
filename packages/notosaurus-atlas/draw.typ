@@ -272,7 +272,7 @@
     b.at(2) < x or b.at(0) > x + m.width or b.at(3) < y or b.at(1) > y + m.height)
   for par in PARALLELS {
     let y = par.at * s
-    let name = text(6.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
+    let name = text(7.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
     let m = measure(name)
     let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
     if pole == none and (y < cy - h / 2 or y > cy + h / 2) { continue }
