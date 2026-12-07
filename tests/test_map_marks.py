@@ -280,6 +280,26 @@ def test_points_at_a_place_or_by_coordinates_with_or_without_an_icon():
             compile_svg(f'#map(countries: "France", {body})')
 
 
+def test_a_point_at_a_country_is_its_icon_where_the_map_names_it():
+    """A country's flag, a symbol on a country: a point's `at` was a city or coordinates only
+    ("France" refused: a country). A country, by any of its names or codes, is a point there:
+    its icon where the atlas writes its name, the same as by that point's coordinates. A city
+    of the name comes first (Luxembourg the city); a country's point is its icon, never a name
+    nor a dot alone."""
+    countries = read_data(atlas_folder() / "atlas.cbor")["countries"]
+    x, y = countries["FRA"]["at"]
+    by_point = compile_svg(f'#map(countries: "France", points: ((at: ({y / 100}, {x / 100}), icon: "harbor"),))')
+    for at in ("France", "FR", "FRA", "Frankreich"):
+        assert compile_svg(f'#map(countries: "France", points: ((at: "{at}", icon: "harbor"),))') == by_point, at
+    lx, ly = countries["LUX"]["at"]
+    city = compile_svg('#map(countries: "Luxembourg", points: ((at: "Luxembourg", icon: "harbor"),))')
+    country = f'#map(countries: "Luxembourg", points: ((at: ({ly / 100}, {lx / 100}), icon: "harbor"),))'
+    assert city != compile_svg(country)
+    for point in ('(at: "France")', '(at: "France", icon: "harbor", name: "France")'):
+        with pytest.raises(Refused, match=re.escape('a point at a country ("France") is its icon')):
+            compile_svg(f'#map(countries: "France", points: ({point},))')
+
+
 _SEVILLE_VALUED = 'circles: (values: ("Seville": 1), unit: "millions")'
 
 

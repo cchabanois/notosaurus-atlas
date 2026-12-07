@@ -27,8 +27,21 @@ def test_an_example_imports_its_package_at_its_version(example):
     raising the version, the examples follow."""
     package = example.parent.parent.name
     imports = re.findall(r'#import "@preview/([a-z-]+):([0-9.]+)"', example.read_text(encoding="utf-8"))
-    assert imports == [(package, VERSION)], f"{example.name}: import @preview/{package}:{VERSION}"
+    assert imports[:1] == [(package, VERSION)], f"{example.name}: import @preview/{package}:{VERSION}"
+    # (beside it, a package of another's at its version only: docs.OTHERS)
+    assert all(docs.OTHERS.get(name) == version for name, version in imports[1:]), imports[1:]
     assert docs.title(example)
+
+
+def _render(example):
+    """An example drawn; one importing a package of another's (docs.OTHERS) that Typst can't
+    download (no network, Typst Universe out of reach): skipped, said, never failed."""
+    try:
+        return docs.render(example)
+    except Refused as e:
+        if docs.others(example) and re.search(r"(?i)download|network|connect|resolve", str(e)):
+            pytest.skip(f"{example.name}: {docs.others(example)} not downloaded ({str(e)[:120]})")
+        raise
 
 
 @pytest.mark.parametrize("example", EXAMPLES, ids=lambda p: p.stem)
@@ -36,7 +49,7 @@ def test_an_example_is_drawn_as_its_image_shows_it(example):
     """Every example drawn (a refusal fails); its PNG beside it, the one tools/docs.py makes:
     the same bytes on the data it was made with (the release of the packages' version), the
     same size on another's."""
-    png = docs.render(example)
+    png = _render(example)
     committed = example.with_suffix(".png")
     assert committed.is_file(), f"no {committed.name}: python tools/docs.py images"
     own = archive(PRESENT)
@@ -73,9 +86,11 @@ REFUSALS = [
 @pytest.mark.parametrize("package", [PRESENT, PAST])
 def test_each_package_has_its_manual_compiled(package, tmp_path):
     """Each package's manual compiles, every map in it drawn (a refusal fails), and imports its
-    package alone, at the packages' version: notosaurus-atlas's never draws the past."""
+    package alone of the atlas, at the packages' version (notosaurus-atlas's never draws the
+    past), beside it a package of another's at its version only (docs.OTHERS: flagada's flags)."""
     imports = re.findall(r'#import "@preview/([a-z-]+):([0-9.]+)"', MANUALS[package].split("\n= ")[0])
-    assert imports == [(package, VERSION)]
+    assert imports[:1] == [(package, VERSION)]
+    assert all(docs.OTHERS.get(name) == version for name, version in imports[1:]), imports[1:]
     assert f'#let version = "{VERSION}"' in MANUALS[package]
     docs.manual(package, tmp_path / "manual.pdf")
     assert (tmp_path / "manual.pdf").read_bytes().startswith(b"%PDF")
@@ -133,7 +148,9 @@ def test_the_live_demo_starts_from_every_map_of_todays_gallery():
     groups = docs.demo_maps()
     assert [g["heading"] for g in groups] == [heading for _, heading in docs.REGIONS] + [docs.PAST_HEADING]
     ids = [m["id"] for g in groups for m in g["maps"]]
-    assert sorted(ids) == sorted([e.stem for e in docs.examples()] + [m.stem for m in docs.gallery_maps()])
+    own = [e.stem for e in docs.examples() if not docs.others(e)]  # (the atlas alone: the demo mounts no other)
+    assert sorted(ids) == sorted(own + [m.stem for m in docs.gallery_maps()])
+    assert "flags" not in ids
     assert len(ids) == len(set(ids))  # (an id each: the menu's value, the link's #example=)
     page = docs.DEMO.read_text(encoding="utf-8")
     assert 'data-atlas="notosaurus-atlas-__VERSION__.tar.gz"' in page
