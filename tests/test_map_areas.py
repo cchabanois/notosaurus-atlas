@@ -242,6 +242,18 @@ def test_shades_a_value_by_country_in_classes_light_to_dark():
     assert len(new) == 4 and all(f[1:3] == f[3:5] == f[5:7] for f in new), new
 
 
+def test_shades_never_circle_a_country_too_small_to_see():
+    """A shaded country too small to see on the map (Malta, Barbados, Singapore on a world map)
+    is drawn as it is, no ring around it (a choropleth shows how values spread: a ring each,
+    sixty on a world map of every country's value, covered it); a group's country, Malta among
+    Europe's, keeps its ring."""
+    small = '"Malta": 2, "Luxembourg": 3, "Barbados": 4, "Singapore": 5'
+    shaded = compile_svg(f'#map(shades: (values: ("France": 1, {small}, "Brazil": 6), unit: "u"), labels: false)')
+    assert 'stroke-width="1.4"' not in shaded
+    grouped = compile_svg('#map(groups: ((legend: "G", countries: ("France", "Malta")),), labels: false)')
+    assert 'stroke-width="1.4"' in grouped
+
+
 def test_shades_by_region():
     """A country's regions shaded by their values (France's régions), the country shown."""
     plain = compile_svg('#map(countries: "France", labels: false)')

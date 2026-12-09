@@ -204,12 +204,16 @@
     ((calc.min(..largest.map(p => p.at(0))), calc.min(..largest.map(p => p.at(1))),
       calc.max(..largest.map(p => p.at(0))), calc.max(..largest.map(p => p.at(1)))), a.group)
   })
+  // A shaded one, none: a choropleth shows how values spread, each country as large as it is
+  // (every country its own value, none "apart" from the others: a ring each, sixty on the
+  // world's, would cover the map)
+  grouped-parts = grouped-parts.filter(((_, i)) => i < groups-n)
   for (n, (b, i)) in grouped-parts.enumerate() {
     let grown = (b.at(0) - s, b.at(1) - s, b.at(2) + s, b.at(3) + s)  // a degree around
     let apart = grouped-parts.enumerate().all(((m, (c, j))) => m == n or j != i or not touches(grown, c))
     if apart and near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt {
       let (x, y) = page(((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2))
-      place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + if i >= groups-n { sets.at(i).shade.darken(20%) } else { palette.at(group-colours.at(i)).darken(20%) }))
+      place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + palette.at(group-colours.at(i)).darken(20%)))
     }
   }
 }
