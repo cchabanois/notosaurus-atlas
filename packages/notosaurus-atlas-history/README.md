@@ -15,7 +15,12 @@ code.
 
 ## Quick start
 
-Import its map function (it imports notosaurus-atlas at the same version) and draw a past year:
+The package is not on Typst Universe yet: download `notosaurus-atlas-history-0.25.1.tar.gz` from
+the [releases](https://github.com/cchabanois/notosaurus-atlas/releases) and unpack it as a local
+package in `{data-dir}/typst/packages/preview/notosaurus-atlas-history/0.25.1/`. On Linux,
+`{data-dir}` is `~/.local/share`. [Typst's local packages](https://github.com/typst/packages#local-packages)
+gives it for other systems. notosaurus-atlas, which it imports at the same version, is on Typst
+Universe: Typst downloads it. Then import its map function and draw a past year:
 
 ```typ
 #import "@preview/notosaurus-atlas-history:0.25.1": map

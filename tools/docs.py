@@ -175,17 +175,15 @@ polar views, insets for far lands.</li>
 the same map with the borders of a past year, 1815 to 1991.</li>
 </ul>
 <h2>Install</h2>
-<p>The packages are on Typst Universe: importing them is enough, Typst downloads them. To use them
-offline, or a release not on Typst Universe yet, download both archives of the
-<a href="{repository}/releases/latest">latest release</a> and unpack each as a local package, in
+<p>notosaurus-atlas is on Typst Universe: importing it is enough, Typst downloads it.
+notosaurus-atlas-history is not on Typst Universe yet: download its archive from the
+<a href="{repository}/releases/latest">latest release</a> and unpack it as a local package (to use
+them offline, notosaurus-atlas's archive too), in
 <code>{{data-dir}}/typst/packages/preview/&lt;name&gt;/{version}/</code> (on Linux
 <code>~/.local/share/typst/packages/preview/</code>; see
 <a href="https://github.com/typst/packages#local-packages">Typst's local packages</a> for other
-systems). notosaurus-atlas-history imports notosaurus-atlas, so both go there.</p>
-<pre><code>mkdir -p ~/.local/share/typst/packages/preview/notosaurus-atlas/{version} \\
-         ~/.local/share/typst/packages/preview/notosaurus-atlas-history/{version}
-tar -xzf notosaurus-atlas-{version}.tar.gz \\
-    -C ~/.local/share/typst/packages/preview/notosaurus-atlas/{version}
+systems). notosaurus-atlas, which it imports, Typst downloads.</p>
+<pre><code>mkdir -p ~/.local/share/typst/packages/preview/notosaurus-atlas-history/{version}
 tar -xzf notosaurus-atlas-history-{version}.tar.gz \\
     -C ~/.local/share/typst/packages/preview/notosaurus-atlas-history/{version}</code></pre>
 <h2>Start</h2>
