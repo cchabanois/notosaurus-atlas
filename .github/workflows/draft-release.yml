@@ -63,4 +63,10 @@ jobs:
           cache: npm
           cache-dependency-path: tools/demo/package-lock.json
       - run: npm ci --prefix tools/demo
+      # (Typst's packages of others an example imports beside the atlas, docs.OTHERS: downloaded
+      # once from Typst Universe, then kept)
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/typst/packages
+          key: typst-packages-${{ hashFiles('tools/docs.py') }}
       - run: tools/release.sh --draft  # (its build: every step read back, made above)

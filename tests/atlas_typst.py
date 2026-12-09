@@ -28,6 +28,9 @@ import typst
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / "tests" / "fonts"
+# The packages of others an example imports beside the atlas (docs.OTHERS: flagada's flags),
+# downloaded once by Typst from Typst Universe and kept here, as Typst keeps them itself
+PACKAGE_CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "typst" / "packages"
 PRESENT, PAST = "notosaurus-atlas", "notosaurus-atlas-history"
 FOLDERS = {name: ROOT / "packages" / name for name in (PRESENT, PAST)}
 VERSION = tomllib.loads((FOLDERS[PRESENT] / "typst.toml").read_text(encoding="utf-8"))["package"]["version"]
@@ -120,7 +123,7 @@ def compile_svg(body: str, past: bool = False) -> str:
                 format="svg",
                 root=tmp,
                 package_path=str(packages()),
-                package_cache_path=tmp,
+                package_cache_path=str(PACKAGE_CACHE),
                 font_paths=[str(FONTS)],
                 ignore_system_fonts=True,
             )
@@ -137,20 +140,19 @@ def compile_document(
     manual: docs.py), its `@preview/notosaurus-atlas…` imports the checkout's packages, in
     DejaVu Sans and Typst's own fonts only; Refused when Typst refuses it. A PNG of several
     pages: one each. `root`: the folder it reads files from (its own, by default)."""
-    with tempfile.TemporaryDirectory(prefix="notosaurus-atlas-document-") as tmp:
-        try:
-            return typst.compile(
-                path,
-                format=format,
-                ppi=ppi,
-                root=str(root or path.parent),
-                package_path=str(packages()),
-                package_cache_path=tmp,
-                font_paths=[str(FONTS)],
-                ignore_system_fonts=True,
-            )
-        except Exception as e:
-            raise Refused(f"{path.name}: {e}") from e
+    try:
+        return typst.compile(
+            path,
+            format=format,
+            ppi=ppi,
+            root=str(root or path.parent),
+            package_path=str(packages()),
+            package_cache_path=str(PACKAGE_CACHE),
+            font_paths=[str(FONTS)],
+            ignore_system_fonts=True,
+        )
+    except Exception as e:
+        raise Refused(f"{path.name}: {e}") from e
 
 
 def to_png(svg: str) -> bytes:

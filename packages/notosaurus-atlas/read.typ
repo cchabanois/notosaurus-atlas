@@ -562,7 +562,16 @@
     if legend != none and icon == none { panic("a point's legend says what its icon stands for: (at: …, icon: \"harbor\", legend: \"" + str(legend) + "\")") }
     if icon != none and draw-icon == none { panic("icon-set: none draws no icon: icon-set: auto (the map's own) or a function drawing them") }
     let spec = if icon == none { none } else { (word: icon, label: legend) }
-    if type(p.at) == str {
+    // (a country, a name no city has: its icon where the atlas writes its name, a flag on it)
+    let country = if type(p.at) == str and city-index(p.at, about) == none { country-code(p.at) } else { none }
+    if country != none and "at" in atlas.countries.at(country) {
+      if "name" in p or icon == none {
+        panic("a point at a country (\"" + p.at + "\") is its icon where the map names it: (at: \"" + p.at + "\", icon: \"…\"), no name")
+      }
+      let (x, y) = atlas.countries.at(country).at
+      towns.push((name: none, city: (x: x, y: y, cap: false)))
+      town-icons.push(spec)
+    } else if type(p.at) == str {
       if "name" in p { panic("a point at a place of the atlas (\"" + p.at + "\") is named as the atlas names it: a name only for one by its coordinates") }
       let city = find-city(p.at, about, history: history, among: among)
       let i = towns.position(t => t.city == city)

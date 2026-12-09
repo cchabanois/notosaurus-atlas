@@ -36,7 +36,7 @@ PPI = 200  # an 8 cm map some 630 pixels wide: sharp on a README, light enough t
 # The gallery's order (the simplest first); an example not listed comes after, by name
 ORDER = (
     "france", "france-regions", "us-regions", "italy-reliefs-waters", "deutschland", "european-union",
-    "two-languages", "megacities", "france-ports-industry", "vasco-da-gama", "oil-flows", "arctic",
+    "two-languages", "megacities", "france-ports-industry", "flags", "vasco-da-gama", "oil-flows", "arctic",
     "france-overseas",
     "europe-1815", "africa-1900", "europe-1914", "germany-1946", "europe-1960",
 )  # fmt: skip
@@ -54,7 +54,7 @@ REGIONS = (
 # The region of each of notosaurus-atlas's examples in the gallery
 EXAMPLE_REGIONS = {
     "france": "europe", "france-regions": "europe", "italy-reliefs-waters": "europe", "deutschland": "europe",
-    "european-union": "europe", "two-languages": "europe", "france-ports-industry": "europe",
+    "european-union": "europe", "two-languages": "europe", "france-ports-industry": "europe", "flags": "europe",
     "france-overseas": "europe", "us-regions": "americas", "megacities": "americas", "vasco-da-gama": "world",
     "oil-flows": "world", "arctic": "oceania",
 }  # fmt: skip
@@ -233,11 +233,25 @@ def gallery_regions() -> list[tuple[str, str, list[Path]]]:
     return [*today, (PAST_FOLDER, PAST_HEADING, examples(PAST) + gallery_maps(PAST_FOLDER))]
 
 
+# The packages of others an example may import beside the atlas, at their version: an example
+# of the atlas with them (flagada's flags as a point's icons, `icon-set`). Downloaded by Typst
+# from Typst Universe when drawn; the live demo, which mounts the atlas alone, leaves them out
+OTHERS = {"flagada": "1.0.1"}
+
+
+def others(example: Path) -> list[tuple[str, str]]:
+    """The packages of others an example imports (OTHERS'), as (name, version)."""
+    imports = re.findall(r'#import "@preview/([a-z-]+):([0-9.]+)"', example.read_text(encoding="utf-8"))
+    return [(name, version) for name, version in imports if name not in (PRESENT, PAST)]
+
+
 def demo_maps() -> list[dict]:
     """The live demo's maps to start from: the gallery's, by region (each its id, title and
-    document), as maps.json gives them."""
+    document), as maps.json gives them; those importing a package of another's left out (the
+    demo mounts the atlas alone)."""
     one = lambda e: {"id": e.stem, "title": title(e), "code": e.read_text(encoding="utf-8")}  # noqa: E731
-    return [{"heading": heading, "maps": [one(e) for e in found]} for _, heading, found in gallery_regions()]
+    regions = gallery_regions()
+    return [{"heading": heading, "maps": [one(e) for e in found if not others(e)]} for _, heading, found in regions]
 
 
 def demo_parameters() -> dict:

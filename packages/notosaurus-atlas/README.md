@@ -135,6 +135,27 @@ Points with icons of the map's own (45 of Maki's), the legend saying what they s
 )
 ```
 
+Icons of your own, a country's flag on it with [flagada](https://typst.app/universe/package/flagada):
+a point at a country is its icon where the map names it, and `icon-set` draws each icon's word,
+here the country's two-letter code.
+
+![Six countries of Europe, each with its flag](examples/flags.png)
+
+```typ
+#import "@preview/flagada:1.0.1": flag
+#let flags(word, size: 10pt) = box(stroke: 0.4pt + luma(140), flag(word, height: size * 1.1))
+
+#map(
+  countries: ("France", "Spain", "Portugal", "Italy", "Germany", "Poland"),
+  labels: (countries: false),
+  icon-set: flags,
+  points: (
+    (at: "France", icon: "FR"), (at: "Spain", icon: "ES"), (at: "Portugal", icon: "PT"),
+    (at: "Italy", icon: "IT"), (at: "Germany", icon: "DE"), (at: "Poland", icon: "PL"),
+  ),
+)
+```
+
 One map by codes, its names written in the document's language (here French, then German):
 
 ![The same map in French and in German](examples/two-languages.png)
@@ -183,7 +204,7 @@ place is that place alone: `countries: "France"`.
 | `shades` | `(values: ("France": 119, …), unit: "inhabitants per km²", classes: 4, breaks: (50, 100))`, a country's or a region's value each | a choropleth: each in its class's shade, light to dark (greys in black and white), the classes' bounds and the unit in the legend |
 | `routes` | `(legend: …, places: (…), by: "sea" or "land", colour: "red")` | an arrowed line; by sea it finds its way over the water |
 | `flows` | `(from: …, to: …, legend: …, value: …, label: …, colour: "green")`, an end of several places `(places: (…), name: "…")` | curved arrows, one colour for each legend, as wide as their value, the label written on them |
-| `points` | `(at: "Rouen" or (lat, lon), name: …, icon: "harbor", legend: …)` | a dot and its name (a place's, or `name` by coordinates), or an icon, in the legend |
+| `points` | `(at: "Rouen" or (lat, lon), name: …, icon: "harbor", legend: …)`; `at` a country, its icon where the map names it | a dot and its name (a place's, or `name` by coordinates), or an icon, in the legend |
 | `lines` | `(name: …, through: ((lat, lon), …), shape: json("way.geojson"), style: "wall")` | a line through its points (or a GeoJSON's lines, `shape` in place of `through`), in the legend |
 | `frame` | a continent, a part of the world, a country, a region, a sea | the map cut to it |
 | `pole` | `"north"` or `"south"` | a map centred on the pole |

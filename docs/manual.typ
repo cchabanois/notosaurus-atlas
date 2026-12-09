@@ -3,11 +3,13 @@
 // message). notosaurus-atlas-history's is docs/manual-history.typ; their style
 // docs/manual-style.typ
 #import "@preview/notosaurus-atlas:0.25.1": map, population, atlas-icon, map-icons
+// (a package of another's: flagada, its flags as a point's icons, @icons; downloaded by Typst)
+#import "@preview/flagada:1.0.1": flag
 #import "manual-style.typ": manual, refusal, parameter, natural-earth-credit, natural-earth-logo
 #import "manual-style.typ" as style
 #let version = "0.25.1"
 #let history-manual = "https://cchabanois.github.io/notosaurus-atlas/manual-history.pdf"
-#let example = style.example.with(scope: (map: map, population: population))
+#let example = style.example.with(scope: (map: map, population: population, flag: flag))
 
 #show: manual.with(
   package: "notosaurus-atlas",
@@ -512,7 +514,8 @@ way and every flow's ends, and grows until the names of the places they pass fit
 #parameter("points") marks places: one of the atlas's (`at: "Rouen"`, its dot and name), or one it
 lacks by its coordinates, a site, a camp, a town (`at: (latitude, longitude)`, in degrees, north
 and east positive, and its `name`, written beside it). A point can take an `icon` instead of its
-dot and a `legend` saying what the icon stands for (@icons).
+dot and a `legend` saying what the icon stands for (@icons); a point at a country (`at: "France"`,
+a name no city has) is its icon where the map names it, a flag on a country (@icons).
 
 #example(```typ
 #map(countries: "France", points: (
@@ -549,7 +552,7 @@ that style, the legend naming it once.
 == Icons <icons>
 
 A point's `icon` is drawn in place of its dot: `(at: …, icon: …, legend: …)`, where `icon` is an
-English word (`"harbor"`, `"factory"`), `at` a city of the atlas or `(latitude, longitude)`, and
+English word (`"harbor"`, `"factory"`), `at` a city of the atlas, a country or `(latitude, longitude)`, and
 `legend` what the legend says it stands for. The map has its own icons: 45 of Maki's (Mapbox, CC0), each named
 by a few words (`"harbor"`, `"harbour"`, `"port"` are one), all of them in @all-icons.
 
@@ -571,6 +574,30 @@ function drawing them: `auto` (the default) for the map's own, or one of yours, 
 #map(countries: "France", icon-set: mine, points: (
   (at: "Marseille", icon: "anything", legend: "Mine"),
 ), width: 5.5cm)
+```)
+
+A point at a country is its icon where the map names it: a country's flag on it, here with
+#link("https://typst.app/universe/package/flagada")[flagada]
+(`#import "@preview/flagada:1.0.1": flag`), `icon-set` drawing each icon's word, the country's
+two-letter code, as its flag; a thin edge, so that a white band shows on a white country.
+
+#example(```typ
+#let flags(word, size: 10pt) = box(
+  stroke: 0.4pt + luma(140),
+  flag(word, height: size * 1.1))
+#map(
+  countries: ("France", "Spain",
+    "Italy", "Germany"),
+  labels: (countries: false),
+  icon-set: flags,
+  points: (
+    (at: "France", icon: "FR"),
+    (at: "Spain", icon: "ES"),
+    (at: "Italy", icon: "IT"),
+    (at: "Germany", icon: "DE"),
+  ),
+  width: 5.5cm,
+)
 ```)
 
 = Framing and showing
