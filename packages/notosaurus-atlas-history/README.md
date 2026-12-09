@@ -1,7 +1,7 @@
 # notosaurus-atlas-history
 
 School maps of a past year for Typst: the map of
-[notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas),
+[notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/v0.25.1/packages/notosaurus-atlas),
 with the borders of any year from 1815 to 1991.
 
 Its `map` is notosaurus-atlas's, the same in every way. `year` draws the states of that year:
@@ -12,6 +12,21 @@ adds (every other parameter is in
 [notosaurus-atlas's](https://cchabanois.github.io/notosaurus-atlas/manual.pdf)), and the
 [gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html) shows every example with its
 code.
+
+## Quick start
+
+The package is not on Typst Universe yet: download `notosaurus-atlas-history-0.25.1.tar.gz` from
+the [releases](https://github.com/cchabanois/notosaurus-atlas/releases) and unpack it as a local
+package in `{data-dir}/typst/packages/preview/notosaurus-atlas-history/0.25.1/`. On Linux,
+`{data-dir}` is `~/.local/share`. [Typst's local packages](https://github.com/typst/packages#local-packages)
+gives it for other systems. notosaurus-atlas, which it imports at the same version, is on Typst
+Universe: Typst downloads it. Then import its map function and draw a past year:
+
+```typ
+#import "@preview/notosaurus-atlas-history:0.25.1": map
+
+#map(year: 1938, countries: "Czechoslovakia", cities: "Prague")
+```
 
 ## Examples
 
@@ -82,22 +97,6 @@ After the Congress of Vienna:
 ), cities: ("Vienna", "Paris", "London"))
 ```
 
-## Quick start
-
-The package is not on Typst Universe yet. Download both archives,
-`notosaurus-atlas-history-0.25.1.tar.gz` and `notosaurus-atlas-0.25.1.tar.gz`, from the
-[releases](https://github.com/cchabanois/notosaurus-atlas/releases). This package imports
-notosaurus-atlas at the same version, so unpack each as a local package in
-`{data-dir}/typst/packages/preview/<name>/0.25.1/`. On Linux, `{data-dir}` is `~/.local/share`.
-[Typst's local packages](https://github.com/typst/packages#local-packages) gives it for other
-systems. Then:
-
-```typ
-#import "@preview/notosaurus-atlas-history:0.25.1": map
-
-#map(year: 1938, countries: "Czechoslovakia", cities: "Prague")
-```
-
 ## The years
 
 `year` takes any year from 1815 to 1991. The atlas has twenty layers of borders, nine of them for
@@ -138,7 +137,7 @@ atlas's regions are today's; nor `cities: (largest: 5)`, nor a part of the world
 both are today's countries'. A group's `empire: "France"` holds the state and every land it ruled that year: its
 colonies and protectorates. Its labels follow the document's language (`lang: auto`), states included ("Austria-Hungary" in an
 English document, "Österreich-Ungarn" in a German one). Every other parameter is notosaurus-atlas's: see its
-[README](https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas#readme).
+[README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.25.1/packages/notosaurus-atlas#readme).
 
 ## Data and licences
 

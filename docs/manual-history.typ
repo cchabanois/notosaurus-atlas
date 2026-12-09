@@ -37,17 +37,16 @@ taught by #link(atlas-manual)[notosaurus-atlas's manual], and works the same on 
 
 == Installing
 
-The packages are not on Typst Universe. notosaurus-atlas-history imports notosaurus-atlas at its
-own version: download both archives of a
-#link("https://github.com/cchabanois/notosaurus-atlas/releases")[release] and unpack each as a
-local package, in `{data-dir}/typst/packages/preview/<name>/<version>/`. On Linux `{data-dir}`
-is `~/.local/share`; #link("https://github.com/typst/packages#local-packages")[Typst's packages]
+notosaurus-atlas-history is not on Typst Universe yet; notosaurus-atlas, which it imports at its
+own version, is, and Typst downloads it. Download notosaurus-atlas-history's archive from a
+#link("https://github.com/cchabanois/notosaurus-atlas/releases")[release] and unpack it as a
+local package; to use them offline, unpack notosaurus-atlas's archive beside it. Each goes in
+`{data-dir}/typst/packages/preview/<name>/<version>/`. On Linux `{data-dir}` is `~/.local/share`; #link("https://github.com/typst/packages#local-packages")[Typst's packages]
 give it for other systems.
 
 ```sh
 dir=~/.local/share/typst/packages/preview
-mkdir -p $dir/notosaurus-atlas/0.25.1 $dir/notosaurus-atlas-history/0.25.1
-tar -xzf notosaurus-atlas-0.25.1.tar.gz -C $dir/notosaurus-atlas/0.25.1
+mkdir -p $dir/notosaurus-atlas-history/0.25.1
 tar -xzf notosaurus-atlas-history-0.25.1.tar.gz -C $dir/notosaurus-atlas-history/0.25.1
 ```
 
