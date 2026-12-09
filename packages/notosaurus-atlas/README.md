@@ -22,7 +22,7 @@ with its code.
 Import the map function and draw a map from names:
 
 ```typ
-#import "@preview/notosaurus-atlas:0.25.1": map
+#import "@preview/notosaurus-atlas:0.26.0": map
 
 #map(countries: "Spain", cities: ("Madrid", "Barcelona", "Seville"))
 ```
@@ -34,7 +34,7 @@ A country, its cities, its rivers and its mountains:
 ![France with eight cities, four rivers and its mountains](examples/france.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.25.1": map
+#import "@preview/notosaurus-atlas:0.26.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
@@ -103,7 +103,7 @@ largest, these are the UN's World Urbanization Prospects (2007 revision) estimat
 others, LandScan-derived. A name cities of several countries share is refused: write the one
 meant with its country, `population("Hyderabad, PK")`, and the map draws that city. Import it
 with the map:
-`#import "@preview/notosaurus-atlas:0.25.1": map, population`.
+`#import "@preview/notosaurus-atlas:0.26.0": map, population`.
 
 A country's far lands, each in an inset:
 
@@ -160,7 +160,7 @@ One map by codes, its names written in the document's language (here French, the
 
 ![The same map in French and in German](examples/two-languages.png)
 
-The [examples folder](https://github.com/cchabanois/notosaurus-atlas/tree/v0.25.1/packages/notosaurus-atlas/examples) has more: regions, flows, a polar view, names in German.
+The [examples folder](https://github.com/cchabanois/notosaurus-atlas/tree/v0.26.0/packages/notosaurus-atlas/examples) has more: regions, flows, a polar view, names in German.
 
 ## Naming places safely
 
@@ -223,7 +223,7 @@ place is that place alone: `countries: "France"`.
 Your own defaults, once: `#let my-map = map.with(lang: "fr", print: "bw")`.
 
 A map of a past year (`year: 1914`) is drawn by
-[notosaurus-atlas-history](https://github.com/cchabanois/notosaurus-atlas/tree/v0.25.1/packages/notosaurus-atlas-history),
+[notosaurus-atlas-history](https://github.com/cchabanois/notosaurus-atlas/tree/v0.26.0/packages/notosaurus-atlas-history),
 whose `map` is this one with the borders of that year.
 
 ## Data and licences

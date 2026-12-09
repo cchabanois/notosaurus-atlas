@@ -1,5 +1,5 @@
 // Flags: each country's flag on it, with flagada (an icon-set of your own)
-#import "@preview/notosaurus-atlas:0.25.1": map
+#import "@preview/notosaurus-atlas:0.26.0": map
 #import "@preview/flagada:1.0.1": flag
 #set page(width: auto, height: auto, margin: 6pt)
 
