@@ -2,7 +2,7 @@
 
 A ready-made school atlas for [Typst](https://typst.app): one function, `map()`, draws a
 geographic map from names only. You never give an outline, a coordinate or a position: the
-atlas has the places, the map frames them, colours them, places their names and draws its legend.
+atlas has the places, the map frames them, colors them, places their names and draws its legend.
 
 **[Try the live demo →](https://cchabanois.github.io/notosaurus-atlas/demo.html)** (Typst in your browser: edit a map and see it drawn)
 · [Website](https://cchabanois.github.io/notosaurus-atlas/) · [Gallery](https://cchabanois.github.io/notosaurus-atlas/gallery.html)
@@ -31,7 +31,7 @@ What the map draws:
   **reliefs** (mountains, deserts, plains, peninsulas, islands) and **waters** (oceans, seas,
   gulfs, straits, canals, lakes), each by its name in any of these languages (a lake with its
   word for lake too: `"lac Tchad"`, `"lago di Garda"`).
-- **Groups** coloured with a legend (alliances, blocs, a union's members), **zones** made of
+- **Groups** colored with a legend (alliances, blocs, a union's members), **zones** made of
   regions, **circles** (cities sized by a number, proportional circles).
 - **Sea and land routes** that find their way by sea (round Africa, or through Suez when it is
   named), **flows** as arrows as wide as their value.

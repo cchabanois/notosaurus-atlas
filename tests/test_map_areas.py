@@ -102,7 +102,7 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
     [
         ('((regions: ("Meuse",)),)', r"a zone is \(legend"),
         ('((legend: "Z"),)', r"covers nothing"),
-        ('((legend: "Z", regions: ("Meuse",), colour: red),)', r"colour is one of the map's 8, .orange., .blue."),
+        ('((legend: "Z", regions: ("Meuse",), colour: red),)', r"color is one of the map's 8, .orange., .blue."),
         ('((legend: "Z", regions: ("Meuse",), colour: "purple"),)', r"not .purple."),
         ('((legend: "Z", regions: ("Atlantis",)),)', r"no region called .Atlantis."),
     ],
@@ -115,7 +115,7 @@ def test_a_zone_wrongly_written_said(zones, said):
 def test_groups_and_zones_hatched_for_a_page_in_grey():
     """`print: "bw"`: each group and zone a black pattern in place of its colour (a page
     printed in black and white), the legend's samples too; no group's colour left. A print
-    other than "colour" or "bw" said."""
+    other than "color" or "bw" said."""
     body = (
         '#map(groups: ((legend: "A", countries: ("France", "Spain")), (legend: "B", countries: ("Germany",))),'
         ' zones: ((legend: "Z", regions: ("Bavaria",)),){})'
@@ -131,7 +131,7 @@ def test_groups_and_zones_hatched_for_a_page_in_grey():
 
     assert fills(coloured) - fills(hatched)
     assert fills(hatched) - fills(coloured) <= {"#000000", "#ffffff"}
-    with pytest.raises(Refused, match=r'print is "colour" \(or "color"\) or "bw"'):
+    with pytest.raises(Refused, match=r'print is "color" \(or "colour"\) or "bw"'):
         compile_svg('#map(countries: ("France",), print: "grey")')
 
 
@@ -175,7 +175,7 @@ def test_a_colour_asked_by_its_name_for_a_group_a_zone_a_route_a_flow():
     [
         (
             'groups: ((legend: "A", countries: "France", colour: "purple"),)',
-            r"the group .A..s colour is one of the map's 8",
+            r"the group .A..s color is one of the map's 8",
         ),
         (
             'groups: ((legend: "A", countries: "France", colour: "blue"),),'
@@ -190,11 +190,11 @@ def test_a_colour_asked_by_its_name_for_a_group_a_zone_a_route_a_flow():
         (
             'flows: ((from: "Maroc", to: "France", legend: "T", colour: "red"),'
             ' (from: "Mexique", to: "États-Unis", legend: "T", colour: "blue"))',
-            r"the flows of .T. are .red. and .blue.: a kind of flow is one colour",
+            r"the flows of .T. are .red. and .blue.: a kind of flow is one color",
         ),
         (
             'flows: ((from: "Maroc", to: "France", legend: "T", colour: rgb("#f00")),)',
-            r"a flow of .T..s colour is one of the map's 8",
+            r"a flow of .T..s color is one of the map's 8",
         ),
     ],
 )
@@ -325,7 +325,7 @@ def test_shades_by_region():
         ('(values: ("France": 1), unit: "u", classes: 10)', r"classes: 2 to 9 .*classes not 10"),
         ('(values: ("France": 1), unit: "u", breaks: (5, 2))', r"breaks \(one to 8 numbers, rising\)"),
         ('(values: ("France": 1), unit: "u", breaks: (1, 2, 3, 4, 5, 6, 7, 8, 9))', r"breaks \(one to 8 numbers"),
-        ('(values: ("France": 1), unit: "u", centre: "mean")', r"centre not"),
+        ('(values: ("France": 1), unit: "u", centre: "mean")', r"center not"),
         ('(values: ("France": 1), unit: "u", breaks: (5,), classes: 2)', r"classes or breaks, not both"),
         ('(values: ("France": 1), unit: "u", colours: "red")', r"not .colours."),
         ('(values: ("Atlantis": 1), unit: "u")', r"no country called .Atlantis."),

@@ -7,7 +7,7 @@ a coordinate or an outline.
 
 You name the countries, cities, regions, rivers, reliefs and waters, by their codes (the safe
 way) or their names in English, French, German, Spanish, Italian or Portuguese. The atlas has the
-places. The map frames them, colours them, writes their names in the document's language and
+places. The map frames them, colors them, writes their names in the document's language and
 draws the legend, with icons of its own. A name it lacks stops the map, and the error names the
 places it has nearest. The map never guesses.
 
@@ -58,7 +58,7 @@ Reliefs and waters:
 )
 ```
 
-Groups, each in its own colour, with a legend:
+Groups, each in its own color, with a legend:
 
 ![The European Union's founders and its other members](examples/european-union.png)
 
@@ -196,25 +196,25 @@ place is that place alone: `countries: "France"`.
 | --- | --- | --- |
 | `countries` | ISO codes (`"ESP"`, `"ES"`) or names (`"Spain"`, `"Espagne"`), or a part of the world (`"East Asia"`) | the countries in white, framed; their names when there are two or more |
 | `cities` | Wikidata items (`"Q8717"`), `"Name, CC"` (`"Seville, ES"`), names (`"Séville"`), former names (`"Leningrad"`); the largest `(largest: 5, each: true)` | a red dot each, capitals in bold |
-| `regions` | ISO 3166-2 codes (`"FR-BRE"`) or names of a shown country's first-level divisions (a US state, a French département) or their groups (a French région, a UK nation) | coloured |
+| `regions` | ISO 3166-2 codes (`"FR-BRE"`) or names of a shown country's first-level divisions (a US state, a French département) or their groups (a French région, a UK nation) | colored |
 | `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands; oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas; a ring when too small to see |
-| `groups` | `(legend: …, countries: …, regions: …, colour: "blue")`; at most 8 groups and zones together | each in its own colour (`colour`: one of the 8 named, else the next left), in the legend |
-| `zones` | `(legend: …, countries: …, regions: …, places: …, around: …, shape: json("area.geojson"), colour: "pink")` | an outlined, tinted area (`shape`: a GeoJSON of one's own, its polygons and holes), in the legend |
+| `groups` | `(legend: …, countries: …, regions: …, color: "blue")`; at most 8 groups and zones together | each in its own color (`color`: one of the 8 named, else the next left), in the legend |
+| `zones` | `(legend: …, countries: …, regions: …, places: …, around: …, shape: json("area.geojson"), color: "pink")` | an outlined, tinted area (`shape`: a GeoJSON of one's own, its polygons and holes), in the legend |
 | `circles` | `(values: ("Tokyo": 37.4, …), unit: "million people")`, your numbers or `population(…)`'s | proportional circles on the cities, their unit in the legend |
-| `shades` | `(values: ("France": 119, …), unit: "inhabitants per km²", classes: 4, breaks: (50, 100), centre: 100)`, a country's or a region's value each; 2 to 9 classes (6 in black and white) | a choropleth: each in its class's shade, light to dark (greys in black and white), or diverging from `centre` (red under it, blue over it), the classes' bounds and the unit in the legend |
-| `routes` | `(legend: …, places: (…), by: "sea" or "land", colour: "red")` | an arrowed line; by sea it finds its way over the water |
-| `flows` | `(from: …, to: …, legend: …, value: …, label: …, colour: "green")`, an end of several places `(places: (…), name: "…")` | curved arrows, one colour for each legend, as wide as their value, the label written on them |
+| `shades` | `(values: ("France": 119, …), unit: "inhabitants per km²", classes: 4, breaks: (50, 100), center: 100)`, a country's or a region's value each; 2 to 9 classes (6 in black and white) | a choropleth: each in its class's shade, light to dark (grays in black and white), or diverging from `center` (red under it, blue over it), the classes' bounds and the unit in the legend |
+| `routes` | `(legend: …, places: (…), by: "sea" or "land", color: "red")` | an arrowed line; by sea it finds its way over the water |
+| `flows` | `(from: …, to: …, legend: …, value: …, label: …, color: "green")`, an end of several places `(places: (…), name: "…")` | curved arrows, one color for each legend, as wide as their value, the label written on them |
 | `points` | `(at: "Rouen" or (lat, lon), name: …, icon: "harbor", legend: …)`; `at` a country, its icon where the map names it | a dot and its name (a place's, or `name` by coordinates), or an icon, in the legend |
 | `lines` | `(name: …, through: ((lat, lon), …), shape: json("way.geojson"), style: "wall")` | a line through its points (or a GeoJSON's lines, `shape` in place of `through`), in the legend |
 | `frame` | a continent, a part of the world, a country, a region, a sea | the map cut to it |
-| `pole` | `"north"` or `"south"` | a map centred on the pole |
+| `pole` | `"north"` or `"south"` | a map centered on the pole |
 | `labels` | `auto`, `true`, `false`, `"numbers"`, or each kind's `(countries: …, cities: …, regions: …, rivers: …, reliefs: …, waters: …)`, each `auto`, `true`, `false` or `"numbers"` | the names written: `auto` the map's choice (the countries' when two or more are shown), `true` all (the grouped countries' too), `false` none, `"numbers"` a number in place of each name (an exercise's map); one place's, asked among its kind's as `(name: "Po", label: false)` or `label: 2` |
 | `insets` | `true`, `false` | far lands in insets (on a map of countries, cities, regions, rivers, reliefs and waters alone), or where they lie |
-| `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least; none on a map centred on a pole |
+| `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least; none on a map centered on a pole |
 | `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map taller than 80° of latitude, the world's) |
-| `north` | `true`, `false` | a north arrow under the map, on its right (refused on a map centred on a pole) |
+| `north` | `true`, `false` | a north arrow under the map, on its right (refused on a map centered on a pole) |
 | `parallels` | `true`, `false` | the equator, the tropics and the polar circles the map crosses, dashed and named |
-| `print` | `"colour"`, `"bw"` | `"bw"`: groups and zones in black patterns, for a page printed in black and white |
+| `print` | `"color"`, `"bw"` | `"bw"`: groups and zones in black patterns, for a page printed in black and white |
 | `icon-set` | `auto` (the map's own 45), `none`, or your function | what draws the points' icons |
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |
 | `detail` | a length (`1pt`) | the least distance between two points of an outline on the page: `1pt` by default; `2pt` a map lighter, its coasts a little smoother (Notosaurus's figures) |
@@ -222,8 +222,9 @@ place is that place alone: `countries: "France"`.
 
 Your own defaults, once: `#let my-map = map.with(lang: "fr", print: "bw")`.
 
-The atlas writes British English (`colour`, `centre`); the American spellings Typst itself uses
-(`color`, `center`, `print: "color"`) are taken for them.
+The atlas writes American English, as Typst does (`color`, `center`, `print: "color"`); the
+British spellings its earlier versions documented (`colour`, `centre`, `print: "colour"`) are
+taken too.
 
 A map of a past year (`year: 1914`) is drawn by
 [notosaurus-atlas-history](https://github.com/cchabanois/notosaurus-atlas/tree/v0.26.0/packages/notosaurus-atlas-history),

@@ -23,7 +23,7 @@
   if c == none { return none }
   let i = if type(c) == str { colour-names.position(n => n == lower(c.trim())) } else { none }
   if i == none {
-    panic(what + "'s colour is one of the map's " + str(colour-names.len()) + ", " + colour-names.map(repr).join(", ") + ", not " + repr(c))
+    panic(what + "'s color is one of the map's " + str(colour-names.len()) + ", " + colour-names.map(repr).join(", ") + ", not " + repr(c))
   }
   i
 }
@@ -36,7 +36,7 @@
   for (asked, what, _) in marks.filter(m => m.at(0) != none) {
     let k = str(asked)
     if k in taken {
-      panic(taken.at(k) + " and " + what + " are both " + repr(colour-names.at(asked)) + ": one colour each, another for one of them")
+      panic(taken.at(k) + " and " + what + " are both " + repr(colour-names.at(asked)) + ": one color each, another for one of them")
     }
     taken.insert(k, what)
   }
@@ -98,17 +98,17 @@
 #let read-groups(groups, all: atlas.countries, year: none, history: none) = {
   if type(groups) == dictionary { groups = (groups,) }  // a single group without its comma
   if groups.len() > palette.len() {
-    panic("at most " + str(palette.len()) + " groups on a map, one colour each: join some")
+    panic("at most " + str(palette.len()) + " groups on a map, one color each: join some")
   }
   let seen = (:)
   let out = ()
   for g in groups {
     if type(g) != dictionary or "legend" not in g {
-      panic("a group is (legend: \"…\", countries: (…), regions: (…), colour: \"…\"): what the legend says of it, what it holds, its colour if the lesson says one")
+      panic("a group is (legend: \"…\", countries: (…), regions: (…), color: \"…\"): what the legend says of it, what it holds, its color if the lesson says one")
     }
     for key in g.keys() {
       if key not in ("legend", "countries", "regions", "empire", "colour") {
-        panic("a group holds a legend, countries, regions and a colour, not \"" + key + "\"")
+        panic("a group holds a legend, countries, regions and a color, not \"" + key + "\"")
       }
     }
     let g = g + (name: g.legend)
@@ -158,10 +158,10 @@
   all-said(names.join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
   routes.map(r => {
     if type(r) != dictionary or "legend" not in r or "places" not in r {
-      panic("a route is (legend: \"…\", places: (…), by: \"sea\" or \"land\", colour: \"…\"): what the legend says of it, the places it passes in their order, its colour if the lesson says one")
+      panic("a route is (legend: \"…\", places: (…), by: \"sea\" or \"land\", color: \"…\"): what the legend says of it, the places it passes in their order, its color if the lesson says one")
     }
     for key in r.keys() {
-      if key not in ("legend", "places", "by", "colour") { panic("a route holds a legend, places, by and a colour, not \"" + key + "\"") }
+      if key not in ("legend", "places", "by", "colour") { panic("a route holds a legend, places, by and a color, not \"" + key + "\"") }
     }
     let r = r + (name: r.legend)
     let colour = colour-of(r.at("colour", default: none), "the route \"" + r.legend + "\"")
@@ -309,11 +309,11 @@
   all-said(ends.join(default: ()).map(e => flow-end(e).at(0)).join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
   flows.map(f => {
     if type(f) != dictionary or "from" not in f or "to" not in f {
-      panic("a flow is (from: …, to: …, legend: \"…\", value: …, label: \"…\", colour: \"…\"): where it leaves and where it goes, a place or several, what the legend says of its kind (one colour each), its size, what is written on it, its kind's colour if the lesson says one")
+      panic("a flow is (from: …, to: …, legend: \"…\", value: …, label: \"…\", color: \"…\"): where it leaves and where it goes, a place or several, what the legend says of its kind (one color each), its size, what is written on it, its kind's color if the lesson says one")
     }
     for key in f.keys() {
       if key not in ("from", "to", "legend", "value", "label", "colour") {
-        panic("a flow holds from, to, legend, value, label and a colour, not \"" + key + "\"")
+        panic("a flow holds from, to, legend, value, label and a color, not \"" + key + "\"")
       }
     }
     let value = f.at("value", default: none)
@@ -510,11 +510,11 @@
   let zones = if type(zones) == dictionary { (zones,) } else { zones }
   let zone-sets = zones.map(z => {
     if type(z) != dictionary or "legend" not in z {
-      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), colour: \"…\"): what the legend says of it, what it covers, its colour if the lesson says one")
+      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), color: \"…\"): what the legend says of it, what it covers, its color if the lesson says one")
     }
     for key in z.keys() {
       if key not in ("legend", "countries", "regions", "places", "around", "shape", "colour") {
-        panic("a zone holds a legend, countries, regions, places, around, a shape and a colour, not \"" + key + "\"")
+        panic("a zone holds a legend, countries, regions, places, around, a shape and a color, not \"" + key + "\"")
       }
     }
     let z = z + (name: z.legend)
@@ -541,7 +541,7 @@
 #let area-colours(m) = {
   let (sets, zone-sets, past, groups-n, ..) = m
   if groups-n + zone-sets.len() > palette.len() {
-    panic("at most " + str(palette.len()) + " groups and zones on a map, one colour each: join some")
+    panic("at most " + str(palette.len()) + " groups and zones on a map, one color each: join some")
   }
   // Their colours: each group's and zone's asked, then the groups' others in the palette's
   // order, the zones' others the blues and purple first (an orange zone over an orange group
@@ -687,13 +687,13 @@
   let (trips, arrows, ..) = m
   let kinds = arrows.map(f => f.kind).dedup()
   if trips.len() + kinds.len() > palette.len() {
-    panic("at most " + str(palette.len()) + " routes and kinds of flows on a map, one colour each: join some")
+    panic("at most " + str(palette.len()) + " routes and kinds of flows on a map, one color each: join some")
   }
   // (each route's and kind's asked, a kind's by any of its flows, one: two refused, said)
   let kind-colour(k) = {
     let asked = arrows.filter(f => f.kind == k).map(f => f.colour).filter(c => c != none).dedup()
     if asked.len() > 1 {
-      panic("the flows of " + repr(k) + " are " + asked.map(i => repr(colour-names.at(i))).join(" and ") + ": a kind of flow is one colour")
+      panic("the flows of " + repr(k) + " are " + asked.map(i => repr(colour-names.at(i))).join(" and ") + ": a kind of flow is one color")
     }
     asked.at(0, default: none)
   }

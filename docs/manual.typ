@@ -29,7 +29,7 @@
 
 notosaurus-atlas is a ready-made school atlas for Typst. Its one function, `map`, draws a
 geographic map from names only. You never give it an outline, a coordinate or a position: the
-atlas has the places, and the map frames them, colours them, places their names so that they
+atlas has the places, and the map frames them, colors them, places their names so that they
 do not overlap, and draws its legend.
 
 #example(```typ
@@ -96,7 +96,7 @@ this manual are compiled on a page as large as the map
 + The map is framed on what it is about: the countries, regions, groups, zones, cities, routes,
   flows, points and lines asked; else on the rivers and reliefs; else on the waters. A tenth is
   added around, and the frame is never a thin strip, so that the neighbours show.
-+ What is around is drawn grey, cut to the frame. Countries asked are white with a dark outline;
++ What is around is drawn gray, cut to the frame. Countries asked are white with a dark outline;
   the sea is pale blue.
 + Names are placed where they do not overlap one another, and never cut by the frame. The legend
   under the map says what the groups, zones, routes, kinds of flows, lines, icons and circles are.
@@ -222,7 +222,7 @@ city both named and among the largest drawn once. A map of a past year names its
 
 == Regions <regions>
 
-#parameter("regions") colours regions of the countries shown. A region is one of a country's
+#parameter("regions") colors regions of the countries shown. A region is one of a country's
 first-level divisions (a US state, a French département, a German Land…), or a group of them
 that Natural Earth gives (a French région) or Wikidata (the nations of the United Kingdom:
 Scotland, Wales…). The country's other regions are outlined.
@@ -282,11 +282,11 @@ The atlas has some 1,900 rivers (Natural Earth's world rivers, with Europe's, No
 Australia's), 1,000 reliefs and 950 waters, some 630 of them lakes and reservoirs, the sea's main straits, channels and canals among them (from Wikidata: the Strait of
 Hormuz, the Bosporus, the English Channel, the Suez and Panama canals…).
 
-= Colours and legends
+= Colors and legends
 
 == Groups <groups>
 
-#parameter("groups") colours countries or regions by group, one colour each, and names each group
+#parameter("groups") colors countries or regions by group, one color each, and names each group
 in the legend. A group is a dictionary: its `legend`, what the legend says of it, and its
 `countries`, its `regions`, or both (a list, or one name alone: `countries: "Spain"`). Countries in a group need not be in `countries`: the map is framed on all the
 groups. A country belongs to one group at most.
@@ -300,20 +300,20 @@ groups. A country belongs to one group at most.
 ), width: 6.5cm)
 ```)
 
-The colours are Okabe and Ito's, told apart by readers who see colours differently. There are
+The colors are Okabe and Ito's, told apart by readers who see colors differently. There are
 eight: a map takes at most eight groups and zones together. Each group takes the next one left,
-in their order, unless its #parameter("colour") names one: `"orange"`, `"blue"`, `"green"`,
-`"pink"`, `"red"`, `"yellow"`, `"sky blue"` or `"brown"` (any case), the lesson's own colours.
-A zone, a route and a kind of flow take a `colour` too. Two groups or zones never share a
-colour, nor two routes or kinds of flows; another colour than these eight is refused (a name
+in their order, unless its #parameter("color") names one: `"orange"`, `"blue"`, `"green"`,
+`"pink"`, `"red"`, `"yellow"`, `"sky blue"` or `"brown"` (any case), the lesson's own colors.
+A zone, a route and a kind of flow take a `color` too. Two groups or zones never share a
+color, nor two routes or kinds of flows; another color than these eight is refused (a name
 always reads on them, and every one is told apart).
 
 #example(```typ
 #map(groups: (
   (legend: "Allies", countries: ("France",
-    "United Kingdom"), colour: "blue"),
+    "United Kingdom"), color: "blue"),
   (legend: "Axis", countries: ("Germany",
-    "Italy"), colour: "red"),
+    "Italy"), color: "red"),
 ), width: 5.5cm)
 ```)
 
@@ -330,9 +330,9 @@ A region in a group is one of a country shown or grouped:
 On a map of a past year, a group can also take an `empire`: a state and every land it ruled that
 year (notosaurus-atlas-history's #link(history-manual)[manual]).
 
-For a page printed in black and white, #parameter("print") `"bw"` (`"colour"` by default, or `"color"`) gives each group and zone a black
-pattern in place of its colour (lines at their own angle, a grid, crosses, dots), the legend's
-samples too: in grey, two colours can read the same; two patterns never do.
+For a page printed in black and white, #parameter("print") `"bw"` (`"color"` by default; `"colour"`, the British spelling, taken too) gives each group and zone a black
+pattern in place of its color (lines at their own angle, a grid, crosses, dots), the legend's
+samples too: in gray, two colors can read the same; two patterns never do.
 
 #example(```typ
 #map(print: "bw", groups: (
@@ -427,22 +427,22 @@ is that city's: one dot, one circle.
 
 == Shades <shades>
 
-#parameter("shades") colours each country or region by its value, in classes from light to dark:
+#parameter("shades") colors each country or region by its value, in classes from light to dark:
 a choropleth (density, wealth, a share). It is `(values: (…), unit: "…")`, each country's or
 region's value (a region of a country shown), the unit as the legend writes it. The classes are
 four by default, of about as many places each, their bounds rounded to two figures;
 `classes: 2` to `9` sets how many, and `breaks: (50, 100, 200)` the bounds themselves, the
 lesson's own. The shades turn from pale yellow to orange, red and dark brown, so that nine
 classes differ in hue as well as in lightness. The legend gives the unit and each class's bounds;
-a place without a value stays white. In black and white (`print: "bw"`) the classes are greys,
-six at most: greys further apart than that are not told apart. A country is in a group or has a
+a place without a value stays white. In black and white (`print: "bw"`) the classes are grays,
+six at most: grays further apart than that are not told apart. A country is in a group or has a
 shade, not both.
 
-`centre: 71.2` (or `center`, as Typst writes it) makes the classes diverge from a value: an average, zero, a threshold. The classes
+`center: 71.2` (`centre`, the British spelling, taken too) makes the classes diverge from a value: an average, zero, a threshold. The classes
 under it are red, those over it blue, each darker the further it lies from it, a step as dark on
-both sides; a class holding the centre is pale. With `classes`, the centre is one of the bounds
+both sides; a class holding the center is pale. With `classes`, the center is one of the bounds
 and the classes are shared between its two sides by how many places each has. In black and
-white, the classes under the centre are greys and those over it are lined greys.
+white, the classes under the center are grays and those over it are lined grays.
 
 #example(```typ
 #map(shades: (
@@ -463,7 +463,7 @@ white, the classes under the centre are greys and those over it are lined greys.
     "Netherlands": 420, "Austria": 108,
     "Switzerland": 215, "Poland": 123),
   unit: "inhabitants per km²",
-  classes: 6, centre: 150,
+  classes: 6, center: 150,
 ), width: 6cm)
 ```, beside: false)
 
@@ -472,7 +472,7 @@ white, the classes under the centre are greys and those over it are lined greys.
 == Routes <routes>
 
 #parameter("routes") draws journeys: a line with arrows from place to place, each route in its
-colour and named in the legend. A route is `(legend: …, places: (…), by: "sea")`; `by` is
+color and named in the legend. A route is `(legend: …, places: (…), by: "sea")`; `by` is
 `"sea"` (the default) or `"land"`. Its places, two at least, in their order, can be cities,
 capes, canals, seas and straits, countries, islands or parts of the world.
 
@@ -503,13 +503,13 @@ By land, the route goes straight from place to place, dashed:
 The atlas's capes (110, from Natural Earth: the Cape of Good Hope, Cape Horn, Cape Agulhas…),
 the Suez and Panama canals, which a sea route passes through when it names them, and the
 straits are places a route can name.
-Routes and kinds of flows together take at most eight colours.
+Routes and kinds of flows together take at most eight colors.
 
 == Flows <flows>
 
 #parameter("flows") draws curved arrows from a place to another, as wide as their value. A flow is
 a dictionary: `from` and `to` (a place each), `legend` (what the legend says of its legend: one
-colour for each), `value` (a number: the arrow's width, relative to the others), `label`
+color for each), `value` (a number: the arrow's width, relative to the others), `label`
 (written on the arrow). An end of several places is `(places: (…), name: "…")`, `name` the
 region they make, written on the map; the arrow leaves from its place nearest the other end. A part of the
 world the atlas has no place for (`"Latin America"`) is its countries, named as written.
@@ -640,7 +640,7 @@ frame the map on them all.
 
 == Polar views <pole>
 
-#parameter("pole") centres the map on a pole: `"north"` or `"south"`. The map is then an azimuthal
+#parameter("pole") centers the map on a pole: `"north"` or `"south"`. The map is then an azimuthal
 equidistant projection (every point as far from the middle as it is from the pole), Greenwich
 down for the north, up for the south, framed on what is shown down to 50° of latitude at most.
 The polar circle is dashed.
@@ -756,7 +756,7 @@ part around, the map's frame on it in red (a dot when too small to see), in the 
 least (the fewest names and dots, then the least of what is asked). #parameter("scale") `true`
 puts a bar in kilometres under the map, a round number, true at the map's middle latitude (none
 on a map of the world: no one scale holds there). #parameter("north") `true` puts a north arrow
-under the map, on its right (refused on a map centred on a pole: its north lies toward the pole,
+under the map, on its right (refused on a map centered on a pole: its north lies toward the pole,
 a different way at each place). #parameter("parallels") `true` draws the
 equator, the tropics and the polar circles the map crosses, dashed, each named in the document's
 language where its name hides nothing.
@@ -920,7 +920,7 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
 - `ways.cbor` (the sea ways, 1.5 MB) for routes and flows only;
 - `regions/<code>.cbor` (a country's regions, up to 62 kB) only for the countries a region is
   looked for in: each country's regions are a file of their own;
-- `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude, a map centred on a
+- `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude, a map centered on a
   pole, and the locator.
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
@@ -971,13 +971,13 @@ in #link(history-manual)[its manual].
   [`cities`], [names, former names, `"Name, Country"`; `(largest: 5, each: true)`], [@cities],
   [`regions`], [regions of the countries shown], [@regions],
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
-  [`groups`], [`(legend, countries, regions, colour)`], [@groups],
-  [`zones`], [`(legend, countries, regions, places, around, shape, colour)`], [@zones],
-  [`print`], [`"colour"`, `"bw"`], [@groups],
+  [`groups`], [`(legend, countries, regions, color)`], [@groups],
+  [`zones`], [`(legend, countries, regions, places, around, shape, color)`], [@zones],
+  [`print`], [`"color"`, `"bw"`], [@groups],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
-  [`shades`], [`(values: (place: number), unit, classes or breaks, centre)`], [@shades],
-  [`routes`], [`(legend, places, by: "sea" or "land", colour)`], [@routes],
-  [`flows`], [`(from, to, legend, value, label, colour)`; an end `(places, name)`], [@flows],
+  [`shades`], [`(values: (place: number), unit, classes or breaks, center)`], [@shades],
+  [`routes`], [`(legend, places, by: "sea" or "land", color)`], [@routes],
+  [`flows`], [`(from, to, legend, value, label, color)`; an end `(places, name)`], [@flows],
   [`points`], [`(at: a place or (lat, lon), name, icon, legend)`], [@points],
   [`lines`], [`(name, through or shape, style)`], [@lines],
   [`icon-set`], [`auto` (the map's own icons), `none` or a function], [@icons],

@@ -41,7 +41,7 @@
     return quoted + " is a country: in countries"
   }
   if area-codes(name) != none {
-    return quoted + " is a part of the world, its countries in the atlas: in countries (shown), a group's countries (coloured) or a flow's from or to"
+    return quoted + " is a part of the world, its countries in the atlas: in countries (shown), a group's countries (colored) or a flow's from or to"
   }
   let names = cbor("names.cbor")
   let held = names.regions.at(key, default: ())
@@ -171,6 +171,6 @@
   let lang = if lang == auto { text.lang } else { lang }
   if lang != none and type(lang) != str { panic("lang is auto, none or a language's code (\"fr\"), not " + repr(lang)) }
   let lang = if lang in languages { lang } else { none }
-  if pole not in (none, "north", "south") { panic("pole is \"north\" or \"south\" (a map centred on it), not " + repr(pole)) }
+  if pole not in (none, "north", "south") { panic("pole is \"north\" or \"south\" (a map centered on it), not " + repr(pole)) }
   lang
 }
