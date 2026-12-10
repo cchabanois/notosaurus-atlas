@@ -330,7 +330,7 @@ A region in a group is one of a country shown or grouped:
 On a map of a past year, a group can also take an `empire`: a state and every land it ruled that
 year (notosaurus-atlas-history's #link(history-manual)[manual]).
 
-For a page printed in black and white, #parameter("print") `"bw"` (`"colour"` by default) gives each group and zone a black
+For a page printed in black and white, #parameter("print") `"bw"` (`"colour"` by default, or `"color"`) gives each group and zone a black
 pattern in place of its colour (lines at their own angle, a grid, crosses, dots), the legend's
 samples too: in grey, two colours can read the same; two patterns never do.
 
@@ -438,7 +438,7 @@ a place without a value stays white. In black and white (`print: "bw"`) the clas
 six at most: greys further apart than that are not told apart. A country is in a group or has a
 shade, not both.
 
-`centre: 71.2` makes the classes diverge from a value: an average, zero, a threshold. The classes
+`centre: 71.2` (or `center`, as Typst writes it) makes the classes diverge from a value: an average, zero, a threshold. The classes
 under it are red, those over it blue, each darker the further it lies from it, a step as dark on
 both sides; a class holding the centre is pale. With `classes`, the centre is one of the bounds
 and the classes are shared between its two sides by how many places each has. In black and

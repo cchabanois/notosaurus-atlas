@@ -68,7 +68,7 @@ def test_a_region_coloured_in_a_group():
         ('((legend: "A", countries: ("France",)), (legend: "B", countries: ("France",)))', r"is in two groups"),
         ('((legend: "A"),)', r"holds no country nor region"),
         ('(("France",),)', r"a group is \(legend"),
-        ('((legend: "A", countries: ("France",), color: red),)', r"not .color."),
+        ('((legend: "A", countries: ("France",), fill: red),)', r"not .fill."),
         ("(" + '(legend: "A", countries: ("France",)),' * 9 + ")", r"at most 8 groups"),
     ],
 )
@@ -131,7 +131,7 @@ def test_groups_and_zones_hatched_for_a_page_in_grey():
 
     assert fills(coloured) - fills(hatched)
     assert fills(hatched) - fills(coloured) <= {"#000000", "#ffffff"}
-    with pytest.raises(Refused, match='print is "colour" or "bw"'):
+    with pytest.raises(Refused, match=r'print is "colour" \(or "color"\) or "bw"'):
         compile_svg('#map(countries: ("France",), print: "grey")')
 
 
@@ -430,3 +430,29 @@ def test_a_line_of_ones_own_shape_is_the_line_through_its_points():
 def test_a_shape_wrongly_given_said(asked, said):
     with pytest.raises(Refused, match=said):
         compile_svg(f'#map(countries: "France", {asked})')
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        'groups: ((legend: "G", countries: ("France",), {}: "green"),)',
+        'zones: ((legend: "Z", countries: ("France",), {}: "green"),)',
+        'routes: ((legend: "R", places: ("Lisbonne", "Gênes"), {}: "green"),)',
+        'flows: ((from: "Espagne", to: "Italie", legend: "F", {}: "green"),)',
+    ],
+)
+def test_american_spellings_taken_for_the_british(item):
+    """color and center, as Typst writes them, are the atlas's colour and centre: the same map;
+    both given, refused, said."""
+    drawn = lambda key: compile_svg(f"#map({item.format(key)}, labels: false)")  # noqa: E731
+    assert drawn("color") == drawn("colour")
+    with pytest.raises(Refused, match=r'"color" and "colour" are the same, given twice'):
+        compile_svg(f"#map({item.format('color: "red", colour')})")
+
+
+def test_american_center_and_print_color():
+    shaded = lambda key: compile_svg(  # noqa: E731
+        f'#map(shades: (values: ("France": 1, "Spain": 3), unit: "u", breaks: (2,), {key}: 2), labels: false)'
+    )
+    assert shaded("center") == shaded("centre")
+    assert compile_svg('#map(countries: ("France",), print: "color")') == compile_svg('#map(countries: ("France",))')

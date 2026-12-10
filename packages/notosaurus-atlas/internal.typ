@@ -102,6 +102,21 @@
   add-legend(drawn, m)
 }
 
+// American spellings, as Typst itself writes them (color, center), taken for the British ones
+// the atlas writes (colour, centre): an item's key (a group's, a zone's, a route's, a flow's,
+// the shades'), the other its own; both given, refused
+#let american = (color: "colour", center: "centre")
+#let in-british(item) = if type(item) == array { item.map(in-british) } else if type(item) != dictionary { item } else {
+  let item = item
+  for (us, uk) in american {
+    if us in item {
+      if uk in item { panic("\"" + us + "\" and \"" + uk + "\" are the same, given twice: one of them") }
+      item.insert(uk, item.remove(us))
+    }
+  }
+  item
+}
+
 // countries: shown white and framed (names or codes); cities: a red dot each; regions: of
 // the countries shown, coloured, their country's others outlined; rivers: blue lines;
 // reliefs (mountains, deserts, plains, peninsulas, islands) and waters (oceans, seas, gulfs,
@@ -114,12 +129,14 @@
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, print: "colour", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt) = {
+  let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
+  let print = if print == "color" { "colour" } else { print }
   // (the least distance between two points of an outline on the page: finer, heavier)
   if type(detail) != length or detail.em != 0 or detail.abs <= 0pt {
     panic("detail is a length on the page, the least between two points of an outline: 1pt by default, 2pt lighter (coasts a little smoother), not " + repr(detail))
   }
   if print not in ("colour", "bw") {
-    panic("print is \"colour\" or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
+    panic("print is \"colour\" (or \"color\") or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
   }
   if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
   // Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)

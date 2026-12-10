@@ -191,7 +191,7 @@ def test_routes_and_flows_framed():
         ('routes: ((legend: "A", places: ("Paris", "Calicut")),)', r".Paris. is not by the sea"),
         ('routes: ((legend: "A", places: ("Lisbonne", "mer Caspienne")),)', r"no way by sea"),
         ('routes: ((legend: "A", places: ("Lisbonne", "Calicut"), by: "air"),)', r"by .sea. or by .land."),
-        ('routes: ((legend: "A", places: ("Lisbonne", "Calicut"), color: red),)', r"not .color."),
+        ('routes: ((legend: "A", places: ("Lisbonne", "Calicut"), fill: red),)', r"not .fill."),
         ('routes: (("Lisbonne", "Calicut"),)', r"a route is \(legend"),
         ('flows: ((from: "Maroc"),)', r"a flow is \(from"),
         ('flows: ((from: "Maroc", to: "France", value: "beaucoup"),)', r"value is a number"),

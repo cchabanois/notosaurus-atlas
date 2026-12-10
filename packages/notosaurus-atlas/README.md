@@ -222,6 +222,9 @@ place is that place alone: `countries: "France"`.
 
 Your own defaults, once: `#let my-map = map.with(lang: "fr", print: "bw")`.
 
+The atlas writes British English (`colour`, `centre`); the American spellings Typst itself uses
+(`color`, `center`, `print: "color"`) are taken for them.
+
 A map of a past year (`year: 1914`) is drawn by
 [notosaurus-atlas-history](https://github.com/cchabanois/notosaurus-atlas/tree/v0.26.0/packages/notosaurus-atlas-history),
 whose `map` is this one with the borders of that year.
