@@ -242,6 +242,59 @@ def test_shades_a_value_by_country_in_classes_light_to_dark():
     assert len(new) == 4 and all(f[1:3] == f[3:5] == f[5:7] for f in new), new
 
 
+def test_shades_up_to_nine_classes_six_in_black_and_white():
+    """Nine classes at most in colour, each its own shade; six in black and white, where greys
+    further apart are not told apart: more refused, said."""
+    values = ", ".join(
+        f'"{c}": {i}'
+        for i, c in enumerate(
+            (
+                "France",
+                "Spain",
+                "Portugal",
+                "Italy",
+                "Germany",
+                "Belgium",
+                "Netherlands",
+                "Austria",
+                "Switzerland",
+                "Poland",
+            )
+        )
+    )
+    plain = set(_fills(compile_svg('#map(countries: ("France", "Poland"), labels: false)')))
+    nine = compile_svg(f'#map(shades: (values: ({values}), unit: "u", classes: 9), labels: false)')
+    assert len(set(_fills(nine)) - plain) == 9
+    assert compile_svg(f'#map(shades: (values: ({values}), unit: "u", classes: 6), print: "bw", labels: false)')
+    with pytest.raises(Refused, match=r"6 at most in black and white.*classes not 7"):
+        compile_svg(f'#map(shades: (values: ({values}), unit: "u", classes: 7), print: "bw")')
+    with pytest.raises(Refused, match=r"breaks \(one to 5 numbers"):
+        compile_svg(f'#map(shades: (values: ({values}), unit: "u", breaks: (1, 2, 3, 4, 5, 6)), print: "bw")')
+
+
+def test_shades_diverge_from_a_centre():
+    """centre: the classes under it red, those over it blue, each darker the further from it
+    (the same step as dark on both sides), one holding it pale; with classes, the centre one of
+    their bounds, the classes shared by its sides' places; in black and white, those over it
+    lined, told from those under it."""
+    values = '"France": 1, "Spain": 2, "Portugal": 3, "Italy": 4, "Germany": 5, "Poland": 6'
+    shaded = lambda extra, more="": compile_svg(  # noqa: E731
+        f'#map(shades: (values: ({values}), unit: "u"{extra}), labels: false{more})'
+    )
+    # Two classes either side of 3.5: the darkest red and blue at the ends, the lighter beside the centre
+    two = shaded(", breaks: (2, 3.5, 5), centre: 3.5")
+    for colour in ("#67001f", "#053061"):
+        assert colour in _fills(two), colour
+    # The centre within a class: that class pale
+    assert "#f7f7f7" in _fills(shaded(", breaks: (2, 5), centre: 3.5"))
+    # With classes, the centre a bound: three classes each side of it
+    assert shaded(", classes: 6, centre: 3.5") == shaded(", breaks: (2, 3, 3.5, 5, 6), centre: 3.5")
+    # In black and white: greys under the centre, lined over it
+    bw = shaded(", breaks: (3.5,), centre: 3.5", ', print: "bw"')
+    plain = shaded(", breaks: (3.5,)", ', print: "bw"')
+    assert bw.count("<pattern") > plain.count("<pattern")
+
+
 def test_shades_never_circle_a_country_too_small_to_see():
     """A shaded country too small to see on the map (Malta, Barbados, Singapore on a world map)
     is drawn as it is, no ring around it (a choropleth shows how values spread: a ring each,
@@ -269,8 +322,10 @@ def test_shades_by_region():
     [
         ('(values: ("France": 1),)', r"shades is \(values: "),
         ('(values: ("France": "many"), unit: "u")', r"values not"),
-        ('(values: ("France": 1), unit: "u", classes: 7)', r"classes not 7"),
-        ('(values: ("France": 1), unit: "u", breaks: (5, 2))', r"breaks \(one to five numbers, rising\)"),
+        ('(values: ("France": 1), unit: "u", classes: 10)', r"classes: 2 to 9 .*classes not 10"),
+        ('(values: ("France": 1), unit: "u", breaks: (5, 2))', r"breaks \(one to 8 numbers, rising\)"),
+        ('(values: ("France": 1), unit: "u", breaks: (1, 2, 3, 4, 5, 6, 7, 8, 9))', r"breaks \(one to 8 numbers"),
+        ('(values: ("France": 1), unit: "u", centre: "mean")', r"centre not"),
         ('(values: ("France": 1), unit: "u", breaks: (5,), classes: 2)', r"classes or breaks, not both"),
         ('(values: ("France": 1), unit: "u", colours: "red")', r"not .colours."),
         ('(values: ("Atlantis": 1), unit: "u")', r"no country called .Atlantis."),

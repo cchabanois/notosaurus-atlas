@@ -134,39 +134,60 @@
   }
   // Shades (a choropleth): each country's or region's value, their unit as the legend writes
   // it, in classes: `breaks` their bounds (the lesson's: 50, 100, 200), else `classes` (4 by
-  // default) of about as many places each, their bounds rounded to two figures
-  let shade-form = "shades is (values: (\"France\": 120, \"Spain\": 94), unit: \"inhabitants per km²\"): each country's or region's value, and their unit as the legend writes it; classes: 2 to 6 (4 by default), or breaks: (50, 100, 200), the classes' bounds"
+  // default) of about as many places each, their bounds rounded to two figures; `centre`, a
+  // value the classes diverge from (an average, zero, a threshold): those under it in one
+  // colour, those over it in another, each darker the further it lies; with `classes`, a bound
+  // itself, the classes shared between its two sides by how many places each has. Nine
+  // classes at most, six in black and white (greys further apart than that are not told apart)
+  let most = if print == "bw" { 6 } else { 9 }
+  let shade-form = ("shades is (values: (\"France\": 120, \"Spain\": 94), unit: \"inhabitants per km²\"): each country's or region's value, and their unit as the legend writes it; classes: 2 to "
+    + str(most) + " (4 by default" + if print == "bw" { "; 6 at most in black and white: greys further apart are not told apart" } else { "" }
+    + "), or breaks: (50, 100, 200), the classes' bounds; centre: a value the classes diverge from (an average, 0)")
   let shades = if shades == none { none } else {
     if type(shades) != dictionary or "values" not in shades or "unit" not in shades { panic(shade-form) }
     for key in shades.keys() {
-      if key not in ("values", "unit", "classes", "breaks") { panic("shades holds values, a unit, classes or breaks, not \"" + key + "\"") }
+      if key not in ("values", "unit", "classes", "breaks", "centre") { panic("shades holds values, a unit, classes or breaks, and a centre, not \"" + key + "\"") }
     }
     let vals = shades.values
     if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
       panic(shade-form + "; values not " + repr(vals))
     }
     if type(shades.unit) not in (str, content) { panic(shade-form + "; unit not " + repr(shades.unit)) }
+    let centre = shades.at("centre", default: none)
+    if centre != none and type(centre) not in (int, float) { panic(shade-form + "; centre not " + repr(centre)) }
     let breaks = shades.at("breaks", default: none)
     if breaks == none {
       let k = shades.at("classes", default: 4)
-      if type(k) != int or k < 2 or k > 6 { panic(shade-form + "; classes not " + repr(k)) }
+      if type(k) != int or k < 2 or k > most { panic(shade-form + "; classes not " + repr(k)) }
       // (a bound rounded to two figures: 1234 → 1200, 0.0456 → 0.046)
       let nice(x) = if x == 0 { 0 } else {
         let d = calc.floor(calc.log(calc.abs(x)))
         calc.round(x / calc.pow(10.0, d - 1)) * calc.pow(10.0, d - 1)
       }
+      // (the bounds of `k` classes of about as many of `sorted` each)
+      let quantiles(sorted, k) = range(1, k).map(j => nice(sorted.at(calc.min(sorted.len() - 1, calc.floor(j * sorted.len() / k)))))
       let sorted = vals.values().sorted()
       let n = sorted.len()
+      let under = sorted.filter(v => centre != none and v < centre)
+      breaks = if under.len() == 0 or under.len() == n {
+        quantiles(sorted, k)
+      } else {
+        // (each side its share of the classes, one at least: its bounds among its own places)
+        let k-under = calc.max(1, calc.min(k - 1, int(calc.round(k * under.len() / n))))
+        let over = sorted.slice(under.len())
+        (quantiles(under, k-under).filter(x => x < centre) + (centre,)
+          + quantiles(over, k - k-under).filter(x => x > centre))
+      }
       // (the lowest class never empty, a bound never twice)
-      breaks = range(1, k).map(j => nice(sorted.at(calc.min(n - 1, calc.floor(j * n / k))))).dedup().filter(x => x > sorted.first())
+      breaks = breaks.dedup().filter(x => x > sorted.first())
     } else {
       if "classes" in shades { panic("shades takes classes or breaks, not both") }
-      if (type(breaks) != array or breaks.len() < 1 or breaks.len() > 5 or breaks.any(x => type(x) not in (int, float))
+      if (type(breaks) != array or breaks.len() < 1 or breaks.len() > most - 1 or breaks.any(x => type(x) not in (int, float))
         or range(1, breaks.len()).any(j => breaks.at(j) <= breaks.at(j - 1))) {
-        panic(shade-form + "; breaks (one to five numbers, rising) not " + repr(breaks))
+        panic(shade-form + "; breaks (one to " + str(most - 1) + " numbers, rising) not " + repr(breaks))
       }
     }
-    (values: vals, unit: shades.unit, breaks: breaks)
+    (values: vals, unit: shades.unit, breaks: breaks, centre: centre)
   }
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
   let countries = if type(countries) in (str, dictionary) { (countries,) } else { countries }

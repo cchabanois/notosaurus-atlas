@@ -431,10 +431,18 @@ is that city's: one dot, one circle.
 a choropleth (density, wealth, a share). It is `(values: (…), unit: "…")`, each country's or
 region's value (a region of a country shown), the unit as the legend writes it. The classes are
 four by default, of about as many places each, their bounds rounded to two figures;
-`classes: 2` to `6` sets how many, and `breaks: (50, 100, 200)` the bounds themselves, the
-lesson's own. The legend gives the unit and each class's bounds; a place without a value stays
-white. In black and white (`print: "bw"`) the classes are greys. A country is in a group or has a
+`classes: 2` to `9` sets how many, and `breaks: (50, 100, 200)` the bounds themselves, the
+lesson's own. The shades turn from pale yellow to orange, red and dark brown, so that nine
+classes differ in hue as well as in lightness. The legend gives the unit and each class's bounds;
+a place without a value stays white. In black and white (`print: "bw"`) the classes are greys,
+six at most: greys further apart than that are not told apart. A country is in a group or has a
 shade, not both.
+
+`centre: 71.2` makes the classes diverge from a value: an average, zero, a threshold. The classes
+under it are red, those over it blue, each darker the further it lies from it, a step as dark on
+both sides; a class holding the centre is pale. With `classes`, the centre is one of the bounds
+and the classes are shared between its two sides by how many places each has. In black and
+white, the classes under the centre are greys and those over it are lined greys.
 
 #example(```typ
 #map(shades: (
@@ -444,6 +452,18 @@ shade, not both.
     "Netherlands": 420, "Austria": 108,
     "Switzerland": 215, "Poland": 123),
   unit: "inhabitants per km²",
+), width: 6cm)
+```, beside: false)
+
+#example(```typ
+#map(shades: (
+  values: ("France": 119, "Spain": 94,
+    "Portugal": 112, "Italy": 196,
+    "Germany": 233, "Belgium": 380,
+    "Netherlands": 420, "Austria": 108,
+    "Switzerland": 215, "Poland": 123),
+  unit: "inhabitants per km²",
+  classes: 6, centre: 150,
 ), width: 6cm)
 ```, beside: false)
 
@@ -955,7 +975,7 @@ in #link(history-manual)[its manual].
   [`zones`], [`(legend, countries, regions, places, around, shape, colour)`], [@zones],
   [`print`], [`"colour"`, `"bw"`], [@groups],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
-  [`shades`], [`(values: (place: number), unit, classes or breaks)`], [@shades],
+  [`shades`], [`(values: (place: number), unit, classes or breaks, centre)`], [@shades],
   [`routes`], [`(legend, places, by: "sea" or "land", colour)`], [@routes],
   [`flows`], [`(from, to, legend, value, label, colour)`; an end `(places, name)`], [@flows],
   [`points`], [`(at: a place or (lat, lon), name, icon, legend)`], [@points],
