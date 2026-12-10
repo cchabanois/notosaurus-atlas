@@ -51,6 +51,20 @@
   out
 }
 
+// Shades' colours: `t` (0 to 1) along a ramp of colours, mixed in oklab between its two nearest
+// stops. One ramp from light to dark, its hue turning from yellow to red to brown as it darkens
+// (nine classes told apart by both hue and lightness, not lightness alone); diverging, the same
+// pale at the centre, red under it and blue over it (ColorBrewer's RdBu), each darker further
+// from it
+#let along(stops, t) = {
+  let at = calc.min(1, calc.max(0, t)) * (stops.len() - 1)
+  let i = calc.min(calc.floor(at), stops.len() - 2)
+  rgb(color.mix((stops.at(i), (1 - (at - i)) * 100%), (stops.at(i + 1), (at - i) * 100%), space: oklab))
+}
+#let shade-ramp = (rgb("#fff3c4"), rgb("#f9b552"), rgb("#e0582a"), rgb("#a51f22"), rgb("#4a0d12"))
+#let shade-under = (rgb("#f7f7f7"), rgb("#fddbc7"), rgb("#f4a582"), rgb("#d6604d"), rgb("#b2182b"), rgb("#67001f"))
+#let shade-over = (rgb("#f7f7f7"), rgb("#d1e5f0"), rgb("#92c5de"), rgb("#4393c3"), rgb("#2166ac"), rgb("#053061"))
+
 // In black and white (`print: "bw"`, a page printed in grey): each group's or zone's pattern in
 // place of its colour, black on its background: lines at their own angle, a grid, crosses, dots
 #let hatched(i, background: white) = {
@@ -413,11 +427,35 @@
     let label(j) = if k == 1 { shade-written(shades.values.values().first()) } else if j == 0 { "< " + shade-written(b.first()) } else if j == k - 1 {
       "≥ " + shade-written(b.last())
     } else { shade-written(b.at(j - 1)) + " – " + shade-written(b.at(j)) }
-    let shade-of(j) = {
-      let t = j / calc.max(1, k - 1) * 100%
-      if hatch { luma(int(235 - 170 * j / calc.max(1, k - 1))) } else {
-        rgb(color.mix((rgb("#fde9c4"), 100% - t), (rgb("#9a2418"), t), space: oklab))
-      }
+    // (a grey for a page in black and white, light to dark as `t`, 0 to 1)
+    let grey(t) = luma(int(235 - 170 * t))
+    let c = shades.centre
+    let shade-of(j) = if c == none {
+      let t = j / calc.max(1, k - 1)
+      if hatch { grey(t) } else { along(shade-ramp, t) }
+    } else {
+      // Diverging: a class wholly under the centre, wholly over it, or holding it (the pale
+      // between); each side as many steps as the longer has, so that one step is as dark on both
+      let under = range(k).filter(i => i < k - 1 and b.at(i) <= c).len()
+      let over = range(k).filter(i => i > 0 and b.at(i - 1) >= c).len()
+      let steps = calc.max(1, under, over)
+      // (in black and white, the step nearest the centre the lightest grey, the furthest the darkest)
+      let grey-step(d) = grey((d - 1) / calc.max(1, steps - 1))
+      if j < under {
+        let d = under - j
+        if hatch { grey-step(d) } else { along(shade-under, d / steps) }
+      } else if j >= k - over {
+        let d = j - (k - over) + 1
+        let t = (d - 1) / calc.max(1, steps - 1)
+        // (over the centre, in black and white: the same greys, lined, told from those under it)
+        if hatch {
+          let s = 4pt
+          tiling(size: (s, s), {
+            place(rect(width: s, height: s, fill: grey-step(d)))
+            place(line(start: (0pt, s), end: (s, 0pt), stroke: 0.5pt + if t > 0.5 { white } else { black }))
+          })
+        } else { along(shade-over, d / steps) }
+      } else if hatch { white } else { shade-under.first() }
     }
     sets += members.enumerate().map(((j, m)) => (name: label(j), countries: m.countries, names: m.names,
       regions: m.regions, ruled: (), colour: none, shade: shade-of(j)))
