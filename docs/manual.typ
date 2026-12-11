@@ -300,13 +300,14 @@ groups. A country belongs to one group at most.
 ), width: 6.5cm)
 ```)
 
-The colors are Okabe and Ito's, told apart by readers who see colors differently. There are
-eight: a map takes at most eight groups and zones together. Each group takes the next one left,
-in their order, unless its #parameter("color") names one: `"orange"`, `"blue"`, `"green"`,
-`"pink"`, `"red"`, `"yellow"`, `"sky blue"` or `"brown"` (any case), the lesson's own colors.
-A zone, a route and a kind of flow take a `color` too. Two groups or zones never share a
-color, nor two routes or kinds of flows; another color than these eight is refused (a name
-always reads on them, and every one is told apart).
+The colors are Okabe and Ito's, told apart by readers who see colors differently, then a
+purple and a gray. There are ten: a map takes at most ten groups and zones together. Each group
+takes the next one left, in their order, unless its #parameter("color") names one: `"orange"`,
+`"blue"`, `"green"`, `"pink"`, `"red"`, `"yellow"`, `"sky blue"`, `"brown"`, `"purple"` or
+`"gray"` (`"grey"` too; any case), the lesson's own colors. A zone, a route and a kind of flow
+take a `color` too. Two groups or zones never share a color, nor two routes or kinds of flows;
+another color than these ten is refused (a name always reads on them, and every one is told
+apart).
 
 #example(```typ
 #map(groups: (
@@ -503,7 +504,7 @@ By land, the route goes straight from place to place, dashed:
 The atlas's capes (110, from Natural Earth: the Cape of Good Hope, Cape Horn, Cape Agulhas…),
 the Suez and Panama canals, which a sea route passes through when it names them, and the
 straits are places a route can name.
-Routes and kinds of flows together take at most eight colors.
+Routes and kinds of flows together take at most ten colors.
 
 == Flows <flows>
 

@@ -69,7 +69,7 @@ def test_a_region_coloured_in_a_group():
         ('((legend: "A"),)', r"holds no country nor region"),
         ('(("France",),)', r"a group is \(legend"),
         ('((legend: "A", countries: ("France",), fill: red),)', r"not .fill."),
-        ("(" + '(legend: "A", countries: ("France",)),' * 9 + ")", r"at most 8 groups"),
+        ("(" + '(legend: "A", countries: ("France",)),' * 11 + ")", r"at most 10 groups"),
     ],
 )
 def test_a_group_wrongly_written_said(groups, said):
@@ -102,8 +102,8 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
     [
         ('((regions: ("Meuse",)),)', r"a zone is \(legend"),
         ('((legend: "Z"),)', r"covers nothing"),
-        ('((legend: "Z", regions: ("Meuse",), colour: red),)', r"color is one of the map's 8, .orange., .blue."),
-        ('((legend: "Z", regions: ("Meuse",), colour: "purple"),)', r"not .purple."),
+        ('((legend: "Z", regions: ("Meuse",), colour: red),)', r"color is one of the map's 10, .orange., .blue."),
+        ('((legend: "Z", regions: ("Meuse",), colour: "turquoise"),)', r"not .turquoise."),
         ('((legend: "Z", regions: ("Atlantis",)),)', r"no region called .Atlantis."),
     ],
 )
@@ -174,8 +174,8 @@ def test_a_colour_asked_by_its_name_for_a_group_a_zone_a_route_a_flow():
     ("asked", "said"),
     [
         (
-            'groups: ((legend: "A", countries: "France", colour: "purple"),)',
-            r"the group .A..s color is one of the map's 8",
+            'groups: ((legend: "A", countries: "France", colour: "turquoise"),)',
+            r"the group .A..s color is one of the map's 10",
         ),
         (
             'groups: ((legend: "A", countries: "France", colour: "blue"),),'
@@ -194,7 +194,7 @@ def test_a_colour_asked_by_its_name_for_a_group_a_zone_a_route_a_flow():
         ),
         (
             'flows: ((from: "Maroc", to: "France", legend: "T", colour: rgb("#f00")),)',
-            r"a flow of .T..s color is one of the map's 8",
+            r"a flow of .T..s color is one of the map's 10",
         ),
     ],
 )
@@ -456,3 +456,26 @@ def test_american_center_and_print_color():
     )
     assert shaded("center") == shaded("centre")
     assert compile_svg('#map(countries: ("France",), print: "color")') == compile_svg('#map(countries: ("France",))')
+
+
+def test_ten_colours_purple_and_gray_after_okabe_and_itos():
+    """A purple and a gray after Okabe and Ito's eight: ten groups, each its own colour, and in
+    black and white each its own pattern; "purple" and "gray" (or "grey") asked by name; a map
+    of eight groups or fewer keeps its colours."""
+    names = ("France", "Spain", "Portugal", "Italy", "Germany", "Poland", "Austria", "Belgium", "Netherlands", "Sweden")
+    groups = ", ".join(f'(legend: "{n}", countries: ("{n}",))' for n in names)
+    plain = set(
+        _fills(
+            compile_svg(
+                f"#map(countries: ({', '.join(repr(n).replace(chr(39), chr(34)) for n in names)}), labels: false)"
+            )
+        )
+    )
+    assert len(set(_fills(compile_svg(f"#map(groups: ({groups}), labels: false)"))) - plain) == 10
+    hatched = compile_svg(f'#map(groups: ({groups}), print: "bw", labels: false)')
+    assert len(set(re.findall(r'<pattern id="([^"]+)"', hatched))) >= 10
+    asked = lambda colour: compile_svg(  # noqa: E731
+        f'#map(groups: ((legend: "A", countries: ("France",), colour: "{colour}"),), labels: false)'
+    )
+    assert asked("purple") != asked("pink")
+    assert asked("grey") == asked("gray") != asked("purple")

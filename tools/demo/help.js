@@ -19,7 +19,7 @@ export const VALUES = {
 // The values a key of a parameter's dictionaries takes, when they are few, wherever it is: a
 // route's way, a group's, zone's, route's or flow's color (read.typ's colour-names), a
 // line's style (its line-styles); a point's icon: the atlas's (completeAt's `extra`)
-const COLORS = ["orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown"].map(c => `"${c}"`);
+const COLORS = ["orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown", "purple", "gray"].map(c => `"${c}"`);
 export const KEY_VALUES = {
   by: ['"sea"', '"land"'],
   color: COLORS,
