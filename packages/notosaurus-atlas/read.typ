@@ -10,18 +10,23 @@
 
 // The groups' colours, one each in their order: Okabe and Ito's, told apart by those who see
 // colours differently, light enough for a name on them; the sky blue, nearest the sea's, last
-#let palette = ("#e69f00", "#0072b2", "#009e73", "#cc79a7", "#d55e00", "#f0e442", "#56b4e9", "#a6761d").map(rgb)
+// of theirs; then a purple, bluer and darker than their pink (the lessons' Ottoman Empire, a
+// bloc), and a gray, a little blue, darker than the countries around: after the others, so
+// that a map of eight or fewer keeps its colours
+#let palette = ("#e69f00", "#0072b2", "#009e73", "#cc79a7", "#d55e00", "#f0e442", "#56b4e9", "#a6761d",
+  "#6a3d9a", "#5f6368").map(rgb)
 
 // Their names, in its order: a group's, a zone's, a route's or a flow's `colour` (the lesson's
 // own: the British Empire in pink), never another colour (a name always read on it, every
-// colour told apart)
-#let colour-names = ("orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown")
+// colour told apart); "grey" is "gray"
+#let colour-names = ("orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown", "purple", "gray")
 
 // A colour asked by its name (any case): its place in the palette; none when none asked;
 // another refused, said
 #let colour-of(c, what) = {
   if c == none { return none }
-  let i = if type(c) == str { colour-names.position(n => n == lower(c.trim())) } else { none }
+  let name = if type(c) == str { lower(c.trim()).replace("grey", "gray") } else { none }
+  let i = if name != none { colour-names.position(n => n == name) } else { none }
   if i == none {
     panic(what + "'s color is one of the map's " + str(colour-names.len()) + ", " + colour-names.map(repr).join(", ") + ", not " + repr(c))
   }
@@ -85,6 +90,12 @@
       place(line(start: (0pt, 0pt), end: (s, s), stroke: ink))
     },
     () => place(dx: s / 2 - 1pt, dy: s / 2 - 1pt, rect(width: 2pt, height: 2pt, fill: black)),
+    // (the purple's: lines across and a dot; the gray's: rings, no other pattern's)
+    () => {
+      place(line(start: (0pt, s), end: (s, 0pt), stroke: ink))
+      place(dx: s * 0.75 - 0.6pt, dy: s * 0.75 - 0.6pt, circle(radius: 0.6pt, fill: black))
+    },
+    () => place(dx: s / 2 - 1.2pt, dy: s / 2 - 1.2pt, circle(radius: 1.2pt, stroke: ink)),
   )
   tiling(size: (s, s), {
     if background != none { place(rect(width: s, height: s, fill: background)) }

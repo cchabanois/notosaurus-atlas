@@ -196,7 +196,7 @@ def test_routes_and_flows_framed():
         ('flows: ((from: "Maroc"),)', r"a flow is \(from"),
         ('flows: ((from: "Maroc", to: "France", value: "beaucoup"),)', r"value is a number"),
         ('flows: ((from: ("Maroc", "Algérie"), to: "France"),)', r"several places .*from: \(places: \(…\), name: "),
-        ("routes: (" + '(legend: "A", places: ("Lisbonne", "Calicut")),' * 9 + ")", r"at most 8 routes"),
+        ("routes: (" + '(legend: "A", places: ("Lisbonne", "Calicut")),' * 11 + ")", r"at most 10 routes"),
     ],
 )
 def test_a_route_or_flow_wrongly_written_said(asked, said):
