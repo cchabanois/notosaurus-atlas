@@ -29,4 +29,4 @@ body:
     id: version
     attributes:
       label: Version
-      placeholder: "0.25.1"
+      placeholder: "0.26.0"

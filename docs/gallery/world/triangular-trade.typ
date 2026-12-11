@@ -1,5 +1,5 @@
 // Flows from parts of the world: the Atlantic triangular trade
-#import "@preview/notosaurus-atlas:0.26.0": map
+#import "@preview/notosaurus-atlas:0.26.1": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(

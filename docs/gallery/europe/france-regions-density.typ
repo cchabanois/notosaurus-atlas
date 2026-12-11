@@ -1,5 +1,5 @@
 // In French: the density of France's régions, a choropleth (shades; Eurostat demo_r_d3dens, 2024, from INSEE)
-#import "@preview/notosaurus-atlas:0.26.0": map
+#import "@preview/notosaurus-atlas:0.26.1": map
 #set page(width: auto, height: auto, margin: 6pt)
 #set text(lang: "fr")
 
