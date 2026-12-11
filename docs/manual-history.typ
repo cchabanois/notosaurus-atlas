@@ -2,10 +2,10 @@
 // the code beside it (tools/docs.py manual; tests/test_docs.py checks each refusal it quotes
 // against Typst's own message). Everything else the map does is notosaurus-atlas's manual's,
 // docs/manual.typ; their style docs/manual-style.typ
-#import "@preview/notosaurus-atlas-history:0.26.0": map, population
+#import "@preview/notosaurus-atlas-history:0.26.1": map, population
 #import "manual-style.typ": manual, refusal, parameter, natural-earth-credit, natural-earth-logo
 #import "manual-style.typ" as style
-#let version = "0.26.0"
+#let version = "0.26.1"
 #let atlas-manual = "https://cchabanois.github.io/notosaurus-atlas/manual.pdf"
 #let example = style.example.with(scope: (map: map, population: population))
 
@@ -46,8 +46,8 @@ give it for other systems.
 
 ```sh
 dir=~/.local/share/typst/packages/preview
-mkdir -p $dir/notosaurus-atlas-history/0.26.0
-tar -xzf notosaurus-atlas-history-0.26.0.tar.gz -C $dir/notosaurus-atlas-history/0.26.0
+mkdir -p $dir/notosaurus-atlas-history/0.26.1
+tar -xzf notosaurus-atlas-history-0.26.1.tar.gz -C $dir/notosaurus-atlas-history/0.26.1
 ```
 
 Then import notosaurus-atlas-history alone: its `map` replaces notosaurus-atlas's and draws
@@ -55,7 +55,7 @@ today's world too (without `year`, or with a year from 1992 on). It also exports
 `atlas-icon` and `map-icons`.
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.26.0": map
+#import "@preview/notosaurus-atlas-history:0.26.1": map
 ```
 
 = A past year's map <past>
