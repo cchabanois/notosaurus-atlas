@@ -212,6 +212,10 @@ def test_a_city_whose_name_others_share_is_the_one_on_the_way():
     (east,) = _ways('(legend: "A", places: ("Beyrouth", "Tripoli"), by: "land")')
     (west,) = _ways('(legend: "A", places: ("Tunis", "Tripoli"), by: "land")')
     assert east[-1][0] > 30 > west[-1][0]
+    # By sea, among those by the sea: San Francisco after the Panama Canal is the port, not
+    # Argentina's town nearer the canal
+    (sea,) = _ways('(legend: "A", places: ("Panama Canal", "San Francisco"), by: "sea")')
+    assert sea[-1][0] < -100
 
 
 def test_a_flow_from_a_region_named_tinted_and_from_its_nearest_place():
@@ -376,7 +380,7 @@ def _sea_pieces(ways: dict) -> list[int]:
 # at the far end of a lagoon whose outlet (a kilometre wide) no node sees through, and the open
 # sea's nodes beyond SEA_PORT and SEA_OFF (open_ports: the others' ports taken on the open sea)
 CUT_OFF = {
-    *("Porto Alegre", "Canoas", "Novo Hamburgo", "Caxias do Sul"),  # the Lagoa dos Patos's far end
+    *("Porto Alegre", "Canoas", "Novo Hamburgo", "Caxias do Sul", "Camaquã", "Bento Gonçalves"),  # the Lagoa dos Patos
     *("Ibadan", "Abeokuta"),  # inland, behind Lagos's lagoon
 }
 

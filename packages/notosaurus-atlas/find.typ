@@ -43,7 +43,7 @@
   if i == none {
     let said = what-is(name, "city", history: history)
     if said != none { panic("no city called \"" + name + "\" in the atlas: " + said) }
-    panic("no city called \"" + name + "\" in the atlas (a country's capital, its regions' capitals, its largest cities, the places of history lessons): leave it out")
+    panic("no city called \"" + name + "\" in the atlas (Natural Earth's populated places, the places of history lessons): leave it out")
   }
   atlas.cities.at(i)
 }

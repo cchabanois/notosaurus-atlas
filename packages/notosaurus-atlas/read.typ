@@ -184,11 +184,14 @@
     }
     let stops = names.map(n => place-or-said(n, shown, ways, waters-all, reliefs-all, all: all, history: history))
     // A city whose name others share: the one nearest the places before and after it on the
-    // route (Tripoli after Beirut, Lebanon's; after Tunis, Libya's)
+    // route (Tripoli after Beirut, Lebanon's; after Tunis, Libya's); by sea, among those by the
+    // sea when one is (San Francisco after the Panama Canal, the port, not Argentina's town)
     stops = stops.enumerate().map(((i, p)) => {
       if p.kind != "city" or p.others.len() == 0 { return p }
       let near = stops.enumerate().filter(((j, _)) => j == i - 1 or j == i + 1).map(((_, q)) => q.xy)
       let best = (p.index,) + p.others
+      let by-sea = best.filter(j => ways.cities.at(j) != none)
+      let best = if by == "sea" and by-sea.len() > 0 { by-sea } else { best }
       let best = best.sorted(key: j => near.map(q => far((atlas.cities.at(j).x, atlas.cities.at(j).y), q)).sum()).first()
       if best == p.index { p } else { city-place(best, p.name, ways, ()) }
     })

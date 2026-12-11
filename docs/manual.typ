@@ -170,11 +170,10 @@ country, they are drawn in insets under its map (@insets).
 == Cities <cities>
 
 #parameter("cities") puts a red dot on each city, its name beside it; a capital's name is in bold.
-The atlas has some 4,500 cities, from Natural Earth's populated places: every country's capital
-and its other capitals (The Hague, Kyoto); every first-level division's capital (a French
-région's, a US state's, a province's: Rennes, Sacramento); each country's 15 most populated
-cities, those Natural Earth ranks most notable (Vladivostok), and every city of 100,000 people
-or more (Bonn, Brest). It also has some 130 places of
+The atlas has some 7,400 cities: every one of Natural Earth's populated places, the capitals
+(The Hague, Kyoto), the first-level divisions' capitals (a French région's, a US state's, a
+province's: Rennes, Sacramento), the largest cities and the towns a lesson names however small
+(Versailles, Calais, Inverness). It also has some 130 places of
 history lessons that Natural Earth lacks or names otherwise, from Wikidata: Troy, Carthage, Aix-la-Chapelle, Verdun, Austerlitz, Wittenberg,
 Ðiện Biên Phủ… A city is found by its name in any of the six languages (`"Seville"`, `"Séville"`,
 `"Sevilla"`), and by a former name (`"Leningrad"`, `"Stalingrad"`, `"Peking"`). A former town
@@ -882,7 +881,7 @@ A name it does not have at all:
 
 #refusal(`#map(countries: "Atlantis")`, `no country called "Atlantis" in the atlas: its usual name, or its three-letter code ("ESP")`)
 
-#refusal(`#map(countries: "France", cities: "Carnac")`, `no city called "Carnac" in the atlas (a country's capital, its regions' capitals, its largest cities, the places of history lessons): leave it out`)
+#refusal(`#map(countries: "France", cities: "Carnac")`, `no city called "Carnac" in the atlas (Natural Earth's populated places, the places of history lessons): leave it out`)
 
 A past year: notosaurus-atlas has no borders of then (the past's refusals are in
 #link(history-manual)[notosaurus-atlas-history's manual]):
