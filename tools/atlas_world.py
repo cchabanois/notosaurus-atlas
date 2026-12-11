@@ -85,13 +85,6 @@ OLD_NAMES = {
     ("KAZ", "almaty"): ("Alma-Ata",),
     ("MOZ", "maputo"): ("Lourenço Marques",),
 }
-CITIES = 15  # per country, the most populated, its capital too
-NOTABLE = 3  # and the cities Natural Earth ranks this notable or more (Vladivostok), wherever they are
-LARGE = 100_000  # and every city this populated or more (its urban area, POP_MAX: Bonn, Brest)
-# and the capitals a school atlas names: each first-level division's (a région's, a state's, a
-# province's: Rennes, Turku), and a country's other capitals Natural Earth marks (its official,
-# legislative or former one: The Hague, Kyoto, Lagos)
-CAPITALS = ("Admin-1 capital", "Admin-1 region capital", "Admin-0 capital alt")
 
 
 def _disputed_areas(disputed: dict) -> dict:
@@ -330,27 +323,25 @@ def atlas(
         if wikidata is not None:
             ids = {id(p) for p in wikidata}
             found = [p | {"ADM0CAP": 1 if id(p) in ids else 0} for p in found]
-        # its capital, and its nations' (Edinburgh, Cardiff, Belfast: Natural Earth's "region capital")
-        capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
         # (a country none of whose towns Natural Earth marks its capital, South Sudan: the one it
         # classes so, Juba)
         if wikidata is None and not any(p.get("ADM0CAP") == 1 for p in found):
             found = [p | {"ADM0CAP": 1} if p.get("FEATURECLA") == "Admin-0 capital" else p for p in found]
-            capitals = [p for p in found if p.get("ADM0CAP") == 1 or p.get("FEATURECLA") == "Admin-0 region capital"]
-        notable = [p for p in found if (p.get("SCALERANK") or 99) <= NOTABLE]
-        regional = [p for p in found if p.get("FEATURECLA") in CAPITALS or p.get("CAPIN")]
-        large = [p for p in found if (p.get("POP_MAX") or 0) >= LARGE]
-        chosen = list({id(p): p for p in capitals + found[:CITIES] + notable + regional + large}.values())
+        # Every town Natural Earth has (its 1:10m populated places): a lesson's town however small
+        # (Inverness, Versailles, Calais), its capitals, its regions' and the largest among them
+        chosen = found
         for p in chosen:
             x, y = p["_xy"]
             x = on_side(x, out_countries[code]["b"])  # (on its country's side of the 180th meridian)
             all_names = names(p, p["NAME"])
+            # (a name of two, "Londonderry/Derry": each found too, the name written as it is)
+            parts = {part.strip() for n in all_names if "/" in n for part in n.split("/") if part.strip()}
             # (its Wikidata item a key too: "Q90", a city never mistaken)
             item = [fold(p["WIKIDATAID"])] if re.fullmatch(r"Q\d+", p.get("WIKIDATAID") or "") else []
             city = {
                 "c": code,
                 "n": all_names,
-                "k": sorted({fold(n) for n in all_names} | set(item)),
+                "k": sorted({fold(n) for n in all_names} | {fold(n) for n in parts} | set(item)),
                 "x": round(x * SCALE),
                 "y": round(y * SCALE),
                 "p": p.get("POP_MAX") or 0,

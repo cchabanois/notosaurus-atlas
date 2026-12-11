@@ -25,7 +25,8 @@ What the map draws:
   overseas departments, Hawaii); small lands ringed so they show; a disputed land drawn as the
   United Nations recognise it (Crimea Ukraine's, Western Sahara, the Golan Syria's, East
   Jerusalem Palestine's).
-- **Cities**: capitals, the regions' capitals, the largest cities, and the places of history lessons by today's or a
+- **Cities**: Natural Earth's populated places (some 7,400: capitals, the regions' capitals, the largest
+  cities, towns such as Versailles or Inverness), and the places of history lessons by today's or a
   former name (`"Constantinople"`, `"Lutèce"`, `"Leningrad"`, `"Aix-la-Chapelle"`, `"Verdun"`).
 - **Regions** (a country's first-level divisions, and nations such as Scotland), **rivers**,
   **reliefs** (mountains, deserts, plains, peninsulas, islands) and **waters** (oceans, seas,

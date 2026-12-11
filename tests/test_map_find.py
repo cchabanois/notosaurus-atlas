@@ -139,14 +139,17 @@ def test_a_city_by_a_former_name(today, former):
 
 
 def test_the_cities_a_school_atlas_names():
-    """Besides each country's capital and its most populated: every first-level division's
-    capital (Rennes, a région's; Turku; Sacramento, a state's), a country's other capitals
-    (The Hague, Kyoto) and every city of 100,000 people or more (Bonn): a lesson's
-    cities were refused, left out of its map."""
+    """Every one of Natural Earth's populated places: the capitals, every first-level
+    division's (Rennes, a région's; Turku; Sacramento, a state's), a country's other capitals
+    (The Hague, Kyoto), the largest cities (Bonn), and the towns a lesson names however small
+    (Versailles, Calais, Inverness, Kirkwall): a lesson's cities were refused, left out of its
+    map. A name of two ("Londonderry/Derry") found by each."""
     body = '#map(countries: ("France", "Germany"), cities: ("Paris", "Rennes", "Bonn"), labels: false)'
     assert compile_svg(body).startswith("<svg")
-    for name in ("Turku", "Sacramento", "The Hague", "Kyoto"):
+    for name in ("Turku", "Sacramento", "The Hague", "Kyoto", "Versailles", "Calais", "Inverness", "Kirkwall"):
         assert compile_svg(f'#map(cities: ("{name}",), labels: false)').startswith("<svg"), name
+    for name in ("Derry", "Londonderry"):
+        assert compile_svg(f'#map(countries: "United Kingdom", cities: ("{name}",))').startswith("<svg"), name
 
 
 def test_the_places_of_history_lessons_found():
