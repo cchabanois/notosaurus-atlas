@@ -1,10 +1,56 @@
 // Places found by their names: cities, countries (today's or a past year's), regions, rivers,
 // reliefs and waters, a route's or a flow's places, a country's largest cities; one the atlas
-// lacks refused, said.
+// lacks refused, said. Each looked up first (…-lookup: what it finds, or its refusal, never a
+// panic), then found (find-…: the refusal stopping the map), the lenient map leaving out what the
+// lookup refuses, the strict one stopping on it: one acceptance for both.
 
 #import "data.typ": *
 #import "geometry.typ": *
 #import "names.typ": *
+
+// A lookup's "not found": (refused: what the map says of it), never a place's dictionary
+#let refusal(said) = (refused: said)
+#let refused(x) = type(x) == dictionary and "refused" in x
+// (what was found; a refusal stopping the map, said)
+#let sure(x) = if refused(x) { panic(x.refused) } else { x }
+
+// What a lenient map left out (map's `lenient`, its metadata <notosaurus-atlas-left-out>): its
+// kind ("country", "city", "color", "key"…), its name as given, what the map would have said
+#let left-out(kind, name, said) = (kind: kind, name: name, said: said)
+
+// Each of `names` looked up (`lookup`, a function of one name): those found, (name, found) each,
+// and those refused, left out (lenient: `kind` each) or, else, the first stopping the map, said,
+// in their order as ever
+#let sifted(names, lookup, kind, lenient) = {
+  let (kept, left) = ((), ())
+  for n in names {
+    let f = lookup(n)
+    if not refused(f) { kept.push((n, f)) } else if lenient { left.push(left-out(kind, n, f.refused)) } else { panic(f.refused) }
+  }
+  (kept, left)
+}
+
+// One thing looked up (`found`): what a lenient map leaves out of it, (left-out,) when refused,
+// else (); refused, a strict map stops on it, said
+#let left-if-refused(found, kind, name, lenient) = if not refused(found) { () } else if lenient {
+  (left-out(kind, name, found.refused),)
+} else { panic(found.refused) }
+
+// An item's keys checked (a group's, a zone's, a route's, a flow's, a point's, a line's): one not
+// `allowed` stops the map, said (`holds`, what it holds), or, lenient, is left out:
+// (item, left)
+#let known-keys(item, allowed, holds, lenient) = {
+  let left = ()
+  for key in item.keys() {
+    if key not in allowed {
+      let said = holds + ", not \"" + key + "\""
+      if not lenient { panic(said) }
+      let _ = item.remove(key)
+      left.push(left-out("key", key, said))
+    }
+  }
+  (item, left)
+}
 
 // The cities of a name, the likeliest first: in the country said after a comma; among those
 // of the countries shown first, else a place of history lessons (h: Cordoue, Spain's, not
@@ -26,7 +72,7 @@
 // name in none of them and away from them (beyond their frame grown by half its size: not a
 // neighbour's, London or Geneva beside France) refused, said, unless its country follows the
 // name after a comma ("Brest, BY"): never a homonym afar taken for the one the map is about
-#let find-city(name, shown, history: none, among: none) = {
+#let city-lookup(name, shown, history: none, among: none) = {
   let i = city-index(name, shown)
   if i != none and among != none and among.len() > 0 and qualified(name).at(1) == none {
     let c = atlas.cities.at(i)
@@ -37,26 +83,28 @@
     let near = c.x >= x0 - dx and c.x <= x1 + dx and c.y >= y0 - dy and c.y <= y1 + dy
     if not near and among.all(((code, _)) => code != c.c) {
       let there = atlas.countries.at(c.c, default: (n: (c.c,))).n.first()
-      panic("no city called \"" + name + "\" in the map's countries (" + among.map(((code, _)) => code).join(", ") + ") in the atlas; it has one in " + there + ": \"" + qualified(name).at(0) + ", " + short-code(c.c) + "\" if that one is meant, else leave it out")
+      return refusal("no city called \"" + name + "\" in the map's countries (" + among.map(((code, _)) => code).join(", ") + ") in the atlas; it has one in " + there + ": \"" + qualified(name).at(0) + ", " + short-code(c.c) + "\" if that one is meant, else leave it out")
     }
   }
   if i == none {
     let said = what-is(name, "city", history: history)
-    if said != none { panic("no city called \"" + name + "\" in the atlas: " + said) }
-    panic("no city called \"" + name + "\" in the atlas (Natural Earth's populated places, the places of history lessons): leave it out")
+    if said != none { return refusal("no city called \"" + name + "\" in the atlas: " + said) }
+    return refusal("no city called \"" + name + "\" in the atlas (Natural Earth's populated places, the places of history lessons): leave it out")
   }
   atlas.cities.at(i)
 }
 
-#let find-in(items, name, what, near, history: none) = {
+#let find-city(name, shown, history: none, among: none) = sure(city-lookup(name, shown, history: history, among: among))
+
+#let in-lookup(items, name, what, near, history: none) = {
   let key = fold(name)
   let found = items.filter(i => key in i.k)
   if found.len() == 0 {
     let said = what-is(name, what, history: history)
-    if said != none { panic("no " + what + " called \"" + name + "\" in the atlas: " + said) }
+    if said != none { return refusal("no " + what + " called \"" + name + "\" in the atlas: " + said) }
     let close = nearest-names(items, key)
-    if close.len() == 0 { panic("no " + what + " called \"" + name + "\" in the atlas: leave it out") }
-    panic("no " + what + " called \"" + name + "\" in the atlas; it has " + close.map(n => "\"" + n + "\"").join(", ")
+    if close.len() == 0 { return refusal("no " + what + " called \"" + name + "\" in the atlas: leave it out") }
+    return refusal("no " + what + " called \"" + name + "\" in the atlas; it has " + close.map(n => "\"" + n + "\"").join(", ")
       + ": one of them when it is that place written otherwise, else leave it out")
   }
   let theirs = if near == none { () } else { found.filter(i => touches(i.b, near)) }
@@ -65,6 +113,8 @@
   let all = range(items.len()).filter(i => key in items.at(i).k)
   joined(items, all, all.find(i => items.at(i) == top)).item
 }
+
+#let find-in(items, name, what, near, history: none) = sure(in-lookup(items, name, what, near, history: history))
 
 // Whether a point is within rings (an even number of their sides crossed on its left: out)
 #let within-rings((x, y), rings) = rings.any(r => {
@@ -88,7 +138,7 @@
   counts.sorted(key: ((_, n)) => -n).map(((name, _)) => name)
 }
 
-#let find-country(name, all: atlas.countries, year: none, history: none) = {
+#let country-lookup(name, all: atlas.countries, year: none, history: none) = {
   let code = country-code(name, all: all)
   if code == none and year != none {
     // A country of today: the year's states on its land, said
@@ -96,7 +146,7 @@
     if today != none and "t" not in atlas.countries.at(today) {
       let on = states-on(today, all)
       if on.len() > 0 {
-        panic("no state called \"" + name + "\" in " + str(year) + " in the atlas: its land was then " + on.slice(0, calc.min(4, on.len())).map(n => "\"" + n + "\"").join(", ") + "; those, as they were named")
+        return refusal("no state called \"" + name + "\" in " + str(year) + " in the atlas: its land was then " + on.slice(0, calc.min(4, on.len())).map(n => "\"" + n + "\"").join(", ") + "; those, as they were named")
       }
     }
     // (the year's states sharing a word with it: the name to write, said)
@@ -105,19 +155,21 @@
     let hint = if near.len() > 0 { ": maybe " + near.slice(0, calc.min(5, near.len())).map(n => "\"" + n + "\"").join(", ") } else {
       ": its name then (\"Autriche-Hongrie\", \"URSS\", \"Afrique-Occidentale française\")"
     }
-    panic("no state called \"" + name + "\" in " + str(year) + " in the atlas" + hint)
+    return refusal("no state called \"" + name + "\" in " + str(year) + " in the atlas" + hint)
   }
   if code == none {
     let said = what-is(name, "country", history: history)
-    if said != none { panic("no country called \"" + name + "\" in the atlas: " + said) }
+    if said != none { return refusal("no country called \"" + name + "\" in the atlas: " + said) }
     let close = nearest-names(all.values(), fold(name))
     if close.len() > 0 {
-      panic("no country called \"" + name + "\" in the atlas; it has " + close.map(n => "\"" + n + "\"").join(", ") + ": one of them when it is that place written otherwise, else its usual name or its three-letter code (\"ESP\")")
+      return refusal("no country called \"" + name + "\" in the atlas; it has " + close.map(n => "\"" + n + "\"").join(", ") + ": one of them when it is that place written otherwise, else its usual name or its three-letter code (\"ESP\")")
     }
-    panic("no country called \"" + name + "\" in the atlas: its usual name, or its three-letter code (\"ESP\")")
+    return refusal("no country called \"" + name + "\" in the atlas: its usual name, or its three-letter code (\"ESP\")")
   }
   code
 }
+
+#let find-country(name, all: atlas.countries, year: none, history: none) = sure(country-lookup(name, all: all, year: year, history: history))
 
 // A region of a country shown: its first-level divisions (a state, a département) or their
 // groups (a région); `level` which of the two it is
@@ -136,20 +188,23 @@
   none
 }
 
-#let find-region(name, shown, history: none) = {
+#let region-lookup(name, shown, history: none) = {
   let found = region-of(name, shown)
   if found != none { return found }
-  if shown.len() == 0 { panic("a region (\"" + name + "\") is shown with its country: put it in countries") }
+  if shown.len() == 0 { return refusal("a region (\"" + name + "\") is shown with its country: put it in countries") }
   let said = what-is(name, "region", history: history)
-  if said != none { panic("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": " + said) }
-  panic("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": leave it out")
+  if said != none { return refusal("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": " + said) }
+  refusal("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": leave it out")
 }
+
+#let find-region(name, shown, history: none) = sure(region-lookup(name, shown, history: history))
 
 // A place a route or a flow passes, by any of its names: a city (those of the countries
 // shown first), a cape, a canal, a sea or strait, a country, a part of the world (a
 // continent, an island, a peninsula, a coast); none when the atlas has none. With a country
 // after a comma, a city, cape or part of the world in it, else that country (the place the
-// atlas lacks there: said, its country offered instead, never guessed). A city's `others`:
+// atlas lacks there: refused, its country offered instead, never guessed; place-found says it,
+// find-place stops on it). A city's `others`:
 // the other cities of its name
 #let city-place(i, name, ways, others) = {
   let c = atlas.cities.at(i)
@@ -185,7 +240,7 @@
   (kind: "relief", name: name, xy: r.at.first(), port: none, nodes: ways.reliefs.at(i), rings: r.r, spots: r.at, item: r)
 }
 
-#let find-place(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
+#let place-found(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   let (bare, code) = qualified(name)
   let cities = city-indices(name, shown)
   if cities.len() > 0 { return city-place(cities.first(), bare, ways, cities.slice(1)) }
@@ -200,7 +255,7 @@
     let found = reliefs-all.enumerate().filter(((_, r)) => key in r.k and touches(r.b, b))
     if found.len() > 0 { return relief-place(found.sorted(key: ((_, r)) => -size(r.b)).first().at(0), bare, ways, reliefs-all) }
     let country = name.split(",").last().trim()
-    panic("no place called \"" + bare + "\" in " + country + " in the atlas: name the country (\"" + country + "\") or another place the route or flow passes, or leave it out")
+    return refusal("no place called \"" + bare + "\" in " + country + " in the atlas: name the country (\"" + country + "\") or another place the route or flow passes, or leave it out")
   }
   for c in ways.capes {
     if key in c.k { return (kind: "cape", name: name, xy: (c.x, c.y), port: c.s, nodes: (), item: c) }
@@ -228,16 +283,22 @@
   none
 }
 
-#let place-or-said(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
+#let find-place(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = sure(
+  place-found(name, shown, ways, waters-all, reliefs-all, all: all, history: history))
+
+#let place-lookup(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   if type(name) != str { panic("a place is its name, a string: \"" + repr(name) + "\" is not") }
-  let place = find-place(name, shown, ways, waters-all, reliefs-all, all: all, history: history)
+  let place = place-found(name, shown, ways, waters-all, reliefs-all, all: all, history: history)
   if place == none {
     let said = what-is(name, "place", history: history)
-    if said != none and said.contains("region of") { panic("no place called \"" + name + "\" in the atlas: " + said.replace(": that country in countries, it in regions", ": that country instead")) }
-    panic("no place called \"" + name + "\" in the atlas (a city, a cape, a canal, a sea or strait, a country, a continent or a part of one): name another the route or flow passes, or leave it out")
+    if said != none and said.contains("region of") { return refusal("no place called \"" + name + "\" in the atlas: " + said.replace(": that country in countries, it in regions", ": that country instead")) }
+    return refusal("no place called \"" + name + "\" in the atlas (a city, a cape, a canal, a sea or strait, a country, a continent or a part of one): name another the route or flow passes, or leave it out")
   }
   place
 }
+
+#let place-or-said(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = sure(
+  place-lookup(name, shown, ways, waters-all, reliefs-all, all: all, history: history))
 
 // Every place of routes or flows the atlas lacks, said at once (the AI's next try fixes them
 // all, not one a try)
@@ -251,36 +312,54 @@
 
 // The regions asked (by themselves, in a group, in a zone), the zones' cities, the rivers,
 // reliefs and waters found: (areas, group-areas, zone-areas, zone-towns, lines: the rivers,
-// lands: the reliefs, seas: the waters)
+// lands: the reliefs, seas: the waters, left-out: what a lenient map left out of them)
 #let find-places(m, rivers, reliefs, waters) = {
-  let (past, regions, sets, shown, about, zone-sets, among, ..) = m
+  let (past, regions, sets, shown, about, zone-sets, among, lenient, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
   if past and (regions.len() > 0 or sets.any(g => g.regions.len() > 0)) {
     panic("no regions on a map of a past year: the atlas's regions are today's; its states only")
   }
-  let areas = regions.map(name => (name: name, at: find-region(name, shown, history: history)))
-  let group-areas = sets.enumerate().map(((i, g)) => g.regions.map(name => (name: name, at: find-region(name, about, history: history), group: i))).join(default: ())
-  let zone-areas = zone-sets.map(z => z.regions.map(name => (name: name, at: find-region(name, about, history: history)))) 
-  let zone-towns = zone-sets.map(z => z.places.map(name => find-city(name, about, history: history, among: among)))
+  let left = ()
+  let (kept, l) = sifted(regions, name => region-lookup(name, shown, history: history), "region", lenient)
+  let areas = kept.map(((name, at)) => (name: name, at: at))
+  left += l
+  let group-areas = ()
+  for (i, g) in sets.enumerate() {
+    let (kept, l) = sifted(g.regions, name => region-lookup(name, about, history: history), "region", lenient)
+    group-areas += kept.map(((name, at)) => (name: name, at: at, group: i))
+    left += l
+  }
+  let zone-areas = ()
+  for z in zone-sets {
+    let (kept, l) = sifted(z.regions, name => region-lookup(name, about, history: history), "region", lenient)
+    zone-areas.push(kept.map(((name, at)) => (name: name, at: at)))
+    left += l
+  }
+  let zone-towns = ()
+  for z in zone-sets {
+    let (kept, l) = sifted(z.places, name => city-lookup(name, about, history: history, among: among), "city", lenient)
+    zone-towns.push(kept.map(((_, c)) => c))
+    left += l
+  }
   let near = if about.len() == 0 { none } else {
     let bs = about.map(code => all.at(code).b)
     (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
      calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
   }
-  let lines = if rivers.len() == 0 { () } else {
-    let all = places-file("rivers.cbor")
-    rivers.map(name => (name: name, item: find-in(all, name, "river", near, history: history)))
+  // (each kind's file read only when one of it is asked)
+  let found(names, file, what) = if names.len() == 0 { ((), ()) } else {
+    let all = places-file(file)
+    let (kept, l) = sifted(names, name => in-lookup(all, name, what, near, history: history), what, lenient)
+    (kept.map(((name, item)) => (name: name, item: item)), l)
   }
-  let lands = if reliefs.len() == 0 { () } else {
-    let all = places-file("reliefs.cbor")
-    reliefs.map(name => (name: name, item: find-in(all, name, "relief", near, history: history)))
-  }
-  let seas = if waters.len() == 0 { () } else {
-    let all = places-file("waters.cbor")
-    waters.map(name => (name: name, item: find-in(all, name, "water", near, history: history)))
-  }
+  let (lines, l) = found(rivers, "rivers.cbor", "river")
+  left += l
+  let (lands, l) = found(reliefs, "reliefs.cbor", "relief")
+  left += l
+  let (seas, l) = found(waters, "waters.cbor", "water")
+  left += l
   (areas: areas, group-areas: group-areas, zone-areas: zone-areas, zone-towns: zone-towns, lines: lines,
-    lands: lands, seas: seas)
+    lands: lands, seas: seas, left-out: m.left-out + left)
 }
 
 // A country with its far parts or lands (its overseas departments, its archipelagos across
