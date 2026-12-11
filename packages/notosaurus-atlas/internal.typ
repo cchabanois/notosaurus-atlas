@@ -33,7 +33,7 @@
   detail: 1pt) = context {
   if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
   if north and pole != none {
-    panic("a map centred on a pole has no one north (it lies toward the pole, or away from it): north: false")
+    panic("a map centered on a pole has no one north (it lies toward the pole, or away from it): north: false")
   }
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
@@ -102,6 +102,21 @@
   add-legend(drawn, m)
 }
 
+// American spellings, as Typst itself writes them (color, center), taken for the British ones
+// the atlas writes (colour, centre): an item's key (a group's, a zone's, a route's, a flow's,
+// the shades'), the other its own; both given, refused
+#let american = (color: "colour", center: "centre")
+#let in-british(item) = if type(item) == array { item.map(in-british) } else if type(item) != dictionary { item } else {
+  let item = item
+  for (us, uk) in american {
+    if us in item {
+      if uk in item { panic("\"" + us + "\" and \"" + uk + "\" are the same, given twice: one of them") }
+      item.insert(uk, item.remove(us))
+    }
+  }
+  item
+}
+
 // countries: shown white and framed (names or codes); cities: a red dot each; regions: of
 // the countries shown, coloured, their country's others outlined; rivers: blue lines;
 // reliefs (mountains, deserts, plains, peninsulas, islands) and waters (oceans, seas, gulfs,
@@ -112,14 +127,16 @@
 // legend, framed; each named when labels; width, height: the most the map takes
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
-  labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, print: "colour", icon-set: auto,
+  labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, print: "color", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt) = {
+  let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
+  let print = if print == "color" { "colour" } else { print }
   // (the least distance between two points of an outline on the page: finer, heavier)
   if type(detail) != length or detail.em != 0 or detail.abs <= 0pt {
     panic("detail is a length on the page, the least between two points of an outline: 1pt by default, 2pt lighter (coasts a little smoother), not " + repr(detail))
   }
   if print not in ("colour", "bw") {
-    panic("print is \"colour\" or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
+    panic("print is \"color\" (or \"colour\") or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
   }
   if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
   // Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)
@@ -141,12 +158,12 @@
   // classes at most, six in black and white (greys further apart than that are not told apart)
   let most = if print == "bw" { 6 } else { 9 }
   let shade-form = ("shades is (values: (\"France\": 120, \"Spain\": 94), unit: \"inhabitants per km²\"): each country's or region's value, and their unit as the legend writes it; classes: 2 to "
-    + str(most) + " (4 by default" + if print == "bw" { "; 6 at most in black and white: greys further apart are not told apart" } else { "" }
-    + "), or breaks: (50, 100, 200), the classes' bounds; centre: a value the classes diverge from (an average, 0)")
+    + str(most) + " (4 by default" + if print == "bw" { "; 6 at most in black and white: grays further apart are not told apart" } else { "" }
+    + "), or breaks: (50, 100, 200), the classes' bounds; center: a value the classes diverge from (an average, 0)")
   let shades = if shades == none { none } else {
     if type(shades) != dictionary or "values" not in shades or "unit" not in shades { panic(shade-form) }
     for key in shades.keys() {
-      if key not in ("values", "unit", "classes", "breaks", "centre") { panic("shades holds values, a unit, classes or breaks, and a centre, not \"" + key + "\"") }
+      if key not in ("values", "unit", "classes", "breaks", "centre") { panic("shades holds values, a unit, classes or breaks, and a center, not \"" + key + "\"") }
     }
     let vals = shades.values
     if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
@@ -154,7 +171,7 @@
     }
     if type(shades.unit) not in (str, content) { panic(shade-form + "; unit not " + repr(shades.unit)) }
     let centre = shades.at("centre", default: none)
-    if centre != none and type(centre) not in (int, float) { panic(shade-form + "; centre not " + repr(centre)) }
+    if centre != none and type(centre) not in (int, float) { panic(shade-form + "; center not " + repr(centre)) }
     let breaks = shades.at("breaks", default: none)
     if breaks == none {
       let k = shades.at("classes", default: 4)

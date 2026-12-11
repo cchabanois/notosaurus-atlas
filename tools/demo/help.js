@@ -12,16 +12,19 @@ export const VALUES = {
   scale: ["true", "false"],
   north: ["true", "false"],
   parallels: ["true", "false"],
-  print: ['"colour"', '"bw"'],
+  print: ['"color"', '"bw"'],
   "icon-set": ["auto", "none"],
   lang: ["auto", "none", '"en"', '"fr"', '"de"', '"es"', '"it"', '"pt"'],
 };
 // The values a key of a parameter's dictionaries takes, when they are few, wherever it is: a
-// route's way, a group's, zone's, route's or flow's colour (read.typ's colour-names), a
+// route's way, a group's, zone's, route's or flow's color (read.typ's colour-names), a
 // line's style (its line-styles); a point's icon: the atlas's (completeAt's `extra`)
+const COLORS = ["orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown"].map(c => `"${c}"`);
 export const KEY_VALUES = {
   by: ['"sea"', '"land"'],
-  colour: ["orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown"].map(c => `"${c}"`),
+  color: COLORS,
+  // (the atlas's British spelling, taken too)
+  colour: COLORS,
   style: ["wall", "road", "rail", "front", "border", "line"].map(s => `"${s}"`),
 };
 

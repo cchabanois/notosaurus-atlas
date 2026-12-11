@@ -99,8 +99,9 @@ test("completeAt: one dictionary's keys (circles, labels), labels' values, a flo
   assert.equal(keys("#map(circles: (values: (Pa"), null);
 });
 
-test("completeAt: the few values a key takes wherever it is (colour, style, by, an icon), north, icon-set", () => {
+test("completeAt: the few values a key takes wherever it is (color, style, by, an icon), north, icon-set", () => {
   const values = (text, extra = {}) => completeAt(text, text.length, params, false, extra)?.options.map(o => o.label) ?? null;
+  assert.equal(values('#map(groups: ((legend: "A", color: ').length, 8);
   assert.equal(values('#map(groups: ((legend: "A", colour: ').length, 8);
   assert.ok(values('#map(routes: ((legend: "A", colour: "sk').includes('"sky blue"'));
   assert.deepEqual(values('#map(lines: ((name: "W", through: ((1, 2), (3, 4)), style: ').slice(0, 2), ['"wall"', '"road"']);
