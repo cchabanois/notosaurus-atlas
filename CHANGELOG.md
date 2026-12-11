@@ -5,6 +5,26 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Updated
 each release: a release's notes on GitHub are its section here (`tools/changelog_section.py`).
 Versions up to 0.21.0: their release notes on GitHub.
 
+## [0.26.0]
+
+### Added
+
+- A point at a country (`(at: "France", icon: …)`): its icon where the map writes the country's name; with an `icon-set` of one's own, a flag on each (flagada, as the README shows).
+- `shades`: up to 9 classes (8 `breaks`), 6 in black and white, where grays further apart are not told apart.
+- `shades`' `center`: a value the classes diverge from (an average, zero, a threshold), the classes under it red and those over it blue (ColorBrewer's RdBu), each darker the further from it; in black and white, grays under it and lined grays over it.
+- Two colors after Okabe and Ito's eight: `"purple"` and `"gray"` (`"grey"` too). A map takes ten groups and zones, ten routes and kinds of flows; each new color has its own pattern in black and white. A map of eight groups or fewer keeps its colors.
+
+### Changed
+
+- American English, as Typst writes it: the READMEs, the manual, the refusals and the demo say `color`, `center` and `print: "color"`. The British spellings (`colour`, `centre`, `print: "colour"`) are still taken and draw the same map; both in one item are refused.
+- `shades`' colors turn from pale yellow to orange, red and dark brown, so that nine classes differ in hue as well as in lightness: every map with `shades` changes color.
+- notosaurus-atlas is on Typst Universe: its README imports it (`#import "@preview/notosaurus-atlas:…"`); notosaurus-atlas-history is still unpacked as a local package.
+
+### Fixed
+
+- `shades`: no ring around a country too small to see. A world map of every country's value had some sixty, covering it; each country is now drawn as it is. A group's country keeps its ring.
+- The parallels' names at 7.5 pt (6.5 pt before), as the rivers': no text on a map under 7 pt.
+
 ## [0.25.1]
 
 ### Changed
