@@ -7,8 +7,9 @@
 #import "find.typ": *
 
 // A frame asked (a continent, a part of the world, a country, a region, a sea): its boxes, it
-// alone, whatever else is drawn (an empire's lands in Africa framed on Africa, the rest cut)
-#let asked-frame(m, frame) = {
+// alone, whatever else is drawn (an empire's lands in Africa framed on Africa, the rest cut); a
+// name the atlas lacks refused (each box or its refusal: asked-frame-lookup), said (asked-frame)
+#let asked-frame-lookup(m, frame) = {
   let (past, about, ..) = m
   let atlas = atlas-of()
   let all = (m.states)()
@@ -30,16 +31,18 @@
     let part = if found.len() == 0 { area-codes(name) } else { none }
     if part != none { return union(trimmed(part.map(c => atlas.countries.at(c).f), false)) }
     if found.len() == 0 {
-      panic("no place called \"" + name + "\" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out")
+      return refusal("no place called \"" + name + "\" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out")
     }
     found.sorted(key: x => -size(x.b)).first().b
   })
 }
 
+#let asked-frame(m, frame) = asked-frame-lookup(m, frame).map(sure)
+
 // The frame's boxes: the countries, regions, groups and cities asked; else the rivers, reliefs
 // and waters (an ocean only when nothing smaller is); a frame asked alone: (boxes, framed)
 #let frame-boxes(m, frame) = {
-  let (shown, areas, towns, sets, grouped, group-areas, zone-sets, zone-areas, zone-towns, traced, trips, arrows,
+  let (lenient, shown, areas, towns, sets, grouped, group-areas, zone-sets, zone-areas, zone-towns, traced, trips, arrows,
     lines, lands, seas, s, ..) = m
   let all = (m.states)()
   let boxes = shown.map(code => all.at(code).f) + areas.map(a => region(a).b)
@@ -81,11 +84,17 @@
     boxes = (if small.len() > 0 { small } else { seas }).map(w => w.item.b)
   }
   let framed = frame != none
+  let left = ()
   if framed {
-    boxes = asked-frame(m, frame)
+    let asked = if type(frame) == str { (frame,) } else { frame }
+    let found = asked-frame-lookup(m, frame)
+    for (name, b) in asked.zip(found) { left += left-if-refused(b, "frame", name, lenient) }
+    // (lenient: a frame the atlas lacks left out, the map framed as without it)
+    let found = found.filter(b => not refused(b))
+    if left.len() > 0 and found.len() == 0 { framed = false } else { boxes = found }
   }
   if boxes.len() == 0 { panic("a map shows at least one country, city, region, group, zone, route, flow, river, relief, water, point or line") }
-  (boxes: boxes, framed: framed)
+  (boxes: boxes, framed: framed, left-out: m.left-out + left)
 }
 
 // The frame's extent: (boxes: with a place for each river's, relief's or water's name, k: a

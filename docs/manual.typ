@@ -907,6 +907,19 @@ A parameter given wrong:
 The places a route or a flow passes are all checked before it is drawn: every one the atlas lacks
 is said at once.
 
+#parameter("lenient") `true` draws the map anyway: what would stop it for a name the atlas lacks (a
+country, a city, a region, a river, a relief, a water, a place of a group, a zone, a route or a
+flow, a point's, the frame), for a color not among the ten, for a key a group, a zone, a route, a
+flow, a point or a line does not hold, or for an icon word the map's own lack, is left out, and the
+rest is drawn. A route left with fewer than two places is left out, a flow without one of its ends
+too; a point keeps its dot when its icon is left out; a map whose frame is left out is framed as
+without it. What was left out is said in the map's metadata, labelled
+`<notosaurus-atlas-left-out>`: a list of `(kind: "city", name: "Carnac", said: "no city called …")`,
+each with the message the map would have stopped with, empty when nothing was left out, read by
+`typst query doc.typ "<notosaurus-atlas-left-out>" --field value`. Anything else given wrong (a
+wrong type, a route of one place, too many groups) still stops the map; `false`, the default, stops
+it on every refusal above.
+
 = Performance <performance>
 
 The atlas is some 3 MB of data (5.6 MB unpacked), in CBOR (a binary JSON, which Typst reads), its

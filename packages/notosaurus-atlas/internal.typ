@@ -25,12 +25,14 @@
 #import "around.typ": *
 
 // One map (map's, or an inset's): its stages in their order (docs/how-it-works.md), each a
-// function above, what they find handed on in one dictionary (`m`)
+// function above, what they find handed on in one dictionary (`m`). `lenient`: what the atlas
+// lacks left out, each said in `m.left-out`, the map's metadata <notosaurus-atlas-left-out>
+// (`tell`: always, an empty list too; an inset's, only when it left anything out)
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
   lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, hatch: false, shades: none,
-  detail: 1pt) = context {
+  detail: 1pt, lenient: false, tell: true) = context {
   if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
   if north and pole != none {
     panic("a map centered on a pole has no one north (it lies toward the pole, or away from it): north: false")
@@ -54,13 +56,14 @@
   // own icons, unless a function of the document's draws them)
   let m = (lang: lang, quiet: quiet, number-of: number-of, numbered: numbered, shades: shades, year: year, pole: pole, past: year != none and year < today-from, s: atlas-scale,
     states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
-    draw-icon: if icon == auto { atlas-icon } else { icon })
+    draw-icon: if icon == auto { atlas-icon } else { icon }, own-icons: icon == auto, lenient: lenient, left-out: ())
   // Each name found in the atlas, never guessed
   m += read-shown(m, countries, regions, groups)
-  m += (zone-sets: read-zones(m, zones))
+  m += read-zones(m, zones)
   m += area-colours(m)
   m += read-towns(m, cities, values, points)
-  m += (traced: read-lines(lines))
+  let (traced, left) = read-lines-and-left(lines, lenient: lenient)
+  m += (traced: traced, left-out: m.left-out + left)
   m += read-moving(m, routes, flows)
   m += route-colours(m)
   m += find-places(m, rivers, reliefs, waters)
@@ -78,7 +81,7 @@
   m += (curves: flow-curves(m))
   m += flow-labels(m)
   m += passed-labels(m, cities, waters, reliefs)
-  m += (wanted: country-labels(m, countries-to-name(m, countries, names)))
+  m += (wanted: country-labels(m, countries-to-name(m, m.countries-kept, names)))
   m += place-names(m, labels)
   // The shapes, from the back to the front
   m += map-styles(m, hatch)
@@ -99,7 +102,8 @@
   // (a scale on a map of less than 80° of latitude, or centred on a pole; a north arrow asked)
   let scaled = scale and not (pole == none and m.h > 80 * m.s)
   let drawn = if not scaled and not north { drawn } else { add-scale(drawn, m, scale: scaled, north: north) }
-  add-legend(drawn, m)
+  let drawn = add-legend(drawn, m)
+  if lenient and (tell or m.left-out.len() > 0) { drawn + [#metadata(m.left-out)<notosaurus-atlas-left-out>] } else { drawn }
 }
 
 // American spellings, as Typst itself writes them (color, center), taken for the British ones
@@ -128,7 +132,7 @@
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, print: "color", icon-set: auto,
-  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt) = {
+  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false) = {
   let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
   let print = if print == "color" { "colour" } else { print }
   // (the least distance between two points of an outline on the page: finer, heavier)
@@ -137,6 +141,9 @@
   }
   if print not in ("colour", "bw") {
     panic("print is \"color\" (or \"colour\") or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
+  }
+  if type(lenient) != bool {
+    panic("lenient is true (a name or a small option the atlas lacks left out, the rest drawn, each said in the map's metadata <notosaurus-atlas-left-out>) or false (refused, said), not " + repr(lenient))
   }
   if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
   // Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)
@@ -235,7 +242,7 @@
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades,
-    detail: detail)
+    detail: detail, lenient: lenient)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
@@ -297,7 +304,10 @@
     if names.len() == 0 { return () }
     let all = places-file(file)
     names.map(name => if type(name) != str { none } else {
-      let b = find-in(all, name, what, near).b
+      let found = in-lookup(all, name, what, near)
+      // (lenient: one the atlas lacks left out on the main map, said there)
+      if refused(found) and lenient { return none }
+      let b = sure(found).b
       far.find(n => {
         let l = atlas.countries.at(country-code(n)).b
         (b.at(0) >= l.at(0) - atlas.scale and b.at(2) <= l.at(2) + atlas.scale
@@ -327,7 +337,7 @@
       },
       one(countries: (n,), cities: cities.zip(homes).filter(((_, h)) => h == n).map(((c, _)) => c),
         rivers: in-place(rivers, river-homes, n), reliefs: in-place(reliefs, relief-homes, n),
-        waters: in-place(waters, water-homes, n), width: iw - 4pt, height: ih, least: 0.5),
+        waters: in-place(waters, water-homes, n), width: iw - 4pt, height: ih, least: 0.5, tell: false),
     )))
     stack(spacing: 6pt, main, grid(columns: columns, gutter: gutter, ..insets))
   }

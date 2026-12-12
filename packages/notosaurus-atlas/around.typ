@@ -9,13 +9,9 @@
 
 // An icon of the map's own, by a word naming it (any case; hyphens as spaces): one colour on a
 // white halo (seen on any map's colours), `size` square; a word naming none refused, said
+// (icon-lookup, read.typ's)
 #let atlas-icon(word, size: 10pt) = {
-  let key = if type(word) == str { fold(word) } else { none }
-  let name = map-icons.words.at(key, default: none)
-  if name == none {
-    let known = map-icons.words.keys().sorted().map(w => "\"" + w + "\"").join(", ")
-    panic("no icon called " + repr(word) + " among the map's " + str(map-icons.icons.len()) + " (Maki's), named " + known + "; or icon-set: a function of your own")
-  }
+  let name = sure(icon-lookup(word))
   let d = map-icons.icons.at(name)
   let halo = "<path d='" + d + "' fill='#ffffff' stroke='#ffffff' stroke-width='2.4' stroke-linejoin='round'/>"
   let svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 18 18'>" + halo + "<path d='" + d + "' fill='#262626'/></svg>"

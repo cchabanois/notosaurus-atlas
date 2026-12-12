@@ -219,6 +219,7 @@ place is that place alone: `countries: "France"`.
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |
 | `detail` | a length (`1pt`) | the least distance between two points of an outline on the page: `1pt` by default; `2pt` a map lighter, its coasts a little smoother (Notosaurus's figures) |
 | `lang` | `auto`, a language's code, `none` | the labels' language: the document's by default |
+| `lenient` | `false`, `true` | `true`: what would stop the map for a name the atlas lacks (a country, a city, a region, a river, a route's or a flow's place, the frame), a color not among the 10, an unknown key or icon word, left out instead, the rest drawn; each said in the map's metadata, `typst query doc.typ "<notosaurus-atlas-left-out>"` |
 
 Your own defaults, once: `#let my-map = map.with(lang: "fr", print: "bw")`.
 
