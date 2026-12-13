@@ -758,12 +758,22 @@ a year or a pole is always one map.
 == Zoom insets <zoom>
 
 Places whose marks would cover one another at the map's scale (Paris, La Défense and Rungis on a
-map of France; Naples, Pompeii and Vesuvius on Italy's) are enlarged in an inset under the map:
-their area is a rectangle on the map, and their dots, icons and ▲ are drawn in the inset alone,
-each named there, where they are apart. Two marks are too close when their centers are nearer
+map of France; Naples, Pompeii and Vesuvius on Italy's) are enlarged in an inset: their area is a
+rectangle on the map (8 pt wide at least), and their dots, icons and ▲ are drawn in the inset
+alone, each named there, where they are apart. The inset lies in a corner of the map when one
+hides nothing it is about (no name, no mark, no region or group asked, none of the countries
+shown's land: the sea, the land around), else under the map, beside the far lands' insets. Its
+title says what it shows, as a far land's: the smallest region holding all its places, in the
+map's language, one whose name is none of theirs (the province of Naples is « Naples »:
+Campania), else the region grouping them (Île-de-France); when no region holds them all
+(Brazzaville and Kinshasa, two countries), its most populated town's name. Its ground orients a
+reader at its scale, thin and light, under its places: the borders of its countries' regions,
+the atlas's rivers that cross it (the Seine and the Marne at Paris), the coasts. Two marks are too close when their centers are nearer
 than their sizes and the gap a name keeps from its dot. The inset enlarges them four times or
 more, each mark there four times that distance from the nearest, as far as its frame holds them
-all (twice at least: an inset no larger than the map is not made); any other mark within its
+all (twice at least: an inset no larger than the map is not made); a group too wide for its two
+nearest to be told apart there leaves its farthest marks on the map, uncrowded once the others
+are in the inset (Santiago beside Valparaíso and Viña del Mar's inset); any other mark within its
 frame is drawn there too, never twice. What else the map
 draws (its countries, regions, groups, zones, shades, lines, rivers, reliefs and waters) is drawn
 in it as on the map, its names written on the map only; the legend is the map's.
@@ -775,8 +785,9 @@ or an icon (the larger marks are drawn under the smaller). The names of places t
 (its cities, its points by a place's name, its peaks, as they are asked) make one inset of them
 and the marks crowding them, `zoom: "Paris"` or `zoom: ("Versailles", "Chartres")`, whatever
 their distance. A map with routes, flows or circles, or centered on a pole, has none:
-its places are where its ways go and its circles overlap by design. Zoom insets sit beside the
-far lands' (@insets), in the same row.
+its places are where its ways go and its circles overlap by design. Zoom insets under the map
+sit beside the far lands' (@insets), in the same row. An inset is half the map's width at most,
+its height three quarters of that and two fifths of the map's at most.
 
 #example(```typ
 #map(

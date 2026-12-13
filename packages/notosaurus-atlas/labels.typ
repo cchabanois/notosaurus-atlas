@@ -104,25 +104,43 @@
   }
   let zooms = ()
   let taken = ()
-  for g in picked {
+  // A group's own projection, as a map framed on it (equirectangular around its middle
+  // latitude), and how much it may enlarge: `tight`, its marks each their reach from the
+  // nearest; `fits`, its marks within the inset's middle two thirds (each its name around it);
+  // `pair`, its two nearest by their reach
+  let fitted(g) = {
     let q = g.map(i => marks.at(i))
-    // Its own projection, as a map framed on it: equirectangular around its middle latitude
     let ys = q.map(p => p.xy.at(1))
     let k = calc.cos((calc.min(..ys) + calc.max(..ys)) / 2 / m.s * 1deg)
     let flat = q.map(p => (p.xy.at(0) * k, p.xy.at(1)))
     let (x0, x1) = (calc.min(..flat.map(p => p.at(0))), calc.max(..flat.map(p => p.at(0))))
     let (y0, y1) = (calc.min(..flat.map(p => p.at(1))), calc.max(..flat.map(p => p.at(1))))
-    // Its scale: its marks each four times their reach from the nearest (their names beside
-    // them apart too), four times the map's at least, its marks within its middle two thirds
-    // whatever (each its name around it)
-    let tight = 0pt
+    let (tight, pair) = (0pt, (0, 0))
     for i in range(q.len()) {
       for j in range(i + 1, q.len()) {
         let d = calc.sqrt(calc.pow(flat.at(i).at(0) - flat.at(j).at(0), 2) + calc.pow(flat.at(i).at(1) - flat.at(j).at(1), 2))
-        if d > 0 { tight = calc.max(tight, reach(q.at(i), q.at(j)) / d) }
+        if d > 0 and reach(q.at(i), q.at(j)) / d > tight { (tight, pair) = (reach(q.at(i), q.at(j)) / d, (i, j)) }
       }
     }
     let fits = calc.min(iw / calc.max((x1 - x0) * 1.5, 0.01), ih / calc.max((y1 - y0) * 1.5, 0.01))
+    (k: k, flat: flat, box: (x0, y0, x1, y1), tight: tight, fits: fits, pair: pair)
+  }
+  for g in picked {
+    // (a group too wide for its two nearest to be told apart in its inset, Santiago with
+    // Valparaíso and Viña del Mar: its marks farthest from them left to the map, uncrowded
+    // there once these are in the inset)
+    let f = fitted(g)
+    while zoom == auto and f.fits < f.tight and g.len() > 2 {
+      let (a, b) = f.pair.map(i => f.flat.at(i))
+      let mid = ((a.at(0) + b.at(0)) / 2, (a.at(1) + b.at(1)) / 2)
+      let far = range(g.len()).sorted(key: i => -calc.abs(f.flat.at(i).at(0) - mid.at(0)) - calc.abs(f.flat.at(i).at(1) - mid.at(1))).first()
+      g = g.enumerate().filter(((i, _)) => i != far).map(((_, x)) => x)
+      f = fitted(g)
+    }
+    let (k, tight, fits) = (f.k, f.tight, f.fits)
+    let (x0, y0, x1, y1) = f.box
+    // Its scale: its marks each four times their reach from the nearest (their names beside
+    // them apart too), four times the map's at least, as far as it fits
     let u = calc.min(fits, calc.max(4 * tight, 4 * unit))
     // (an inset no larger than the map, whatever was crowded there: none)
     if zoom == auto and u < 2 * unit { continue }
@@ -144,13 +162,42 @@
   let zoomed-towns = zooms.map(z => z.towns).join()
   let zoomed-lands = zooms.map(z => z.peaks).join()
   let kept = range(towns.len()).filter(i => i not in zoomed-towns)
+  // Each zoom's title: the smallest region holding all its places, a first-level division (a
+  // département, a province) whose name is none of theirs (Naples's province is « Naples »:
+  // Campania said instead), else their group (Île-de-France); none holds them all (Brazzaville
+  // and Kinshasa, two countries), its most populated town's name, else its first place's
+  let all = (m.states)()
+  let homes = (m.shown + towns.map(t => t.city.at("c", default: none))).filter(c => type(c) == str and c in all and "t" not in all.at(c)).dedup()
+  let title(z) = {
+    let points = z.towns.map(i => (towns.at(i).city.x, towns.at(i).city.y)) + z.peaks.map(j => place-of(lands.at(j).item))
+    let names = (z.towns.map(i => towns.at(i).name) + z.peaks.map(j => lands.at(j).name)).filter(n => type(n) == str).map(fold)
+    let holds(r) = points.all(((x, y)) => x >= r.b.at(0) and x <= r.b.at(2) and y >= r.b.at(1) and y <= r.b.at(3)
+      and r.r.any(ring => on-land(ring, (x, y))))
+    if not m.past {
+      for code in homes {
+        let file = regions-file(code)
+        let unit = file.units.find(r => holds(r) and r.k.all(k => k not in names))
+        if unit != none { return name-in(unit, m.lang) }
+        let group = file.groups.find(holds)
+        if group != none { return name-in(group, m.lang) }
+      }
+    }
+    let named = z.towns.filter(i => type(towns.at(i).name) == str)
+    if named.len() > 0 {
+      let i = named.sorted(key: i => -towns.at(i).city.at("p", default: 0)).first()
+      label-of(towns.at(i).name, towns.at(i).city, m.lang)
+    } else if z.peaks.len() > 0 { label-of(lands.at(z.peaks.first()).name, lands.at(z.peaks.first()).item, m.lang) } else { none }
+  }
   // (each zoom's towns and peaks themselves, for its inset; their legend's icons on the map's)
-  let zooms = zooms.map(z => z + (towns: z.towns.map(i => towns.at(i)), town-icons: z.towns.map(i => town-icons.at(i, default: none)),
-    peaks: z.peaks.map(j => lands.at(j).name)))
+  let zooms = zooms.map(z => z + (title: title(z), towns: z.towns.map(i => towns.at(i)),
+    town-icons: z.towns.map(i => town-icons.at(i, default: none)), peaks: z.peaks.map(j => lands.at(j).name),
+    homes: homes))
   (zooms: zooms,
+    // (a rectangle 8pt wide at least: seen around a dot beside it)
     zoom-frames: zooms.map(z => {
       let ((ax, ay), (zx, zy)) = (page((z.frame.at(0), z.frame.at(3))), page((z.frame.at(2), z.frame.at(1))))
-      (ax, ay, zx - ax, zy - ay)
+      let (w, h) = (calc.max(zx - ax, 8pt), calc.max(zy - ay, 8pt))
+      ((ax + zx - w) / 2, (ay + zy - h) / 2, w, h)
     }),
     zoom-icons: zoomed-towns.filter(i => { let g = glyph(i); g != none and measure(g).width > 0pt }).map(i => town-icons.at(i)),
     towns: kept.map(i => towns.at(i)), town-icons: kept.map(i => town-icons.at(i, default: none)),

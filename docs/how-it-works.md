@@ -103,7 +103,7 @@ that hold the rest, each importing only those before it:
 | `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `map-projection`, `map-clip`, `map-page`, `map-outlines` |
 | `labels.typ` | the names: the marks' sizes, `haloed`, `zoom-areas`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names` |
 | `draw.typ` | the shapes: `map-styles`, `draw-land` … `draw-marks` |
-| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `add-scale`, `add-legend` |
+| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
    memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
@@ -162,9 +162,14 @@ that hold the rest, each importing only those before it:
    group (two at most, the most crowded first, ten places each at most) gets an inset of its
    own, four times the map's scale or more, its marks four times that distance apart, as far as
    its frame holds them all (twice the map's scale at least, else none): its marks, and any
-   other in its frame, leave the map for it, their area a rectangle there. The inset is a map of its own (`one-map` given that frame and those places),
-   its other places drawn, their names left to the map, no legend. `zoom: false` makes none;
-   places named, one of them and those crowding them.
+   other in its frame, leave the map for it, their area a rectangle there (a group too wide for
+   its two nearest to be told apart leaves its farthest to the map). Each is titled by the
+   smallest region holding its places (else its largest town). The inset is a map of its own
+   (`one-map` given that frame and those places), its other places drawn, their names left to
+   the map, no legend, its regions' borders and the atlas's rivers under its places
+   (`draw-context`); placed in a corner of the map that hides nothing it is about
+   (`zoom-corners`), else under it. `zoom: false` makes none; places named, one of them and
+   those crowding them.
 10. **The names.** Each place offers a few dozen positions (beside a city's dot, on a
    country's land…); the first that touches no other name, dot or stroke is kept, a grid on
    the page comparing a name with its neighbours only. Cities', regions' and the countries

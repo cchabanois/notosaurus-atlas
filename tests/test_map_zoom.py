@@ -1,7 +1,7 @@
 """notosaurus-atlas: zoom insets: marks too close to be told apart (a city's dot, a peak's ▲, an
-icon) enlarged in an inset under the map, their names there, their area a rectangle on the
-map; asked, forbidden, beside the far lands' insets; every mark seen (atlas_typst: how a map is
-drawn here)."""
+icon) enlarged in an inset, titled, its regions' borders and rivers drawn, in a corner of the map
+or under it, their names there, their area a rectangle on the map; asked, forbidden, beside the
+far lands' insets; every mark seen (atlas_typst: how a map is drawn here)."""
 
 import itertools
 import math
@@ -32,6 +32,14 @@ def _insets(svg: str) -> int:
     return len(re.findall(r'stroke="#6e6e6e" stroke-width="0.5"', svg))
 
 
+def _written(svg: str, words: str) -> bool:
+    """Whether the map writes `words` as an inset's title (7.5pt, bold): its glyphs one after the
+    other, as a document of them alone draws them."""
+    glyphs = lambda svg: re.findall(r'<use xlink:href="#(g[0-9A-F]+)"(?![^>]*stroke=)', svg)  # noqa: E731
+    title, drawn = glyphs(compile_svg(f'#text(7.5pt, weight: "bold", "{words}")')), glyphs(svg)
+    return any(drawn[i : i + len(title)] == title for i in range(len(drawn)))
+
+
 def _height(svg: str) -> float:
     return float(re.search(r'height="([\d.]+)pt"', svg).group(1))
 
@@ -50,6 +58,37 @@ def test_every_mark_seen_a_volcano_beside_the_towns_on_it():
     assert len(marks) == 5 and _seen(marks)
     assert _zooms(svg) == 1 and _insets(svg) == 1
     assert len(_labels(svg)) == 5 and _apart(_letters(svg))
+
+
+def test_a_zoom_inset_says_what_it_shows():
+    """An inset's title, as a far land's: the smallest region holding its places, in the map's
+    language, one whose name is none of theirs (Naples's province is « Naples »: « Campanie »;
+    Paris's four in « Île-de-France », over four départements); none holding them all (Brazzaville
+    and Kinshasa, two countries), its most populated town's name."""
+    assert _written(compile_svg(ITALY.format("")), "Campanie")
+    assert _written(compile_svg(ITALY.replace('lang: "fr"', 'lang: "en"').format("")), "Campania")
+    assert _written(compile_svg(HUBS.format("", "")), "Île-de-France")
+    assert _written(compile_svg('#map(countries: ("COD", "COG"), cities: ("Brazzaville", "Kinshasa"))'), "Kinshasa")
+
+
+def test_a_zoom_inset_draws_what_orients_a_reader():
+    """The land of an inset was empty white: its regions' borders (thin, grey) and the atlas's
+    rivers crossing it (the Seine and the Marne at Paris, pale) drawn under its places, none
+    asked; the map without the zoom draws neither."""
+    svg, flat = compile_svg(HUBS.format("", "")), compile_svg(HUBS.format("", ", zoom: false"))
+    for drawn in ('stroke="#aaaaaa" stroke-width="0.4"', 'stroke="#8db8e0"'):
+        assert drawn in svg and drawn not in flat
+
+
+def test_a_zoom_inset_in_a_corner_that_hides_nothing():
+    """Japan with Tokyo and Yokohama: the inset in a corner of the map over the sea and the land
+    around (none of Japan's, no name, no mark), the map no taller; Italy's corners all hold its
+    land or its names: the inset under it, as small as a corner's (half the map's width)."""
+    japan = '#map(countries: "Japan", cities: ("Tokyo", "Yokohama", "Osaka", "Sapporo"){})'
+    svg = compile_svg(japan.format(""))
+    assert _zooms(svg) == 1 and _height(svg) == _height(compile_svg(japan.format(", zoom: false")))
+    assert _seen(_marks(svg)) and _apart(_letters(svg))
+    assert _height(compile_svg(ITALY.format(""))) > _height(compile_svg(ITALY.format(", zoom: false")))
 
 
 def test_crowded_places_in_a_zoom_inset_beside_the_far_lands():

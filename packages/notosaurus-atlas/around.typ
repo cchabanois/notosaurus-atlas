@@ -135,6 +135,45 @@
   box(width: bw, height: bh, { place(top, drawn); place(top, dx: x, dy: y, small) })
 }
 
+// The zoom insets in the map's corners (`sizes`, each's), when each hides nothing of what it is
+// about: no name, no mark, no zoom's rectangle, no region or group asked, none of the countries
+// shown's land (Sardinia's south under Campania's inset: no), the sea and the land around only
+// (top right, bottom right, top left, bottom left), each its own corner; none when one finds no
+// corner (all under the map)
+#let zoom-corners(m, sizes) = {
+  let (bw, bh, px, py, areas, group-areas, sets, shown, year, placed, marks, zoom-frames, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
+  let pad = 4pt
+  let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
+  let on-page(b) = {
+    let ((ax, ay), (zx, zy)) = ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
+    (calc.min(ax, zx), calc.min(ay, zy), calc.max(ax, zx), calc.max(ay, zy))
+  }
+  let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h))
+  taken += marks.map(((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
+  taken += zoom-frames.map(((x, y, w, h)) => (x, y, x + w, y + h))
+  taken += (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
+  let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
+    .map(ring => ring.map(((x, y)) => (px(x) / 1pt, py(y) / 1pt)))
+  let used = ()
+  for size in sizes {
+    let (w, h) = (size.width, size.height)
+    let corners = ((bw - w - pad, pad), (bw - w - pad, bh - h - pad), (pad, pad), (pad, bh - h - pad)).filter(c => c not in used)
+    let free = corners.filter(((x, y)) => w + 2 * pad <= bw and h + 2 * pad <= bh
+      and taken.all(t => overlap((x - pad, y - pad, x + w + pad, y + h + pad), t) == 0)).map(((x, y)) => {
+      // (a point of their outlines within it, or its middle on their land)
+      let (x0, y0, x1, y1) = ((x - pad) / 1pt, (y - pad) / 1pt, (x + w + pad) / 1pt, (y + h + pad) / 1pt)
+      let edge = lands.any(ring => ring.any(((qx, qy)) => qx >= x0 and qx <= x1 and qy >= y0 and qy <= y1))
+      (x, y, edge or lands.any(ring => on-land(ring, ((x0 + x1) / 2, (y0 + y1) / 2))))
+    }).filter(c => not c.at(2))
+    if free.len() == 0 { return none }
+    let corner = free.first().slice(0, 2)
+    used.push(corner)
+    taken.push((corner.at(0), corner.at(1), corner.at(0) + w, corner.at(1) + h))
+  }
+  used
+}
+
 // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
 // width, true along the meridians and at the frame's middle latitude (none on a map taller
 // than 80° of latitude, the world's: no one scale holds there)

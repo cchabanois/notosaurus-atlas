@@ -168,6 +168,28 @@
   }
 }
 
+// A zoom inset's ground (zoomed, zoom-areas'): what orients a reader at its scale, light, under
+// its places: its countries' first-level divisions' borders, thin and grey, and the atlas's
+// rivers crossing it, thin and pale (those asked drawn over them, as on the map); the coasts are
+// the countries' own outlines
+#let draw-context(m) = {
+  let (zoomed, near-frame, ring, runs, thinned, ..) = m
+  for code in zoomed.homes {
+    for r in regions-file(code).units.filter(r => near-frame(r.b)) {
+      for points in r.r { ring(points, none, 0.4pt + luma(170), b: r.b) }
+    }
+  }
+  for river in places-file("rivers.cbor").filter(r => near-frame(r.b)) {
+    for run in river.l.map(runs).join(default: ()) {
+      let kept = thinned(run)
+      if kept.len() >= 2 {
+        place(curve(stroke: (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round"),
+          curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
+      }
+    }
+  }
+}
+
 // Over the areas: the lines by their points, the regions flows leave from or go to, the
 // countries shown's outlines, the polar circle
 #let draw-outlines(m) = {

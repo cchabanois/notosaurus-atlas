@@ -116,8 +116,8 @@ A country's far lands, each in an inset:
 )
 ```
 
-Places too close to be told apart, enlarged in an inset (`zoom: auto`, the default), the area a
-rectangle on the map:
+Places too close to be told apart, enlarged in an inset titled by their region (`zoom: auto`, the
+default), the area a rectangle on the map:
 
 ![France with Paris, Roissy, La Défense and Rungis in a zoom inset](examples/france-zoom.png)
 
@@ -222,7 +222,7 @@ place is that place alone: `countries: "France"`.
 | `pole` | `"north"` or `"south"` | a map centered on the pole |
 | `labels` | `auto`, `true`, `false`, `"numbers"`, or each kind's `(countries: …, cities: …, regions: …, rivers: …, reliefs: …, waters: …)`, each `auto`, `true`, `false` or `"numbers"` | the names written: `auto` the map's choice (the countries' when two or more are shown), `true` all (the grouped countries' too), `false` none, `"numbers"` a number in place of each name (an exercise's map); one place's, asked among its kind's as `(name: "Po", label: false)` or `label: 2` |
 | `insets` | `true`, `false` | far lands in insets (on a map of countries, cities, regions, rivers, reliefs and waters alone), or where they lie |
-| `zoom` | `auto`, `false`, the names of places the map marks (`"Paris"`, `("Paris", "La Défense")`) | marks too close to be told apart (cities' dots, points' icons, peaks' ▲) enlarged in an inset under the map, their names written there, their area a rectangle on the map: `auto` where the map finds them (two insets at most, of 10 places each at most; none with routes, flows or circles, nor centered on a pole), `false` none, names an inset of those places and the marks crowding them |
+| `zoom` | `auto`, `false`, the names of places the map marks (`"Paris"`, `("Paris", "La Défense")`) | marks too close to be told apart (cities' dots, points' icons, peaks' ▲) enlarged in an inset titled by their region, its regions' borders and rivers drawn, in a corner of the map that hides nothing of it, else under it, their names written there, their area a rectangle on the map: `auto` where the map finds them (two insets at most, of 10 places each at most; none with routes, flows or circles, nor centered on a pole), `false` none, names an inset of those places and the marks crowding them |
 | `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least; none on a map centered on a pole |
 | `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map taller than 80° of latitude, the world's) |
 | `north` | `true`, `false` | a north arrow under the map, on its right (refused on a map centered on a pole) |
