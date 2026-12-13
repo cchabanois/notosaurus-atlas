@@ -7,4 +7,3 @@ pytest
 pytest-xdist  # pytest -n auto: on every core
 pytest-timeout
 ruff
-xlrd  # tools/docs_geojson.py: ANCT's massifs (.xls)

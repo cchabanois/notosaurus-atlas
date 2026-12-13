@@ -2,10 +2,9 @@
 school map's few hundred points, written with their source (a "source" member, GeoJSON's
 foreign members). Run again to refresh them; the manual draws them, the tests compile it.
 
-- docs/massifs.geojson: France's six mountain massifs of the loi Montagne (decree of 16 January
-  2004, amended 2016), each the communes ANCT classes in it (COG 2021, those partly in it whole) joined, their outlines
-  Etalab's (IGN's ADMIN EXPRESS, communes 2021, simplified to 1,000 m); property "massif".
-  Licence Ouverte 2.0.
+- docs/parcs-nationaux.geojson: metropolitan France's eight national parks, each its heart on
+  land and its area of adhesion joined, as Parcs nationaux de France publishes their outlines;
+  property "parc", its name without "Parc national de". Licence Ouverte 2.0.
 - docs/epci-bretagne.geojson: Brittany's intercommunalities (EPCI: those of its region, 53,
   one crossing into another region whole), Etalab's 2024 outlines (IGN's ADMIN EXPRESS), their
   density in inhabitants per km² (property "density"), their municipal population (INSEE) over
@@ -15,27 +14,28 @@ foreign members). Run again to refresh them; the manual draws them, the tests co
 - docs/oppida.geojson: the oppida (Q192601) Wikidata places in France, each its point
   (P625) and French name (property "name"). CC0.
 
-Needs shapely (requirements.txt) and xlrd (ANCT's .xls; requirements-dev.txt).
+Needs shapely (requirements.txt).
 """
 
 import datetime
 import json
+import re
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import xlrd
 from shapely.geometry import MultiPolygon, Polygon, mapping, shape
 from shapely.ops import unary_union
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 AGENT = {"User-Agent": "notosaurus-atlas-docs (https://github.com/cchabanois/notosaurus-atlas)"}
-MASSIFS_XLS = (
-    "https://static.data.gouv.fr/resources/les-perimetres-de-massifs/20210907-123330/"
-    "diffusion-zonages-massifs-cog2021.xls"
+PARCS = (
+    "https://static.data.gouv.fr/resources/contours-des-11-parcs-nationaux-de-france/20260211-094019/"
+    "pnx-coeur-aa-ama.geojson"
 )
-COMMUNES_2021 = "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2021/geojson/communes-1000m.geojson"
+# (the overseas parks: Guiana's, Guadeloupe's, Réunion's, on maps of their own)
+OVERSEAS = ("Parc amazonien de Guyane", "Parc national de la Guadeloupe", "Parc national de La Réunion")
 EPCI_2024 = "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2024/geojson/epci-1000m.geojson"
 EPCI_POPULATION = "https://geo.api.gouv.fr/epcis?fields=nom,code,population,surface,codesRegions&format=json"
 BRETAGNE = "53"
@@ -44,8 +44,6 @@ OPPIDA = """SELECT ?place ?name ?point WHERE {
   ?place wdt:P31 wd:Q192601; wdt:P17 wd:Q142; wdt:P625 ?point.
   ?place rdfs:label ?name. FILTER(LANG(?name) = "fr")
 }"""
-# (the massifs of metropolitan France: the overseas ones are islands of their own)
-MASSIFS = ("Alpes", "Corse", "Jura", "Massif Central", "Pyrénées", "Vosges")
 # (a school map's few hundred points: a hundredth of a degree, a kilometre or so)
 TOLERANCE = 0.01
 
@@ -81,34 +79,32 @@ def write(name: str, features: list[dict], source: str) -> None:
     print(f"{path.name}: {len(features)} features, {path.stat().st_size // 1000} kB")
 
 
-def massifs(xls: bytes, communes: bytes) -> None:
-    sheet = xlrd.open_workbook(file_contents=xls).sheet_by_name("Communes de massif (COG 2021)")
-    header = next(r for r in range(sheet.nrows) if sheet.cell_value(r, 0) == "CODGEO")
-    # (a commune partly in a massif, "Jura (partiellement)": whole in it, a school map's outline)
-    massif_of = {
-        sheet.cell_value(r, 0): sheet.cell_value(r, 2).removesuffix(" (partiellement)")
-        for r in range(header + 1, sheet.nrows)
-        if sheet.cell_value(r, 2).removesuffix(" (partiellement)") in MASSIFS
-    }
-    parts: dict[str, list] = {m: [] for m in MASSIFS}
-    for f in json.loads(communes)["features"]:
-        m = massif_of.get(f["properties"]["code"])
-        if m is not None:
-            parts[m].append(shape(f["geometry"]).buffer(0))
+def parcs(answer: bytes) -> None:
+    parts: dict[str, list] = {}
+    for f in json.loads(answer)["features"]:
+        p = f["properties"]
+        # (a park's heart on land, "CTPN", and its area of adhesion, "AAPN": the park on land, its
+        # marine heart and adjacent maritime area left out)
+        name = " ".join(p.get("gest_site", "").split())
+        if p.get("code_r_enp") not in ("CTPN", "AAPN") or name in OVERSEAS:
+            continue
+        short = re.sub(r"^Parc national (de la |des |du |de |d')", "", name)
+        parts.setdefault(short[:1].upper() + short[1:], []).append(shape(f["geometry"]).buffer(0))
     features = [
         {
             "type": "Feature",
-            "properties": {"massif": m},
-            "geometry": rounded(mapping(solid(unary_union(parts[m]).simplify(TOLERANCE, preserve_topology=True)))),
+            "properties": {"parc": name},
+            "geometry": rounded(mapping(solid(unary_union(ps).simplify(TOLERANCE / 2, preserve_topology=True)))),
         }
-        for m in MASSIFS
+        for name, ps in sorted(parts.items())
     ]
     write(
-        "massifs.geojson",
+        "parcs-nationaux.geojson",
         features,
-        "Massifs of the loi Montagne: ANCT, « Les périmètres de massifs » (COG 2021), "
-        "https://www.data.gouv.fr/datasets/les-perimetres-de-massifs ; outlines: Etalab, contours "
-        "administratifs 2021 (IGN ADMIN EXPRESS), communes simplified to 1,000 m. Licence Ouverte 2.0.",
+        "Metropolitan France's national parks, each its heart on land and its area of adhesion: Parcs "
+        "nationaux de France, « Contours des 11 Parcs nationaux de France », https://www.data.gouv.fr/"
+        "datasets/contours-des-11-parcs-nationaux-de-france (pnx-coeur-aa-ama.geojson of 2026-02-11), "
+        "simplified. Licence Ouverte 2.0.",
     )
 
 
@@ -162,10 +158,10 @@ def oppida(answer: bytes) -> None:
 
 def main() -> None:
     query = WIKIDATA + "?" + urllib.parse.urlencode({"query": OPPIDA, "format": "json"})
-    urls = (MASSIFS_XLS, COMMUNES_2021, EPCI_2024, EPCI_POPULATION, query)
+    urls = (PARCS, EPCI_2024, EPCI_POPULATION, query)
     with ThreadPoolExecutor(len(urls)) as pool:
-        xls, communes, outlines, population, answer = pool.map(fetch, urls)
-    massifs(xls, communes)
+        parks, outlines, population, answer = pool.map(fetch, urls)
+    parcs(parks)
     epcis(outlines, population)
     oppida(answer)
 

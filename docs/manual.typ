@@ -404,15 +404,15 @@ each with `key`, one of its features' properties: `(shape: json("areas.geojson")
 is a zone for each value of `name`, in the order the file first gives them, its legend that
 value; the features sharing a value are one zone. Each zone's color is the map's choice: a zone by
 `key` takes no `legend` nor `color` of its own. A feature without that property is refused, said
-with the properties it has. Below, France's six mountain massifs of the loi Montagne, each the
-communes ANCT classes in it (COG 2021), their outlines Etalab's (IGN's ADMIN EXPRESS), joined
-(`docs/massifs.geojson`, made by `tools/docs_geojson.py`; Licence Ouverte 2.0).
+with the properties it has. Below, the hearts of metropolitan France's eight national parks, as
+Parcs nationaux de France publishes their outlines (`docs/parcs-nationaux.geojson`, made by
+`tools/docs_geojson.py`; Licence Ouverte 2.0).
 
 #example(```typ
 #map(
   countries: "France",
-  zones: ((shape: json("massifs.geojson"),
-    key: "massif"),),
+  zones: ((shape: json("parcs-nationaux.geojson"),
+    key: "parc"),),
   width: 6cm,
 )
 ```, beside: false)
