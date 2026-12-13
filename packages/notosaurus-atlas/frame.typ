@@ -57,6 +57,8 @@
   }
   if weighed { boxes = trimmed(boxes, sets.len() > 0) }
   if sets.len() == 0 { boxes += points }
+  // The shades' shapes of one's own framed whole
+  boxes += sets.map(g => g.at("shapes", default: ()).map(polygon => bounds(polygon))).join(default: ())
   // Zones framed whole
   for (z, (zas, zts)) in zone-sets.zip(zone-areas.zip(zone-towns)) {
     boxes += z.countries.map(code => all.at(code).f) + zas.map(a => region(a).b)
