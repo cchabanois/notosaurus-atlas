@@ -352,3 +352,31 @@ def test_an_outline_across_the_180th_meridian_drawn_without_its_seam():
         " seams(beyond, (beyond, half)))) <found>"
     )
     assert found == [1, 1, 0, 0]
+
+
+def _extent(*boxes: tuple[float, float, float, float], least: float = 4) -> tuple[float, float]:
+    """The frame's width and height, in degrees, around boxes (x0, y0, x1, y1, in degrees)."""
+    found = internals(
+        "#let s = atlas-scale\n"
+        "#let m = (boxes: ("
+        + "".join("(" + ", ".join(f"{v} * s" for v in box) + ")," for box in boxes)
+        + "), framed: true, seas: (), lands: (), lines: (), moving: false, s: s)\n"
+        f"#let e = frame-extent(m, {least})\n"
+        "#metadata((e.w / s, e.h / s)) <found>"
+    )
+    return found[0], found[1]
+
+
+def test_a_frame_grows_points_to_their_region_and_frames_areas_close():
+    """Points alone (a city, sites, a line's) are framed 4° around at least, their region and
+    names shown; areas are grown the less the more they span, their own extent once their longer
+    side reaches 4°: a region's areas 3° by 1.5° fill their map, never a band in a square of 4.8°."""
+    assert _extent((10, 0, 10, 0)) == pytest.approx((4.8, 4.8))
+    assert _extent((0, 0, 0, 0), (2, 1, 2, 1)) == pytest.approx((4.8, 4.8))
+    w, h = _extent((0, 0, 3, 1.5))
+    assert w == pytest.approx(3 * 1.2, rel=1e-3) and h == pytest.approx(3 * 1.2 * 0.55, rel=1e-3)
+    # (between: grown by what they lack of 4°)
+    assert _extent((0, 0, 1, 1)) == pytest.approx((3.6, 3.6), rel=1e-3)
+    # (a long one as ever: neither a strip nor a band)
+    w, h = _extent((0, 0, 10, 2))
+    assert w == pytest.approx(12, rel=1e-3) and h == pytest.approx(12 * 0.55, rel=1e-3)

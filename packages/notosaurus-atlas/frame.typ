@@ -130,10 +130,15 @@
     if moving or b - a < calc.max(..xs) - calc.min(..xs) - s { (a * k, b * k) } else { (calc.min(..xs) * k, calc.max(..xs) * k) }
   }
   let (y0, y1) = (calc.min(..ys), calc.max(..ys))
-  // Room around (a tenth, a few degrees at least: a city alone shows its region)
+  // Room around (a tenth, a few degrees at least: a city alone shows its region, points and
+  // lines alone their names around them); a map of areas (a small country, a region's areas)
+  // grown the less the more they span, their own extent once its longer side reaches `least`:
+  // never a band 2° high in a frame of 4
   let least = least * s
   let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2)
-  let (w, h) = (calc.max(x1 - x0, least) * 1.2, calc.max(y1 - y0, least) * 1.2)
+  let areas = boxes.any(b => b.at(0) != b.at(2) or b.at(1) != b.at(3))
+  let grown = if areas { calc.max(0, least - calc.max(x1 - x0, y1 - y0)) } else { least }
+  let (w, h) = (calc.max(x1 - x0, grown) * 1.2, calc.max(y1 - y0, grown) * 1.2)
   // Neither a strip nor a band: a long country (Chile) shows its neighbours, its names fit
   let (w, h) = (calc.max(w, h * 0.75), calc.max(h, w * 0.55))
   // Never more than the world once
