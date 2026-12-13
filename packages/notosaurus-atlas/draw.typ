@@ -110,6 +110,19 @@
   }
 }
 
+// The shades' shapes of one's own: each feature in its class's shade, outlined thin (a
+// choropleth of one's own areas: cantons, catchments), each polygon its holes left empty
+#let draw-shaded-shapes(m) = {
+  let (sets, groups-n, shape-page, curved, tint, ..) = m
+  for i in range(groups-n, sets.len()) {
+    for polygon in sets.at(i).at("shapes", default: ()) {
+      let rings = polygon.map(r => shape-page(curved(r)))
+      place(curve(fill: tint(i), fill-rule: "even-odd", stroke: 0.4pt + luma(110),
+        ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
+    }
+  }
+}
+
 // Zones: tinted, their outline dashed (the borders between their parts left out: one
 // area); one spanning cities rounded around them
 #let draw-zones(m) = {

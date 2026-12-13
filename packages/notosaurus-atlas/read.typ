@@ -483,10 +483,15 @@
   if shades != none {
     let b = shades.breaks
     let k = b.len() + 1
-    let members = range(k).map(_ => (countries: (), names: (), regions: ()))
+    let members = range(k).map(_ => (countries: (), names: (), regions: (), shapes: ()))
     let held = sets.map(g => g.countries).join(default: ())
     for (name, v) in shades.values {
       let j = b.filter(x => v >= x).len()
+      // (a feature of a shape of one's own: its polygons)
+      if shades.shapes != none {
+        members.at(j).shapes += shades.shapes.at(name)
+        continue
+      }
       let code = country-code(name, all: all)
       if code == none and past {
         code = country-lookup(name, all: all, year: year, history: history)
@@ -538,7 +543,7 @@
       } else if hatch { white } else { shade-under.first() }
     }
     sets += members.enumerate().map(((j, m)) => (name: label(j), countries: m.countries, names: m.names,
-      regions: m.regions, ruled: (), colour: none, shade: shade-of(j)))
+      regions: m.regions, shapes: m.shapes, ruled: (), colour: none, shade: shade-of(j)))
   }
   let grouped = sets.map(g => g.countries).join(default: ())
   (countries-kept: kept, shown-by: shown-by, shown: shown, as-country: as-country, regions: regions, sets: sets, grouped: grouped,
@@ -569,30 +574,93 @@
   }
 }
 
-// A GeoJSON position (longitude, latitude) as the atlas keeps points
-#let geojson-point(q, what) = {
-  if type(q) != array or q.len() < 2 { panic(what + ": a GeoJSON position is (longitude, latitude), not " + repr(q)) }
-  geo((q.at(1), q.at(0)), what)
+// What a GeoJSON says of its coordinates' reference system (`crs`, GeoJSON's of 2008, as QGIS
+// writes it): longitudes and latitudes (CRS84, EPSG:4326) taken, any other refused, said
+#let projected-form = "a GeoJSON's positions are longitudes and latitudes in degrees (WGS 84, EPSG:4326), not a projection's meters (Lambert-93, Web Mercator): export it in WGS 84 (QGIS: Export, CRS EPSG:4326; ogr2ogr -t_srs EPSG:4326)"
+#let geojson-crs(g, what) = {
+  let crs = if type(g) == dictionary { g.at("crs", default: none) } else { none }
+  if type(crs) != dictionary { return }
+  let name = crs.at("properties", default: (:))
+  let name = if type(name) == dictionary { name.at("name", default: none) } else { none }
+  if type(name) == str and not (name.ends-with("CRS84") or name.ends-with(":4326") or name.ends-with("::4326")) {
+    panic(what + ": its crs is " + repr(name) + "; " + projected-form)
+  }
 }
 
-// A shape's polygons: each its rings, the outer first then its holes, the atlas's points
-#let geojson-polygons(g, what) = geojson-parts(g, what, ("Polygon", "MultiPolygon")).map(((kind, c)) =>
+// A shape's features, each its properties (a dictionary, empty when it has none) and its
+// parts of the kinds asked: (properties, parts) each; a geometry alone one feature
+#let geojson-features(g, what, kinds) = {
+  geojson-crs(g, what)
+  if type(g) == dictionary and g.at("type", default: none) == "FeatureCollection" {
+    g.at("features", default: ()).map(f => geojson-features(f, what, kinds)).join(default: ())
+  } else {
+    let properties = if type(g) == dictionary and g.at("type", default: none) == "Feature" { g.at("properties", default: none) }
+    ((properties: if type(properties) == dictionary { properties } else { (:) }, parts: geojson-parts(g, what, kinds)),)
+  }
+}
+
+// A GeoJSON position (longitude, latitude) as the atlas keeps points; a projection's meters
+// (hundreds of thousands, millions) said as such
+#let geojson-point(q, what) = {
+  if type(q) != array or q.len() < 2 { panic(what + ": a GeoJSON position is (longitude, latitude), not " + repr(q)) }
+  let (lon, lat) = (q.at(0), q.at(1))
+  if type(lon) in (int, float) and type(lat) in (int, float) and (calc.abs(lon) > 360 or calc.abs(lat) > 360) {
+    panic(what + ": " + repr(q) + " is no longitude and latitude; " + projected-form)
+  }
+  geo((lat, lon), what)
+}
+
+// Parts' polygons: each its rings, the outer first then its holes, the atlas's points
+#let polygons-of(parts, what) = parts.map(((kind, c)) =>
   if kind == "Polygon" { (c,) } else { c }).join(default: ()).map(polygon => polygon.map(ring =>
     unwrapped(ring.map(q => geojson-point(q, what))))).filter(polygon => polygon.len() > 0 and polygon.first().len() >= 3)
 
+// A shape's polygons
+#let geojson-polygons(g, what) = { geojson-crs(g, what); polygons-of(geojson-parts(g, what, ("Polygon", "MultiPolygon")), what) }
+
 // A shape's lines: each its points
-#let geojson-lines(g, what) = geojson-parts(g, what, ("LineString", "MultiLineString")).map(((kind, c)) =>
+#let geojson-lines(g, what) = { geojson-crs(g, what); geojson-parts(g, what, ("LineString", "MultiLineString")).map(((kind, c)) =>
   if kind == "LineString" { (c,) } else { c }).join(default: ()).map(line =>
-    unwrapped(line.map(q => geojson-point(q, what)))).filter(line => line.len() >= 2)
+    unwrapped(line.map(q => geojson-point(q, what)))).filter(line => line.len() >= 2) }
+
+// A feature's property, as the map writes it (a name, a legend): text, a number written
+#let property-text(v) = if type(v) == str { v } else if type(v) in (int, float) { str(v) } else { none }
+
+// A shape's features by `key`, one of their properties: (value written, its features'
+// properties, their parts) each, in the order they first come; a feature without it said
+#let geojson-by(g, what, kinds, key) = {
+  let found = ()
+  for (i, f) in geojson-features(g, what, kinds).enumerate() {
+    let v = property-text(f.properties.at(key, default: none))
+    if v == none {
+      panic(what + ": its feature " + str(i + 1) + " has no property " + repr(key) + " (text or a number), " + if f.properties.len() == 0 { "none at all" } else { "only " + f.properties.keys().map(repr).join(", ") })
+    }
+    let j = found.position(x => x.value == v)
+    if j == none { found.push((value: v, properties: f.properties, parts: f.parts)) } else { found.at(j).parts += f.parts }
+  }
+  found
+}
 
 #let read-zones(m, zones) = {
   let (past, year, lenient, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
   let zones = if type(zones) == dictionary { (zones,) } else { zones }
+  // (a shape by `key`, one of its features' properties: a zone each value, its legend)
+  let zones = zones.map(z => if type(z) != dictionary or "key" not in z { (z,) } else {
+    let what = "the zones by " + repr(z.key)
+    if "shape" not in z { panic(what + ": key names a property of a shape's features, zones: ((shape: json(\"….geojson\"), key: \"name\"),)") }
+    if type(z.key) != str { panic(what + ": key is the name of a property, text") }
+    for k in z.keys().filter(k => k not in ("shape", "key")) {
+      panic(what + ": a zone each value of " + repr(z.key) + ", its legend and color their own; no " + repr(k))
+    }
+    let found = geojson-by(z.shape, what, ("Polygon", "MultiPolygon"), z.key)
+    if found.len() == 0 { panic(what + ": its shape holds no polygon") }
+    found.map(f => (legend: f.value, shape: (type: "own", polygons: polygons-of(f.parts, "the zone " + repr(f.value)))))
+  }).join(default: ())
   let (zone-sets, left) = ((), ())
   for z in zones {
     if type(z) != dictionary or "legend" not in z {
-      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), color: \"…\"): what the legend says of it, what it covers, its color if the lesson says one")
+      panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), color: \"…\"): what the legend says of it, what it covers, its color if the lesson says one; or (shape: json(\"….geojson\"), key: \"name\"): a zone each value of its features' property")
     }
     let (z, l) = known-keys(z, ("legend", "countries", "regions", "places", "around", "shape", "colour"), "a zone holds a legend, countries, regions, places, around, a shape and a color", lenient)
     left += l
@@ -604,7 +672,9 @@
       panic("the zone \"" + z.name + "\": around is its outline, three points (latitude, longitude) at least")
     }
     // (shape: its own outline, GeoJSON's polygons, holes and all)
-    let shape = if "shape" in z { geojson-polygons(z.shape, "the zone \"" + z.name + "\"") } else { () }
+    let shape = if "shape" not in z { () } else if type(z.shape) == dictionary and z.shape.at("type", default: none) == "own" {
+      z.shape.polygons
+    } else { geojson-polygons(z.shape, "the zone \"" + z.name + "\"") }
     if listed("countries").len() + listed("regions").len() + listed("places").len() + around.len() + shape.len() == 0 {
       panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around, or a shape of polygons)")
     }
@@ -690,8 +760,32 @@
   // legend saying what it stands for. Each town's icon, if any: (word, label: its legend)
   let town-icons = towns.map(_ => none)
   let asked-points = if type(asked-points) == dictionary { (asked-points,) } else { asked-points }
-  let point-form = "a point is (at: \"Rouen\" or (latitude, longitude), name: \"…\", icon: \"harbor\", legend: \"…\"): where (a place of the atlas, or coordinates and the name written), its icon, what the legend says of it"
+  let point-form = "a point is (at: \"Rouen\" or (latitude, longitude), name: \"…\", icon: \"harbor\", legend: \"…\"): where (a place of the atlas, or coordinates and the name written), its icon, what the legend says of it; or (shape: json(\"….geojson\"), key: \"name\", icon: …, legend: …): a point each of its Points, named by its features' property"
+  // (a shape: a point by its coordinates each of its Points, named by `key`, its features'
+  // property ("name" by default; none, unnamed: their icon alone), their icon and legend the same)
+  let points-asked = ()
   for p in asked-points {
+    if type(p) != dictionary or "shape" not in p { points-asked.push(p); continue }
+    if "at" in p or "name" in p { panic("a point is at a place or coordinates, or a shape's Points named by key; not both") }
+    let (p, l) = known-keys(p, ("shape", "key", "icon", "legend"), "points of a shape hold a shape, a key, an icon and a legend", lenient)
+    left += l
+    let key = p.at("key", default: "name")
+    if key != none and type(key) != str { panic("the points of a shape: key is the name of their features' property naming them, or none, not " + repr(key)) }
+    let what = "the points of a shape"
+    if key == none and "icon" not in p { panic(what + ": key: none leaves them unnamed, an icon shows them") }
+    let own = ("icon", "legend").filter(k => k in p).map(k => (k, p.at(k))).to-dict()
+    for (i, f) in geojson-features(p.shape, what, ("Point", "MultiPoint")).enumerate() {
+      let name = if key == none { none } else { property-text(f.properties.at(key, default: none)) }
+      if key != none and name == none and "icon" not in p {
+        panic(what + ": its feature " + str(i + 1) + " has no property " + repr(key) + " (text or a number) to name it, " + if f.properties.len() == 0 { "none at all" } else { "only " + f.properties.keys().map(repr).join(", ") })
+      }
+      for q in f.parts.map(((kind, c)) => if kind == "Point" { (c,) } else { c }).join(default: ()) {
+        let _ = geojson-point(q, what)
+        points-asked.push((at: (q.at(1), q.at(0))) + own + if name != none { (name: name) } else { (:) })
+      }
+    }
+  }
+  for p in points-asked {
     if type(p) != dictionary or "at" not in p { panic(point-form) }
     let (p, l) = known-keys(p, ("at", "name", "icon", "legend"), "a point holds at, a name, an icon and a legend", lenient)
     left += l

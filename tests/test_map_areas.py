@@ -432,6 +432,198 @@ def test_a_shape_wrongly_given_said(asked, said):
         compile_svg(f'#map(countries: "France", {asked})')
 
 
+def _square(x: float, y: float, properties: dict) -> dict:
+    """A Feature: a square a degree wide, its south-west corner at (x, y), and its properties."""
+    ring = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]
+    return {"type": "Feature", "properties": properties, "geometry": {"type": "Polygon", "coordinates": [ring]}}
+
+
+CANTONS = {
+    "type": "FeatureCollection",
+    "features": [
+        _square(2, 45, {"nom": "A", "densite": 10}),
+        _square(3, 45, {"nom": "B", "densite": 50}),
+        _square(4, 45, {"nom": "C", "densite": 90}),
+        _square(2, 46, {"nom": "A", "densite": 30}),
+        _square(3, 46, {"nom": "D"}),
+    ],
+}
+
+
+def test_zones_by_a_property_of_their_features():
+    """zones' key: a zone each value of the features' property, in the order they first come,
+    its legend that value, the features sharing it one zone; the same map as the zones asked one
+    by one."""
+    by_key = compile_svg(f'#map(countries: "France", zones: ((shape: {_geojson(CANTONS)}, key: "nom"),))')
+    feature = lambda *fs: _geojson({"type": "FeatureCollection", "features": [CANTONS["features"][i] for i in fs]})  # noqa: E731
+    one_by_one = compile_svg(
+        f'#map(countries: "France", zones: ((legend: "A", shape: {feature(0, 3)}), (legend: "B", shape: {feature(1)}), '
+        f'(legend: "C", shape: {feature(2)}), (legend: "D", shape: {feature(4)})))'
+    )
+    assert by_key == one_by_one
+
+
+@pytest.mark.parametrize(
+    ("zone", "said"),
+    [
+        ('(shape: {}, key: "nom", legend: "Z")', r"its legend and color their own; no .legend."),
+        ('(shape: {}, key: "nom", color: "red")', r"its legend and color their own; no .colour."),
+        (
+            '(shape: {}, key: "région")',
+            r"its feature 1 has no property .région. \(text or a number\), only .nom., .dens",
+        ),
+        ('(key: "nom")', r"key names a property of a shape's features"),
+    ],
+)
+def test_zones_by_a_property_wrongly_asked_said(zone, said):
+    with pytest.raises(Refused, match=said):
+        compile_svg(f'#map(countries: "France", zones: ({zone.format(_geojson(CANTONS))},))')
+
+
+def test_shades_of_ones_own_shapes():
+    """shades' shape: its features shaded as countries are, a value each, by their name (key's
+    property) or their own (the property values names); those without a value not drawn; framed
+    on them; the legend's classes as ever."""
+    by_property = compile_svg(
+        f'#map(countries: "France", shades: (shape: {_geojson(CANTONS)}, values: "densite", unit: "u", breaks: (40,)))'
+    )
+    # (by their names, the two "A" one feature: its value the same for both)
+    by_name = compile_svg(
+        f'#map(countries: "France", shades: (shape: {_geojson(CANTONS)}, key: "nom", '
+        'values: ("A": 10, "B": 50, "C": 90), unit: "u", breaks: (40,)))'
+    )
+    assert by_property == by_name
+    # (each class's shade, light then dark, on the four squares valued, the legend's samples too)
+    assert by_property.count('fill="#fff3c4"') == 2 + 1 and by_property.count('fill="#4a0d12"') == 2 + 1
+    # (none in its classes but D: drawn nowhere, the map the same without it)
+    without_d = {**CANTONS, "features": CANTONS["features"][:4]}
+    shades = f'shades: (shape: {_geojson(without_d)}, values: "densite", unit: "u", breaks: (40,))'
+    assert by_property == compile_svg(f'#map(countries: "France", {shades})')
+    # (a map of them alone, framed on them; in black and white, in grays)
+    alone = compile_svg(f'#map(shades: (shape: {_geojson(CANTONS)}, values: "densite", unit: "u"), print: "bw")')
+    assert alone.count("<path") > 4
+
+
+@pytest.mark.parametrize(
+    ("shades", "said"),
+    [
+        ('shape: {}, key: "nom", values: ("A": 1, "Z": 2)', r"no feature's .nom. is .Z.; theirs are .A., .B., .C."),
+        ('shape: {}, values: "surface"', r"no feature has a number as its property .surface."),
+        ("shape: {}, values: 3", r"values are each feature's, by its name"),
+        ('key: "nom", values: ("France": 1)', r"shades' key names a property of its shape's features"),
+    ],
+)
+def test_shades_of_ones_own_shapes_wrongly_asked_said(shades, said):
+    with pytest.raises(Refused, match=said):
+        compile_svg(f'#map(shades: ({shades.format(_geojson(CANTONS))}, unit: "u"))')
+
+
+SITES = {
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {"name": "Alésia", "n": 1},
+            "geometry": {"type": "Point", "coordinates": [4.5, 47.54]},
+        },
+        {
+            "type": "Feature",
+            "properties": {"name": "Gergovie", "n": 2},
+            "geometry": {"type": "MultiPoint", "coordinates": [[3.12, 45.71]]},
+        },
+    ],
+}
+
+
+def test_points_of_ones_own_shape():
+    """points' shape: a point by its coordinates each of its Points and MultiPoints' parts, named
+    by key's property ("name" by default, a number written), their icon and legend the same; key:
+    none, unnamed, their icon alone: the same map as each point asked by its coordinates."""
+    one_by_one = compile_svg(
+        '#map(countries: "France", points: ((at: (47.54, 4.5), name: "Alésia"), (at: (45.71, 3.12), name: "Gergovie")))'
+    )
+    assert compile_svg(f'#map(countries: "France", points: ((shape: {_geojson(SITES)}),))') == one_by_one
+    numbered = compile_svg(f'#map(countries: "France", points: ((shape: {_geojson(SITES)}, key: "n"),))')
+    assert numbered == compile_svg(
+        '#map(countries: "France", points: ((at: (47.54, 4.5), name: "1"), (at: (45.71, 3.12), name: "2")))'
+    )
+    icons = compile_svg(
+        f'#map(countries: "France", points: ((shape: {_geojson(SITES)}, key: none, icon: "castle", legend: "Oppida"),))'
+    )
+    assert icons == compile_svg(
+        '#map(countries: "France", points: ((at: (47.54, 4.5), icon: "castle", legend: "Oppida"), '
+        '(at: (45.71, 3.12), icon: "castle", legend: "Oppida")))'
+    )
+
+
+@pytest.mark.parametrize(
+    ("point", "said"),
+    [
+        (
+            '(shape: {}, key: "nom")',
+            r"its feature 1 has no property .nom. \(text or a number\) to name it, only .name.",
+        ),
+        ("(shape: {}, key: none)", r"key: none leaves them unnamed, an icon shows them"),
+        ('(shape: {}, at: "Paris")', r"at a place or coordinates, or a shape's Points named by key; not both"),
+        ("(shape: {}, size: 2)", r"points of a shape hold a shape, a key, an icon and a legend"),
+    ],
+)
+def test_points_of_ones_own_shape_wrongly_asked_said(point, said):
+    with pytest.raises(Refused, match=said):
+        compile_svg(f'#map(countries: "France", points: ({point.format(_geojson(SITES))},))')
+
+
+LAMBERT_93 = {
+    "type": "Polygon",
+    "coordinates": [[[652000, 6862000], [700000, 6862000], [700000, 6900000], [652000, 6862000]]],
+}
+
+
+@pytest.mark.parametrize(
+    "asked",
+    [
+        'zones: ((legend: "Z", shape: {}),)',
+        'zones: ((shape: {}, key: "nom"),)',
+        'shades: (shape: {}, key: "nom", values: ("A": 1), unit: "u")',
+    ],
+)
+@pytest.mark.parametrize(
+    ("shape", "said"),
+    [
+        # (a projection's meters, as QGIS exports them in Lambert-93)
+        (
+            {"type": "FeatureCollection", "features": [_square(2, 45, {"nom": "A"}) | {"geometry": LAMBERT_93}]},
+            r"\(652000, 6862000\) is no longitude and latitude; .* in degrees \(WGS 84, EPSG:4326\)",
+        ),
+        # (its crs said, GeoJSON's of 2008: another than WGS 84's refused, its coordinates whatever they are)
+        (
+            {**CANTONS, "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::2154"}}},
+            r"its crs is .urn:ogc:def:crs:EPSG::2154.; .*export it in WGS 84",
+        ),
+    ],
+)
+def test_a_projected_geojson_said_as_such(asked, shape, said):
+    """A GeoJSON in a projection's meters (Lambert-93, Web Mercator: QGIS's exports) or saying
+    another crs than WGS 84's is refused, said: exported in WGS 84 (EPSG:4326)."""
+    with pytest.raises(Refused, match=said):
+        compile_svg(f'#map(countries: "France", {asked.format(_geojson(shape))})')
+
+
+def test_a_geojson_in_wgs_84_its_crs_said_taken():
+    """A crs saying WGS 84 (CRS84, EPSG:4326), as QGIS writes it, is taken: the same map."""
+    said = {**CANTONS, "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:OGC:1.3:CRS84"}}}
+    zones = lambda shape: compile_svg(f'#map(countries: "France", zones: ((shape: {_geojson(shape)}, key: "nom"),))')  # noqa: E731
+    assert zones(said) == zones(CANTONS)
+    lines = lambda crs: compile_svg(  # noqa: E731
+        '#map(countries: "France", lines: ((name: "L", shape: '
+        + _geojson({"type": "LineString", "coordinates": [[2, 45], [4, 46]], **crs})
+        + "),))"
+    )
+    assert lines({"crs": {"type": "name", "properties": {"name": "EPSG:4326"}}}) == lines({})
+    with pytest.raises(Refused, match=r"its crs is .EPSG:3857."):
+        lines({"crs": {"type": "name", "properties": {"name": "EPSG:3857"}}})
+
+
 @pytest.mark.parametrize(
     "item",
     [

@@ -362,9 +362,11 @@ them), or of its own outline (`around`: three points or more, each `(latitude, l
 A zone can also be a shape of your own, from a GeoJSON file (a range, a site, an area of the
 lesson, drawn in a GIS or found as open data): `shape: json("area.geojson")`, the document
 reading its file. It takes a FeatureCollection, a Feature or a geometry, its Polygons and
-MultiPolygons, their holes left out; longitudes then latitudes, as GeoJSON writes them. The map is
-framed on it as on any zone. A file of many thousand points draws slowly: simplify it first (a
-school map needs a few hundred).
+MultiPolygons, their holes left empty; longitudes then latitudes in degrees (WGS 84, EPSG:4326),
+as GeoJSON writes them. A file in a projection's meters (Lambert-93, Web Mercator, as a GIS may
+export it), or whose `crs` says another system, is refused, said: export it in WGS 84 (QGIS:
+Export, CRS EPSG:4326; `ogr2ogr -t_srs EPSG:4326`). The map is framed on it as on any zone. A
+file of many thousand points draws slowly: simplify it first (a school map needs a few hundred).
 
 #example(```typ
 #map(
@@ -375,6 +377,18 @@ school map needs a few hundred).
   width: 5.5cm,
 )
 ```)
+
+A file of several areas (climates, cultural areas, a country's former provinces) makes a zone
+each with `key`, one of its features' properties: `(shape: json("areas.geojson"), key: "name")`
+is a zone for each value of `name`, in the order the file first gives them, its legend that
+value; the features sharing a value are one zone. Each zone's color is the map's choice: a zone by
+`key` takes no `legend` nor `color` of its own. A feature without that property is refused, said
+with the properties it has.
+
+```typ
+#map(countries: "France",
+  zones: ((shape: json("climates.geojson"), key: "climate"),))
+```
 
 == Circles <circles>
 
@@ -437,6 +451,20 @@ classes differ in hue as well as in lightness. The legend gives the unit and eac
 a place without a value stays white. In black and white (`print: "bw"`) the classes are grays,
 six at most: grays further apart than that are not told apart. A country is in a group or has a
 shade, not both.
+
+The places shaded can be areas of your own, from a GeoJSON file (a country's departments or
+cantons, catchments, constituencies): `shape: json("cantons.geojson")`, its polygons read as a
+zone's are (@zones). Each feature's value is either the lesson's, by its name, `values:
+("Aurillac": 52, …)`, the name being its property `key` (`"name"` by default), or its own, `values:
+"density"`, the property that holds it. A feature without a value is not drawn; a name in
+`values` that no feature has is refused, said with the names the features have. Each feature is
+drawn in its class's shade, outlined thin, and the map is framed on them.
+
+```typ
+#map(countries: "France", shades: (
+  shape: json("departments.geojson"), key: "nom",
+  values: "density", unit: "inhabitants per km²"))
+```
 
 `center: 71.2` (`centre`, the British spelling, taken too) makes the classes diverge from a value: an average, zero, a threshold. The classes
 under it are red, those over it blue, each darker the further it lies from it, a step as dark on
@@ -544,6 +572,18 @@ a name no city has) is its icon where the map names it, a flag on a country (@ic
 ), width: 5.5cm)
 ```)
 
+Points of your own can come from a GeoJSON file too (sites, stations, finds): `(shape:
+json("sites.geojson"))` is a point by its coordinates for each of its Points (and each part of its
+MultiPoints), named by its features' property `key`, `"name"` by default (a number is written
+as one). An `icon` and a `legend` given are each point's; `key: none` leaves them unnamed, their
+icon alone showing them.
+
+```typ
+#map(countries: "France", points: (
+  (shape: json("oppida.geojson"), icon: "castle",
+    legend: "Gallic oppida"),))
+```
+
 == Lines <lines>
 
 #parameter("lines") draws a line through points: a wall, a road, a railway, a front, a border of
@@ -551,7 +591,7 @@ your own. A line is `(name: …, through: ((lat, lon), …), style: …)`, two p
 order. Its style is `"wall"`, `"road"`, `"rail"`, `"front"`, `"border"` or `"line"` (the default);
 a named line is in the legend. In place of `through`, a line can be a shape of your own,
 `shape: json("way.geojson")`: a GeoJSON's LineStrings and MultiLineStrings, each part a line of
-that style, the legend naming it once.
+that style, the legend naming it once; in WGS 84, as a zone's (@zones).
 
 #example(```typ
 #map(
@@ -985,13 +1025,13 @@ in #link(history-manual)[its manual].
   [`regions`], [regions of the countries shown], [@regions],
   [`rivers`, `reliefs`, `waters`], [names], [@natural],
   [`groups`], [`(legend, countries, regions, color)`], [@groups],
-  [`zones`], [`(legend, countries, regions, places, around, shape, color)`], [@zones],
+  [`zones`], [`(legend, countries, regions, places, around, shape, color)`; `(shape, key)`], [@zones],
   [`print`], [`"color"`, `"bw"`], [@groups],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
-  [`shades`], [`(values: (place: number), unit, classes or breaks, center)`], [@shades],
+  [`shades`], [`(values: (place: number), unit, classes or breaks, center)`; with `shape` and `key`, its features'], [@shades],
   [`routes`], [`(legend, places, by: "sea" or "land", color)`], [@routes],
   [`flows`], [`(from, to, legend, value, label, color)`; an end `(places, name)`], [@flows],
-  [`points`], [`(at: a place or (lat, lon), name, icon, legend)`], [@points],
+  [`points`], [`(at: a place or (lat, lon), name, icon, legend)`; `(shape, key, icon, legend)`], [@points],
   [`lines`], [`(name, through or shape, style)`], [@lines],
   [`icon-set`], [`auto` (the map's own icons), `none` or a function], [@icons],
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
