@@ -29,6 +29,134 @@
 
 #let peak-size = 4pt
 
+// Zoom insets: marks too close to be told apart on the map (a city's dot, a peak's ▲, an icon:
+// their centres nearer than their sizes and a name's gap, Paris, La Défense and Rungis on a map
+// of France, Naples, Pompeii and Vesuvius on Italy's, one over the other) each group drawn again
+// enlarged in an inset under the map, their marks and names there only, the area a rectangle
+// on the map. `zoom`: auto (the groups the map finds, `zoom-most` at most, of `zoom-places`
+// places each at most: a map of the world's hundred largest cities is not an inset of half of
+// them), false (none), or the places of one asked by their names (and those crowding them);
+// `inset-size`: the inset's map's width and height. (zooms: each its frame (an atlas box: x0,
+// y0, x1, y1), its own projection's middle and size (k, cx, cy, w, h), its towns and its peaks;
+// zoom-frames: those frames on the map's page; the towns, their icons and the reliefs left to
+// the map; zoom-icons: the icons drawn of the towns zoomed, for the map's legend)
+#let zoom-most = 2
+
+#let zoom-places = 10
+
+#let zoom-areas(m, zoom, inset-size) = {
+  let (towns, town-icons, lands, draw-icon, page, place-of, unit, bw, bh, ..) = m
+  let none-zoomed = (zooms: (), zoom-frames: (), zoom-icons: ())
+  if zoom == false { return none-zoomed }
+  let left = ()
+  let (iw, ih) = inset-size
+  // Each mark: its town's index or its relief's, its place in the atlas and on the page, its
+  // half size
+  let glyph(i) = {
+    let spec = town-icons.at(i, default: none)
+    if spec == none or draw-icon == none { none } else { draw-icon(spec.word, size: icon-size) }
+  }
+  let marks = towns.enumerate().map(((i, t)) => {
+    let g = glyph(i)
+    (town: i, name: t.name, xy: (t.city.x, t.city.y), at: page((t.city.x, t.city.y)),
+      r: if g != none and measure(g).width > 0pt { icon-size / 2 } else { dot })
+  })
+  for (j, l) in lands.enumerate().filter(((_, l)) => l.item.c in ("peak", "volcano")) {
+    let p = place-of(l.item)
+    if p != none { marks.push((land: j, name: l.name, xy: p, at: page(p), r: peak-size)) }
+  }
+  // (those the frame holds: one out of it is not drawn)
+  marks = marks.filter(q => q.at.at(0) >= 0pt and q.at.at(0) <= bw and q.at.at(1) >= 0pt and q.at.at(1) <= bh)
+  let apart(a, b) = calc.sqrt(calc.pow((a.at.at(0) - b.at.at(0)) / 1pt, 2) + calc.pow((a.at.at(1) - b.at.at(1)) / 1pt, 2)) * 1pt
+  let reach(a, b) = a.r + b.r + gap
+  // The groups: marks nearer each other than their reach, and those nearer one of them
+  let group = range(marks.len())
+  for i in range(marks.len()) {
+    for j in range(i + 1, marks.len()) {
+      if group.at(i) != group.at(j) and apart(marks.at(i), marks.at(j)) < reach(marks.at(i), marks.at(j)) {
+        let (from, to) = (group.at(j), group.at(i))
+        group = group.map(g => if g == from { to } else { g })
+      }
+    }
+  }
+  let groups = group.dedup().map(g => range(marks.len()).filter(i => group.at(i) == g))
+  let picked = if zoom == auto {
+    // (the most crowded first)
+    let crowded = groups.filter(g => g.len() >= 2 and g.len() <= zoom-places).sorted(key: g => -g.len())
+    crowded.slice(0, calc.min(zoom-most, crowded.len()))
+  } else {
+    // (a zoom asked: its places, by their names as the map takes them, and those crowding them)
+    let asked = if type(zoom) == str { (zoom,) } else { zoom }
+    // (lenient: one the map does not mark left out, said)
+    let wanted = ()
+    for name in asked {
+      let i = range(marks.len()).find(i => type(marks.at(i).name) == str and fold(marks.at(i).name) == fold(name))
+      if i == none {
+        let said = ("zoom names places the map marks (its cities, points and peaks, as they are asked): \"" + name + "\" is none of "
+          + marks.filter(q => type(q.name) == str).map(q => "\"" + q.name + "\"").join(", ", last: " or ") + "; or zoom: auto, false")
+        if not m.lenient { panic(said) }
+        left.push(left-out("zoom", name, said))
+        continue
+      }
+      wanted += groups.find(g => i in g)
+    }
+    if wanted.len() == 0 { () } else { (wanted.dedup(),) }
+  }
+  let zooms = ()
+  let taken = ()
+  for g in picked {
+    let q = g.map(i => marks.at(i))
+    // Its own projection, as a map framed on it: equirectangular around its middle latitude
+    let ys = q.map(p => p.xy.at(1))
+    let k = calc.cos((calc.min(..ys) + calc.max(..ys)) / 2 / m.s * 1deg)
+    let flat = q.map(p => (p.xy.at(0) * k, p.xy.at(1)))
+    let (x0, x1) = (calc.min(..flat.map(p => p.at(0))), calc.max(..flat.map(p => p.at(0))))
+    let (y0, y1) = (calc.min(..flat.map(p => p.at(1))), calc.max(..flat.map(p => p.at(1))))
+    // Its scale: its marks each four times their reach from the nearest (their names beside
+    // them apart too), four times the map's at least, its marks within its middle two thirds
+    // whatever (each its name around it)
+    let tight = 0pt
+    for i in range(q.len()) {
+      for j in range(i + 1, q.len()) {
+        let d = calc.sqrt(calc.pow(flat.at(i).at(0) - flat.at(j).at(0), 2) + calc.pow(flat.at(i).at(1) - flat.at(j).at(1), 2))
+        if d > 0 { tight = calc.max(tight, reach(q.at(i), q.at(j)) / d) }
+      }
+    }
+    let fits = calc.min(iw / calc.max((x1 - x0) * 1.5, 0.01), ih / calc.max((y1 - y0) * 1.5, 0.01))
+    let u = calc.min(fits, calc.max(4 * tight, 4 * unit))
+    // (an inset no larger than the map, whatever was crowded there: none)
+    if zoom == auto and u < 2 * unit { continue }
+    let (w, h) = (iw / u, ih / u)
+    let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2)
+    let frame = ((cx - w / 2) / k, cy - h / 2, (cx + w / 2) / k, cy + h / 2)
+    // (and every other mark it holds, drawn in it only)
+    let held = range(marks.len()).filter(i => i not in taken and (i in g or {
+      let (x, y) = marks.at(i).xy
+      x >= frame.at(0) and x <= frame.at(2) and y >= frame.at(1) and y <= frame.at(3)
+    }))
+    taken += held
+    let held = held.map(i => marks.at(i))
+    zooms.push((frame: frame, k: k, cx: cx, cy: cy, w: w, h: h,
+      towns: held.filter(p => "town" in p).map(p => p.town).sorted(),
+      peaks: held.filter(p => "land" in p).map(p => p.land).sorted()))
+  }
+  if zooms.len() == 0 { return none-zoomed + (left-out: m.left-out + left) }
+  let zoomed-towns = zooms.map(z => z.towns).join()
+  let zoomed-lands = zooms.map(z => z.peaks).join()
+  let kept = range(towns.len()).filter(i => i not in zoomed-towns)
+  // (each zoom's towns and peaks themselves, for its inset; their legend's icons on the map's)
+  let zooms = zooms.map(z => z + (towns: z.towns.map(i => towns.at(i)), town-icons: z.towns.map(i => town-icons.at(i, default: none)),
+    peaks: z.peaks.map(j => lands.at(j).name)))
+  (zooms: zooms,
+    zoom-frames: zooms.map(z => {
+      let ((ax, ay), (zx, zy)) = (page((z.frame.at(0), z.frame.at(3))), page((z.frame.at(2), z.frame.at(1))))
+      (ax, ay, zx - ax, zy - ay)
+    }),
+    zoom-icons: zoomed-towns.filter(i => { let g = glyph(i); g != none and measure(g).width > 0pt }).map(i => town-icons.at(i)),
+    towns: kept.map(i => towns.at(i)), town-icons: kept.map(i => town-icons.at(i, default: none)),
+    lands: range(lands.len()).filter(j => j not in zoomed-lands).map(j => lands.at(j)), left-out: m.left-out + left)
+}
+
 // The towns on the page, their circles and icons, their names wanted: (marks, most-valued,
 // bubble-r, bubbles: the proportional circles, glyphs: the icons, drawable, wanted: the names to
 // place, the towns' first)
@@ -411,6 +539,8 @@
   for (i, q) in marks.enumerate().filter(((i, _)) => drawable.at(i)) {
     strokes.push((q.at(0) - icon-size / 2, q.at(1) - icon-size / 2, icon-size, icon-size))
   }
+  // (a zoom inset's area on the map: no name on its rectangle)
+  strokes += m.at("zoom-frames", default: ())
   let traced-at = traced.map(l => shape-page(curved(l.at, closed: false)))
   for (l, pts) in traced.zip(traced-at) {
     let r = line-styles.at(l.style).thickness / 2 + 1pt
@@ -461,12 +591,22 @@
   let label-cap = 60
   let crowded = (wanted.filter(w => "country" not in w).len() + wanted.filter(w => "country" in w).map(w => w.country).dedup().len()) > label-cap
   if labels {
-    for (i, want) in wanted.enumerate() {
+    // (the names that may be left out placed after the others always written, the countries'
+    // last as ever: a relief's area's, a river's, a sea's placed first took the spot beside a
+    // peak's ▲ or a city's dot, whose name was then sent off with a line, the Great Rift's
+    // beside Kilimanjaro's ▲)
+    let order((_, w)) = if "country" in w { 2 } else if w.at("yields", default: false) { 1 } else { 0 }
+    for (i, want) in wanted.enumerate().sorted(key: order) {
       // (a country named already, at a larger size or on its land)
       if want.at("country", default: none) in countries-named { continue }
       let (x, y) = want.at
       let size = measure(want.body)
       let (lw, lh) = (size.width, size.height)
+      // (its letters beyond its box, from the capitals' top to the baseline: an accent above, a
+      // descender below; kept off the other names' letters: Kilimanjaro's j was on the Great
+      // Rift's name, their boxes one on the other's top)
+      let above = calc.max(0pt, measure({ set text(top-edge: "bounds", bottom-edge: "baseline"); want.body }).height - lh)
+      let below = calc.max(0pt, measure({ set text(top-edge: "cap-height", bottom-edge: "bounds"); want.body }).height - lh)
       // (a dot's or a ring's size; a ring's name, with routes and flows, may go further)
       let rad = want.at("mark", default: dot)
       let crowd = moving or want.at("marked", default: false) or want.at("crowd", default: false)
@@ -475,7 +615,8 @@
       let apart((ax, ay), (bx, by, bw2, bh2)) = ax + lw <= bx or bx + bw2 <= ax or ay + lh <= by or by + bh2 <= ay
       // (with routes and flows, names a little apart: two side by side read as one)
       let room = if moving { 2pt } else { 0pt }
-      let apart-name((ax, ay), (bx, by, bw2, bh2)) = apart((ax, ay), (bx - room, by - room / 2, bw2 + 2 * room, bh2 + room))
+      let apart-name((ax, ay), (bx, by, bw2, bh2)) = (ax + lw <= bx - room or bx + bw2 + room <= ax
+        or ay + lh + below <= by - room / 2 or by + bh2 + room / 2 <= ay - above)
       // A name further off: its line to its place over no other name
       let lead((ax, ay)) = {
         let to = (calc.max(ax, calc.min(x, ax + lw)), calc.max(ay, calc.min(y, ay + lh)))
@@ -498,7 +639,7 @@
         let (ax, ay) = tries.at(j)
         (
           inside-frame((ax, ay))
-            and near-in(taken-grid, (ax - room, ay - room, lw + 2 * room, lh + 2 * room)).all(m => apart-name((ax, ay), taken.at(m)))
+            and near-in(taken-grid, (ax - room, ay - room - above, lw + 2 * room, lh + above + below + 2 * room)).all(m => apart-name((ax, ay), taken.at(m)))
             and near-in(mark-grid, (ax, ay, lw, lh)).all(m => {
               let (mx, my) = marks.at(m)
               (want.dot and m == i) or mx + dot <= ax or ax + lw <= mx - dot or my + dot <= ay or ay + lh <= my - dot
@@ -544,8 +685,11 @@
         let cost(j) = {
           let (ax, ay) = within(tries.at(j))
           let here = (ax, ay, lw, lh)
-          let near = (near-in(taken-grid, here).map(m => taken.at(m)) + near-in(mark-grid, here).map(m => mark-boxes.at(m)) + spots)
-          (20 * near.map(o => overlap(here, o)).sum(default: 0) + near-in(stroke-grid, here).map(m => overlap(here, strokes.at(m))).sum(default: 0)
+          // (another name's letters against its own)
+          let ink = (ax, ay - above, lw, lh + above + below)
+          let near = near-in(mark-grid, here).map(m => mark-boxes.at(m)) + spots
+          (20 * (near.map(o => overlap(here, o)).sum(default: 0) + near-in(taken-grid, ink).map(m => overlap(ink, taken.at(m))).sum(default: 0))
+            + near-in(stroke-grid, here).map(m => overlap(here, strokes.at(m))).sum(default: 0)
             + 8 * (calc.abs(ax + lw / 2 - x) / 1pt + calc.abs(ay + lh / 2 - y) / 1pt)
             + if own((ax, ay)) { 0 } else { 400 })
         }
@@ -556,12 +700,13 @@
         // (a relief's, a river's, a sea's name over another name there: left out)
         if want.at("yields", default: false) {
           let (ax, ay) = within(tries.at(k))
-          let here = (ax, ay, lw, lh)
-          if near-in(taken-grid, here).any(m => overlap(here, taken.at(m)) > 0) { continue }
+          let ink = (ax, ay - above, lw, lh + above + below)
+          if near-in(taken-grid, ink).any(m => overlap(ink, taken.at(m)) > 0) { continue }
         }
       }
       let at = within(tries.at(if k == none { 0 } else { k }))
-      taken.push((at.at(0), at.at(1), lw, lh))
+      // (its letters' box: its own, its accents and descenders too)
+      taken.push((at.at(0), at.at(1) - above, lw, lh + above + below))
       for key in cell-keys(taken.last()) { taken-grid.insert(key, taken-grid.at(key, default: ()) + (taken.len() - 1,)) }
       // (a thin line to its place when it stands off it: beyond its near spots, or further
       // than beside its dot)

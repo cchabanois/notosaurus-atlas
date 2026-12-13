@@ -37,7 +37,7 @@ PPI = 200  # an 8 cm map some 630 pixels wide: sharp on a README, light enough t
 ORDER = (
     "france", "france-regions", "us-regions", "italy-reliefs-waters", "deutschland", "european-union",
     "two-languages", "megacities", "france-ports-industry", "flags", "vasco-da-gama", "oil-flows", "arctic",
-    "france-overseas",
+    "france-overseas", "france-zoom",
     "europe-1815", "africa-1900", "europe-1914", "germany-1946", "europe-1960",
 )  # fmt: skip
 
@@ -55,8 +55,8 @@ REGIONS = (
 EXAMPLE_REGIONS = {
     "france": "europe", "france-regions": "europe", "italy-reliefs-waters": "europe", "deutschland": "europe",
     "european-union": "europe", "two-languages": "europe", "france-ports-industry": "europe", "flags": "europe",
-    "france-overseas": "europe", "us-regions": "americas", "megacities": "americas", "vasco-da-gama": "world",
-    "oil-flows": "world", "arctic": "oceania",
+    "france-overseas": "europe", "france-zoom": "europe", "us-regions": "americas", "megacities": "americas",
+    "vasco-da-gama": "world", "oil-flows": "world", "arctic": "oceania",
 }  # fmt: skip
 GALLERY = ROOT / "docs" / "gallery"
 # The past's maps of the gallery's own (notosaurus-atlas-history), after its examples

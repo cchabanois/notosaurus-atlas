@@ -6,7 +6,7 @@ import re
 
 import pytest
 from atlas_typst import ROOT, Refused, atlas_folder, compile_svg, internals, read_data
-from map_helpers import _apart, _labels
+from map_helpers import _apart, _labels, _letters, _marks, _placed
 
 
 def test_names_never_cut_by_the_frame():
@@ -295,6 +295,37 @@ def test_a_name_over_a_line_or_a_dot_kept_left_out_only_over_another_name():
     labels = _labels(svg)
     assert len(labels) == 8
     assert _apart(labels)
+    # (their letters too: « Appalaches »'s p was on « Mississippi », their boxes side by side)
+    assert _apart(_letters(svg))
+
+
+WORLD_RELIEFS = (
+    '#set text(lang: "fr")\n#map(reliefs: ("Everest", "Kilimandjaro", "Aconcagua", "Fuji", "Mauna Loa",'
+    ' "Piton de la Fournaise", "Amazonie", "Grand Rift"))'
+)
+
+
+def test_a_names_letters_never_on_another_names():
+    """The world's reliefs a lesson names (peaks, volcanoes, the Amazon, the Great Rift):
+    « Kilimandjaro » was written on « Grand Rift », their boxes (from the capitals' top to the
+    baseline) side by side, its j on the G. Every name's letters, its accents and descenders
+    too, kept off the others'."""
+    letters = _letters(compile_svg(WORLD_RELIEFS))
+    assert len(letters) == 8
+    assert _apart(letters)
+
+
+def test_a_name_always_written_placed_before_those_that_may_yield():
+    """A relief's area's name (the Great Rift's) placed first took the spot beside
+    Kilimanjaro's ▲, whose name, always written, was then sent off with a line to it. The names
+    that may be left out (a relief's, a river's, a sea's area) are placed after the others: no
+    peak's name stands off its ▲."""
+    svg = compile_svg(WORLD_RELIEFS)
+    peaks = [(x, y) for x, y, r in _marks(svg) if r == 4]
+    assert len(peaks) == 6
+    # (a line to a name placed further: from its place)
+    leads = [(e, f) for element, (*_, e, f) in _placed(svg) if element.get("stroke") == "#5a5a5a"]
+    assert leads and not any(abs(x - e) < 0.5 and abs(y - f) < 0.5 for x, y in peaks for e, f in leads)
 
 
 def test_a_name_has_a_halo_not_a_pale_box():

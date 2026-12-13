@@ -8,6 +8,7 @@ export const VALUES = {
   pole: ['"north"', '"south"'],
   labels: ["auto", "true", "false", '"numbers"'],
   insets: ["true", "false"],
+  zoom: ["auto", "false"],
   locator: ["true", "false"],
   scale: ["true", "false"],
   north: ["true", "false"],

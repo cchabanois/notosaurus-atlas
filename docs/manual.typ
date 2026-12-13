@@ -98,8 +98,9 @@ this manual are compiled on a page as large as the map
   added around, and the frame is never a thin strip, so that the neighbours show.
 + What is around is drawn gray, cut to the frame. Countries asked are white with a dark outline;
   the sea is pale blue.
-+ Names are placed where they do not overlap one another, and never cut by the frame. The legend
-  under the map says what the groups, zones, routes, kinds of flows, lines, icons and circles are.
++ Names are placed where they do not overlap one another, and never cut by the frame. Places too
+  close to be told apart are enlarged in an inset under the map (@zoom). The legend under the map
+  says what the groups, zones, routes, kinds of flows, lines, icons and circles are.
 
 Every parameter is optional, but a map shows at least one place. The sections that follow take
 them in turn; @summary sums them up in a table.
@@ -754,6 +755,40 @@ a year or a pole is always one map.
 )
 ```, beside: false)
 
+== Zoom insets <zoom>
+
+Places whose marks would cover one another at the map's scale (Paris, La Défense and Rungis on a
+map of France; Naples, Pompeii and Vesuvius on Italy's) are enlarged in an inset under the map:
+their area is a rectangle on the map, and their dots, icons and ▲ are drawn in the inset alone,
+each named there, where they are apart. Two marks are too close when their centers are nearer
+than their sizes and the gap a name keeps from its dot. The inset enlarges them four times or
+more, each mark there four times that distance from the nearest, as far as its frame holds them
+all (twice at least: an inset no larger than the map is not made); any other mark within its
+frame is drawn there too, never twice. What else the map
+draws (its countries, regions, groups, zones, shades, lines, rivers, reliefs and waters) is drawn
+in it as on the map, its names written on the map only; the legend is the map's.
+
+#parameter("zoom") is `auto` (the default): the map makes the insets it needs, two at most, the
+most crowded first, each of 10 places at most (a map of a hundred cities of the world is not an
+inset of half of them). `zoom: false` makes none: the marks stay where they are, a dot over a ▲
+or an icon (the larger marks are drawn under the smaller). The names of places the map marks
+(its cities, its points by a place's name, its peaks, as they are asked) make one inset of them
+and the marks crowding them, `zoom: "Paris"` or `zoom: ("Versailles", "Chartres")`, whatever
+their distance. A map with routes, flows or circles, or centered on a pole, has none:
+its places are where its ways go and its circles overlap by design. Zoom insets sit beside the
+far lands' (@insets), in the same row.
+
+#example(```typ
+#map(
+  countries: "Italy",
+  cities: ("Rome", "Naples", "Pompeii"),
+  reliefs: ("Vesuvius", "Etna"),
+  width: 7cm,
+)
+```, beside: false)
+
+#refusal(`#map(countries: "France", cities: ("Paris", "Lyon"), zoom: "Lille")`, `zoom names places the map marks (its cities, points and peaks, as they are asked): "Lille" is none of "Paris" or "Lyon"; or zoom: auto, false`)
+
 == Names and labels <names>
 
 #parameter("labels") says which names are written on the map, each kind's `auto` (the map's
@@ -990,8 +1025,8 @@ is said at once.
 #parameter("lenient") `true` draws the map anyway: what would stop it for a name the atlas lacks (a
 country, a city, a region, a river, a relief, a water, a place of a group, a zone, a route or a
 flow, a point's, the frame), for a color not among the ten, for a key a group, a zone, a route, a
-flow, a point or a line does not hold, or for an icon word the map's own lack, is left out, and the
-rest is drawn. A route left with fewer than two places is left out, a flow without one of its ends
+flow, a point or a line does not hold, for an icon word the map's own lack, or for a place `zoom`
+names that the map does not mark, is left out, and the rest is drawn. A route left with fewer than two places is left out, a flow without one of its ends
 too; a point keeps its dot when its icon is left out; a map whose frame is left out is framed as
 without it. What was left out is said in the map's metadata, labelled
 `<notosaurus-atlas-left-out>`: a list of `(kind: "city", name: "Carnac", said: "no city called …")`,
@@ -1077,6 +1112,7 @@ in #link(history-manual)[its manual].
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
   [`insets`], [`true`, `false`], [@insets],
+  [`zoom`], [`auto`, `false`, places' names: `"Paris"`, `("Paris", "La Défense")`], [@zoom],
   [`labels`], [`auto`, `true`, `false`, `"numbers"`, or each kind's: `(countries: true, rivers: "numbers")`; a place's `(name, label: false or 2)`], [@names],
   [`locator`, `scale`, `north`, `parallels`], [`false`, `true`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
