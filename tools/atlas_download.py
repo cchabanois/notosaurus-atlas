@@ -249,9 +249,11 @@ def kept_places(listed: list, file: Path, prefix: str, folder: Path | None, refr
     return places
 
 
-def wikidata_places(listed: list, prefix: str, folder: Path | None = None, missing_ok: bool = False) -> list:
+def wikidata_places(
+    listed: list, prefix: str, folder: Path | None = None, missing_ok: bool = False, items: bool = False
+) -> list:
     """A list's places from Wikidata: (names, (longitude, latitude)) each, the names it gives
-    in the page's languages then the list's own."""
+    in the page's languages then the list's own; its item too ("q") with `items`."""
     titles = [t for t, _ in listed]
     entities: dict[str, dict] = {}
     for start in range(0, len(titles), 45):  # the API's most per call: 50
@@ -292,6 +294,7 @@ def wikidata_places(listed: list, prefix: str, folder: Path | None = None, missi
                 "l": wikidata_languages(entity),
                 "xy": (point["longitude"], point["latitude"]),
             }
+            | ({"q": entity["id"]} if items else {})
         )
     return places
 

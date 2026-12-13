@@ -16,7 +16,7 @@
 })
 
 // The marks' sizes on the page: a city's dot, a name's gap to it, an icon, a small water's ring,
-// a small region's circle
+// a small region's circle, a peak's ▲ (half its width)
 #let dot = 2.4pt
 
 #let gap = 2.5pt
@@ -26,6 +26,8 @@
 #let ring-size = 4pt
 
 #let circle-size = 9pt
+
+#let peak-size = 4pt
 
 // The towns on the page, their circles and icons, their names wanted: (marks, most-valued,
 // bubble-r, bubbles: the proportional circles, glyphs: the icons, drawable, wanted: the names to
@@ -62,7 +64,8 @@
 }
 
 // The names of the regions, reliefs, waters and rivers asked wanted: (wanted, circles-at: the
-// circles round regions too small to see, rings-at: the rings at waters too small, small-water)
+// circles round regions too small to see, rings-at: the rings at waters too small, peaks-at: the
+// peaks' marks, small-water)
 #let area-labels(m) = {
   let (areas, lands, seas, lines, wanted, quiet, number-of, numbered, lang, page, place-of, river-place, near-frame, k, unit, ..) = m
   // (`yields`: a name left out where its least covering spot would lie over another name,
@@ -93,7 +96,19 @@
       wanted += named(((name: a.name, item: region(a), at: a.at),), a => place-of(a.item), n => text(7.5pt, fill: luma(40), n), "regions")
     }
   }
-  wanted += named(lands.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), n => text(8pt, style: "italic", fill: rgb("#6b4a1f"), n), "reliefs", yields: true)
+  let relief-style(n) = text(8pt, style: "italic", fill: rgb("#6b4a1f"), n)
+  let outlined = lands.filter(l => l.item.r.len() > 0)
+  wanted += named(outlined.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), relief-style, "reliefs", yields: true)
+  // A relief at a point (no outline): a peak's ▲ there (a volcano's apart: peaks-at), its name
+  // beside it; a landform's name alone there. Always written: no tint shows it without
+  let peak-places = lands.filter(l => l.item.c in ("peak", "volcano")).map(l => (l, place-of(l.item))).filter(((_, p)) => p != none)
+  let peaks-at = peak-places.map(((l, p)) => (at: page(p), volcano: l.item.c == "volcano"))
+  wanted += peak-places.filter(((l, _)) => not quiet("reliefs", l.name)).map(((l, p)) => {
+    let n = number-of("reliefs", l.name)
+    (at: page(p), dot: true, mark: peak-size, crowd: true, marked: n != none,
+      body: if n != none { numbered(n, "reliefs") } else { relief-style(label-of(l.name, l.item, lang)) })
+  })
+  wanted += named(lands.filter(l => l.item.c == "landform" and not quiet("reliefs", l.name)), l => place-of(l.item), relief-style, "reliefs")
   // A water too small to see at this scale (a strait, a canal, a lake on a world map: less
   // than 10pt across), or a point (a passage the atlas has no area for): a ring at its place,
   // its name beside it, further off if need be, a line leading to it
@@ -108,7 +123,7 @@
       body: if n != none { numbered(n, "waters") } else { text(8pt, style: "italic", fill: rgb("#1f5a8f"), label-of(w.name, w.item, lang)) })
   })
   wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), "rivers", yields: true)
-  (wanted: wanted, circles-at: circles-at, rings-at: rings-at, small-water: small-water)
+  (wanted: wanted, circles-at: circles-at, rings-at: rings-at, peaks-at: peaks-at, small-water: small-water)
 }
 
 // Flows: a curved arrow each, from its start to its end (shortened by a dot), drawn where
@@ -385,8 +400,10 @@
 // the frame, else where it covers least: (placed: each its spot, body, the point its line leads
 // to if any, its size; traced-at: the lines by their points on the page)
 #let place-names(m, labels) = {
-  let (wanted, marks, drawable, traced, curves, rings-at, circles-at, moving, bw, bh, unit, cx, cy, w, h, k, spans,
-    shape-page, curved, ..) = m
+  let (wanted, marks, drawable, traced, curves, rings-at, circles-at, peaks-at, moving, bw, bh, unit, cx, cy, w, h, k,
+    spans, shape-page, curved, ..) = m
+  // (a peak's ▲ kept clear of the names as a small water's ring, as large)
+  let rings-at = rings-at + peaks-at.map(p => p.at)
   let placed = ()
   let taken = ()
   // The flows' arrows: boxes along them, no name on them; the icons and the lines too

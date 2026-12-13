@@ -36,8 +36,9 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
 
 1. **The sources** (`tools/atlas.py`'s docstring, its modules' constants' comments): Natural
    Earth (countries at 1:10m on 1:50m's list, first-level regions, cities, rivers, lakes,
-   reliefs, seas, capes, disputed areas), Wikidata (names in the six languages, reservoirs'
-   years, straits and places of history; kept in `tools/atlas-*.json`), Unicode CLDR
+   reliefs, peaks, seas, capes, disputed areas), Wikidata (names in the six languages, reservoirs'
+   years, straits and places of history, the peaks that are volcanoes, the peaks and landforms
+   Natural Earth lacks, at a point; kept in `tools/atlas-*.json`), Unicode CLDR
    (countries' usual names), OpenHistoricalMap (the past's borders); Maki's icons by
    `tools/icons.py` (`icons.json`, committed). Natural Earth's, CLDR's, OpenHistoricalMap's and
    Maki's files are pinned in the release `sources` (`tools/atlas_sources.py`), so that the

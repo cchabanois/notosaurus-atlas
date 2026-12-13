@@ -371,9 +371,9 @@
   }
 }
 
-// The proportional circles, the rings, the dots and icons, the capes' dots, the names
+// The proportional circles, the rings, the peaks, the dots and icons, the capes' dots, the names
 #let draw-marks(m) = {
-  let (bubbles, rings-at, marks, drawable, glyphs, ticks, placed, ..) = m
+  let (bubbles, rings-at, peaks-at, marks, drawable, glyphs, ticks, placed, ..) = m
   // Proportional circles, the largest under
   for b in bubbles.sorted(key: b => -b.r / 1pt) {
     let (x, y) = b.at
@@ -381,6 +381,14 @@
   }
   for (x, y) in rings-at {
     place(dx: x - ring-size, dy: y - ring-size, circle(radius: ring-size, fill: rgb("#b5d2ec"), stroke: 1.2pt + rgb("#1f5a8f")))
+  }
+  // A peak's ▲ in a relief's brown; a volcano's red, its top cut (its crater): told apart in
+  // black and white too
+  for p in peaks-at {
+    let ((x, y), r) = (p.at, peak-size)
+    let top = if p.volcano { ((x + r * 0.35, y - r * 0.8), (x - r * 0.35, y - r * 0.8)) } else { ((x, y - r),) }
+    place(polygon(fill: if p.volcano { rgb("#c8381e") } else { rgb("#6b4a1f") },
+      stroke: (paint: white, thickness: 0.6pt, join: "round"), (x - r, y + r * 0.8), (x + r, y + r * 0.8), ..top))
   }
   for (i, (x, y)) in marks.enumerate() {
     if drawable.at(i) {

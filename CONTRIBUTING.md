@@ -23,7 +23,7 @@ whole suite) must pass before it is merged.
   the code its steps run in `tools/atlas_*.py`, by concern (its docstring says which holds what);
   `tools/atlas_cache.py` keeps its steps.
 - `tools/atlas-*.json`: what Wikidata gave (places of history, straits, regions', nations', rivers' and
-  past states' names, reservoirs' years), and the lists kept by hand (`atlas-past-fills.json`,
+  past states' names, reservoirs' years, peaks' names and volcanoes, the peaks and landforms at a point), and the lists kept by hand (`atlas-past-fills.json`,
   `atlas-ohm-licences.json`), committed so that the same atlas is built whatever day it is made.
 - `tools/docs.py`: the examples' images (`images`), each package's manual (`manual`,
   from `docs/manual.typ` and `docs/manual-history.typ`) and the documentation site (`site`), its style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to

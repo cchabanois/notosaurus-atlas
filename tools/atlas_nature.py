@@ -12,7 +12,7 @@ from collections import defaultdict
 
 import shapely
 from atlas_archives import ROOT
-from atlas_download import WIKIDATA_SPARQL, asked, download, written
+from atlas_download import WIKIDATA_SPARQL, asked, download, wikidata_places, written
 from atlas_names import CLDR_LANGUAGES, fold, in_languages, named, names, tagged
 from atlas_seaways import CANALS
 from atlas_shapes import SCALE, area_of, box, ints, land_of, one_side, parts, tolerance
@@ -277,7 +277,16 @@ RIVER_LANGUAGES = {
 
 RELIEF_NAMES = [
     (("APPENNINI",), ("Apennins", "Apennines", "Apennin", "Apeninos", "Appennini", "Apeninos")),
-]
+    # (the basin a lesson names by its forest's region: Natural Earth's "AMAZON BASIN")
+    (("AMAZON BASIN",), ("Amazonie", "Amazonia", "Amazonien", "Amazonia", "Amazzonia", "Amazônia", "Amazonas")),
+    (
+        ("GREAT RIFT VALLEY",),
+        ("Grand Rift", "Great Rift Valley", "Ostafrikanischer Graben", "Gran Valle del Rift",
+         "Grande Rift Valley", "Grande Vale do Rift", "Rift Valley", "vallée du Grand Rift", "rift est-africain",
+         "East African Rift",
+         "Großer Afrikanischer Grabenbruch", "Ostafrikanisches Grabensystem", "Rift africain"),
+    ),
+]  # fmt: skip
 # What a relief is drawn as: Natural Earth's classes
 RELIEF_KINDS = {
     "Range/mtn": "mountain", "Foothills": "mountain", "Gorge": "mountain",
@@ -287,6 +296,197 @@ RELIEF_KINDS = {
     "Pen/cape": "land", "Peninsula": "land", "Isthmus": "land", "Island": "land",
     "Island group": "land", "Coast": "land", "Geoarea": "land", "Continent": "land",
 }  # fmt: skip
+
+
+# The reliefs at a point, which Natural Earth gives no outline: its peaks (1:10m elevation
+# points, its "mountain" ones: Mont Blanc, Everest, Kilimanjaro), the peaks PEAKS lists, the
+# landforms LANDFORMS lists; a point each ("r" empty), drawn as a mark (a peak's ▲) or a name
+# alone (a landform's), never an outline guessed
+POINTS_FILE = ROOT / "tools" / "atlas-reliefs.json"  # what Wikidata gave for the peaks and PEAKS, LANDFORMS, kept
+# A peak Wikidata calls a volcano or a volcanic landform (a caldera: Krakatoa), or a subclass of
+# either (stratovolcano): drawn as a volcano
+VOLCANIC = ("Q8072", "Q29025902")
+POINT_SAME = 0.1  # degrees: a peak PEAKS lists this near one of Natural Earth's that has no Wikidata item is that one
+# The peaks a lesson names that Natural Earth lacks (Stromboli, Mount St. Helens) or holds without
+# its Wikidata item (Vesuvius, Etna: never told a volcano): from Wikidata (CC0), each by its
+# English Wikipedia article, its names in the page's languages and its point, plus names
+# Wikidata lacks
+PEAKS = [
+    *[(t, ()) for t in ("Mount Vesuvius", "Mount Etna", "Mount Stromboli", "Mount St. Helens")],
+    ("Piton de la Fournaise", ()),
+    *[(t, ()) for t in ("Popocatépetl", "Mauna Loa", "Kīlauea", "Hekla", "Eyjafjallajökull", "Mount Nyiragongo")],
+    *[(t, ()) for t in ("Cotopaxi", "Taal Volcano", "Mont Ventoux", "Puy de Dôme", "Mont Aigoual", "Vignemale")],
+    *[(t, ()) for t in ("Mont Gerbier de Jonc", "Pic du Midi de Bigorre", "Grand Ballon", "Jungfrau", "Mount Sinai")],
+    ("Annapurna", ("Annapurna",)),
+    ("Kangchenjunga", ("Kangchenjunga", "Kanchenjunga")),
+]
+# The landforms a lesson names that Natural Earth has no outline for (France's basins and
+# massifs, the Po's plain): their names and points from Wikidata (CC0), as PEAKS', named there
+LANDFORMS = [
+    ("Armorican Massif", ()),
+    ("Paris Basin", ()),
+    ("Aquitaine Basin", ("Bassin aquitain",)),
+    ("Po Valley", ("plaine du Pô", "Pianura Padana", "Plaine padane")),
+    ("Camargue", ()),
+    ("Cotentin Peninsula", ("presqu'île du Cotentin", "péninsule du Cotentin", "Cotentin")),
+    ("Sologne", ()),
+    ("Landes de Gascogne", ("Landes", "forêt des Landes", "landes de Gascogne")),
+    ("Morvan", ()),
+    ("Limagne", ()),
+    ("Chaîne des Puys", ("Monts Dômes",)),
+    ("Causses", ("Grands Causses", "Causses")),
+    ("Brie (region)", ()),
+    ("Upper Rhine Plain", ("plaine d'Alsace", "plaine du Rhin", "fossé rhénan")),
+    ("Black Forest", ()),
+    ("Meseta Central", ("Meseta", "Meseta ibérique")),
+    ("Scottish Highlands", ("Highlands",)),
+]
+# A peak's word for a mountain or a volcano ahead of its own name (Natural Earth's "Monte Etna",
+# "Gunung Tambora", Wikidata's "mont Blanc"): its name without it a key too ("Etna", "Tambora"),
+# unless what is left starts with a link (« puy de Dôme »); a name with none, with the page's
+# languages' word ahead (PEAK_AHEAD) too (« mont Everest », "Mount Etna")
+_PEAK_WORDS = ("mont", "mount", "mt", "monte", "pic", "pico", "puy", "volcan", "volcano", "vulkan", "vulcano", "vulcao")
+_PEAK_WORDS += ("gunung", "gora", "jebel", "jabal", "djebel", "cerro", "nevado", "volcan de")
+PEAK_AHEAD = ("mont", "mount", "monte")
+
+
+def peak_keys(all_names: list[str]) -> set[str]:
+    """A peak's names as a lesson writes them: with its word for mountain or without
+    (_PEAK_WORDS, PEAK_AHEAD)."""
+    keys = set()
+    for name in all_names:
+        key = fold(name)
+        bare = {key}
+        for word in _PEAK_WORDS:
+            rest = key.removeprefix(word + " ")
+            if rest != key and rest and rest.split()[0] not in _LINKS:
+                bare.add(rest)
+        if key and key.split()[0] not in _PEAK_WORDS:
+            bare |= {f"{ahead} {key}" for ahead in PEAK_AHEAD}
+        keys |= bare
+    return keys
+
+
+def point_items(peaks: dict) -> list[str]:
+    """The Wikidata items of Natural Earth's peaks."""
+    return sorted({f["properties"]["wikidataid"] for f in peak_features(peaks) if f["properties"].get("wikidataid")})
+
+
+def peak_features(peaks: dict) -> list:
+    """Natural Earth's peaks: its elevation points of the class "mountain", named."""
+    return [
+        f for f in peaks["features"] if f["properties"].get("featurecla") == "mountain" and f["properties"].get("name")
+    ]
+
+
+def _unqualified(label: str) -> str:
+    """A label without what Wikidata tells it apart by ("Brie (região)": "Brie")."""
+    return re.sub(r"\s*\([^)]*\)$", "", label).strip()
+
+
+def relief_points(items: list[str], refresh: bool = False) -> dict:
+    """What the reliefs at a point take from Wikidata (CC0), as POINTS_FILE keeps them: each
+    peak's (Natural Earth's `items`, PEAKS') names in the page's languages and whether it is a
+    volcano (VOLCANIC: "v"), by its item ("items"); PEAKS' and LANDFORMS' places, each its
+    article's title, its item, names and point ("places"). What it lacks asked (all with
+    `refresh`), then kept."""
+    kept = {} if refresh or not POINTS_FILE.is_file() else json.loads(POINTS_FILE.read_text(encoding="utf-8"))
+    listed = PEAKS + LANDFORMS
+    before = {p["title"]: p for p in kept.get("places", [])}
+    new = [(t, more) for t, more in listed if t not in before]
+    asked_places = wikidata_places(new, "wikidata-reliefs", None, items=True) if new else []
+    for (t, _), found in zip(new, asked_places, strict=True):
+        names_found = list(dict.fromkeys(_unqualified(n) for n in found["n"]))
+        labels = {lang: _unqualified(label) for lang, label in found["l"].items()}
+        before[t] = {"title": t, "q": found["q"], "n": names_found, "l": labels, "xy": list(found["xy"])}
+    places = [before[t] for t, _ in listed]
+    wanted = sorted({*items, *(before[t]["q"] for t, _ in PEAKS)})
+    facts = kept.get("items", {})
+    asked = [i for i in wanted if i not in facts]
+    for start in range(0, len(asked), 200):
+        batch = " ".join(f"wd:{i}" for i in asked[start : start + 200])
+        found: dict = {i: {"v": False, "l": {}} for i in asked[start : start + 200]}
+        query = (
+            f"SELECT DISTINCT ?i WHERE {{ VALUES ?i {{{batch}}} VALUES ?v {{"
+            + " ".join(f"wd:{v}" for v in VOLCANIC)
+            + "} ?i wdt:P31/wdt:P279* ?v }"
+        )
+        url = WIKIDATA_SPARQL + "?" + urllib.parse.urlencode({"query": query, "format": "json"})
+        for b in download(f"wikidata-volcanoes-{start}.json", None, url)["results"]["bindings"]:
+            found[b["i"]["value"].rsplit("/", 1)[1]]["v"] = True
+        query = (
+            f"SELECT ?i ?l WHERE {{ VALUES ?i {{{batch}}} ?i rdfs:label ?l. "
+            + 'FILTER(LANG(?l) IN ("fr","en","de","es","it","pt","pt-br")) }'
+        )
+        url = WIKIDATA_SPARQL + "?" + urllib.parse.urlencode({"query": query, "format": "json"})
+        said: dict = defaultdict(dict)
+        for b in download(f"wikidata-peaks-{start}.json", None, url)["results"]["bindings"]:
+            said[b["i"]["value"].rsplit("/", 1)[1]][b["l"]["xml:lang"]] = _unqualified(b["l"]["value"])
+        for i, labels in said.items():
+            # (Brazil's Portuguese when Portugal's is missing)
+            labels.setdefault("pt", labels.get("pt-br"))
+            found[i]["l"] = {lang: labels[lang] for lang in CLDR_LANGUAGES if labels.get(lang)}
+        facts |= found
+    out = {"items": {i: facts[i] for i in wanted}, "places": places}
+    line = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
+    lines = [json.dumps(i) + ":" + line(f) for i, f in out["items"].items()]
+    rows = [line(p) for p in places]
+    text = '{"items":{\n' + ",\n".join(lines) + '\n},\n"places":[\n' + ",\n".join(rows) + "\n]}\n"
+    written(POINTS_FILE, text.encode())
+    return out
+
+
+def at_point(x: float, y: float) -> dict:
+    """A relief's place at a point, in the atlas's units: its box, no rings, its name's place."""
+    at = [round(x * SCALE), round(y * SCALE)]
+    return {"b": [*at, *at], "r": [], "at": [at]}
+
+
+def peak_reliefs(peaks: dict, points: dict) -> list:
+    """The peaks: Natural Earth's (its names, Wikidata's for its item), each PEAKS lists given
+    its item and names (the same item, or one with none within POINT_SAME), then PEAKS' others;
+    a volcano's kind "volcano" (Wikidata's "v"), another's "peak"."""
+    facts = points["items"]
+    listed = {p["title"]: p for p in points["places"]}
+    extra = [listed[t] | {"more": list(more)} for t, more in PEAKS]
+    out = []
+    for feature in peak_features(peaks):
+        p = feature["properties"]
+        x, y = feature["geometry"]["coordinates"]
+        item = p.get("wikidataid")
+        same = [
+            e
+            for e in extra
+            if e["q"] == item or (not item and abs(e["xy"][0] - x) <= POINT_SAME and abs(e["xy"][1] - y) <= POINT_SAME)
+        ]
+        for e in same:
+            extra.remove(e)
+        item = item or (same[0]["q"] if same else None)
+        theirs = facts.get(item or "", {})
+        own = names(p, p["name"], *(p.get("name_alt") or "").split("|"))
+        more = [n for e in same for n in [*e["n"], *e["more"]]]
+        all_names = list(dict.fromkeys([*own, *theirs.get("l", {}).values(), *more]))
+        peak = named(all_names, at_point(x, y) | {"c": "volcano" if theirs.get("v") else "peak"})
+        peak["k"] = sorted(set(peak["k"]) | peak_keys(peak["n"]))
+        out.append(tagged(peak, theirs.get("l", {}), *(e["l"] for e in same), in_languages(p)))
+    for e in extra:
+        theirs = facts.get(e["q"], {})
+        kind = {"c": "volcano" if theirs.get("v") else "peak"}
+        peak = named(list(dict.fromkeys([*e["n"], *e["more"]])), at_point(*e["xy"]) | kind)
+        peak["k"] = sorted(set(peak["k"]) | peak_keys(peak["n"]))
+        out.append(tagged(peak, e["l"]))
+    return out
+
+
+def landform_reliefs(points: dict) -> list:
+    """LANDFORMS' reliefs: named at their point (kind "landform"), no outline."""
+    listed = {p["title"]: p for p in points["places"]}
+    out = []
+    for t, more in LANDFORMS:
+        place = listed[t]
+        landform = named(list(dict.fromkeys([*place["n"], *more])), at_point(*place["xy"]) | {"c": "landform"})
+        out.append(tagged(landform, place["l"]))
+    return out
 
 
 def km2(geometry) -> float:
@@ -659,7 +859,10 @@ def _named_rivers(rivers_found: list, labels: dict) -> list:
     return out
 
 
-def reliefs(regions: dict) -> list:
+def reliefs(regions: dict, peaks: dict | None = None, points: dict | None = None) -> list:
+    """The reliefs: Natural Earth's outlined ones (its geographic regions, RELIEF_KINDS', named
+    in the page's languages, RELIEF_NAMES' too), then those at a point (peak_reliefs,
+    landform_reliefs; `points`, relief_points')."""
     added = {fold(part): more for found, more in RELIEF_NAMES for part in found}
     out = []
     for feature in regions["features"]:
@@ -671,6 +874,8 @@ def reliefs(regions: dict) -> list:
             all_names = list(dict.fromkeys([*more, *names(p, p["NAME"], p.get("NAMEALT") or "")]))
             curated = dict(zip(CLDR_LANGUAGES, more, strict=False)) if len(more) >= len(CLDR_LANGUAGES) else {}
             out.append(tagged(named(all_names, drawn | {"c": kind}), curated, in_languages(p)))
+    if peaks is not None and points is not None:
+        out += peak_reliefs(peaks, points) + landform_reliefs(points)
     return out
 
 
@@ -686,6 +891,9 @@ WATER_NAMES = {
     "English Channel": ("Manica", "Mancha"),
     "Laptev Sea": ("mer des Laptev",),  # (the French say both)
     "Baffin Bay": ("baie de Baffin",),
+    # (the Aral Sea, two lakes since it shrank: a lesson names them as one, either's name both's)
+    "South Aral Sea": ("mer d'Aral", "Aral Sea", "Aralsee", "mar de Aral", "lago d'Aral", "Aral"),
+    "North Aral Sea": ("mer d'Aral", "Aral Sea", "Aralsee", "mar de Aral", "lago d'Aral", "Aral"),
 }
 _GENERIC = ("mer ", "ocean ", "oceano ", "mar ", "mare ", "la ")  # folded, before a sea's own name
 _LINKS = {"du", "de", "des", "d", "of", "del", "dei", "della", "do", "da", "das", "dos", "di", "degli"}

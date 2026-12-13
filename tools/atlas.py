@@ -10,7 +10,8 @@ to change the data or the functions (the version raised with them), then release
 
 Besides atlas.cbor (countries, cities, lakes: every map reads it), files a map reads only
 when it asks for them: rivers.cbor, reliefs.cbor (mountains, deserts, plains, peninsulas,
-islands), waters.cbor (oceans, seas, gulfs, straits, lakes: their short names too), regions/<country code>.cbor
+islands; peaks, volcanoes and landforms at a point), waters.cbor (oceans, seas, gulfs,
+straits, lakes: their short names too), regions/<country code>.cbor
 (its first-level divisions, and the groups Natural Earth gives them: France's régions), ways.cbor
 (the sea ways a map's routes go by, made from the countries' outlines: seaways; with the
 ports, the capes and the canals routes and flows pass).
@@ -63,9 +64,11 @@ tools/atlas-borders.json, asked again with --refresh-history). OHM's answers are
 The sources read from `folder` when it has them (by their names), else downloaded: Natural
 Earth's and CLDR's at a fixed version. The places of history (HISTORY) are read from
 tools/atlas-history.json, the sea's passages (PASSAGES: straits, channels, canals) from
-tools/atlas-passages.json, committed: the same atlas whatever day it is made; Wikidata is asked
-only for what the tools/atlas-*.json files lack (HISTORY or PASSAGES changed, a region, a river,
-a state added), all of it again with --refresh-history, which writes those files again.
+tools/atlas-passages.json, the peaks' names and volcanoes (Natural Earth's elevation points,
+PEAKS) and the landforms at a point (LANDFORMS) from tools/atlas-reliefs.json, committed: the
+same atlas whatever day it is made; Wikidata is asked only for what the tools/atlas-*.json
+files lack (HISTORY, PASSAGES, PEAKS or LANDFORMS changed, a region, a river, a state added),
+all of it again with --refresh-history, which writes those files again.
 
 Needs shapely (requirements.txt): regions simplified together, their borders shared (and stored
 once, in arcs: arced); cbor2: the data files written in CBOR, which Typst reads (cbor), lighter
@@ -117,7 +120,9 @@ from atlas_nature import (
     _named_rivers,
     drawn_lakes,
     lake_rings,
+    point_items,
     regional_rivers,
+    relief_points,
     reliefs,
     reservoir_facts,
     reservoir_items,
@@ -181,6 +186,7 @@ RIVERS_EUROPE = "ne_10m_rivers_europe.geojson"  # Europe's smaller ones (the Sa�
 RIVERS_NORTH_AMERICA = "ne_10m_rivers_north_america.geojson"
 RIVERS_AUSTRALIA = "ne_10m_rivers_australia.geojson"
 RELIEFS = "ne_10m_geography_regions_polys.geojson"  # mountains, deserts, plains, peninsulas…
+ELEVATIONS = "ne_10m_geography_regions_elevation_points.geojson"  # the peaks: reliefs at a point
 WATERS = "ne_10m_geography_marine_polys.geojson"  # oceans, seas, gulfs, straits: French and English names
 LAKES = "ne_50m_lakes.geojson"
 # The reservoirs and lakes the 1:50m leaves out (the Volga's, the Tagus's): a river's Lake
@@ -370,10 +376,10 @@ def build(
         return cache.source(name, lambda: read(path.read_bytes()), cache.file_key(path))
 
     files = (COUNTRIES, PLACES, RIVERS, RIVERS_EUROPE, RELIEFS, WATERS, LAKES, LAKES_10M, REGIONS, CAPES)
-    files += (RIVERS_NORTH_AMERICA, RIVERS_AUSTRALIA, COUNTRIES_10M)
+    files += (RIVERS_NORTH_AMERICA, RIVERS_AUSTRALIA, COUNTRIES_10M, ELEVATIONS)
     with ThreadPoolExecutor() as pool:  # all at once
         (countries_50m, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes,
-         north_america, australia, countries_10m) = pool.map(source, files)  # fmt: skip
+         north_america, australia, countries_10m, elevations) = pool.map(source, files)  # fmt: skip
     # (the past's states OHM lacks made of Natural Earth's countries and divisions as it gives
     # them, FILLS_FILE's codes: never changed by RECOGNISED)
     held_countries = cache.step(finer_countries, countries_50m, countries_10m, name="held countries")
@@ -404,7 +410,10 @@ def build(
     # The borders of past years: OHM's states of each layer's day (two layers asked at once:
     # Overpass serves two queries at a time), FILLS_FILE's for the land OHM leaves to none
     nations = cache.step(_nations, countries, world)
-    all_reliefs = cache.step(reliefs, relief)
+    # (the peaks' and the listed landforms' names and points, whether a peak is a volcano:
+    # Wikidata's, kept in POINTS_FILE)
+    points = cache.value("relief points", relief_points(point_items(elevations.get()), refresh_history))
+    all_reliefs = cache.step(reliefs, relief, elevations, points)
     all_waters = cache.step(waters, marine, lakes, cache.value("passages", passages(folder, refresh_history)))
     codes = cache.step(region_codes, admin1)
     # A country's nations (the UK's four, Belgium's regions): its regions grouped, their names in
