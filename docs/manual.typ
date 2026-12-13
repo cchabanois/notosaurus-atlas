@@ -404,12 +404,18 @@ each with `key`, one of its features' properties: `(shape: json("areas.geojson")
 is a zone for each value of `name`, in the order the file first gives them, its legend that
 value; the features sharing a value are one zone. Each zone's color is the map's choice: a zone by
 `key` takes no `legend` nor `color` of its own. A feature without that property is refused, said
-with the properties it has.
+with the properties it has. Below, the hearts of metropolitan France's eight national parks, as
+Parcs nationaux de France publishes their outlines (`docs/parcs-nationaux.geojson`, made by
+`tools/docs_geojson.py`; Licence Ouverte 2.0).
 
-```typ
-#map(countries: "France",
-  zones: ((shape: json("climates.geojson"), key: "climate"),))
-```
+#example(```typ
+#map(
+  countries: "France",
+  zones: ((shape: json("parcs-nationaux.geojson"),
+    key: "parc"),),
+  width: 6cm,
+)
+```, beside: false)
 
 == Circles <circles>
 
@@ -476,16 +482,24 @@ shade, not both.
 The places shaded can be areas of your own, from a GeoJSON file (a country's departments or
 cantons, catchments, constituencies): `shape: json("cantons.geojson")`, its polygons read as a
 zone's are (@zones). Each feature's value is either the lesson's, by its name, `values:
-("Aurillac": 52, …)`, the name being its property `key` (`"name"` by default), or its own, `values:
+("Lot": …, "Tarn": …)`, the name being its property `key` (`"name"` by default), or its own, `values:
 "density"`, the property that holds it. A feature without a value is not drawn; a name in
 `values` that no feature has is refused, said with the names the features have. Each feature is
-drawn in its class's shade, outlined thin, and the map is framed on them.
+drawn in its class's shade, outlined thin, and the map is framed on them. Below, Brittany's
+intercommunalities (EPCI), their outlines Etalab's of 2024 (IGN's ADMIN EXPRESS), their density
+their municipal population (INSEE) over their area, as geo.api.gouv.fr served them on 13 December
+2026 (`docs/epci-bretagne.geojson`, made by `tools/docs_geojson.py`; Licence Ouverte 2.0).
 
-```typ
-#map(countries: "France", shades: (
-  shape: json("departments.geojson"), key: "nom",
-  values: "density", unit: "inhabitants per km²"))
-```
+#example(```typ
+#map(
+  shades: (
+    shape: json("epci-bretagne.geojson"),
+    values: "density",
+    unit: "inhabitants per km²",
+  ),
+  width: 6cm,
+)
+```, beside: false)
 
 `center: 71.2` (`centre`, the British spelling, taken too) makes the classes diverge from a value: an average, zero, a threshold. The classes
 under it are red, those over it blue, each darker the further it lies from it, a step as dark on
@@ -597,13 +611,18 @@ Points of your own can come from a GeoJSON file too (sites, stations, finds): `(
 json("sites.geojson"))` is a point by its coordinates for each of its Points (and each part of its
 MultiPoints), named by its features' property `key`, `"name"` by default (a number is written
 as one). An `icon` and a `legend` given are each point's; `key: none` leaves them unnamed, their
-icon alone showing them.
+icon alone showing them. Below, the oppida Wikidata places in France (Q192601), on
+13 December 2026 (`docs/oppida.geojson`, made by `tools/docs_geojson.py`; CC0).
 
-```typ
-#map(countries: "France", points: (
-  (shape: json("oppida.geojson"), icon: "castle",
-    legend: "Gallic oppida"),))
-```
+#example(```typ
+#map(
+  countries: "France",
+  points: ((shape: json("oppida.geojson"),
+    key: none, icon: "castle",
+    legend: "Oppida"),),
+  width: 6cm,
+)
+```, beside: false)
 
 == Lines <lines>
 
