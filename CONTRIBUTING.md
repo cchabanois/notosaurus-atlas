@@ -28,6 +28,8 @@ whole suite) must pass before it is merged.
 - `tools/docs.py`: the examples' images (`images`), each package's manual (`manual`,
   from `docs/manual.typ` and `docs/manual-history.typ`) and the documentation site (`site`), its style `docs/style.css`; `.github/workflows/pages.yml` builds the site and deploys it to
   GitHub Pages from main.
+- `tools/docs_geojson.py`: the manual's GeoJSON files of one's own (`docs/*.geojson`: France's mountain
+  massifs, its departments' density, the oppida), fetched from open data and simplified; run again to refresh them.
 - `tests/`: the build tool's cache, each package's map on built archives' data, the examples
   (`test_docs.py`).
 
