@@ -881,7 +881,7 @@ A name it does not have at all:
 
 #refusal(`#map(countries: "Atlantis")`, `no country called "Atlantis" in the atlas: its usual name, or its three-letter code ("ESP")`)
 
-#refusal(`#map(countries: "France", cities: "Carnac")`, `no city called "Carnac" in the atlas (Natural Earth's populated places, the places of history lessons): leave it out`)
+#refusal(`#map(countries: "France", cities: "Trifouilly")`, `no city called "Trifouilly" in the atlas (Natural Earth's populated places, the places of history lessons): leave it out`)
 
 A past year: notosaurus-atlas has no borders of then (the past's refusals are in
 #link(history-manual)[notosaurus-atlas-history's manual]):
