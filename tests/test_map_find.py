@@ -175,6 +175,37 @@ def test_the_places_of_history_lessons_found():
         assert compile_svg(f'#map(cities: ("{name}",))').startswith("<svg"), name
 
 
+def test_the_places_of_lessons_that_are_no_towns_found():
+    """Sites of prehistory and history, and the places of geography lessons that are no towns
+    (an airport, a port, a business district, a technopole, a spaceport), by their names in the
+    page's languages and as a lesson writes them (Wikidata's, and those it lacks)."""
+    for name in (
+        "Lascaux",
+        "grotte Chauvet",
+        "Carnac",
+        "Stonehenge",
+        "Cnossos",
+        "Mycènes",
+        "Machu Picchu",
+        "Mont-Saint-Michel",
+        "Lépante",
+        "Lepanto",
+        "Gorée",
+        "Pearl Harbor",
+        "Omaha Beach",
+        "Tchernobyl",
+        "Roissy",
+        "Fos-sur-Mer",
+        "La Défense",
+        "Sophia Antipolis",
+        "Rungis",
+        "Kourou",
+        "centre spatial guyanais",
+        "Silicon Valley",
+    ):
+        assert compile_svg(f'#map(cities: ("{name}",))').startswith("<svg"), name
+
+
 def test_a_place_of_history_before_its_namesakes():
     """Two places of one name: a lesson's map with no country chooses the place of history
     (Cordoue in Spain, not Argentina's Córdoba; Waterloo in Belgium), a map of a country its

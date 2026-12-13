@@ -2539,5 +2539,563 @@
    7.2546,
    48.455
   ]
+ },
+ {
+  "title": "Lascaux",
+  "n": [
+   "grotte de Lascaux",
+   "Lascaux",
+   "Höhle von Lascaux",
+   "Cueva de Lascaux",
+   "Grotte di Lascaux",
+   "cueva de Lascaux",
+   "grotta di Lascaux",
+   "gruta de Lascaux"
+  ],
+  "l": {
+   "fr": "grotte de Lascaux",
+   "en": "Lascaux",
+   "de": "Höhle von Lascaux",
+   "es": "Cueva de Lascaux",
+   "it": "Grotte di Lascaux",
+   "pt": "Lascaux"
+  },
+  "xy": [
+   1.170959,
+   45.053766
+  ]
+ },
+ {
+  "title": "Chauvet Cave",
+  "n": [
+   "grotte Chauvet",
+   "Chauvet Cave",
+   "Chauvet-Höhle",
+   "Cueva de Chauvet",
+   "grotta Chauvet",
+   "Caverna de Chauvet",
+   "Chauvet",
+   "cueva de Chauvet",
+   "gruta Chauvet"
+  ],
+  "l": {
+   "fr": "grotte Chauvet",
+   "en": "Chauvet Cave",
+   "de": "Chauvet-Höhle",
+   "es": "Cueva de Chauvet",
+   "it": "grotta Chauvet",
+   "pt": "Caverna de Chauvet"
+  },
+  "xy": [
+   4.4161408,
+   44.3881219
+  ]
+ },
+ {
+  "title": "Carnac stones",
+  "n": [
+   "alignements de Carnac",
+   "Carnac stones",
+   "Le Menec",
+   "Alineamientos de Carnac",
+   "Allineamenti di Carnac",
+   "Rochas de Carnac",
+   "Carnac",
+   "Steinreihen von Carnac",
+   "alineamientos de Carnac"
+  ],
+  "l": {
+   "fr": "alignements de Carnac",
+   "en": "Carnac stones",
+   "de": "Le Menec",
+   "es": "Alineamientos de Carnac",
+   "it": "Allineamenti di Carnac",
+   "pt": "Rochas de Carnac"
+  },
+  "xy": [
+   -3.0797222222222,
+   47.593333333333
+  ]
+ },
+ {
+  "title": "Tautavel",
+  "n": [
+   "Tautavel"
+  ],
+  "l": {
+   "fr": "Tautavel",
+   "en": "Tautavel",
+   "de": "Tautavel",
+   "es": "Tautavel",
+   "it": "Tautavel",
+   "pt": "Tautavel"
+  },
+  "xy": [
+   2.7463888888889,
+   42.814166666667
+  ]
+ },
+ {
+  "title": "Stonehenge",
+  "n": [
+   "Stonehenge"
+  ],
+  "l": {
+   "fr": "Stonehenge",
+   "en": "Stonehenge",
+   "de": "Stonehenge",
+   "es": "Stonehenge",
+   "it": "Stonehenge",
+   "pt": "Stonehenge"
+  },
+  "xy": [
+   -1.826111111111111,
+   51.17888888888889
+  ]
+ },
+ {
+  "title": "Knossos",
+  "n": [
+   "Cnossos",
+   "Knossos",
+   "Cnosos",
+   "Cnosso"
+  ],
+  "l": {
+   "fr": "Cnossos",
+   "en": "Knossos",
+   "de": "Knossos",
+   "es": "Cnosos",
+   "it": "Cnosso",
+   "pt": "Cnossos"
+  },
+  "xy": [
+   25.163155555556,
+   35.297961111111
+  ]
+ },
+ {
+  "title": "Mycenae",
+  "n": [
+   "Mycènes",
+   "Mycenae",
+   "Mykene",
+   "Micenas",
+   "Micene"
+  ],
+  "l": {
+   "fr": "Mycènes",
+   "en": "Mycenae",
+   "de": "Mykene",
+   "es": "Micenas",
+   "it": "Micene",
+   "pt": "Micenas"
+  },
+  "xy": [
+   22.756111111111,
+   37.730833333333
+  ]
+ },
+ {
+  "title": "Machu Picchu",
+  "n": [
+   "Machu Picchu"
+  ],
+  "l": {
+   "fr": "Machu Picchu",
+   "en": "Machu Picchu",
+   "de": "Machu Picchu",
+   "es": "Machu Picchu",
+   "it": "Machu Picchu",
+   "pt": "Machu Picchu"
+  },
+  "xy": [
+   -72.54555555555555,
+   -13.163333333333334
+  ]
+ },
+ {
+  "title": "Petra",
+  "n": [
+   "Pétra",
+   "Petra"
+  ],
+  "l": {
+   "fr": "Pétra",
+   "en": "Petra",
+   "de": "Petra",
+   "es": "Petra",
+   "it": "Petra",
+   "pt": "Petra"
+  },
+  "xy": [
+   35.440277777778,
+   30.328888888889
+  ]
+ },
+ {
+  "title": "Angkor Wat",
+  "n": [
+   "Angkor Vat",
+   "Angkor Wat"
+  ],
+  "l": {
+   "fr": "Angkor Vat",
+   "en": "Angkor Wat",
+   "de": "Angkor Wat",
+   "es": "Angkor Wat",
+   "it": "Angkor Wat",
+   "pt": "Angkor Wat"
+  },
+  "xy": [
+   103.86666666667,
+   13.4125
+  ]
+ },
+ {
+  "title": "Mont-Saint-Michel",
+  "n": [
+   "Le Mont-Saint-Michel",
+   "Mont-Saint-Michel",
+   "Monte Saint-Michel",
+   "Mont Saint-Michel",
+   "le Mont-Saint-Michel"
+  ],
+  "l": {
+   "fr": "Le Mont-Saint-Michel",
+   "en": "Mont-Saint-Michel",
+   "de": "Le Mont-Saint-Michel",
+   "es": "Monte Saint-Michel",
+   "it": "Le Mont-Saint-Michel",
+   "pt": "Monte Saint-Michel"
+  },
+  "xy": [
+   -1.5102777777778,
+   48.635833333333
+  ]
+ },
+ {
+  "title": "Nafpaktos",
+  "n": [
+   "Naupacte",
+   "Nafpaktos",
+   "Naupacto",
+   "Lepanto",
+   "Lépante",
+   "Naupactus"
+  ],
+  "l": {
+   "fr": "Naupacte",
+   "en": "Nafpaktos",
+   "de": "Nafpaktos",
+   "es": "Naupacto",
+   "it": "Lepanto",
+   "pt": "Lepanto"
+  },
+  "xy": [
+   21.8275,
+   38.391666666667
+  ]
+ },
+ {
+  "title": "Gorée",
+  "n": [
+   "île de Gorée",
+   "Gorée",
+   "Isla de Gorea",
+   "Goreia",
+   "Goree",
+   "Insel Gorée",
+   "isla de Gorea",
+   "isola di Gorée",
+   "ilha de Gorée"
+  ],
+  "l": {
+   "fr": "île de Gorée",
+   "en": "Gorée",
+   "de": "Gorée",
+   "es": "Isla de Gorea",
+   "it": "Gorée",
+   "pt": "Goreia"
+  },
+  "xy": [
+   -17.398333333333,
+   14.666944444444
+  ]
+ },
+ {
+  "title": "Pearl Harbor",
+  "n": [
+   "Pearl Harbor"
+  ],
+  "l": {
+   "fr": "Pearl Harbor",
+   "en": "Pearl Harbor",
+   "de": "Pearl Harbor",
+   "es": "Pearl Harbor",
+   "it": "Pearl Harbor",
+   "pt": "Pearl Harbor"
+  },
+  "xy": [
+   -157.953611,
+   21.361944
+  ]
+ },
+ {
+  "title": "Omaha Beach",
+  "n": [
+   "Omaha Beach",
+   "Playa de Omaha",
+   "Praia de Omaha"
+  ],
+  "l": {
+   "fr": "Omaha Beach",
+   "en": "Omaha Beach",
+   "de": "Omaha Beach",
+   "es": "Playa de Omaha",
+   "it": "Omaha Beach",
+   "pt": "Praia de Omaha"
+  },
+  "xy": [
+   -0.86861111111111,
+   49.368888888889
+  ]
+ },
+ {
+  "title": "Arromanches-les-Bains",
+  "n": [
+   "Arromanches-les-Bains",
+   "Arromanches"
+  ],
+  "l": {
+   "fr": "Arromanches-les-Bains",
+   "en": "Arromanches-les-Bains",
+   "de": "Arromanches-les-Bains",
+   "es": "Arromanches-les-Bains",
+   "it": "Arromanches-les-Bains",
+   "pt": "Arromanches-les-Bains"
+  },
+  "xy": [
+   -0.6225,
+   49.339166666667
+  ]
+ },
+ {
+  "title": "Évian-les-Bains",
+  "n": [
+   "Évian-les-Bains",
+   "Évian",
+   "Evian"
+  ],
+  "l": {
+   "fr": "Évian-les-Bains",
+   "en": "Évian-les-Bains",
+   "de": "Évian-les-Bains",
+   "es": "Évian-les-Bains",
+   "it": "Évian-les-Bains",
+   "pt": "Évian-les-Bains"
+  },
+  "xy": [
+   6.59,
+   46.400555555556
+  ]
+ },
+ {
+  "title": "Chernobyl",
+  "n": [
+   "Tchernobyl",
+   "Chernobyl",
+   "Tschornobyl",
+   "Chernóbil",
+   "Chernobil",
+   "Tschernobyl",
+   "Černobyl'"
+  ],
+  "l": {
+   "fr": "Tchernobyl",
+   "en": "Chernobyl",
+   "de": "Tschornobyl",
+   "es": "Chernóbil",
+   "it": "Chernobyl",
+   "pt": "Chernobyl"
+  },
+  "xy": [
+   30.216666666667,
+   51.266666666667
+  ]
+ },
+ {
+  "title": "Paris Charles de Gaulle Airport",
+  "n": [
+   "aéroport Paris-Charles-de-Gaulle",
+   "Paris-Charles de Gaulle Airport",
+   "Flughafen Paris-Charles-de-Gaulle",
+   "París-Charles de Gaulle",
+   "Parigi Charles de Gaulle",
+   "Aeroporto de Paris-Charles de Gaulle",
+   "Roissy",
+   "Roissy-Charles-de-Gaulle",
+   "aéroport de Roissy",
+   "aéroport Charles-de-Gaulle"
+  ],
+  "l": {
+   "fr": "aéroport Paris-Charles-de-Gaulle",
+   "en": "Paris-Charles de Gaulle Airport",
+   "de": "Flughafen Paris-Charles-de-Gaulle",
+   "es": "París-Charles de Gaulle",
+   "it": "Parigi Charles de Gaulle",
+   "pt": "Aeroporto de Paris-Charles de Gaulle"
+  },
+  "xy": [
+   2.5477777777778,
+   49.009722222222
+  ]
+ },
+ {
+  "title": "Fos-sur-Mer",
+  "n": [
+   "Fos-sur-Mer",
+   "Fos"
+  ],
+  "l": {
+   "fr": "Fos-sur-Mer",
+   "en": "Fos-sur-Mer",
+   "de": "Fos-sur-Mer",
+   "es": "Fos-sur-Mer",
+   "it": "Fos-sur-Mer",
+   "pt": "Fos-sur-Mer"
+  },
+  "xy": [
+   4.9436111111111,
+   43.454444444444
+  ]
+ },
+ {
+  "title": "La Défense",
+  "n": [
+   "La Défense",
+   "quartier de La Défense"
+  ],
+  "l": {
+   "fr": "La Défense",
+   "en": "La Défense",
+   "de": "La Défense",
+   "es": "La Défense",
+   "it": "La Défense",
+   "pt": "La Défense"
+  },
+  "xy": [
+   2.2408333333333332,
+   48.891666666666666
+  ]
+ },
+ {
+  "title": "Sophia Antipolis",
+  "n": [
+   "Sophia Antipolis",
+   "Sophia Antípolis",
+   "Sophia-Antipolis"
+  ],
+  "l": {
+   "fr": "Sophia Antipolis",
+   "en": "Sophia Antipolis",
+   "de": "Sophia Antipolis",
+   "es": "Sophia Antípolis",
+   "it": "Sophia-Antipolis",
+   "pt": "Sophia Antipolis"
+  },
+  "xy": [
+   7.05,
+   43.622222222222
+  ]
+ },
+ {
+  "title": "Rungis International Market",
+  "n": [
+   "marché international de Rungis",
+   "Marché d'Intérêt National de Rungis",
+   "Großmarkt Rungis",
+   "mercato internazionale di Rungis",
+   "Marché international de Rungis",
+   "Rungis",
+   "marché de Rungis",
+   "MIN de Rungis"
+  ],
+  "l": {
+   "fr": "marché international de Rungis",
+   "en": "Marché d'Intérêt National de Rungis",
+   "de": "Großmarkt Rungis",
+   "it": "mercato internazionale di Rungis",
+   "pt": "Marché international de Rungis"
+  },
+  "xy": [
+   2.35361111,
+   48.75972222
+  ]
+ },
+ {
+  "title": "Guiana Space Centre",
+  "n": [
+   "centre spatial guyanais",
+   "Guiana Space Centre",
+   "Centre Spatial Guyanais",
+   "Puerto espacial de Kourou",
+   "Base spaziale di Kourou",
+   "Centro Espacial de Kourou",
+   "Kourou",
+   "CSG",
+   "base spatiale de Kourou"
+  ],
+  "l": {
+   "fr": "centre spatial guyanais",
+   "en": "Guiana Space Centre",
+   "de": "Centre Spatial Guyanais",
+   "es": "Puerto espacial de Kourou",
+   "it": "Base spaziale di Kourou",
+   "pt": "Centro Espacial de Kourou"
+  },
+  "xy": [
+   -52.760555555556,
+   5.2372222222222
+  ]
+ },
+ {
+  "title": "Silicon Valley",
+  "n": [
+   "Silicon Valley",
+   "Vale do Silício"
+  ],
+  "l": {
+   "fr": "Silicon Valley",
+   "en": "Silicon Valley",
+   "de": "Silicon Valley",
+   "es": "Silicon Valley",
+   "it": "Silicon Valley",
+   "pt": "Vale do Silício"
+  },
+  "xy": [
+   -122.0675,
+   37.3775
+  ]
+ },
+ {
+  "title": "Disneyland Paris",
+  "n": [
+   "Disneyland Paris",
+   "Disneyland Resort Paris",
+   "Marne-la-Vallée"
+  ],
+  "l": {
+   "fr": "Disneyland Paris",
+   "en": "Disneyland Paris",
+   "de": "Disneyland Paris",
+   "es": "Disneyland Paris",
+   "it": "Disneyland Paris",
+   "pt": "Disneyland Resort Paris"
+  },
+  "xy": [
+   2.7818,
+   48.868719444444
+  ]
  }
 ]

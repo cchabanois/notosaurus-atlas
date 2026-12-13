@@ -75,6 +75,40 @@ HISTORY = [
     ("Ravensbrück concentration camp", ("Ravensbrück", "Ravensbruck")),
     ("Mauthausen concentration camp", ("Mauthausen", "Mauthausen-Gusen")),
     ("Natzweiler-Struthof concentration camp", ("Natzweiler-Struthof", "Struthof", "camp du Struthof")),
+    # Prehistory and Antiquity's sites that are no towns
+    (
+        "Lascaux",
+        ("grotte de Lascaux", "Höhle von Lascaux", "cueva de Lascaux", "grotta di Lascaux", "gruta de Lascaux"),
+    ),
+    (
+        "Chauvet Cave",
+        ("grotte Chauvet", "Chauvet", "Chauvet-Höhle", "cueva de Chauvet", "grotta Chauvet", "gruta Chauvet"),
+    ),
+    ("Carnac stones", ("Carnac", "alignements de Carnac", "Steinreihen von Carnac", "alineamientos de Carnac")),
+    *[(t, ()) for t in ("Tautavel", "Stonehenge", "Knossos", "Mycenae", "Machu Picchu", "Petra", "Angkor Wat")],
+    # The Middle Ages' and modern times' sites
+    ("Mont-Saint-Michel", ("Mont Saint-Michel", "le Mont-Saint-Michel")),
+    ("Nafpaktos", ("Lépante", "Lepanto", "Naupactus")),
+    ("Gorée", ("île de Gorée", "Goree", "Insel Gorée", "isla de Gorea", "isola di Gorée", "ilha de Gorée")),
+    # The 20th century's sites
+    ("Pearl Harbor", ()),
+    ("Omaha Beach", ()),
+    ("Arromanches-les-Bains", ("Arromanches",)),
+    ("Évian-les-Bains", ("Évian", "Evian")),
+    ("Chernobyl", ("Tchernobyl", "Tschernobyl", "Chernóbil", "Černobyl'", "Chernobil")),
+    # The places of geography lessons that are no towns, or that a lesson names as no town does:
+    # airports, ports, business districts, technopoles, a spaceport
+    (
+        "Paris Charles de Gaulle Airport",
+        ("Roissy", "Roissy-Charles-de-Gaulle", "aéroport de Roissy", "aéroport Charles-de-Gaulle"),
+    ),
+    ("Fos-sur-Mer", ("Fos",)),
+    ("La Défense", ("quartier de La Défense",)),
+    ("Sophia Antipolis", ()),
+    ("Rungis International Market", ("Rungis", "marché de Rungis", "MIN de Rungis")),
+    ("Guiana Space Centre", ("Kourou", "centre spatial guyanais", "CSG", "base spatiale de Kourou")),
+    ("Silicon Valley", ()),
+    ("Disneyland Paris", ("Marne-la-Vallée",)),
 ]
 # The sea's passages (straits, channels, canals) a lesson names that Natural Earth lacks or
 # names in two languages only: from Wikidata (CC0), each by its English Wikipedia article, its
