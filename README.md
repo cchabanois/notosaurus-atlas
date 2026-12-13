@@ -29,7 +29,8 @@ What the map draws:
   cities, towns such as Versailles or Inverness), and the places of history lessons by today's or a
   former name (`"Constantinople"`, `"Lutèce"`, `"Leningrad"`, `"Aix-la-Chapelle"`, `"Verdun"`).
 - **Regions** (a country's first-level divisions, and nations such as Scotland), **rivers**,
-  **reliefs** (mountains, deserts, plains, peninsulas, islands) and **waters** (oceans, seas,
+  **reliefs** (mountains, deserts, plains, peninsulas, islands; peaks and volcanoes, a ▲ each;
+  landforms with no outline, such as the Paris Basin, named at their place) and **waters** (oceans, seas,
   gulfs, straits, canals, lakes), each by its name in any of these languages (a lake with its
   word for lake too: `"lac Tchad"`, `"lago di Garda"`).
 - **Groups** colored with a legend (alliances, blocs, a union's members), **zones** made of
@@ -117,7 +118,8 @@ released: [CONTRIBUTING.md](CONTRIBUTING.md).
     Unicode License v3 ([LICENSE-CLDR](packages/notosaurus-atlas/LICENSE-CLDR)).
   - [Maki](https://github.com/mapbox/maki) 8.0.1 by Mapbox (the map's icons, in notosaurus-atlas,
     `tools/icons.py`): CC0 1.0 ([LICENSE-Maki](packages/notosaurus-atlas/LICENSE-Maki)).
-  - [Wikidata](https://www.wikidata.org/) (places of history, straits, names, rivers' names): CC0.
+  - [Wikidata](https://www.wikidata.org/) (places of history, straits, peaks, volcanoes and
+    landforms, names, rivers' names): CC0.
   - [OpenHistoricalMap](https://www.openhistoricalmap.org/) (past borders, in
     notosaurus-atlas-history): CC0, map data courtesy of the OpenHistoricalMap project, in the
     public domain unless otherwise noted; parts of some borders under CC BY 4.0 and CC BY-IGO,

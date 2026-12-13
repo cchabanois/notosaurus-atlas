@@ -45,14 +45,14 @@ A country, its cities, its rivers and its mountains:
 )
 ```
 
-Reliefs and waters:
+Reliefs (a peak a ▲, a volcano a red one) and waters:
 
-![Italy with the Alps, the Apennines and four seas](examples/italy-reliefs-waters.png)
+![Italy with the Alps, the Apennines, the Po Valley, Vesuvius, Etna and four seas](examples/italy-reliefs-waters.png)
 
 ```typ
 #map(
   countries: "Italy",
-  reliefs: ("Alps", "Apennines"),
+  reliefs: ("Alps", "Apennines", "Po Valley", "Vesuvius", "Etna"),
   waters: ("Adriatic Sea", "Tyrrhenian Sea", "Ionian Sea", "Ligurian Sea"),
   cities: ("Rome", "Milan", "Naples"),
 )
@@ -197,7 +197,7 @@ place is that place alone: `countries: "France"`.
 | `countries` | ISO codes (`"ESP"`, `"ES"`) or names (`"Spain"`, `"Espagne"`), or a part of the world (`"East Asia"`) | the countries in white, framed; their names when there are two or more |
 | `cities` | Wikidata items (`"Q8717"`), `"Name, CC"` (`"Seville, ES"`), names (`"Séville"`), former names (`"Leningrad"`); the largest `(largest: 5, each: true)` | a red dot each, capitals in bold |
 | `regions` | ISO 3166-2 codes (`"FR-BRE"`) or names of a shown country's first-level divisions (a US state, a French département) or their groups (a French région, a UK nation) | colored |
-| `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands; oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas; a ring when too small to see |
+| `rivers`, `reliefs`, `waters` | names: rivers; mountains, deserts, plains, peninsulas, islands, peaks and volcanoes (`"mont Blanc"`, `"Etna"`), landforms with no outline (`"Bassin parisien"`, `"plaine du Pô"`); oceans, seas, gulfs, straits, canals, lakes | blue lines; tinted areas, a peak's ▲ (a volcano's red, its top cut), a landform's name at its place; a ring when too small to see |
 | `groups` | `(legend: …, countries: …, regions: …, color: "blue")`; at most 10 groups and zones together | each in its own color (`color`: one of the 10 named, else the next left), in the legend |
 | `zones` | `(legend: …, countries: …, regions: …, places: …, around: …, shape: json("area.geojson"), color: "pink")` | an outlined, tinted area (`shape`: a GeoJSON of one's own, its polygons and holes), in the legend |
 | `circles` | `(values: ("Tokyo": 37.4, …), unit: "million people")`, your numbers or `population(…)`'s | proportional circles on the cities, their unit in the legend |
@@ -238,7 +238,8 @@ The package is under `MIT AND Unicode-3.0 AND CC0-1.0`:
 - The code (`lib.typ`, `internal.typ` and the other `.typ` files) is under the MIT License (`LICENSE`).
 - The countries' outlines, cities, regions, rivers, reliefs and waters come from
   [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain.
-- The places of history lessons, the straits and the names of regions, nations and rivers come from
+- The places of history lessons, the straits, the peaks and landforms Natural Earth lacks, which
+  peaks are volcanoes, and the names of regions, nations, rivers and peaks come from
   [Wikidata](https://www.wikidata.org/) (CC0).
 - The countries' usual names come from [Unicode CLDR](https://cldr.unicode.org/), under the
   Unicode License v3 (`LICENSE-CLDR`).

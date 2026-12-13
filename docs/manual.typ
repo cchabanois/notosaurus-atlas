@@ -269,6 +269,27 @@ reservoir of no known year, is drawn on every map.
 )
 ```)
 
+A peak is a relief at a point: a ▲ in the reliefs' brown, its name beside it, a volcano's red with
+its top cut (its crater, told apart in black and white too). Natural Earth's peaks (some 630:
+Mont Blanc, Everest, Kilimanjaro, Fuji) and those a lesson names that it lacks (Stromboli, Mount
+St. Helens, the puy de Dôme), each found with its word for mountain or without (`"Etna"`,
+`"mont Etna"`, `"Mount Etna"`, `"Everest"`, `"mont Everest"`); whether it is a volcano,
+Wikidata's (a volcano or a volcanic landform: Vesuvius, Krakatoa's caldera). A landform Natural
+Earth draws no outline for (the Paris and Aquitaine basins, the Armorican Massif, the Po Valley,
+the Camargue, the Cotentin, the Sologne, the Morvan, the Black Forest…) is its name alone, at its
+place as Wikidata gives it: never an outline guessed. A peak's or a landform's name is always
+written: nothing else shows it.
+
+#example(```typ
+#map(
+  countries: "France",
+  reliefs: ("Massif armoricain", "Bassin parisien",
+    "Bassin aquitain", "Alpes", "mont Blanc",
+    "puy de Dôme"),
+  width: 6.5cm,
+)
+```)
+
 Without countries, regions, cities or anything else to frame, the map is framed on its rivers
 and reliefs; with waters alone, on the smallest of them. A river, relief or water whose place is
 out of the frame pulls the frame to it, so that its name has room.
@@ -278,7 +299,7 @@ out of the frame pulls the frame to it, so that its name has room.
 ```)
 
 The atlas has some 1,900 rivers (Natural Earth's world rivers, with Europe's, North America's and
-Australia's), 1,000 reliefs and 950 waters, some 630 of them lakes and reservoirs, the sea's main straits, channels and canals among them (from Wikidata: the Strait of
+Australia's), 1,000 reliefs outlined and 670 at a point (peaks, volcanoes, landforms) and 950 waters, some 630 of them lakes and reservoirs, the sea's main straits, channels and canals among them (from Wikidata: the Strait of
 Hormuz, the Bosporus, the English Channel, the Suez and Panama canals…).
 
 = Colors and legends
@@ -928,7 +949,7 @@ third lighter, read back as its file is read), a border two regions share once. 
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
 
 - `atlas.cbor` (the countries, cities, lakes and parts of the world, 0.8 MB) on every map;
-- `rivers.cbor`, `reliefs.cbor`, `waters.cbor` (some 0.25 to 0.4 MB each) only when the map asks for
+- `rivers.cbor`, `reliefs.cbor`, `waters.cbor` (some 0.35 to 0.5 MB each) only when the map asks for
   a river, a relief or a water, frames on a relief or a sea, or has routes or flows;
 - `ways.cbor` (the sea ways, 1.5 MB) for routes and flows only;
 - `regions/<code>.cbor` (a country's regions, up to 62 kB) only for the countries a region is
@@ -957,8 +978,8 @@ leaves a kind's off.
   [#link("https://cldr.unicode.org/")[Unicode CLDR] 46], [the countries' usual names in six languages],
   [Unicode License v3],
   [#link("https://www.wikidata.org/")[Wikidata]],
-  [places of history, straits, canals, the names of regions, nations and rivers, reservoirs'
-  years], [CC0],
+  [places of history, straits, canals, the peaks and landforms Natural Earth lacks, which peaks
+  are volcanoes, the names of regions, nations, rivers and peaks, reservoirs' years], [CC0],
   [#link("https://github.com/mapbox/maki")[Maki] 8.0.1 (Mapbox)], [the map's icons], [CC0 1.0],
   [the package's `.typ` files, the build tool], [the code], [MIT],
 )
