@@ -829,7 +829,7 @@ The answer's map is the same map without them.
 )
 ```)
 
-== Locator, scale, north and parallels <extras>
+== Locator, scale, north, parallels and grid <extras>
 
 #parameter("locator") `true` draws a small map of where the map lies in a corner: the world or its
 part around, the map's frame on it in red (a dot when too small to see), in the corner it hides
@@ -849,6 +849,28 @@ language where its name hides nothing.
   scale: true,
   north: true,
   parallels: true,
+  width: 6cm,
+)
+```)
+
+#parameter("grid") draws meridians and parallels at a step, each labelled in degrees on the map's
+edges, to read a place's latitude and longitude: `true` takes the step of 1, 2, 5, 10, 15, 20 or
+30° that puts 10 lines or fewer across the map (France's every 2°, the world's every 30°); a
+number is the step in degrees (`grid: 10`). The lines are thin and grey, under the names; the
+labels stand outside a thin frame, the map within the rest of `width` and `height`, so that
+none hides a name nor is cut. Each is written with its hemisphere's letter in the document's
+language (5° west `5° O` in French, `5° W` in English; 5° east `5° O` in German, `5° L` in
+Portuguese),
+`0°` without one; when lines are too close for every label, one in two (or three…) is
+labelled. Centered on a pole, its parallels are circles round it, labelled along the meridian
+where they hide least, its meridians rays from it, every 30° with `true`. An inset's far land
+has none. A step drawing more than 100 lines across the map is refused.
+
+#example(```typ
+#map(
+  countries: "France",
+  cities: ("Paris", "Brest", "Strasbourg", "Marseille"),
+  grid: true,
   width: 6cm,
 )
 ```)
@@ -1079,6 +1101,7 @@ in #link(history-manual)[its manual].
   [`insets`], [`true`, `false`], [@insets],
   [`labels`], [`auto`, `true`, `false`, `"numbers"`, or each kind's: `(countries: true, rivers: "numbers")`; a place's `(name, label: false or 2)`], [@names],
   [`locator`, `scale`, `north`, `parallels`], [`false`, `true`], [@extras],
+  [`grid`], [`false`, `true`, a step in degrees: `10`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
   [`year`], [from 1992, today's world; before, notosaurus-atlas-history's], [#link(history-manual)[history]],
   [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],

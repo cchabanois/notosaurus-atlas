@@ -1,5 +1,5 @@
 // The map's frame: the box it shows (asked, or around what it shows), the room its names
-// take, its projection, its clip, its page, the outlines it draws.
+// take, its projection, its clip, its page, the outlines it draws, its grid.
 
 #import "data.typ": *
 #import "geometry.typ": *
@@ -460,4 +460,64 @@
     }
   }
   (coarse: coarse, outline: outline, drawn-of: drawn-of, others: others, approximate: approximate, dashed: dashed)
+}
+
+// The room a grid's labels take around the map (grid: true or a step), the map drawn within the
+// rest of width × height: as wide on each side as its widest label (a latitude's, a polar map's
+// longitude's), as high above and below as a label; none without a grid
+#let grid-room(grid, lang, pole) = {
+  if grid == false { return (left: 0pt, right: 0pt, top: 0pt, bottom: 0pt) }
+  // (the widest a label can be: two figures, three for a polar map's longitudes, and the
+  // step's decimals)
+  let tail = if grid == true or grid == calc.round(grid) { 0 } else { grid - calc.floor(grid) }
+  let samples = (88 + tail, -88 - tail).map(v => degrees(v, "lat", lang))
+  if pole != none { samples += (178 + tail, -178 - tail).map(v => degrees(v, "lon", lang)) }
+  let side = calc.max(..samples.map(t => measure(grid-label(t)).width)) + GRID-TICK + GRID-GAP
+  let high = measure(grid-label("0°")).height + GRID-TICK + GRID-GAP
+  (left: side, right: side, top: high, bottom: high)
+}
+
+// The grid asked: its steps in degrees, its parallels (`lats`: each latitude and its place on
+// the page, y; centred on a pole, its circle's radius) and meridians (`lons`: each longitude and
+// its x; centred on a pole, its ray from the pole, `from` and `to` the pole's page point and its
+// far end, `start` how far from the pole it begins); none when not asked. `true`: the first
+// of GRID-STEPS drawing 10 lines or fewer across the frame's longer way (France's every 2°, the
+// world's every 30°), centred on a pole 5 circles or fewer from the pole to its farthest corner
+// (each crosses the map twice), its meridians every 30°; a step given, every line at it;
+// one drawing more than 100 lines across the map refused
+#let GRID-STEPS = (1, 2, 5, 10, 15, 20, 30)
+#let map-grid(m, grid) = {
+  if grid == false { return (grid: none) }
+  let (pole, sign, s, k, cx, cy, w, h, unit, bw, bh, px, py, ..) = m
+  let (x0, y0) = (cx - w / 2, cy - h / 2)
+  // (the frame's spans in degrees, across and up; centred on a pole, round it and from the pole
+  // to its farthest corner)
+  let far = calc.sqrt(calc.pow(calc.max(calc.abs(x0), calc.abs(x0 + w)), 2) + calc.pow(calc.max(calc.abs(y0), calc.abs(y0 + h)), 2))
+  let (across, up) = if pole == none { (w / k / s, h / s) } else { (360, calc.min(far / s, 180)) }
+  let chosen(span, most) = { let found = GRID-STEPS.find(step => span / step <= most); if found == none { 30 } else { found } }
+  let (lat-step, lon-step) = if grid != true { (grid, grid) } else if pole == none {
+    let step = chosen(calc.max(across, up), 10)
+    (step, step)
+  } else { (chosen(up, 5), 30) }
+  if across / lon-step > 100 or up / lat-step > 100 {
+    panic("grid: " + repr(grid) + " draws " + str(calc.floor(calc.max(across / lon-step, up / lat-step))) + " lines across this map: a step of "
+      + str(calc.ceil(calc.max(across, up) / 100)) + "° or more, or grid: true (a step chosen for the map)")
+  }
+  // (the multiples of a step from a to b, rounded: 47.5, never 47.49999)
+  let steps(a, b, step) = range(calc.ceil(a / step - 1e-9), calc.floor(b / step + 1e-9) + 1).map(i => calc.round(i * step, digits: 4))
+  if pole == none {
+    let lats = steps(y0 / s, (y0 + h) / s, lat-step).filter(v => calc.abs(v) < 90).map(v => (at: v, y: py(v * s)))
+    let lons = steps(x0 / k / s, (x0 + w) / k / s, lon-step).map(v => (at: v, x: px(v * s)))
+    return (grid: (lat-step: lat-step, lon-step: lon-step, lats: lats, lons: lons))
+  }
+  let from = (px(0), py(0))
+  let reach = far * unit + 1pt
+  let lats = steps(0, 180, lat-step).filter(d => d > 0 and d * s * unit <= reach).map(d => (at: sign * (90 - d), r: d * s * unit))
+  let lons = range(calc.ceil(360 / lon-step - 1e-9)).map(i => calc.round(i * lon-step, digits: 4))
+    .map(v => if v > 180 { v - 360 } else { v }).map(v => {
+    let (dx, dy) = (calc.sin(v * 1deg), sign * calc.cos(v * 1deg))
+    (at: v, from: from, to: (from.at(0) + dx * reach, from.at(1) + dy * reach),
+      start: if calc.rem(v, 90) == 0 { 0pt } else { calc.min(lat-step * s * unit, reach) })
+  })
+  (grid: (lat-step: lat-step, lon-step: lon-step, lats: lats, lons: lons))
 }

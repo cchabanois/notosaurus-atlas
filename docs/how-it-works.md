@@ -22,7 +22,7 @@ flowchart TD
         FR --> PJ["Projection"]
         PJ --> D["Shapes, back to front<br/>cut, thinned, the right outline"]
         D --> N["Names placed<br/>with their halo"]
-        N --> AR["Legend, locator,<br/>scale, parallels, insets"]
+        N --> AR["Legend, locator, grid's labels,<br/>scale, parallels, insets"]
     end
     ARC -. "read when needed" .-> F
     ARC -. "read when needed" .-> R
@@ -95,14 +95,14 @@ that hold the rest, each importing only those before it:
 |---|---|
 | `data.typ` | the archive's files read back (`atlas`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
 | `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `thin`, `geo`, `region`, `trimmed`, `rounded-hull` |
-| `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `map-language` |
+| `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
 | `find.typ` | places by their names: `find-city`, `find-country`, `region-of`, `find-region`, `find-in`, `find-place`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
 | `read.typ` | the map's parameters read: colours, `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
-| `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `map-projection`, `map-clip`, `map-page`, `map-outlines` |
-| `labels.typ` | the names: the marks' sizes, `haloed`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names` |
+| `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
+| `labels.typ` | the names: the marks' sizes, `haloed`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
 | `draw.typ` | the shapes: `map-styles`, `draw-land` … `draw-marks` |
-| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `add-scale`, `add-legend` |
+| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `add-grid`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
    memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
@@ -149,7 +149,7 @@ that hold the rest, each importing only those before it:
    countries asked in white; groups, regions and zones in colour; lakes; reliefs tinted;
    rivers; routes and flows; proportional circles; points, icons and cities (`draw-land`,
    `draw-regions`, `draw-zones`, `draw-outlines`, `draw-circles`, `draw-waters`,
-   `draw-parallels`, `draw-routes`, `draw-flows`, `draw-marks`). Every outline:
+   `draw-grid`, `draw-parallels`, `draw-routes`, `draw-flows`, `draw-marks`). Every outline:
    - cut to the frame, a little beyond (what isn't seen isn't drawn);
    - thinned (`thin`): one point for each point-square cell of the page, the same whoever
      draws it, so that two neighbours' common border is drawn on the same points;
@@ -165,7 +165,10 @@ that hold the rest, each importing only those before it:
    `label-tries`.
 10. **Around the map**: the legend under it (groups, zones, routes, flows, lines, icons,
     circles: `add-legend`); if asked, a locator map in a corner (`add-locator`, `locator-map`),
-    a scale bar (`add-scale`), the parallels; the insets under the main map.
+    a scale bar (`add-scale`), the parallels; a grid's meridians and parallels (`map-grid`, its
+    step; `draw-grid`), its labels outside a frame round the map (`add-grid`, the room
+    `grid-room` keeps for them; a polar map's parallels' on it, `grid-labels`); the insets under
+    the main map.
 
 ## 3. After: what comes out
 
