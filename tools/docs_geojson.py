@@ -6,10 +6,12 @@ foreign members). Run again to refresh them; the manual draws them, the tests co
   2004, amended 2016), each the communes ANCT classes in it (COG 2021, those partly in it whole) joined, their outlines
   Etalab's (IGN's ADMIN EXPRESS, communes 2021, simplified to 1,000 m); property "massif".
   Licence Ouverte 2.0.
-- docs/departements.geojson: metropolitan France's departments (Etalab's 2024 outlines, from IGN's
-  ADMIN EXPRESS), their density in inhabitants per km² (property "density"), each its communes'
-  municipal population (INSEE) over their area, as geo.api.gouv.fr serves them the day it is
-  run (property "source" of the file). Licence Ouverte 2.0.
+- docs/epci-bretagne.geojson: Brittany's intercommunalities (EPCI: those of its region, 53,
+  one crossing into another region whole), Etalab's 2024 outlines (IGN's ADMIN EXPRESS), their
+  density in inhabitants per km² (property "density"), their municipal population (INSEE) over
+  their area, as geo.api.gouv.fr serves them the day it is run (the file's "source"). Areas the
+  atlas lacks: its regions are countries' first-level divisions and their groups, never these.
+  Licence Ouverte 2.0.
 - docs/oppida.geojson: the oppida (Q192601) Wikidata places in France, each its point
   (P625) and French name (property "name"). CC0.
 
@@ -34,10 +36,9 @@ MASSIFS_XLS = (
     "diffusion-zonages-massifs-cog2021.xls"
 )
 COMMUNES_2021 = "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2021/geojson/communes-1000m.geojson"
-DEPARTEMENTS_2024 = (
-    "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2024/geojson/departements-1000m.geojson"
-)
-COMMUNES_POPULATION = "https://geo.api.gouv.fr/communes?fields=population,surface,codeDepartement&format=json"
+EPCI_2024 = "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2024/geojson/epci-1000m.geojson"
+EPCI_POPULATION = "https://geo.api.gouv.fr/epcis?fields=nom,code,population,surface,codesRegions&format=json"
+BRETAGNE = "53"
 WIKIDATA = "https://query.wikidata.org/sparql"
 OPPIDA = """SELECT ?place ?name ?point WHERE {
   ?place wdt:P31 wd:Q192601; wdt:P17 wd:Q142; wdt:P625 ?point.
@@ -111,37 +112,32 @@ def massifs(xls: bytes, communes: bytes) -> None:
     )
 
 
-def departements(outlines: bytes, communes: bytes) -> None:
-    people: dict[str, int] = {}
-    hectares: dict[str, float] = {}
-    for c in json.loads(communes):
-        d = c.get("codeDepartement")
-        if d and "population" in c and "surface" in c:
-            people[d] = people.get(d, 0) + c["population"]
-            hectares[d] = hectares.get(d, 0) + c["surface"]
+def epcis(outlines: bytes, figures: bytes) -> None:
+    found = {e["code"]: e for e in json.loads(figures) if BRETAGNE in e.get("codesRegions", ())}
     features = []
     for f in json.loads(outlines)["features"]:
-        code = f["properties"]["code"]
-        if len(code) > 2:  # (overseas: 971…)
+        e = found.get(f["properties"]["code"])
+        if e is None:
             continue
-        geometry = solid(shape(f["geometry"]).simplify(TOLERANCE, preserve_topology=True))
+        # (a finer outline than a country's: these are a region's parts)
+        geometry = solid(shape(f["geometry"]).simplify(TOLERANCE / 2, preserve_topology=True))
         features.append(
             {
                 "type": "Feature",
                 "properties": {
-                    "code": code,
-                    "nom": f["properties"]["nom"],
-                    "density": round(people[code] / (hectares[code] / 100)),
+                    "code": e["code"],
+                    "nom": e["nom"],
+                    "density": round(e["population"] / (e["surface"] / 100)),
                 },
                 "geometry": rounded(mapping(geometry)),
             }
         )
     write(
-        "departements.geojson",
-        features,
-        "Outlines: Etalab, contours administratifs 2024 (IGN ADMIN EXPRESS), departments simplified "
-        "to 1,000 m. Density: each department's communes' municipal population (INSEE) over their "
-        f"area, as geo.api.gouv.fr served them on {datetime.date.today().isoformat()}. Licence Ouverte 2.0.",
+        "epci-bretagne.geojson",
+        sorted(features, key=lambda f: f["properties"]["code"]),
+        "Brittany's intercommunalities (EPCI). Outlines: Etalab, contours administratifs 2024 (IGN "
+        "ADMIN EXPRESS), simplified to 1,000 m. Density: their municipal population (INSEE) over "
+        f"their area, as geo.api.gouv.fr served them on {datetime.date.today().isoformat()}. Licence Ouverte 2.0.",
     )
 
 
@@ -166,11 +162,11 @@ def oppida(answer: bytes) -> None:
 
 def main() -> None:
     query = WIKIDATA + "?" + urllib.parse.urlencode({"query": OPPIDA, "format": "json"})
-    urls = (MASSIFS_XLS, COMMUNES_2021, DEPARTEMENTS_2024, COMMUNES_POPULATION, query)
+    urls = (MASSIFS_XLS, COMMUNES_2021, EPCI_2024, EPCI_POPULATION, query)
     with ThreadPoolExecutor(len(urls)) as pool:
         xls, communes, outlines, population, answer = pool.map(fetch, urls)
     massifs(xls, communes)
-    departements(outlines, population)
+    epcis(outlines, population)
     oppida(answer)
 
 

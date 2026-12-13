@@ -485,20 +485,17 @@ zone's are (@zones). Each feature's value is either the lesson's, by its name, `
 ("Lot": …, "Tarn": …)`, the name being its property `key` (`"name"` by default), or its own, `values:
 "density"`, the property that holds it. A feature without a value is not drawn; a name in
 `values` that no feature has is refused, said with the names the features have. Each feature is
-drawn in its class's shade, outlined thin, and the map is framed on them. Below, metropolitan
-France's departments, their outlines Etalab's of 2024 (IGN's ADMIN EXPRESS), their density each
-its communes' municipal population (INSEE) over their area, as geo.api.gouv.fr served them on
-13 December 2026 (`docs/departements.geojson`, made by `tools/docs_geojson.py`; Licence Ouverte
-2.0).
+drawn in its class's shade, outlined thin, and the map is framed on them. Below, Brittany's
+intercommunalities (EPCI), their outlines Etalab's of 2024 (IGN's ADMIN EXPRESS), their density
+their municipal population (INSEE) over their area, as geo.api.gouv.fr served them on 13 December
+2026 (`docs/epci-bretagne.geojson`, made by `tools/docs_geojson.py`; Licence Ouverte 2.0).
 
 #example(```typ
 #map(
-  countries: "France",
   shades: (
-    shape: json("departements.geojson"),
+    shape: json("epci-bretagne.geojson"),
     values: "density",
     unit: "inhabitants per km²",
-    breaks: (50, 100, 200, 1000),
   ),
   width: 6cm,
 )
