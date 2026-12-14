@@ -9,7 +9,7 @@ import re
 
 import pytest
 from atlas_typst import Refused, compile_svg
-from map_helpers import _apart, _labels, _letters, _marks
+from map_helpers import _apart, _labels, _letters, _marks, _placed
 
 ITALY = (
     '#set text(lang: "fr")\n#map(countries: ("Italie",), reliefs: ("Vésuve", "Etna"),'
@@ -24,20 +24,35 @@ PLAIN = '#map(countries: "France", cities: ("Paris", "Lyon", "Marseille", "Borde
 
 def _zooms(svg: str) -> int:
     """How many zoom insets' areas the map outlines (a rectangle each, draw-marks')."""
-    return len(re.findall(r'<path fill="none" stroke="#3c3c3c" stroke-width="0.8"', svg))
+    return len(re.findall(r'<path fill="none" stroke="#3c3c3c" stroke-width="0.7"', svg))
 
 
 def _insets(svg: str) -> int:
-    """How many insets are framed under the map, the far lands' and the zooms'."""
-    return len(re.findall(r'stroke="#6e6e6e" stroke-width="0.5"', svg))
+    """How many insets are framed, the far lands' and the zooms' (in the zooms' rectangles' ink)."""
+    zoomed = re.findall(r'<path fill="#ffffff"[^>]*stroke="#3c3c3c" stroke-width="0.7"', svg)
+    return len(re.findall(r'stroke="#6e6e6e" stroke-width="0.5"', svg)) + len(zoomed)
 
 
-def _written(svg: str, words: str) -> bool:
-    """Whether the map writes `words` as an inset's title (7.5pt, bold): its glyphs one after the
-    other, as a document of them alone draws them."""
+def _written(svg: str, words: str, style: str = '7.5pt, weight: "bold"') -> bool:
+    """Whether the map writes `words` in `style` (an inset's title's by default): its glyphs one
+    after the other, as a document of them alone draws them."""
     glyphs = lambda svg: re.findall(r'<use xlink:href="#(g[0-9A-F]+)"(?![^>]*stroke=)', svg)  # noqa: E731
-    title, drawn = glyphs(compile_svg(f'#text(7.5pt, weight: "bold", "{words}")')), glyphs(svg)
+    title, drawn = glyphs(compile_svg(f'#text({style}, "{words}")')), glyphs(svg)
     return any(drawn[i : i + len(title)] == title for i in range(len(drawn)))
+
+
+def _frames(svg: str) -> list[tuple[float, float, float, float]]:
+    """The zooms' rectangles on the page: x, y, width, height."""
+    found = []
+    for element, (*_, e, f) in _placed(svg):
+        if (
+            element.get("fill") == "none"
+            and element.get("stroke") == "#3c3c3c"
+            and element.get("stroke-width") == "0.7"
+        ):
+            h, w = (float(v) for v in re.match(r"M 0 0v ([\d.]+)h ([\d.]+)v", element.get("d")).groups())
+            found.append((e, f, w, h))
+    return found
 
 
 def _height(svg: str) -> float:
@@ -52,12 +67,13 @@ def _seen(marks: list[tuple[float, float, float]]) -> bool:
 def test_every_mark_seen_a_volcano_beside_the_towns_on_it():
     """Italy with Vesuvius, Naples and Pompeii (a lesson's): Vesuvius's ▲ was under Naples's and
     Pompeii's dots, its name alone showing. The three in a zoom inset, apart; every mark of the
-    map drawn once, none's centre within another; their names apart, letters and all."""
+    map drawn once (Naples, its main place, in its rectangle on the map too), none's centre within
+    another; their names apart, letters and all, the inset's letter « A » among them."""
     svg = compile_svg(ITALY.format(""))
     marks = _marks(svg)
-    assert len(marks) == 5 and _seen(marks)
+    assert len(marks) == 6 and _seen(marks)
     assert _zooms(svg) == 1 and _insets(svg) == 1
-    assert len(_labels(svg)) == 5 and _apart(_letters(svg))
+    assert len(_labels(svg)) == 7 and _apart(_letters(svg))
 
 
 def test_a_zoom_inset_says_what_it_shows():
@@ -65,10 +81,37 @@ def test_a_zoom_inset_says_what_it_shows():
     language, one whose name is none of theirs (Naples's province is « Naples »: « Campanie »;
     Paris's four in « Île-de-France », over four départements); none holding them all (Brazzaville
     and Kinshasa, two countries), its most populated town's name."""
-    assert _written(compile_svg(ITALY.format("")), "Campanie")
-    assert _written(compile_svg(ITALY.replace('lang: "fr"', 'lang: "en"').format("")), "Campania")
-    assert _written(compile_svg(HUBS.format("", "")), "Île-de-France")
-    assert _written(compile_svg('#map(countries: ("COD", "COG"), cities: ("Brazzaville", "Kinshasa"))'), "Kinshasa")
+    assert _written(compile_svg(ITALY.format("")), "A · Campanie")
+    assert _written(compile_svg(ITALY.replace('lang: "fr"', 'lang: "en"').format("")), "A · Campania")
+    assert _written(compile_svg(HUBS.format("", "")), "A · Île-de-France")
+    congo = compile_svg('#map(countries: ("COD", "COG"), cities: ("Brazzaville", "Kinshasa"))')
+    assert _written(congo, "A · Kinshasa")
+
+
+def test_a_zoom_linked_to_its_rectangle_by_a_letter_its_frame_in_its_proportions():
+    """The inset's letter beside its rectangle on the map too (bold, placed as a name), its
+    rectangle the inset's extent in its proportions (Naples's, too small to see, grown whole),
+    one ink for both; the main place's dot kept in it (Paris never gone from France's map, Naples
+    from Italy's), the others in the inset alone; how much it enlarges in its corner (×N)."""
+    letter = re.findall(r'#(g[0-9A-F]+)"', compile_svg('#text(8pt, weight: "bold", "A")'))[0]
+    drawn = lambda svg: len(re.findall(rf'<use xlink:href="#{letter}"(?![^>]*stroke=)', svg))  # noqa: E731
+    for body in (HUBS.format("", "{}"), ITALY):
+        svg, flat = compile_svg(body.format("")), compile_svg(body.format(", zoom: false"))
+        # (its letter beside the rectangle, 8pt: one « A » more; the title's, test_a_zoom_inset_says_what_it_shows)
+        assert drawn(svg) == drawn(flat) + 1
+        ((x, y, w, h),) = _frames(svg)
+        water = re.findall(r'fill="#e8f1f8"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg)
+        ih, iw = (float(v) for v in water[1])
+        assert w / h == pytest.approx(iw / ih, rel=0.01)
+        assert len([1 for mx, my, _ in _marks(svg) if x < mx < x + w and y < my < y + h]) == 1
+        assert _written(svg, "×", "7pt, fill: luma(90)") and not _written(flat, "×", "7pt, fill: luma(90)")
+
+
+def test_a_zoom_inset_has_its_own_scale_bar():
+    """`scale: true`: a scale bar under the map, and one in the inset, in its own kilometres."""
+    bars = lambda svg: len(re.findall(r'<path fill="#000000"[^>]*stroke="#000000"', svg))  # noqa: E731
+    assert bars(compile_svg(HUBS.format("", ", scale: true"))) == 2
+    assert bars(compile_svg(HUBS.format("", ", scale: true, zoom: false"))) == 1
 
 
 def test_a_zoom_inset_draws_what_orients_a_reader():
@@ -88,7 +131,11 @@ def test_a_zoom_inset_in_a_corner_that_hides_nothing():
     svg = compile_svg(japan.format(""))
     assert _zooms(svg) == 1 and _height(svg) == _height(compile_svg(japan.format(", zoom: false")))
     assert _seen(_marks(svg)) and _apart(_letters(svg))
-    assert _height(compile_svg(ITALY.format(""))) > _height(compile_svg(ITALY.format(", zoom: false")))
+    # (two thin lines from its rectangle to it, in a corner only)
+    leads = lambda svg: len(re.findall(r'stroke="#3c3c3c" stroke-width="0.4"', svg))  # noqa: E731
+    italy = compile_svg(ITALY.format(""))
+    assert leads(svg) == 2 and leads(italy) == 0
+    assert _height(italy) > _height(compile_svg(ITALY.format(", zoom: false")))
 
 
 def test_crowded_places_in_a_zoom_inset_beside_the_far_lands():
@@ -99,8 +146,8 @@ def test_crowded_places_in_a_zoom_inset_beside_the_far_lands():
     svg = compile_svg(HUBS.format(', "Kourou"', ""))
     assert _zooms(svg) == 1 and _insets(svg) == 2
     marks = _marks(svg)
-    assert len(marks) == 9 and _seen(marks)
-    assert len(_labels(svg)) == 9 and _apart(_letters(svg))
+    assert len(marks) == 10 and _seen(marks)  # (Paris on the map and in the inset)
+    assert len(_labels(svg)) == 11 and _apart(_letters(svg))  # (and the letter)
     without = compile_svg(HUBS.format(', "Kourou"', ", zoom: false"))
     assert _zooms(without) == 0 and _insets(without) == 1
     assert _height(svg) == pytest.approx(_height(without), abs=8)
@@ -129,11 +176,11 @@ def test_a_zoom_asked_on_places_named():
     asked = compile_svg(PLAIN.format(', zoom: "Paris"'))
     plain = compile_svg(PLAIN.format(""))
     assert _zooms(asked) == 1 and _insets(asked) == 1 and _height(asked) > _height(plain)
-    assert len(_labels(asked)) == len(_labels(plain)) == 4
+    assert len(_labels(asked)) == len(_labels(plain)) + 2 == 6  # (Paris in both, the letter)
     two = '#map(countries: "France", cities: ("Versailles", "Chartres", "Lyon"){})'
     assert _zooms(compile_svg(two.format(""))) == 0
     asked = compile_svg(two.format(', zoom: ("Versailles", "Chartres")'))
-    assert _zooms(asked) == 1 and len(_marks(asked)) == 3
+    assert _zooms(asked) == 1 and len(_marks(asked)) == 4  # (the main one in both)
 
 
 def test_a_points_icon_zoomed_stays_in_the_legend():
@@ -146,8 +193,9 @@ def test_a_points_icon_zoomed_stays_in_the_legend():
     )
     zoomed, flat = compile_svg(body.format("")), compile_svg(body.format(", zoom: false"))
     assert _zooms(zoomed) == 1 and _zooms(flat) == 0
-    # (three icons on the map, its inset's or its own, two in the legend: the cathedral's too)
-    assert zoomed.count("<image") == flat.count("<image") == 5
+    # (three icons on the map, its inset's or its own, the main one's in both, two in the
+    # legend: the cathedral's too)
+    assert zoomed.count("<image") == flat.count("<image") + 1 == 6
 
 
 @pytest.mark.parametrize(

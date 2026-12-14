@@ -103,7 +103,7 @@ that hold the rest, each importing only those before it:
 | `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `map-projection`, `map-clip`, `map-page`, `map-outlines` |
 | `labels.typ` | the names: the marks' sizes, `haloed`, `zoom-areas`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names` |
 | `draw.typ` | the shapes: `map-styles`, `draw-land` … `draw-marks` |
-| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `add-scale`, `add-legend` |
+| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
    memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
@@ -162,9 +162,12 @@ that hold the rest, each importing only those before it:
    group (two at most, the most crowded first, ten places each at most) gets an inset of its
    own, four times the map's scale or more, its marks four times that distance apart, as far as
    its frame holds them all (twice the map's scale at least, else none): its marks, and any
-   other in its frame, leave the map for it, their area a rectangle there (a group too wide for
-   its two nearest to be told apart leaves its farthest to the map). Each is titled by the
-   smallest region holding its places (else its largest town). The inset is a map of its own
+   other in its frame, leave the map for it but its main place (its most populated town), their
+   area a rectangle there of the inset's extent and proportions, a letter beside it placed as a
+   name (a group too wide for its two nearest to be told apart leaves its farthest to the map).
+   Each is titled by its letter and the smallest region holding its places (else its largest
+   town), how much it enlarges (×N) in its corner, a scale bar with `scale: true`; in a corner,
+   two thin lines lead to it from its rectangle (`zoom-leads`). The inset is a map of its own
    (`one-map` given that frame and those places), its other places drawn, their names left to
    the map, no legend, its regions' borders and the atlas's rivers under its places
    (`draw-context`); placed in a corner of the map that hides nothing it is about

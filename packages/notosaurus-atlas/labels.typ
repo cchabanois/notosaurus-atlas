@@ -42,6 +42,9 @@
 // the map; zoom-icons: the icons drawn of the towns zoomed, for the map's legend)
 #let zoom-most = 2
 
+// (a zoom's rectangle on the map and its inset's frame: one stroke, the one read as the other)
+#let zoom-ink = 0.7pt + luma(60)
+
 #let zoom-places = 10
 
 #let zoom-areas(m, zoom, inset-size) = {
@@ -104,14 +107,13 @@
   }
   let zooms = ()
   let taken = ()
-  // A group's own projection, as a map framed on it (equirectangular around its middle
-  // latitude), and how much it may enlarge: `tight`, its marks each their reach from the
+  // A group's projection, the map's enlarged (its longitudes shortened as the map's: its
+  // rectangle there in the inset's very proportions), and how much it may enlarge: `tight`, its marks each their reach from the
   // nearest; `fits`, its marks within the inset's middle two thirds (each its name around it);
   // `pair`, its two nearest by their reach
   let fitted(g) = {
     let q = g.map(i => marks.at(i))
-    let ys = q.map(p => p.xy.at(1))
-    let k = calc.cos((calc.min(..ys) + calc.max(..ys)) / 2 / m.s * 1deg)
+    let k = m.k
     let flat = q.map(p => (p.xy.at(0) * k, p.xy.at(1)))
     let (x0, x1) = (calc.min(..flat.map(p => p.at(0))), calc.max(..flat.map(p => p.at(0))))
     let (y0, y1) = (calc.min(..flat.map(p => p.at(1))), calc.max(..flat.map(p => p.at(1))))
@@ -154,13 +156,22 @@
     }))
     taken += held
     let held = held.map(i => marks.at(i))
-    zooms.push((frame: frame, k: k, cx: cx, cy: cy, w: w, h: h,
+    // (its main place, kept on the map too, in its rectangle: its most populated town, else its
+    // first peak; Paris never gone from a map of France)
+    let size(p) = if "town" in p { towns.at(p.town).city.at("p", default: 0) } else { -1 }
+    let main = held.sorted(key: p => -size(p)).first()
+    zooms.push((frame: frame, k: k, cx: cx, cy: cy, w: w, h: h, times: calc.max(1, calc.round(u / unit)),
+      letter: "ABCDEFGHIJ".at(zooms.len()), main: main,
       towns: held.filter(p => "town" in p).map(p => p.town).sorted(),
       peaks: held.filter(p => "land" in p).map(p => p.land).sorted()))
   }
   if zooms.len() == 0 { return none-zoomed + (left-out: m.left-out + left) }
-  let zoomed-towns = zooms.map(z => z.towns).join()
-  let zoomed-lands = zooms.map(z => z.peaks).join()
+  // (a main place that would crowd a mark the map keeps, its group's farthest left there
+  // (Santiago beside Valparaíso): the rectangle alone)
+  let left-marks = range(marks.len()).filter(i => i not in taken).map(i => marks.at(i))
+  let zooms = zooms.map(z => if left-marks.all(q => apart(q, z.main) >= reach(q, z.main)) { z } else { z + (main: (:)) })
+  let zoomed-towns = zooms.map(z => z.towns.filter(i => z.main.at("town", default: none) != i)).join()
+  let zoomed-lands = zooms.map(z => z.peaks.filter(j => z.main.at("land", default: none) != j)).join()
   let kept = range(towns.len()).filter(i => i not in zoomed-towns)
   // Each zoom's title: the smallest region holding all its places, a first-level division (a
   // département, a province) whose name is none of theirs (Naples's province is « Naples »:
@@ -193,10 +204,12 @@
     town-icons: z.towns.map(i => town-icons.at(i, default: none)), peaks: z.peaks.map(j => lands.at(j).name),
     homes: homes))
   (zooms: zooms,
-    // (a rectangle 8pt wide at least: seen around a dot beside it)
+    // (the inset's extent, its proportions; too small to see (Naples's on Italy's map), grown
+    // whole to 6pt across its narrower side: seen around the dot in it)
     zoom-frames: zooms.map(z => {
       let ((ax, ay), (zx, zy)) = (page((z.frame.at(0), z.frame.at(3))), page((z.frame.at(2), z.frame.at(1))))
-      let (w, h) = (calc.max(zx - ax, 8pt), calc.max(zy - ay, 8pt))
+      let grow = calc.max(1, 6pt / calc.min(zx - ax, zy - ay))
+      let (w, h) = ((zx - ax) * grow, (zy - ay) * grow)
       ((ax + zx - w) / 2, (ay + zy - h) / 2, w, h)
     }),
     zoom-icons: zoomed-towns.filter(i => { let g = glyph(i); g != none and measure(g).width > 0pt }).map(i => town-icons.at(i)),
@@ -586,8 +599,12 @@
   for (i, q) in marks.enumerate().filter(((i, _)) => drawable.at(i)) {
     strokes.push((q.at(0) - icon-size / 2, q.at(1) - icon-size / 2, icon-size, icon-size))
   }
-  // (a zoom inset's area on the map: no name on its rectangle)
-  strokes += m.at("zoom-frames", default: ())
+  // (a zoom inset's area on the map: no name across its rectangle's sides; its main place's
+  // name beside its dot within it as ever)
+  for (x, y, w, h) in m.at("zoom-frames", default: ()) {
+    strokes += ((x - 1pt, y - 1pt, w + 2pt, 2pt), (x - 1pt, y + h - 1pt, w + 2pt, 2pt),
+      (x - 1pt, y - 1pt, 2pt, h + 2pt), (x + w - 1pt, y - 1pt, 2pt, h + 2pt))
+  }
   let traced-at = traced.map(l => shape-page(curved(l.at, closed: false)))
   for (l, pts) in traced.zip(traced-at) {
     let r = line-styles.at(l.style).thickness / 2 + 1pt
@@ -679,7 +696,7 @@
       let own((ax, ay)) = {
         let r = reach((ax, ay), (x, y))
         // (the dots nearer than its own place: within r of it)
-        let near-dots = near-in(mark-grid, (ax - r, ay - r, lw + 2 * r, lh + 2 * r)).filter(m => not (want.dot and m == i))
+        let near-dots = near-in(mark-grid, (ax - r, ay - r, lw + 2 * r, lh + 2 * r)).filter(m => not (want.dot and m == i and "zoom" not in want))
         (near-dots.map(m => marks.at(m)) + others-at).all(q => reach((ax, ay), q) > r)
       }
       let clear(j) = {
@@ -689,7 +706,7 @@
             and near-in(taken-grid, (ax - room, ay - room - above, lw + 2 * room, lh + above + below + 2 * room)).all(m => apart-name((ax, ay), taken.at(m)))
             and near-in(mark-grid, (ax, ay, lw, lh)).all(m => {
               let (mx, my) = marks.at(m)
-              (want.dot and m == i) or mx + dot <= ax or ax + lw <= mx - dot or my + dot <= ay or ay + lh <= my - dot
+              (want.dot and m == i and "zoom" not in want) or mx + dot <= ax or ax + lw <= mx - dot or my + dot <= ay or ay + lh <= my - dot
             })
             and near-in(stroke-grid, (ax, ay, lw, lh)).all(m => apart((ax, ay), strokes.at(m)))
             and rings-at.all(((qx, qy)) => (qx == x and qy == y) or qx + ring-size <= ax or ax + lw <= qx - ring-size

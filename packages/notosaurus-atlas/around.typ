@@ -174,6 +174,18 @@
   used
 }
 
+// Two thin lines from a zoom's rectangle on the map to its inset in a corner of it: between
+// their corners of one side (top left to top left…), the two crossing neither (their outer
+// sides), those over the fewest names first
+#let zoom-leads(frame, inset, placed) = {
+  let corners((x, y, w, h)) = ((x, y), (x + w, y), (x, y + h), (x + w, y + h))
+  let inside((qx, qy), (x, y, w, h)) = qx > x + 0.5pt and qx < x + w - 0.5pt and qy > y + 0.5pt and qy < y + h - 0.5pt
+  let along((a, b)) = range(1, 20).map(t => (a.at(0) + (b.at(0) - a.at(0)) * t / 20, a.at(1) + (b.at(1) - a.at(1)) * t / 20))
+  let outer = corners(frame).zip(corners(inset)).filter(p => along(p).all(q => not inside(q, frame) and not inside(q, inset)))
+  let names = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), w, h))
+  outer.sorted(key: p => along(p).filter(q => names.any(n => inside(q, n))).len()).slice(0, calc.min(2, outer.len()))
+}
+
 // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
 // width, true along the meridians and at the frame's middle latitude (none on a map taller
 // than 80° of latitude, the world's: no one scale holds there)

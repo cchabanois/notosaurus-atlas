@@ -400,7 +400,7 @@
   let (bubbles, rings-at, peaks-at, marks, drawable, glyphs, ticks, placed, ..) = m
   // Each zoom inset's area: a rectangle
   for (x, y, w, h) in m.at("zoom-frames", default: ()) {
-    place(dx: x, dy: y, rect(width: w, height: h, stroke: 0.8pt + luma(60)))
+    place(dx: x, dy: y, rect(width: w, height: h, stroke: zoom-ink))
   }
   // Proportional circles, the largest under
   for b in bubbles.sorted(key: b => -b.r / 1pt) {

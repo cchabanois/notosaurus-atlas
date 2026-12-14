@@ -118,6 +118,10 @@
   m += flow-labels(m)
   m += passed-labels(m, cities, waters, reliefs)
   m += (wanted: country-labels(m, countries-to-name(m, m.countries-kept, names)))
+  // (each zoom's letter beside its rectangle, placed as a name, always written: A, B…, its
+  // inset's title the same letter)
+  m += (wanted: m.wanted + m.zooms.zip(m.zoom-frames).map(((z, (x, y, w, h))) => (at: (x + w / 2, y + h / 2),
+    dot: true, zoom: true, crowd: true, mark: calc.max(w, h) / 2, body: text(8pt, weight: "bold", z.letter))))
   m += place-names(m, labels)
   // The shapes, from the back to the front
   m += map-styles(m, hatch)
@@ -135,19 +139,37 @@
     draw-flows(m)
     draw-marks(m)
   })
-  // Its zoom insets, each framed, titled, its places named in it alone: in the map's corners
-  // when they hide nothing of it (zoom-corners), else under it, after the far lands' insets
-  let zoom-insets = m.zooms.map(z => block(stroke: 0.5pt + luma(110), fill: white, inset: 2pt, breakable: false, stack(spacing: 2pt,
-    if z.title != none { text(7.5pt, weight: "bold", z.title) },
-    one-map(countries: countries, regions: regions, rivers: rivers, reliefs: reliefs, waters: waters, groups: groups,
+  // Its zoom insets, each framed as its rectangle on the map, titled by its letter and its place
+  // (« A · Île-de-France »), how much it enlarges in its corner (×4: no word, any language; a
+  // scale bar too when the map has one, in its own kilometres), its places named in it alone: in
+  // the map's corners when they hide nothing of it (zoom-corners), two thin lines from its
+  // rectangle to it, else under it, after the far lands' insets
+  let zoom-insets = m.zooms.map(z => {
+    let inner = one-map(countries: countries, regions: regions, rivers: rivers, reliefs: reliefs, waters: waters, groups: groups,
       zones: zones, lines: lines, year: year, labels: labels, names: false, icon: icon, borders: borders, lang: lang,
       silent: (countries: countries, cities: silent.at("cities", default: ()), regions: regions, rivers: rivers,
         reliefs: reliefs.filter(n => n not in z.peaks), waters: waters),
-      numbers: numbers, hatch: hatch, shades: shades, detail: detail, lenient: lenient, tell: false,
-      zoomed: z, legend: false, width: zoom-sized.at(0), height: zoom-sized.at(1)))))
+      numbers: numbers, hatch: hatch, shades: shades, detail: detail, lenient: lenient, tell: false, scale: scale,
+      zoomed: z, legend: false, width: zoom-sized.at(0), height: zoom-sized.at(1))
+    let title = text(7.5pt, weight: "bold", z.letter + if z.title != none { " · " + z.title })
+    let times = text(7pt, fill: luma(90), "×" + str(z.times))
+    // (its title on one line: the inset as wide as it, when its map is narrower)
+    let wide = calc.max(measure(inner).width, measure(title).width + 4pt + measure(times).width)
+    block(stroke: zoom-ink, fill: white, inset: 2pt, breakable: false, stack(spacing: 2pt,
+      box(width: wide, grid(columns: (1fr, auto), column-gutter: 4pt, title, times)), inner))
+  })
   let corners = if locator or zoom-insets.len() == 0 { none } else { zoom-corners(m, zoom-insets.map(measure)) }
   let drawn = if corners == none { drawn } else {
-    box(width: m.bw, height: m.bh, { place(top, drawn); for (b, (x, y)) in zoom-insets.zip(corners) { place(top, dx: x, dy: y, b) } })
+    box(width: m.bw, height: m.bh, {
+      place(top, drawn)
+      for (b, (x, y), frame) in zoom-insets.zip(corners, m.zoom-frames) {
+        let size = measure(b)
+        for (a, c) in zoom-leads(frame, (x, y, size.width, size.height), m.placed) {
+          place(line(start: a, end: c, stroke: 0.4pt + luma(60)))
+        }
+        place(top, dx: x, dy: y, b)
+      }
+    })
   }
   let under = if corners == none { zoom-insets } else { () }
   // Around the map: the locator, the scale, the legend

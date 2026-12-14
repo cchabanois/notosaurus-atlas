@@ -758,15 +758,23 @@ a year or a pole is always one map.
 == Zoom insets <zoom>
 
 Places whose marks would cover one another at the map's scale (Paris, La Défense and Rungis on a
-map of France; Naples, Pompeii and Vesuvius on Italy's) are enlarged in an inset: their area is a
-rectangle on the map (8 pt wide at least), and their dots, icons and ▲ are drawn in the inset
-alone, each named there, where they are apart. The inset lies in a corner of the map when one
-hides nothing it is about (no name, no mark, no region or group asked, none of the countries
-shown's land: the sea, the land around), else under the map, beside the far lands' insets. Its
-title says what it shows, as a far land's: the smallest region holding all its places, in the
-map's language, one whose name is none of theirs (the province of Naples is « Naples »:
-Campania), else the region grouping them (Île-de-France); when no region holds them all
-(Brazzaville and Kinshasa, two countries), its most populated town's name. Its ground orients a
+map of France; Naples, Pompeii and Vesuvius on Italy's) are enlarged in an inset. Its area is a
+rectangle on the map, the inset's very extent in its proportions (one too small to see grown
+whole, 6 pt across its narrower side at least), drawn in the inset's frame's own stroke, a letter
+beside it, A, then B, placed as a name. The main place (its most populated town, else its first
+peak) keeps its dot and its name on the map, in the rectangle: Paris never leaves a map of France
+(unless it would crowd a mark the map keeps); the other places are drawn in the inset alone,
+each named there, where they are apart. The inset lies in a corner of the map when one hides
+nothing it is about (no name, no mark, no region or group asked, none of the countries shown's
+land: the sea, the land around), two thin lines then leading from the rectangle's corners to
+its own, else under the map, beside the far lands' insets. Its title says what it shows, after
+its letter, as a far land's: « A · Île-de-France », the smallest region holding all its places,
+in the map's language, one whose name is none of theirs (the province of Naples is « Naples »:
+Campania), else the region grouping them; when no region holds them all (Brazzaville and
+Kinshasa, two countries), its most populated town's name. In its other corner, how much it
+enlarges, « ×11 »: a sign every language reads, where a word would be one language's; with
+`scale: true`, a scale bar under it too, in its own kilometres. It is drawn in the map's own
+projection, enlarged. Its ground orients a
 reader at its scale, thin and light, under its places: the borders of its countries' regions,
 the atlas's rivers that cross it (the Seine and the Marne at Paris), the coasts. Two marks are too close when their centers are nearer
 than their sizes and the gap a name keeps from its dot. The inset enlarges them four times or
