@@ -2,10 +2,10 @@
 school map's few hundred points, written with their source (a "source" member, GeoJSON's
 foreign members). Run again to refresh them; the manual draws them, the tests compile it.
 
-- docs/parcs-nationaux.geojson: metropolitan France's eight national parks, each its heart on
+- docs/national-parks.geojson: metropolitan France's eight national parks, each its heart on
   land and its area of adhesion joined, as Parcs nationaux de France publishes their outlines;
-  property "parc", its name without "Parc national de". Licence Ouverte 2.0.
-- docs/epci-bretagne.geojson: Brittany's intercommunalities (EPCI: those of its region, 53,
+  property "name", without "Parc national de". Licence Ouverte 2.0.
+- docs/brittany-intercommunalities.geojson: Brittany's intercommunalities (EPCI: those of its region, 53,
   one crossing into another region whole), Etalab's 2024 outlines (IGN's ADMIN EXPRESS), their
   density in inhabitants per km² (property "density"), their municipal population (INSEE) over
   their area, as geo.api.gouv.fr serves them the day it is run (the file's "source"). Areas the
@@ -93,13 +93,13 @@ def parcs(answer: bytes) -> None:
     features = [
         {
             "type": "Feature",
-            "properties": {"parc": name},
+            "properties": {"name": name},
             "geometry": rounded(mapping(solid(unary_union(ps).simplify(TOLERANCE / 2, preserve_topology=True)))),
         }
         for name, ps in sorted(parts.items())
     ]
     write(
-        "parcs-nationaux.geojson",
+        "national-parks.geojson",
         features,
         "Metropolitan France's national parks, each its heart on land and its area of adhesion: Parcs "
         "nationaux de France, « Contours des 11 Parcs nationaux de France », https://www.data.gouv.fr/"
@@ -122,14 +122,14 @@ def epcis(outlines: bytes, figures: bytes) -> None:
                 "type": "Feature",
                 "properties": {
                     "code": e["code"],
-                    "nom": e["nom"],
+                    "name": e["nom"],
                     "density": round(e["population"] / (e["surface"] / 100)),
                 },
                 "geometry": rounded(mapping(geometry)),
             }
         )
     write(
-        "epci-bretagne.geojson",
+        "brittany-intercommunalities.geojson",
         sorted(features, key=lambda f: f["properties"]["code"]),
         "Brittany's intercommunalities (EPCI). Outlines: Etalab, contours administratifs 2024 (IGN "
         "ADMIN EXPRESS), simplified to 1,000 m. Density: their municipal population (INSEE) over "

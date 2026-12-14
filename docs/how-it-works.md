@@ -98,7 +98,7 @@ that hold the rest, each importing only those before it:
 | `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
 | `find.typ` | places by their names: `find-city`, `find-country`, `region-of`, `find-region`, `find-in`, `find-place`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
-| `read.typ` | the map's parameters read: colours, `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
+| `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
 | `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
 | `labels.typ` | the names: the marks' sizes, `haloed`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
 | `draw.typ` | the shapes: `map-styles`, `draw-land` … `draw-marks` |
@@ -129,15 +129,22 @@ that hold the rest, each importing only those before it:
      with its word for lake too (`"lac Tchad"`, `"lago di Garda"`: the build's `lake_keys`).
    - A name the atlas lacks stops the map with what to do instead: the nearest names, the
      country to add, the right parameter (`what-is`).
-   - In `one-map`: `read-shown`, `read-zones`, `area-colours`, `read-towns` (cities, circles'
-     cities, points), `read-lines`, `find-places` (regions, rivers, reliefs, waters).
+   - A GeoJSON of one's own (`shape:` of a zone, a line, points, the shades) is read as the
+     document gives it (`json(…)`): its features, each its properties and its parts
+     (`geojson-features`), grouped by a property when `key` asks (`geojson-by`: a zone or a
+     shade each value); longitudes and latitudes in WGS 84, a projection's meters or another
+     `crs` refused, said (`geojson-crs`).
+   - In `one-map`: `read-shown` (the shades' classes, their shapes of one's own too),
+     `read-zones`, `area-colours`, `read-towns` (cities, circles' cities, points, a shape's
+     Points), `read-lines`, `find-places` (regions, rivers, reliefs, waters).
 5. **Routes and flows** (`read-moving`: `read-routes`, `read-flows`; their colours
    `route-colours`). A sea route is the shortest way over the sea ways' graph (A\*) from port
    to port through the places asked; a canal only when it is named. A land route goes
    straight from place to place. A flow is a curved arrow from one end to the other, as wide
    as its value.
-6. **The frame.** The boxes of everything asked are joined, a margin added (a tenth, a few
-   degrees at least), the frame never a thin strip; `frame:` imposes its own; with routes, the
+6. **The frame.** The boxes of everything asked are joined, a margin added (a tenth; points
+   and lines alone a few degrees at least, areas grown the less the more they span), the frame
+   never a thin strip; `frame:` imposes its own; with routes, the
    frame grows until the names of the places they pass fit (`frame-boxes`, `asked-frame`,
    `frame-extent`, `names-room`).
 7. **The projection.** Equirectangular around the frame's middle latitude (longitudes
@@ -146,9 +153,9 @@ that hold the rest, each importing only those before it:
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
    page `map-page`, the countries' outlines `map-outlines`).
 8. **The shapes, from the back to the front**: the sea; the land around in grey; the
-   countries asked in white; groups, regions and zones in colour; lakes; reliefs tinted;
+   countries asked in white; groups, regions, the shades' shapes of one's own and zones in colour; lakes; reliefs tinted;
    rivers; routes and flows; proportional circles; points, icons and cities (`draw-land`,
-   `draw-regions`, `draw-zones`, `draw-outlines`, `draw-circles`, `draw-waters`,
+   `draw-regions`, `draw-shaded-shapes`, `draw-zones`, `draw-outlines`, `draw-circles`, `draw-waters`,
    `draw-grid`, `draw-parallels`, `draw-routes`, `draw-flows`, `draw-marks`). Every outline:
    - cut to the frame, a little beyond (what isn't seen isn't drawn);
    - thinned (`thin`): one point for each point-square cell of the page, the same whoever
