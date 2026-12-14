@@ -116,6 +116,18 @@ A country's far lands, each in an inset:
 )
 ```
 
+Places too close to be told apart, enlarged in an inset titled by their region (`zoom: auto`, the
+default), the area a rectangle on the map:
+
+![France with Paris, Roissy, La Défense and Rungis in a zoom inset](examples/france-zoom.png)
+
+```typ
+#map(
+  countries: "France",
+  cities: ("Paris", "Roissy", "La Défense", "Rungis", "Le Havre", "Lyon", "Marseille", "Toulouse"),
+)
+```
+
 Points with icons of the map's own (45 of Maki's), the legend saying what they stand for:
 
 ![France's ports and industrial cities with icons](examples/france-ports-industry.png)
@@ -210,6 +222,7 @@ place is that place alone: `countries: "France"`.
 | `pole` | `"north"` or `"south"` | a map centered on the pole |
 | `labels` | `auto`, `true`, `false`, `"numbers"`, or each kind's `(countries: …, cities: …, regions: …, rivers: …, reliefs: …, waters: …)`, each `auto`, `true`, `false` or `"numbers"` | the names written: `auto` the map's choice (the countries' when two or more are shown), `true` all (the grouped countries' too), `false` none, `"numbers"` a number in place of each name (an exercise's map); one place's, asked among its kind's as `(name: "Po", label: false)` or `label: 2` |
 | `insets` | `true`, `false` | far lands in insets (on a map of countries, cities, regions, rivers, reliefs and waters alone), or where they lie |
+| `zoom` | `auto`, `false`, the names of places the map marks (`"Paris"`, `("Paris", "La Défense")`) | marks too close to be told apart (cities' dots, points' icons, peaks' ▲) enlarged in an inset titled « A · their region » and how much it enlarges (×N), its regions' borders and rivers drawn (a scale bar with `scale`), in a corner of the map that hides nothing of it (two lines leading to it), else under it, their names written there; on the map, their area a rectangle of the inset's proportions lettered A, the main place's dot and name kept in it; ×20 at most, never finer than 1:2,000,000 (towns too close even so: one dot, their names joined, « Valparaíso – Viña del Mar »): `auto` where the map finds them (two insets at most, of 10 places each at most; none with routes, flows or circles, nor centered on a pole), `false` none, names an inset of those places and the marks crowding them |
 | `locator` | `true`, `false` | a small map of where the map lies in a corner (the world or its part around, the map's frame in red), in the corner it hides least; none on a map centered on a pole |
 | `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map taller than 80° of latitude, the world's) |
 | `north` | `true`, `false` | a north arrow under the map, on its right (refused on a map centered on a pole) |
@@ -220,7 +233,7 @@ place is that place alone: `countries: "France"`.
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |
 | `detail` | a length (`1pt`) | the least distance between two points of an outline on the page: `1pt` by default; `2pt` a map lighter, its coasts a little smoother (Notosaurus's figures) |
 | `lang` | `auto`, a language's code, `none` | the labels' language: the document's by default |
-| `lenient` | `false`, `true` | `true`: what would stop the map for a name the atlas lacks (a country, a city, a region, a river, a route's or a flow's place, the frame), a color not among the 10, an unknown key or icon word, left out instead, the rest drawn; each said in the map's metadata, `typst query doc.typ "<notosaurus-atlas-left-out>"` |
+| `lenient` | `false`, `true` | `true`: what would stop the map for a name the atlas lacks (a country, a city, a region, a river, a route's or a flow's place, the frame), a color not among the 10, an unknown key or icon word, a place `zoom` names that the map does not mark, left out instead, the rest drawn; each said in the map's metadata, `typst query doc.typ "<notosaurus-atlas-left-out>"` |
 
 Your own defaults, once: `#let my-map = map.with(lang: "fr", print: "bw")`.
 

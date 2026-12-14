@@ -47,8 +47,9 @@ What the map draws:
   (`print: "bw"`).
 - Places by their codes, the safe way (ISO 3166-1 and 3166-2, Wikidata items, `"Brest, FR"`),
   labels written in the document's language (`lang: auto`), icons of its own (Maki's).
-- Labels placed apart, never cut by the frame; a name the atlas lacks stops the map with the
-  names it has nearest, never a guess.
+- Labels placed apart, never cut by the frame; places too close to be told apart (Paris and La
+  Défense on a map of France) enlarged in a **zoom inset**; a name the atlas lacks stops the map
+  with the names it has nearest, never a guess.
 
 It was made for [Notosaurus](https://github.com/cchabanois/notosaurus), which turns a lesson
 into flashcards: its AI writes a figure's names, this atlas draws the map. It works in any

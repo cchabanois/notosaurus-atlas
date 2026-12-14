@@ -21,7 +21,8 @@ flowchart TD
         R --> FR["Frame"]
         FR --> PJ["Projection"]
         PJ --> D["Shapes, back to front<br/>cut, thinned, the right outline"]
-        D --> N["Names placed<br/>with their halo"]
+        D --> Z["Crowded marks<br/>in zoom insets"]
+        Z --> N["Names placed<br/>with their halo"]
         N --> AR["Legend, locator, grid's labels,<br/>scale, parallels, insets"]
     end
     ARC -. "read when needed" .-> F
@@ -100,9 +101,9 @@ that hold the rest, each importing only those before it:
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
 | `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
 | `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
-| `labels.typ` | the names: the marks' sizes, `haloed`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
+| `labels.typ` | the names: the marks' sizes, `haloed`, `zoom-areas`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
 | `draw.typ` | the shapes: `map-styles`, `draw-land` … `draw-marks` |
-| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `add-grid`, `add-scale`, `add-legend` |
+| `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-grid`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
    memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
@@ -154,7 +155,8 @@ that hold the rest, each importing only those before it:
    page `map-page`, the countries' outlines `map-outlines`).
 8. **The shapes, from the back to the front**: the sea; the land around in grey; the
    countries asked in white; groups, regions, the shades' shapes of one's own and zones in colour; lakes; reliefs tinted;
-   rivers; routes and flows; proportional circles; points, icons and cities (`draw-land`,
+   rivers; routes and flows; the zoom insets' rectangles, proportional circles; icons, peaks,
+   points and cities, the larger under the smaller (`draw-land`,
    `draw-regions`, `draw-shaded-shapes`, `draw-zones`, `draw-outlines`, `draw-circles`, `draw-waters`,
    `draw-grid`, `draw-parallels`, `draw-routes`, `draw-flows`, `draw-marks`). Every outline:
    - cut to the frame, a little beyond (what isn't seen isn't drawn);
@@ -162,20 +164,40 @@ that hold the rest, each importing only those before it:
      draws it, so that two neighbours' common border is drawn on the same points;
    - the right one: the coarse outline on a frame of 120° or more (`COARSE`); the regions'
      outline when the country's regions are drawn; a far land drawn once, on its own outline.
-9. **The names.** Each place offers a few dozen positions (beside a city's dot, on a
+9. **The zoom insets** (`zoom-areas`). Marks too close to be told apart (a dot, a peak's ▲, an
+   icon whose centre is nearer another's than their sizes and a name's gap) are grouped; each
+   group (two at most, the most crowded first, ten places each at most) gets an inset of its
+   own, four times the map's scale or more, its marks four times that distance apart, as far as
+   its frame holds them all (twice the map's scale at least, else none; ×20 at most, never finer
+   than 1:2,000,000, `zoom-times` and `zoom-finest`: towns too close even so are one
+   agglomeration on the map, one dot, their names joined, « Valparaíso – Viña del Mar »): its marks, and any
+   other in its frame, leave the map for it but its main place (its most populated town), their
+   area a rectangle there of the inset's extent and proportions, a letter beside it placed as a
+   name (a group too wide for its two nearest to be told apart leaves its farthest to the map).
+   Each is titled by its letter and the smallest region holding its places (else its largest
+   town), how much it enlarges (×N) in its corner, a scale bar with `scale: true`; in a corner,
+   two thin lines lead to it from its rectangle (`zoom-leads`). The inset is a map of its own
+   (`one-map` given that frame and those places), its other places drawn, their names left to
+   the map, no legend, its regions' borders and the atlas's rivers under its places
+   (`draw-context`); placed in a corner of the map that hides nothing it is about
+   (`zoom-corners`), else under it. `zoom: false` makes none; places named, one of them and
+   those crowding them.
+10. **The names.** Each place offers a few dozen positions (beside a city's dot, on a
    country's land…); the first that touches no other name, dot or stroke is kept, a grid on
    the page comparing a name with its neighbours only. Cities', regions' and the countries
    asked's names are always written; a relief's, a river's or a sea's that would lie over
-   another name is left out. Each name is drawn with a white halo (`haloed`). The names
+   another name is left out, placed after the names always written so that it gives way to them.
+   Each name is drawn with a white halo (`haloed`). The names
    wanted: `town-labels`, `area-labels`, `flow-labels` (after `flow-curves`), `passed-labels`,
    `countries-to-name` and `country-labels`; placed by `place-names`, each name's spots
    `label-tries`.
-10. **Around the map**: the legend under it (groups, zones, routes, flows, lines, icons,
+11. **Around the map**: the legend under it (groups, zones, routes, flows, lines, icons,
     circles: `add-legend`); if asked, a locator map in a corner (`add-locator`, `locator-map`),
     a scale bar (`add-scale`), the parallels; a grid's meridians and parallels (`map-grid`, its
     step; `draw-grid`), its labels outside a frame round the map (`add-grid`, the room
     `grid-room` keeps for them; a polar map's parallels' on it, `grid-labels`); the insets under
-    the main map.
+    the main map, the far lands' then the zooms' (none with a grid of its own; a zoom inset in a
+    corner lies within the grid's frame, its labels outside it), in one grid.
 
 ## 3. After: what comes out
 

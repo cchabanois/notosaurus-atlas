@@ -94,6 +94,12 @@ UNKNOWN = [
         "spaceport",
     ),
     ('#map(countries: ("Espagne",), frame: "Narnia")', '#map(countries: ("Espagne",))', "frame", "Narnia"),
+    (
+        '#map(countries: ("France",), cities: ("Paris", "Lyon"), zoom: "Lille")',
+        '#map(countries: ("France",), cities: ("Paris", "Lyon"))',
+        "zoom",
+        "Lille",
+    ),
 ]
 
 

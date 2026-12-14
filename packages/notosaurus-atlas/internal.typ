@@ -28,11 +28,15 @@
 // function above, what they find handed on in one dictionary (`m`). `lenient`: what the atlas
 // lacks left out, each said in `m.left-out`, the map's metadata <notosaurus-atlas-left-out>
 // (`tell`: always, an empty list too; an inset's, only when it left anything out)
+// `zoom`: its crowded marks in zoom insets (zoom-areas), under it with the far lands' insets
+// `far` (each a function of the insets' width and height drawing one); `zoomed`: a zoom inset's
+// own (its frame and projection, its towns and peaks: zoom-areas'), its other places' names
+// left to the map (`silent`), no legend (`legend`: the map's says it)
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
   lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, grid: false, hatch: false,
-  shades: none, detail: 1pt, lenient: false, tell: true) = context {
+  shades: none, detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true) = context {
   if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
   if north and pole != none {
     panic("a map centered on a pole has no one north (it lies toward the pole, or away from it): north: false")
@@ -62,22 +66,57 @@
   m += read-zones(m, zones)
   m += area-colours(m)
   m += read-towns(m, cities, values, points)
+  // (a zoom inset: the towns the map gave it, found there)
+  if zoomed != none { m += (towns: zoomed.towns, town-icons: zoomed.town-icons) }
   let (traced, left) = read-lines-and-left(lines, lenient: lenient)
   m += (traced: traced, left-out: m.left-out + left)
   m += read-moving(m, routes, flows)
   m += route-colours(m)
   m += find-places(m, rivers, reliefs, waters)
-  // The frame, the projection (a grid's labels around the map: the map within the rest)
+  // (a zoom inset: of the peaks, its own)
+  if zoomed != none { m += (lands: m.lands.filter(l => l.item.c not in ("peak", "volcano") or l.name in zoomed.peaks)) }
+  // The frame, the projection (a grid's labels around the map: the map within the rest; a zoom
+  // inset's: its own, zoom-areas', no grid)
   m += (room: grid-room(grid, lang, pole))
+  // (the insets under it as wide as the map asked, its grid's labels' room too)
+  let outer = width
   let (width, height) = (width - m.room.left - m.room.right, height - m.room.top - m.room.bottom)
-  m += frame-boxes(m, frame)
-  m += frame-extent(m, least)
+  if zoomed == none {
+    m += frame-boxes(m, frame)
+    m += frame-extent(m, least)
+  } else {
+    let (frame, k, cx, cy, w, h, ..) = zoomed
+    m += (boxes: (frame,), framed: true, k: k, cx: cx, cy: cy, w: w, h: h)
+  }
   if m.moving and pole == none and not m.framed { m += names-room(m, width, height) }
   m += map-projection(m, width, height)
   m += map-grid(m, grid)
   m += map-clip(m + (detail: detail))
   m += map-page(m)
   m += map-outlines(m)
+  // Marks too close to be told apart: enlarged in zoom insets (none with routes, flows or
+  // circles, nor centred on a pole: map refuses one asked there), each inset as wide as the
+  // far lands' and half the map at most (it may lie in a corner of it), its height three
+  // quarters of that, two fifths of the map's at most, their number found first
+  let gutter = 4pt
+  // (an inset's width with its frame, and its map's height)
+  let inset-size(n) = {
+    let columns = calc.min(n, 3)
+    let iw = (outer - gutter * (columns - 1)) / calc.max(columns, 2)
+    (iw, calc.min((iw - 4pt) * 0.75, m.bh / 2))
+  }
+  let zoom = if zoomed != none or pole != none or m.moving or values != (:) { false } else { zoom }
+  let zoom-size(n) = {
+    let iw = calc.min(inset-size(n).at(0), m.bw / 2) - 4pt
+    (iw, calc.min(iw * 0.75, m.bh * 0.4))
+  }
+  let zoom-sized = zoom-size(far.len() + 1)
+  let found = zoom-areas(m, zoom, zoom-sized)
+  if found.zooms.len() > 1 {
+    zoom-sized = zoom-size(far.len() + found.zooms.len())
+    found = zoom-areas(m, zoom, zoom-sized)
+  }
+  m += found + (zoomed: zoomed)
   // The names wanted, then placed
   m += town-labels(m)
   m += area-labels(m)
@@ -85,6 +124,10 @@
   m += flow-labels(m)
   m += passed-labels(m, cities, waters, reliefs)
   m += (wanted: country-labels(m, countries-to-name(m, m.countries-kept, names)))
+  // (each zoom's letter beside its rectangle, placed as a name, always written: A, B…, its
+  // inset's title the same letter)
+  m += (wanted: m.wanted + m.zooms.zip(m.zoom-frames).map(((z, (x, y, w, h))) => (at: (x + w / 2, y + h / 2),
+    dot: true, zoom: true, crowd: true, mark: calc.max(w, h) / 2, body: text(8pt, weight: "bold", z.letter))))
   m += place-names(m, labels)
   m += grid-labels(m)
   // The shapes, from the back to the front
@@ -94,6 +137,7 @@
     draw-regions(m)
     draw-shaded-shapes(m)
     draw-zones(m)
+    if zoomed != none { draw-context(m) }
     draw-outlines(m)
     draw-circles(m)
     draw-waters(m)
@@ -103,14 +147,56 @@
     draw-flows(m)
     draw-marks(m)
   })
-  // Around the map: the locator, the grid's labels, the scale, the legend
+  // Its zoom insets, each framed as its rectangle on the map, titled by its letter and its place
+  // (« A · Île-de-France »), how much it enlarges in its corner (×4: no word, any language; a
+  // scale bar too when the map has one, in its own kilometres), its places named in it alone: in
+  // the map's corners when they hide nothing of it (zoom-corners), two thin lines from its
+  // rectangle to it, else under it, after the far lands' insets
+  let zoom-insets = m.zooms.map(z => {
+    let inner = one-map(countries: countries, regions: regions, rivers: rivers, reliefs: reliefs, waters: waters, groups: groups,
+      zones: zones, lines: lines, year: year, labels: labels, names: false, icon: icon, borders: borders, lang: lang,
+      silent: (countries: countries, cities: silent.at("cities", default: ()), regions: regions, rivers: rivers,
+        reliefs: reliefs.filter(n => n not in z.peaks), waters: waters),
+      numbers: numbers, hatch: hatch, shades: shades, detail: detail, lenient: lenient, tell: false, scale: scale,
+      zoomed: z, legend: false, width: zoom-sized.at(0), height: zoom-sized.at(1))
+    let title = text(7.5pt, weight: "bold", z.letter + if z.title != none { " · " + z.title })
+    let times = text(7pt, fill: luma(90), "×" + str(z.times))
+    // (its title on one line: the inset as wide as it, when its map is narrower)
+    let wide = calc.max(measure(inner).width, measure(title).width + 4pt + measure(times).width)
+    block(stroke: zoom-ink, fill: white, inset: 2pt, breakable: false, stack(spacing: 2pt,
+      box(width: wide, std.grid(columns: (1fr, auto), column-gutter: 4pt, title, times)), inner))
+  })
+  let corners = if locator or zoom-insets.len() == 0 { none } else { zoom-corners(m, zoom-insets.map(measure)) }
+  let drawn = if corners == none { drawn } else {
+    box(width: m.bw, height: m.bh, {
+      place(top, drawn)
+      for (b, (x, y), frame) in zoom-insets.zip(corners, m.zoom-frames) {
+        let size = measure(b)
+        for (a, c) in zoom-leads(frame, (x, y, size.width, size.height), m.placed) {
+          place(line(start: a, end: c, stroke: 0.4pt + luma(60)))
+        }
+        place(top, dx: x, dy: y, b)
+      }
+    })
+  }
+  let under = if corners == none { zoom-insets } else { () }
+  // Around the map: the locator, the grid's labels (outside the frame: never under a corner's
+  // inset), the scale, the legend
   let drawn = if not locator or pole != none { drawn } else { add-locator(drawn, m) }
   let drawn = add-grid(drawn, m)
   // (a scale on a map of less than 80° of latitude, or centred on a pole; a north arrow asked)
   let scaled = scale and not (pole == none and m.h > 80 * m.s)
   let drawn = if not scaled and not north { drawn } else { add-scale(drawn, m, scale: scaled, north: north) }
-  let drawn = add-legend(drawn, m)
-  if lenient and (tell or m.left-out.len() > 0) { drawn + [#metadata(m.left-out)<notosaurus-atlas-left-out>] } else { drawn }
+  let drawn = if legend { add-legend(drawn, m) } else { drawn }
+  let drawn = if lenient and (tell or m.left-out.len() > 0) { drawn + [#metadata(m.left-out)<notosaurus-atlas-left-out>] } else { drawn }
+  // Under it, its insets: the far lands' (map's), then the zooms' no corner took
+  let n = far.len() + under.len()
+  if n == 0 { return drawn }
+  let iw = inset-size(n).at(0)
+  let ih = calc.min((iw - 4pt) * 0.75, measure(drawn).height / 2)
+  // (the map in a context of its own, as when map laid the far lands' insets out: their pages
+  // the same to the pixel)
+  stack(spacing: 6pt, context drawn, std.grid(columns: calc.min(n, 3), gutter: gutter, ..far.map(f => f(iw, ih)), ..under))
 }
 
 // American spellings, as Typst itself writes them (color, center), taken for the British ones
@@ -139,7 +225,7 @@
 // degrees around the map; width, height: the most the map takes
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
-  labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
+  labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false) = {
   let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
   let print = if print == "color" { "colour" } else { print }
@@ -158,6 +244,13 @@
     panic("grid is true (meridians and parallels at a step chosen for the map, each labelled in degrees on its edges), a step in degrees, more than 0 and 90 at most (grid: 10), or false, not " + repr(grid))
   }
   if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
+  // (a zoom: auto, the map's choice; false, none; a place's name or several, one asked)
+  if zoom != auto and zoom != false and type(zoom) != str and not (type(zoom) == array and zoom.len() > 0 and zoom.all(z => type(z) == str)) {
+    panic("zoom is auto (marks too close to be told apart enlarged in an inset under the map), false (none) or the places of one, by their names: zoom: (\"Paris\", \"La Défense\"); not " + repr(zoom))
+  }
+  if type(zoom) in (str, array) and (routes.len() + flows.len() > 0 or circles != none or pole != none) {
+    panic("a zoom inset enlarges a map's cities, points and peaks: none on a map with routes, flows or circles, nor centered on a pole (zoom: auto or false)")
+  }
   // Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)
   let circle-form = "circles is (values: (\"Tokyo\": 37.4, \"Delhi\": 32.9), unit: \"million people\"): each city's value, or population(\"Tokyo\", \"Delhi\"), and its unit as the legend writes it"
   let (values, unit) = if circles == none { ((:), none) } else {
@@ -282,7 +375,7 @@
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades,
     detail: detail, lenient: lenient)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
-    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north, grid: grid)
+    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north, grid: grid, zoom: zoom)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
     or values != (:) or frame != none or shades != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
@@ -357,26 +450,21 @@
   let (river-homes, relief-homes, water-homes) = (
     place-homes(rivers, "rivers.cbor", "river"), place-homes(reliefs, "reliefs.cbor", "relief"),
     place-homes(waters, "waters.cbor", "water"))
-  let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
+  // (each inset half the map's width at most, and half its main map's height: one alone, Hawaii
+  // under the United States, was as large as the map, taller than it; laid out by the main
+  // map's one-map, its zoom insets beside them: each a function of its width and height)
+  let far-inset(n) = (iw, ih) => block(stroke: 0.5pt + luma(110), inset: 2pt, breakable: false, stack(spacing: 2pt,
+    context {
+      let lang = if lang == auto { text.lang } else { lang }
+      text(7.5pt, weight: "bold", label-of(n, atlas.countries.at(country-code(n)), if lang in languages { lang }))
+    },
+    one(countries: (n,), cities: cities.zip(homes).filter(((_, h)) => h == n).map(((c, _)) => c),
+      rivers: in-place(rivers, river-homes, n), reliefs: in-place(reliefs, relief-homes, n),
+      waters: in-place(waters, water-homes, n), width: iw - 4pt, height: ih, least: 0.5, tell: false),
+  ))
+  one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
     locator: locator, scale: scale, north: north, grid: grid, rivers: in-place(rivers, river-homes, none),
-    reliefs: in-place(reliefs, relief-homes, none), waters: in-place(waters, water-homes, none))
-  let columns = calc.min(far.len(), 3)
-  let gutter = 4pt
-  // (each inset half the map's width at most, and half its main map's height: one alone, Hawaii
-  // under the United States, was as large as the map, taller than it)
-  let iw = (width - gutter * (columns - 1)) / calc.max(columns, 2)
-  context {
-    let ih = calc.min((iw - 4pt) * 0.75, measure(main).height / 2)
-    let insets = far.map(n => block(stroke: 0.5pt + luma(110), inset: 2pt, breakable: false, stack(spacing: 2pt,
-      context {
-        let lang = if lang == auto { text.lang } else { lang }
-        text(7.5pt, weight: "bold", label-of(n, atlas.countries.at(country-code(n)), if lang in languages { lang }))
-      },
-      one(countries: (n,), cities: cities.zip(homes).filter(((_, h)) => h == n).map(((c, _)) => c),
-        rivers: in-place(rivers, river-homes, n), reliefs: in-place(reliefs, relief-homes, n),
-        waters: in-place(waters, water-homes, n), width: iw - 4pt, height: ih, least: 0.5, tell: false),
-    )))
-    stack(spacing: 6pt, main, std.grid(columns: columns, gutter: gutter, ..insets))
-  }
+    reliefs: in-place(reliefs, relief-homes, none), waters: in-place(waters, water-homes, none),
+    zoom: zoom, far: far.map(far-inset))
 }

@@ -2,6 +2,10 @@
 // the files of places, the atlas itself, a past year's borders (the history package's), the
 // map's own icons. Read by the other files (internal.typ: in what order).
 
+// A degree of latitude in kilometres (the Earth's mean, a meridian's degree): the scale bar's,
+// the zoom insets' finest scale
+#let KM-PER-DEGREE = 111.2
+
 // Every outline is stored by delta (tools/atlas.py's delta: a ring or a line flat, its first
 // point, then each point's difference to the one before): read back once, as its file is read
 // (each function below called again with the same file: Typst's memo, no second reading)

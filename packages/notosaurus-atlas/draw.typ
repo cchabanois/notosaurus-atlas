@@ -168,6 +168,28 @@
   }
 }
 
+// A zoom inset's ground (zoomed, zoom-areas'): what orients a reader at its scale, light, under
+// its places: its countries' first-level divisions' borders, thin and grey, and the atlas's
+// rivers crossing it, thin and pale (those asked drawn over them, as on the map); the coasts are
+// the countries' own outlines
+#let draw-context(m) = {
+  let (zoomed, near-frame, ring, runs, thinned, ..) = m
+  for code in zoomed.homes {
+    for r in regions-file(code).units.filter(r => near-frame(r.b)) {
+      for points in r.r { ring(points, none, 0.4pt + luma(170), b: r.b) }
+    }
+  }
+  for river in places-file("rivers.cbor").filter(r => near-frame(r.b)) {
+    for run in river.l.map(runs).join(default: ()) {
+      let kept = thinned(run)
+      if kept.len() >= 2 {
+        place(curve(stroke: (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round"),
+          curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
+      }
+    }
+  }
+}
+
 // Over the areas: the lines by their points, the regions flows leave from or go to, the
 // countries shown's outlines, the polar circle
 #let draw-outlines(m) = {
@@ -395,13 +417,22 @@
   }
 }
 
-// The proportional circles, the rings, the peaks, the dots and icons, the capes' dots, the names
+// The zoom insets' areas, the proportional circles, the icons, the rings, the peaks, the dots,
+// the capes' dots, the names: the larger marks under the smaller (a dot beside a peak's ▲ or an
+// icon over it, never under it)
 #let draw-marks(m) = {
   let (bubbles, rings-at, peaks-at, marks, drawable, glyphs, ticks, placed, ..) = m
+  // Each zoom inset's area: a rectangle
+  for (x, y, w, h) in m.at("zoom-frames", default: ()) {
+    place(dx: x, dy: y, rect(width: w, height: h, stroke: zoom-ink))
+  }
   // Proportional circles, the largest under
   for b in bubbles.sorted(key: b => -b.r / 1pt) {
     let (x, y) = b.at
     place(dx: x - b.r, dy: y - b.r, circle(radius: b.r, fill: rgb(214, 47, 47, 70), stroke: 0.8pt + rgb("#b52020")))
+  }
+  for (i, (x, y)) in marks.enumerate().filter(((i, _)) => drawable.at(i)) {
+    place(dx: x - icon-size / 2, dy: y - icon-size / 2, glyphs.at(i))
   }
   for (x, y) in rings-at {
     place(dx: x - ring-size, dy: y - ring-size, circle(radius: ring-size, fill: rgb("#b5d2ec"), stroke: 1.2pt + rgb("#1f5a8f")))
@@ -414,14 +445,10 @@
     place(polygon(fill: if p.volcano { rgb("#c8381e") } else { rgb("#6b4a1f") },
       stroke: (paint: white, thickness: 0.6pt, join: "round"), (x - r, y + r * 0.8), (x + r, y + r * 0.8), ..top))
   }
-  for (i, (x, y)) in marks.enumerate() {
-    if drawable.at(i) {
-      place(dx: x - icon-size / 2, dy: y - icon-size / 2, glyphs.at(i))
-    } else {
-      // (an icon not found: the app reads its word in it)
-      if glyphs.at(i) != none { place(dx: x, dy: y, glyphs.at(i)) }
-      place(dx: x - dot, dy: y - dot, circle(radius: dot, fill: rgb("#d62f2f"), stroke: 0.6pt + white))
-    }
+  for (i, (x, y)) in marks.enumerate().filter(((i, _)) => not drawable.at(i)) {
+    // (an icon not found: the app reads its word in it)
+    if glyphs.at(i) != none { place(dx: x, dy: y, glyphs.at(i)) }
+    place(dx: x - dot, dy: y - dot, circle(radius: dot, fill: rgb("#d62f2f"), stroke: 0.6pt + white))
   }
   for (x, y) in ticks {
     place(dx: x - 1.6pt, dy: y - 1.6pt, circle(radius: 1.6pt, fill: luma(50), stroke: 0.5pt + white))

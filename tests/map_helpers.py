@@ -1,5 +1,6 @@
 """What test_map_*.py (and test_history) share: the atlas's folder and what its map function
-finds, and how a test reads a drawn map (its colours, names' boxes, rings, dashed lengths)."""
+finds, and how a test reads a drawn map (its colours, names' boxes and letters, marks, rings,
+dashed lengths)."""
 
 import itertools
 import re
@@ -79,3 +80,127 @@ def _dashed_length(svg: str) -> float:
         for dx, dy in re.findall(r"l ([-\d.]+) ([-\d.]+)", d):
             total += (float(dx) ** 2 + float(dy) ** 2) ** 0.5
     return total
+
+
+def _placed(svg: str) -> list[tuple[object, tuple[float, ...]]]:
+    """Every element of the SVG with its transform on the page (a, b, c, d, e, f: an inset's map
+    is a group within the map's, its names and marks where the page shows them)."""
+    import xml.etree.ElementTree as ET
+
+    def times(m, n):
+        a, b, c, d, e, f = m
+        p, q, r, s, t, u = n
+        return (a * p + c * q, b * p + d * q, a * r + c * s, b * r + d * s, a * t + c * u + e, b * t + d * u + f)
+
+    def own(element):
+        found = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        for kind, args in re.findall(r"(\w+)\(([^)]*)\)", element.get("transform", "")):
+            v = [float(x) for x in args.replace(",", " ").split()]
+            step = (1, 0, 0, 1, v[0], v[1] if len(v) > 1 else 0) if kind == "translate" else tuple(v)
+            found = times(found, step)
+        return found
+
+    out = []
+
+    def walk(element, m):
+        m = times(m, own(element))
+        out.append((element, m))
+        for child in element:
+            walk(child, m)
+
+    walk(ET.fromstring(svg), (1.0, 0.0, 0.0, 1.0, 0.0, 0.0))
+    return out
+
+
+DOT, PEAK, VOLCANO = "#d62f2f", "#6b4a1f", "#c8381e"  # (a city's dot, a peak's ▲, a volcano's: draw-marks')
+
+
+def _marks(svg: str) -> list[tuple[float, float, float]]:
+    """The marks on the page, each its centre and half its size: the cities' dots (a circle at
+    its translation, 2.4 its radius) and the peaks' ▲ (8 wide, from its bottom left corner)."""
+    found = []
+    for element, (_, _, _, _, e, f) in _placed(svg):
+        fill, d = element.get("fill"), element.get("d", "")
+        # (a name's halo is in its colour stroked white too: its glyphs, never a path)
+        if not element.tag.endswith("path") or element.get("stroke") != "#ffffff" or fill not in (DOT, PEAK, VOLCANO):
+            continue
+        if fill == DOT:
+            r = float(re.match(r"M 0 0m 0 ([\d.]+)c", d).group(1))
+            found.append((e + r, f + r, r))
+        else:
+            x, y = (float(v) for v in re.match(r"M 0 0m ([-\d.]+) ([-\d.]+)h", d).groups())
+            found.append((e + x + 4, f + y - 3.2, 4.0))
+    return found
+
+
+def _name_boxes(svg: str) -> list[tuple[float, float, float, float]]:
+    """The names' boxes on the page (`_labels`' in each inset's place too): x, y, width, height."""
+    found = []
+    for element, (_, _, _, _, e, f) in _placed(svg):
+        if element.tag.endswith("path") and element.get("fill") == "#ffffff00":
+            h, w = (float(v) for v in re.match(r"M 0 0v ([\d.]+)h ([\d.]+)v", element.get("d", "")).groups())
+            found.append((e, f, w, h))
+    return found
+
+
+def _path_box(d: str) -> tuple[float, float, float, float] | None:
+    """A path's box (its points and control points), its commands relative or not: x0, y0, x1, y1."""
+    tokens = re.findall(r"[MmLlHhVvCcSsQqTtZz]|-?[\d.]+(?:e-?\d+)?", d)
+    x = y = 0.0
+    xs, ys = [], []
+    command, i = "M", 0
+    sizes = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "z": 0}
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            command, i = tokens[i], i + 1
+            if command in "Zz":
+                continue
+        n = sizes[command.lower()]
+        v = [float(t) for t in tokens[i : i + n]]
+        i += n
+        relative = command.islower()
+        if command.lower() == "h":
+            x = x + v[0] if relative else v[0]
+        elif command.lower() == "v":
+            y = y + v[0] if relative else v[0]
+        else:
+            for px, py in zip(v[0::2], v[1::2], strict=True):
+                xs.append(x + px if relative else px)
+                ys.append(y + py if relative else py)
+            x, y = xs[-1], ys[-1]
+        xs.append(x)
+        ys.append(y)
+    return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+def _letters(svg: str) -> list[tuple[float, float, float, float]]:
+    """Each name's letters on the page, their box as drawn (an accent above its box, a descender
+    below: `_name_boxes`' are from the capitals' top to the baseline): x, y, width, height."""
+    placed = _placed(svg)
+    root = placed[0][0]
+    glyphs = {}
+    for element in root.iter():
+        if element.tag.endswith("symbol"):
+            path = next((p for p in element if p.tag.endswith("path")), None)
+            glyphs[element.get("id")] = _path_box(path.get("d", "")) if path is not None else None
+    transform = {id(element): m for element, m in placed}
+    parent = {id(child): element for element in root.iter() for child in element}
+    link = "{http://www.w3.org/1999/xlink}href"
+    found = []
+    for element, _ in placed:
+        if not (element.tag.endswith("path") and element.get("fill") == "#ffffff00"):
+            continue
+        xs, ys = [], []
+        for use in parent[id(element)].iter():
+            box = glyphs.get((use.get(link) or "").lstrip("#")) if use.tag.endswith("use") else None
+            # (its letters, not their white halo: one stroke wider)
+            if box is None or use.get("stroke"):
+                continue
+            a, b, c, d, e, f = transform[id(use)]
+            dx, dy = float(use.get("x", 0)), float(use.get("y", 0))
+            for gx, gy in ((box[0], box[1]), (box[2], box[3]), (box[0], box[3]), (box[2], box[1])):
+                xs.append(a * (gx + dx) + c * (gy + dy) + e)
+                ys.append(b * (gx + dx) + d * (gy + dy) + f)
+        if xs:
+            found.append((min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)))
+    return found

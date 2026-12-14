@@ -44,9 +44,6 @@
   }).to-dict()
 }
 
-// A degree of latitude in kilometres (the Earth's mean, a meridian's degree)
-#let KM-PER-DEGREE = 111.2
-
 // A locator map: where a map lies, the world or its part around the map's frame (`frame`: its
 // box in the atlas's units, as the map cut it), today's land grey, the frame's rectangle in
 // red (a dot when too small to see), `width` wide. Its extent: six times the frame's, 40° of
@@ -133,6 +130,57 @@
   }
   let (x, y) = corners.sorted(key: cost).first()
   box(width: bw, height: bh, { place(top, drawn); place(top, dx: x, dy: y, small) })
+}
+
+// The zoom insets in the map's corners (`sizes`, each's), when each hides nothing of what it is
+// about: no name, no mark, no zoom's rectangle, no region or group asked, none of the countries
+// shown's land (Sardinia's south under Campania's inset: no), the sea and the land around only
+// (top right, bottom right, top left, bottom left), each its own corner; none when one finds no
+// corner (all under the map)
+#let zoom-corners(m, sizes) = {
+  let (bw, bh, px, py, areas, group-areas, sets, shown, year, placed, marks, zoom-frames, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
+  let pad = 4pt
+  let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
+  let on-page(b) = {
+    let ((ax, ay), (zx, zy)) = ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
+    (calc.min(ax, zx), calc.min(ay, zy), calc.max(ax, zx), calc.max(ay, zy))
+  }
+  let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h))
+  taken += marks.map(((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
+  taken += zoom-frames.map(((x, y, w, h)) => (x, y, x + w, y + h))
+  taken += (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
+  let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
+    .map(ring => ring.map(((x, y)) => (px(x) / 1pt, py(y) / 1pt)))
+  let used = ()
+  for size in sizes {
+    let (w, h) = (size.width, size.height)
+    let corners = ((bw - w - pad, pad), (bw - w - pad, bh - h - pad), (pad, pad), (pad, bh - h - pad)).filter(c => c not in used)
+    let free = corners.filter(((x, y)) => w + 2 * pad <= bw and h + 2 * pad <= bh
+      and taken.all(t => overlap((x - pad, y - pad, x + w + pad, y + h + pad), t) == 0)).map(((x, y)) => {
+      // (a point of their outlines within it, or its middle on their land)
+      let (x0, y0, x1, y1) = ((x - pad) / 1pt, (y - pad) / 1pt, (x + w + pad) / 1pt, (y + h + pad) / 1pt)
+      let edge = lands.any(ring => ring.any(((qx, qy)) => qx >= x0 and qx <= x1 and qy >= y0 and qy <= y1))
+      (x, y, edge or lands.any(ring => on-land(ring, ((x0 + x1) / 2, (y0 + y1) / 2))))
+    }).filter(c => not c.at(2))
+    if free.len() == 0 { return none }
+    let corner = free.first().slice(0, 2)
+    used.push(corner)
+    taken.push((corner.at(0), corner.at(1), corner.at(0) + w, corner.at(1) + h))
+  }
+  used
+}
+
+// Two thin lines from a zoom's rectangle on the map to its inset in a corner of it: between
+// their corners of one side (top left to top left…), the two crossing neither (their outer
+// sides), those over the fewest names first
+#let zoom-leads(frame, inset, placed) = {
+  let corners((x, y, w, h)) = ((x, y), (x + w, y), (x, y + h), (x + w, y + h))
+  let inside((qx, qy), (x, y, w, h)) = qx > x + 0.5pt and qx < x + w - 0.5pt and qy > y + 0.5pt and qy < y + h - 0.5pt
+  let along((a, b)) = range(1, 20).map(t => (a.at(0) + (b.at(0) - a.at(0)) * t / 20, a.at(1) + (b.at(1) - a.at(1)) * t / 20))
+  let outer = corners(frame).zip(corners(inset)).filter(p => along(p).all(q => not inside(q, frame) and not inside(q, inset)))
+  let names = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), w, h))
+  outer.sorted(key: p => along(p).filter(q => names.any(n => inside(q, n))).len()).slice(0, calc.min(2, outer.len()))
 }
 
 // The grid's frame and labels around the map (grid-room's room): a thin black frame, a tick out
@@ -248,8 +296,11 @@
   let named-kinds = kinds.enumerate().filter(((_, k)) => k != none)
   // The icons' legend: each label once, its icon
   let icon-keys = ()
-  for (i, spec) in town-icons.enumerate() {
-    if spec != none and spec.label != none and drawable.at(i, default: false) and icon-keys.all(k => k.label != spec.label) {
+  // (a town's in a zoom inset too: the inset has no legend of its own)
+  let specs = town-icons.enumerate().filter(((i, _)) => drawable.at(i, default: false)).map(((_, spec)) => spec)
+  specs += m.at("zoom-icons", default: ())
+  for spec in specs {
+    if spec != none and spec.label != none and icon-keys.all(k => k.label != spec.label) {
       icon-keys.push((label: spec.label, glyph: draw-icon(spec.word, size: 10pt)))
     }
   }
