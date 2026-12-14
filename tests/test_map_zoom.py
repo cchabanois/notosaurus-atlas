@@ -198,6 +198,27 @@ def test_a_points_icon_zoomed_stays_in_the_legend():
     assert zoomed.count("<image") == flat.count("<image") + 1 == 6
 
 
+CHILE = '#map(countries: "Chile", cities: ("Valparaíso", "Viña del Mar", "Punta Arenas"){})'
+
+
+def test_places_too_close_even_at_the_most_an_inset_enlarges_are_one_agglomeration():
+    """Valparaíso and Viña del Mar on Chile's map: an inset ×120 told them apart, finer than the
+    atlas's data reads (1:10m Natural Earth: its coast off the towns). An inset enlarges ×20 at
+    most, never finer than 1:2,000,000: none here; the two one agglomeration, the most populated's
+    dot, both names written after it, every mark seen. An inset asked of them is refused, said;
+    lenient, left out."""
+    svg = compile_svg(CHILE.format(""))
+    assert _zooms(svg) == 0 and _insets(svg) == 0
+    marks = _marks(svg)
+    assert len(marks) == 2 and _seen(marks)
+    assert _written(svg, "Valparaíso – Viña del Mar", "8pt") and _apart(_letters(svg))
+    with pytest.raises(Refused, match=r"too close to be told apart at ×\d+, the most this atlas's data allows"):
+        compile_svg(CHILE.format(', zoom: ("Valparaíso", "Viña del Mar")'))
+    assert compile_svg(CHILE.format(', zoom: "Valparaíso", lenient: true')) == compile_svg(
+        CHILE.format(", zoom: false, lenient: true")
+    )
+
+
 @pytest.mark.parametrize(
     ("asked", "said"),
     [

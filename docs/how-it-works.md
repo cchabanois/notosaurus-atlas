@@ -161,7 +161,9 @@ that hold the rest, each importing only those before it:
    icon whose centre is nearer another's than their sizes and a name's gap) are grouped; each
    group (two at most, the most crowded first, ten places each at most) gets an inset of its
    own, four times the map's scale or more, its marks four times that distance apart, as far as
-   its frame holds them all (twice the map's scale at least, else none): its marks, and any
+   its frame holds them all (twice the map's scale at least, else none; ×20 at most, never finer
+   than 1:2,000,000, `zoom-times` and `zoom-finest`: towns too close even so are one
+   agglomeration on the map, one dot, their names joined, « Valparaíso – Viña del Mar »): its marks, and any
    other in its frame, leave the map for it but its main place (its most populated town), their
    area a rectangle there of the inset's extent and proportions, a letter beside it placed as a
    name (a group too wide for its two nearest to be told apart leaves its farthest to the map).

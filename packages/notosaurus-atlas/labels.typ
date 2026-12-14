@@ -47,6 +47,17 @@
 
 #let zoom-places = 10
 
+// The most an inset enlarges: `zoom-times` the map's scale, and never finer than 1:`zoom-finest`
+// (the atlas's data is Natural Earth's at 1:10,000,000, read closer, its coasts and rivers turn
+// angular and wrong: Valparaíso's at ×120 off its coast); places too close to be told apart even
+// so are one agglomeration on the map (zoom-areas)
+#let zoom-times = 20
+
+#let zoom-finest = 2000000
+
+// (an agglomeration's names, each after the other, the most populated first)
+#let joined-by = " – "
+
 #let zoom-areas(m, zoom, inset-size) = {
   let (towns, town-icons, lands, draw-icon, page, place-of, unit, bw, bh, ..) = m
   let none-zoomed = (zooms: (), zoom-frames: (), zoom-icons: ())
@@ -72,6 +83,39 @@
   marks = marks.filter(q => q.at.at(0) >= 0pt and q.at.at(0) <= bw and q.at.at(1) >= 0pt and q.at.at(1) <= bh)
   let apart(a, b) = calc.sqrt(calc.pow((a.at.at(0) - b.at.at(0)) / 1pt, 2) + calc.pow((a.at.at(1) - b.at.at(1)) / 1pt, 2)) * 1pt
   let reach(a, b) = a.r + b.r + gap
+  // The most an inset enlarges, its points per atlas unit: `zoom-times` the map's, 1:`zoom-finest`
+  // at most (a degree's kilometres on the page at that scale, a millimetre 72/25.4 points)
+  let most = calc.min(zoom-times * unit, KM-PER-DEGREE * 1000000 / (m.s * zoom-finest) * (72pt / 25.4))
+  // Towns too close to be told apart even so (Valparaíso and Viña del Mar on Chile's map), auto:
+  // one agglomeration, the most populated one's dot, their names joined after it, never an
+  // inset; their dots one over the other, their names off with lines, read as one blob
+  if zoom == auto {
+    let dots = marks.filter(q => "town" in q and q.r == dot and type(q.name) == str)
+    let into = range(dots.len())
+    for i in range(dots.len()) {
+      for j in range(i + 1, dots.len()) {
+        if into.at(i) != into.at(j) and apart(dots.at(i), dots.at(j)) / unit * most < reach(dots.at(i), dots.at(j)) {
+          let (from, to) = (into.at(j), into.at(i))
+          into = into.map(g => if g == from { to } else { g })
+        }
+      }
+    }
+    let size(i) = towns.at(dots.at(i).town).city.at("p", default: 0)
+    let gone = ()
+    for g in into.dedup().map(g => range(dots.len()).filter(i => into.at(i) == g)).filter(g => g.len() > 1) {
+      let g = g.sorted(key: i => -size(i))
+      let main = dots.at(g.first()).town
+      towns.at(main) += (joined: g.map(i => towns.at(dots.at(i).town)))
+      gone += g.slice(1).map(i => dots.at(i).town)
+    }
+    if gone.len() > 0 {
+      let kept = range(towns.len()).filter(i => i not in gone)
+      (towns, town-icons) = (kept.map(i => towns.at(i)), kept.map(i => town-icons.at(i, default: none)))
+      let index = kept.enumerate().map(((n, i)) => (str(i), n)).to-dict()
+      marks = marks.filter(q => "town" not in q or q.town not in gone).map(q => if "town" in q { q + (town: index.at(str(q.town))) } else { q })
+    }
+  }
+  let agglomerated = (towns: towns, town-icons: town-icons)
   // The groups: marks nearer each other than their reach, and those nearer one of them
   let group = range(marks.len())
   for i in range(marks.len()) {
@@ -143,9 +187,18 @@
     let (x0, y0, x1, y1) = f.box
     // Its scale: its marks each four times their reach from the nearest (their names beside
     // them apart too), four times the map's at least, as far as it fits
-    let u = calc.min(fits, calc.max(4 * tight, 4 * unit))
+    let u = calc.min(fits, calc.max(4 * tight, 4 * unit), most)
+    // (a zoom asked whose places even the most it may enlarge can't tell apart: refused; lenient,
+    // left out)
+    if zoom != auto and u < tight {
+      let said = ("the places zoom names are too close to be told apart at ×" + str(calc.round(most / unit))
+        + ", the most this atlas's data allows (Natural Earth's, read no closer than 1:2,000,000): leave zoom out to draw them as one agglomeration")
+      if not m.lenient { panic(said) }
+      left.push(left-out("zoom", (if type(zoom) == str { (zoom,) } else { zoom }).join(", "), said))
+      continue
+    }
     // (an inset no larger than the map, whatever was crowded there: none)
-    if zoom == auto and u < 2 * unit { continue }
+    if zoom == auto and (u < 2 * unit or u < tight) { continue }
     let (w, h) = (iw / u, ih / u)
     let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2)
     let frame = ((cx - w / 2) / k, cy - h / 2, (cx + w / 2) / k, cy + h / 2)
@@ -165,7 +218,7 @@
       towns: held.filter(p => "town" in p).map(p => p.town).sorted(),
       peaks: held.filter(p => "land" in p).map(p => p.land).sorted()))
   }
-  if zooms.len() == 0 { return none-zoomed + (left-out: m.left-out + left) }
+  if zooms.len() == 0 { return none-zoomed + agglomerated + (left-out: m.left-out + left) }
   // (a main place that would crowd a mark the map keeps, its group's farthest left there
   // (Santiago beside Valparaíso): the rectangle alone)
   let left-marks = range(marks.len()).filter(i => i not in taken).map(i => marks.at(i))
@@ -240,12 +293,22 @@
   let drawable = glyphs.map(g => g != none and measure(g).width > 0pt)
   let wanted = ()
   for (i, t) in towns.enumerate() {
-    if t.name == none or quiet("cities", t.name) { continue }
+    if t.name == none or t.at("joined", default: (t,)).all(u => quiet("cities", u.name)) { continue }
     let mark = bubbles.find(b => b.index == i)
     wanted.push((at: marks.at(i), dot: true, mark: if drawable.at(i) { icon-size / 2 + 0.5pt } else if mark == none { dot } else { calc.max(dot, mark.r) },
       marked: number-of("cities", t.name) != none,
-      body: { let n = number-of("cities", t.name); if n != none { numbered(n, "cities") } else {
-        text(8pt, weight: if t.city.cap { "bold" } else { "regular" }, label-of(t.name, t.city, lang)) } }))
+      body: {
+        // (an agglomeration's: each of its towns' after the other, zoom-areas')
+        let one(u) = { let n = number-of("cities", u.name); if n != none { numbered(n, "cities") } else {
+          text(8pt, weight: if u.city.cap { "bold" } else { "regular" }, label-of(u.name, u.city, lang)) } }
+        let parts = t.at("joined", default: (t,)).filter(u => not quiet("cities", u.name)).map(one)
+        let line = parts.join(text(8pt, joined-by))
+        // (one too long for its map, three quarters of its width (an inset's narrow): each name
+        // on a line of its own, after the dash, never cut inside a name)
+        if parts.len() < 2 or measure(line).width <= m.bw * 0.75 { line } else {
+          box({ set par(leading: 0.35em); parts.join(text(8pt, joined-by.trim(at: end)) + linebreak()) })
+        }
+      }))
   }
   (marks: marks, most-valued: most-valued, bubble-r: bubble-r, bubbles: bubbles, glyphs: glyphs,
     drawable: drawable, wanted: wanted)

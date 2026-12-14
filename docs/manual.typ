@@ -779,7 +779,12 @@ reader at its scale, thin and light, under its places: the borders of its countr
 the atlas's rivers that cross it (the Seine and the Marne at Paris), the coasts. Two marks are too close when their centers are nearer
 than their sizes and the gap a name keeps from its dot. The inset enlarges them four times or
 more, each mark there four times that distance from the nearest, as far as its frame holds them
-all (twice at least: an inset no larger than the map is not made); a group too wide for its two
+all (twice at least: an inset no larger than the map is not made), ×20 at most and never finer than
+1:2,000,000: the atlas's data is Natural Earth's at 1:10,000,000, its coasts and rivers angular and
+wrong read closer. Towns too close to be told apart even so (Valparaíso and Viña del Mar on a map
+of Chile) are one agglomeration on the map, never an inset: the most populated one's dot, their
+names after it, « Valparaíso – Viña del Mar » (on two lines where one is too long), each name
+written, no dot over another; a zoom asked of them is refused, saying so (lenient: left out); a group too wide for its two
 nearest to be told apart there leaves its farthest marks on the map, uncrowded once the others
 are in the inset (Santiago beside Valparaíso and Viña del Mar's inset); any other mark within its
 frame is drawn there too, never twice. What else the map
@@ -805,6 +810,8 @@ its height three quarters of that and two fifths of the map's at most.
   width: 7cm,
 )
 ```, beside: false)
+
+#refusal(`#map(countries: "Chile", cities: ("Valparaíso", "Viña del Mar"), zoom: "Valparaíso")`, `the places zoom names are too close to be told apart at ×20, the most this atlas's data allows (Natural Earth's, read no closer than 1:2,000,000): leave zoom out to draw them as one agglomeration`)
 
 #refusal(`#map(countries: "France", cities: ("Paris", "Lyon"), zoom: "Lille")`, `zoom names places the map marks (its cities, points and peaks, as they are asked): "Lille" is none of "Paris" or "Lyon"; or zoom: auto, false`)
 

@@ -44,9 +44,6 @@
   }).to-dict()
 }
 
-// A degree of latitude in kilometres (the Earth's mean, a meridian's degree)
-#let KM-PER-DEGREE = 111.2
-
 // A locator map: where a map lies, the world or its part around the map's frame (`frame`: its
 // box in the atlas's units, as the map cut it), today's land grey, the frame's rectangle in
 // red (a dot when too small to see), `width` wide. Its extent: six times the frame's, 40° of
