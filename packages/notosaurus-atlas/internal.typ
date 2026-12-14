@@ -31,8 +31,8 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, hatch: false, shades: none,
-  detail: 1pt, lenient: false, tell: true) = context {
+  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, grid: false, hatch: false,
+  shades: none, detail: 1pt, lenient: false, tell: true) = context {
   if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
   if north and pole != none {
     panic("a map centered on a pole has no one north (it lies toward the pole, or away from it): north: false")
@@ -67,11 +67,14 @@
   m += read-moving(m, routes, flows)
   m += route-colours(m)
   m += find-places(m, rivers, reliefs, waters)
-  // The frame, the projection
+  // The frame, the projection (a grid's labels around the map: the map within the rest)
+  m += (room: grid-room(grid, lang, pole))
+  let (width, height) = (width - m.room.left - m.room.right, height - m.room.top - m.room.bottom)
   m += frame-boxes(m, frame)
   m += frame-extent(m, least)
   if m.moving and pole == none and not m.framed { m += names-room(m, width, height) }
   m += map-projection(m, width, height)
+  m += map-grid(m, grid)
   m += map-clip(m + (detail: detail))
   m += map-page(m)
   m += map-outlines(m)
@@ -83,6 +86,7 @@
   m += passed-labels(m, cities, waters, reliefs)
   m += (wanted: country-labels(m, countries-to-name(m, m.countries-kept, names)))
   m += place-names(m, labels)
+  m += grid-labels(m)
   // The shapes, from the back to the front
   m += map-styles(m, hatch)
   let drawn = box(width: m.bw, height: m.bh, clip: true, fill: m.water, {
@@ -93,13 +97,15 @@
     draw-outlines(m)
     draw-circles(m)
     draw-waters(m)
+    draw-grid(m, parallels)
     if parallels { draw-parallels(m) }
     draw-routes(m)
     draw-flows(m)
     draw-marks(m)
   })
-  // Around the map: the locator, the scale, the legend
+  // Around the map: the locator, the grid's labels, the scale, the legend
   let drawn = if not locator or pole != none { drawn } else { add-locator(drawn, m) }
+  let drawn = add-grid(drawn, m)
   // (a scale on a map of less than 80° of latitude, or centred on a pole; a north arrow asked)
   let scaled = scale and not (pole == none and m.h > 80 * m.s)
   let drawn = if not scaled and not north { drawn } else { add-scale(drawn, m, scale: scaled, north: north) }
@@ -129,10 +135,11 @@
 // group, one colour each, a legend under the map, all framed; routes: (name, places, by: "sea"
 // or "land"), each its way in its colour with arrows; flows: (from, to, kind, value, label),
 // a curved arrow each, its kind's colour, as wide as its value; routes and flows in the
-// legend, framed; each named when labels; width, height: the most the map takes
+// legend, framed; each named when labels; grid: meridians and parallels at a step, labelled in
+// degrees around the map; width, height: the most the map takes
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
-  labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, print: "color", icon-set: auto,
+  labels: auto, insets: true, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false) = {
   let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
   let print = if print == "color" { "colour" } else { print }
@@ -145,6 +152,10 @@
   }
   if type(lenient) != bool {
     panic("lenient is true (a name or a small option the atlas lacks left out, the rest drawn, each said in the map's metadata <notosaurus-atlas-left-out>) or false (refused, said), not " + repr(lenient))
+  }
+  // (a grid: its step in degrees, or true, chosen for the map)
+  if type(grid) != bool and (type(grid) not in (int, float) or grid <= 0 or grid > 90) {
+    panic("grid is true (meridians and parallels at a step chosen for the map, each labelled in degrees on its edges), a step in degrees, more than 0 and 90 at most (grid: 10), or false, not " + repr(grid))
   }
   if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
   // Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)
@@ -274,7 +285,7 @@
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades,
     detail: detail, lenient: lenient)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
-    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north)
+    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north, grid: grid)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
     or values != (:) or frame != none or shades != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
@@ -351,7 +362,7 @@
     place-homes(waters, "waters.cbor", "water"))
   let main = one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
-    locator: locator, scale: scale, north: north, rivers: in-place(rivers, river-homes, none),
+    locator: locator, scale: scale, north: north, grid: grid, rivers: in-place(rivers, river-homes, none),
     reliefs: in-place(reliefs, relief-homes, none), waters: in-place(waters, water-homes, none))
   let columns = calc.min(far.len(), 3)
   let gutter = 4pt
@@ -369,6 +380,6 @@
         rivers: in-place(rivers, river-homes, n), reliefs: in-place(reliefs, relief-homes, n),
         waters: in-place(waters, water-homes, n), width: iw - 4pt, height: ih, least: 0.5, tell: false),
     )))
-    stack(spacing: 6pt, main, grid(columns: columns, gutter: gutter, ..insets))
+    stack(spacing: 6pt, main, std.grid(columns: columns, gutter: gutter, ..insets))
   }
 }

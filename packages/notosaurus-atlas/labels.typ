@@ -571,3 +571,32 @@
   }
   (placed: placed, traced-at: traced-at)
 }
+
+// A grid's parallels centred on a pole, written on the map (their circles never meet its edges
+// the same way twice): along the one meridian, among every 45°, where their labels hide the
+// fewest names and dots, each on its circle; one that would hide a name or a dot, or another
+// label, left out (grid-labels: each its spot, body, none, size, as `placed`'s; none on another map)
+#let grid-labels(m) = {
+  let (grid, pole, placed, marks, bw, bh, lang, ..) = m
+  if grid == none or pole == none { return (grid-labels: ()) }
+  let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
+    ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
+  let (ox, oy) = ((m.px)(0), (m.py)(0))
+  let bodies = grid.lats.map(p => haloed(grid-label(degrees(p.at, "lat", lang))))
+  let sizes = bodies.map(measure)
+  let along(v) = {
+    let (dx, dy) = (calc.sin(v * 1deg), m.sign * calc.cos(v * 1deg))
+    let (kept, hidden) = ((), 0)
+    for (p, (body, size)) in grid.lats.zip(bodies.zip(sizes)) {
+      let (x, y) = (ox + dx * p.r - size.width / 2, oy + dy * p.r - size.height / 2)
+      let b = (x, y, x + size.width, y + size.height)
+      let clear(o) = o.at(2) < b.at(0) or o.at(0) > b.at(2) or o.at(3) < b.at(1) or o.at(1) > b.at(3)
+      let seen = b.at(0) >= 0pt and b.at(1) >= 0pt and b.at(2) <= bw and b.at(3) <= bh
+      if not seen { continue }
+      if taken.all(clear) and kept.all(k => clear(k.box)) { kept.push((box: b, body: body, size: size)) } else { hidden += 1 }
+    }
+    (hidden, -kept.len(), kept)
+  }
+  let best = range(8).map(i => along(i * 45)).sorted(key: c => (c.at(0), c.at(1))).first()
+  (grid-labels: best.at(2).map(k => ((k.box.at(0), k.box.at(1)), k.body, none, (k.size.width, k.size.height))))
+}
