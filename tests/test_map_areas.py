@@ -694,3 +694,47 @@ def test_ten_colours_purple_and_gray_after_okabe_and_itos():
     )
     assert asked("purple") != asked("pink")
     assert asked("grey") == asked("gray") != asked("purple")
+
+
+def _under_dots(svg: str) -> list[tuple[int, tuple[int, int, int]]]:
+    """Each red dot's height on the page and the colour just under it (its land's), in pixels:
+    the map drawn with no names."""
+    import io
+
+    from atlas_typst import to_png
+    from PIL import Image
+
+    image = Image.open(io.BytesIO(to_png(svg))).convert("RGB")
+    red = {(x, y) for x in range(image.width) for y in range(image.height) if image.getpixel((x, y)) == (214, 47, 47)}
+    dots = []
+    while red:  # (each dot: its red pixels, joined)
+        todo, dot = [red.pop()], []
+        while todo:
+            x, y = todo.pop()
+            dot.append((x, y))
+            near = [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (x + dx, y + dy) in red]
+            red -= set(near)
+            todo += near
+        x = sum(p[0] for p in dot) // len(dot)
+        bottom = max(p[1] for p in dot)
+        dots.append((bottom, image.getpixel((x, bottom + 10))))  # (clear of its white ring)
+    return sorted(dots)
+
+
+@pytest.mark.parametrize(
+    "drawn",
+    [
+        'groups: ((legend: "L", countries: "Lesotho"), (legend: "S", countries: "South Africa"))',
+        'groups: ((legend: "S", countries: "South Africa"), (legend: "L", countries: "Lesotho"))',
+        'countries: "South Africa"',
+    ],
+    ids=["its group first", "its group last", "the country around shown"],
+)
+def test_a_country_lying_in_another_drawn_over_it(drawn):
+    """A country holds no holes (its outer rings alone): Lesotho lies in South Africa's. Drawn
+    the largest first, whatever its kind (a group's, shown white, grey around) or its group's
+    place, it shows over it; it was hidden when South Africa came after (its group last, or
+    South Africa shown white over the grey around)."""
+    svg = compile_svg(f'#map({drawn}, cities: ("Johannesburg", "Maseru"), labels: false, zoom: false)')
+    (_, johannesburg), (_, maseru) = _under_dots(svg)  # (Johannesburg the northern)
+    assert maseru != johannesburg
