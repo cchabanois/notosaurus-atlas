@@ -445,114 +445,6 @@
   if length == 0 { (1, 0, 0) } else { (dx / 1pt / length, dy / 1pt / length, length) }
 }
 
-// The countries shown (a part of the world: its countries), the regions asked that are countries
-// of the atlas, the groups: (countries-kept: the names found, shown-by: each one's codes, shown,
-// as-country, regions: the others, sets: the groups, grouped: their countries, left-out: what a
-// lenient map left out of them)
-#let read-shown(m, countries, regions, groups) = {
-  let (past, year, shades, hatch, lenient, ..) = m
-  let (all, history) = ((m.states)(), (m.borders)())
-  // (a part of the world: its countries, today's)
-  let (kept, shown-by, left) = ((), (), ())
-  for n in countries {
-    let part = if not past and country-code(n) == none { area-codes(n) } else { none }
-    let found = if part == none { country-lookup(n, all: all, year: if past { year }, history: history) }
-    left += left-if-refused(found, "country", n, lenient)
-    if refused(found) { continue }
-    kept.push(n)
-    shown-by.push(if part == none { (found,) } else { part })
-  }
-  let shown = shown-by.join(default: ()).dedup()
-  // A region that is no region of the countries shown but a country of the atlas, shown as
-  // one (Greenland among Denmark's regions: its own country in the atlas)
-  let as-country = if past { () } else {
-    regions.filter(n => type(n) == str and region-of(n, shown) == none and country-code(n) != none)
-  }
-  shown += as-country.map(n => country-code(n)).filter(c => c not in shown)
-  let regions = regions.filter(n => n not in as-country)
-  let (sets, l) = read-groups-and-left(groups, all: all, year: if past { year }, history: history, lenient: lenient)
-  left += l
-  // Shades (a choropleth: values by country or region, map's checked them, their classes'
-  // bounds): each class drawn as a group of its own, after the groups, in its shade (light to
-  // dark; greys in black and white), never one of the groups' colours
-  let groups-n = sets.len()
-  let shade-written(v) = {
-    let t = if type(v) == float and v == calc.round(v) { str(int(v)) } else { str(v) }
-    if text.lang in comma-languages { t.replace(".", ",") } else { t }
-  }
-  if shades != none {
-    let b = shades.breaks
-    let k = b.len() + 1
-    let members = range(k).map(_ => (countries: (), names: (), regions: (), shapes: ()))
-    let held = sets.map(g => g.countries).join(default: ())
-    for (name, v) in shades.values {
-      let j = b.filter(x => v >= x).len()
-      // (a feature of a shape of one's own: its polygons)
-      if shades.shapes != none {
-        members.at(j).shapes += shades.shapes.at(name)
-        continue
-      }
-      let code = country-code(name, all: all)
-      if code == none and past {
-        code = country-lookup(name, all: all, year: year, history: history)
-        left += left-if-refused(code, "country", name, lenient)
-        if refused(code) { continue }
-      }
-      if code != none {
-        if code in held { panic("\"" + name + "\" is in a group and has a shade: one or the other") }
-        members.at(j).countries.push(code)
-        members.at(j).names.push(name)
-      } else if region-of(name, shown) != none {
-        members.at(j).regions.push(name)
-      } else {
-        // (neither: the country's refusal, saying what it has nearest; a region, its country shown)
-        left += left-if-refused(country-lookup(name, all: all, year: if past { year }, history: history), "country", name, lenient)
-      }
-    }
-    let label(j) = if k == 1 { shade-written(shades.values.values().first()) } else if j == 0 { "< " + shade-written(b.first()) } else if j == k - 1 {
-      "≥ " + shade-written(b.last())
-    } else { shade-written(b.at(j - 1)) + " – " + shade-written(b.at(j)) }
-    // (a grey for a page in black and white, light to dark as `t`, 0 to 1)
-    let grey(t) = luma(int(235 - 170 * t))
-    let c = shades.centre
-    let shade-of(j) = if c == none {
-      let t = j / calc.max(1, k - 1)
-      if hatch { grey(t) } else { along(shade-ramp, t) }
-    } else {
-      // Diverging: a class wholly under the centre, wholly over it, or holding it (the pale
-      // between); each side as many steps as the longer has, so that one step is as dark on both
-      let under = range(k).filter(i => i < k - 1 and b.at(i) <= c).len()
-      let over = range(k).filter(i => i > 0 and b.at(i - 1) >= c).len()
-      let steps = calc.max(1, under, over)
-      // (in black and white, the step nearest the centre the lightest grey, the furthest the darkest)
-      let grey-step(d) = grey((d - 1) / calc.max(1, steps - 1))
-      if j < under {
-        let d = under - j
-        if hatch { grey-step(d) } else { along(shade-under, d / steps) }
-      } else if j >= k - over {
-        let d = j - (k - over) + 1
-        let t = (d - 1) / calc.max(1, steps - 1)
-        // (over the centre, in black and white: the same greys, lined, told from those under it)
-        if hatch {
-          let s = 4pt
-          tiling(size: (s, s), {
-            place(rect(width: s, height: s, fill: grey-step(d)))
-            place(line(start: (0pt, s), end: (s, 0pt), stroke: 0.5pt + if t > 0.5 { white } else { black }))
-          })
-        } else { along(shade-over, d / steps) }
-      } else if hatch { white } else { shade-under.first() }
-    }
-    sets += members.enumerate().map(((j, m)) => (name: label(j), countries: m.countries, names: m.names,
-      regions: m.regions, shapes: m.shapes, ruled: (), colour: none, shade: shade-of(j)))
-  }
-  let grouped = sets.map(g => g.countries).join(default: ())
-  (countries-kept: kept, shown-by: shown-by, shown: shown, as-country: as-country, regions: regions, sets: sets, grouped: grouped,
-    groups-n: groups-n, left-out: m.left-out + left)
-}
-
-// Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
-// megalopolis, a basin), made of the countries or regions it covers, or spanning a few
-// cities; outlined and tinted over the map, its name in the legend
 // A shape of one's own (a range, a site, a zone of the lesson), as GeoJSON gives it (the
 // document reads its file: json("range.geojson")): a FeatureCollection, a Feature or a
 // geometry, its parts of the kinds `kinds` asked ("Polygon"…): (kind, coordinates) each
@@ -641,6 +533,120 @@
   found
 }
 
+// The countries shown (a part of the world: its countries), the regions asked that are countries
+// of the atlas, the groups: (countries-kept: the names found, shown-by: each one's codes, shown,
+// as-country, regions: the others, sets: the groups, grouped: their countries, left-out: what a
+// lenient map left out of them)
+#let read-shown(m, countries, regions, groups) = {
+  let (past, year, shades, hatch, lenient, ..) = m
+  let (all, history) = ((m.states)(), (m.borders)())
+  // (a part of the world: its countries, today's)
+  let (kept, shown-by, left) = ((), (), ())
+  for n in countries {
+    let part = if not past and country-code(n) == none { area-codes(n) } else { none }
+    let found = if part == none { country-lookup(n, all: all, year: if past { year }, history: history) }
+    left += left-if-refused(found, "country", n, lenient)
+    if refused(found) { continue }
+    kept.push(n)
+    shown-by.push(if part == none { (found,) } else { part })
+  }
+  let shown = shown-by.join(default: ()).dedup()
+  // A region that is no region of the countries shown but a country of the atlas, shown as
+  // one (Greenland among Denmark's regions: its own country in the atlas)
+  let as-country = if past { () } else {
+    regions.filter(n => type(n) == str and region-of(n, shown) == none and country-code(n) != none)
+  }
+  shown += as-country.map(n => country-code(n)).filter(c => c not in shown)
+  let regions = regions.filter(n => n not in as-country)
+  let (sets, l) = read-groups-and-left(groups, all: all, year: if past { year }, history: history, lenient: lenient)
+  left += l
+  // Shades (a choropleth: values by country or region, map's checked them, their classes'
+  // bounds): each class drawn as a group of its own, after the groups, in its shade (light to
+  // dark; greys in black and white), never one of the groups' colours
+  let groups-n = sets.len()
+  let shade-written(v) = {
+    let t = if type(v) == float and v == calc.round(v) { str(int(v)) } else { str(v) }
+    if text.lang in comma-languages { t.replace(".", ",") } else { t }
+  }
+  if shades != none {
+    let b = shades.breaks
+    let k = b.len() + 1
+    let members = range(k).map(_ => (countries: (), names: (), regions: (), shapes: ()))
+    let held = sets.map(g => g.countries).join(default: ())
+    for (name, v) in shades.values {
+      let j = b.filter(x => v >= x).len()
+      // (a feature of a shape of one's own: its polygons; a name no feature has said, or left out)
+      if shades.shapes != none {
+        if name not in shades.shapes {
+          let theirs = shades.shapes.keys()
+          left += left-if-refused(refusal("the shades' shape: no feature's " + repr(shades.key) + " is " + repr(name) + "; theirs are "
+            + theirs.slice(0, calc.min(8, theirs.len())).map(repr).join(", ") + if theirs.len() > 8 { "…" }), "feature", name, lenient)
+          continue
+        }
+        members.at(j).shapes += polygons-of(shades.shapes.at(name), "the shades' feature " + repr(name))
+        continue
+      }
+      let code = country-code(name, all: all)
+      if code == none and past {
+        code = country-lookup(name, all: all, year: year, history: history)
+        left += left-if-refused(code, "country", name, lenient)
+        if refused(code) { continue }
+      }
+      if code != none {
+        if code in held { panic("\"" + name + "\" is in a group and has a shade: one or the other") }
+        members.at(j).countries.push(code)
+        members.at(j).names.push(name)
+      } else if region-of(name, shown) != none {
+        members.at(j).regions.push(name)
+      } else {
+        // (neither: the country's refusal, saying what it has nearest; a region, its country shown)
+        left += left-if-refused(country-lookup(name, all: all, year: if past { year }, history: history), "country", name, lenient)
+      }
+    }
+    let label(j) = if k == 1 { shade-written(shades.values.values().first()) } else if j == 0 { "< " + shade-written(b.first()) } else if j == k - 1 {
+      "≥ " + shade-written(b.last())
+    } else { shade-written(b.at(j - 1)) + " – " + shade-written(b.at(j)) }
+    // (a grey for a page in black and white, light to dark as `t`, 0 to 1)
+    let grey(t) = luma(int(235 - 170 * t))
+    let c = shades.centre
+    let shade-of(j) = if c == none {
+      let t = j / calc.max(1, k - 1)
+      if hatch { grey(t) } else { along(shade-ramp, t) }
+    } else {
+      // Diverging: a class wholly under the centre, wholly over it, or holding it (the pale
+      // between); each side as many steps as the longer has, so that one step is as dark on both
+      let under = range(k).filter(i => i < k - 1 and b.at(i) <= c).len()
+      let over = range(k).filter(i => i > 0 and b.at(i - 1) >= c).len()
+      let steps = calc.max(1, under, over)
+      // (in black and white, the step nearest the centre the lightest grey, the furthest the darkest)
+      let grey-step(d) = grey((d - 1) / calc.max(1, steps - 1))
+      if j < under {
+        let d = under - j
+        if hatch { grey-step(d) } else { along(shade-under, d / steps) }
+      } else if j >= k - over {
+        let d = j - (k - over) + 1
+        let t = (d - 1) / calc.max(1, steps - 1)
+        // (over the centre, in black and white: the same greys, lined, told from those under it)
+        if hatch {
+          let s = 4pt
+          tiling(size: (s, s), {
+            place(rect(width: s, height: s, fill: grey-step(d)))
+            place(line(start: (0pt, s), end: (s, 0pt), stroke: 0.5pt + if t > 0.5 { white } else { black }))
+          })
+        } else { along(shade-over, d / steps) }
+      } else if hatch { white } else { shade-under.first() }
+    }
+    sets += members.enumerate().map(((j, m)) => (name: label(j), countries: m.countries, names: m.names,
+      regions: m.regions, shapes: m.shapes, ruled: (), colour: none, shade: shade-of(j)))
+  }
+  let grouped = sets.map(g => g.countries).join(default: ())
+  (countries-kept: kept, shown-by: shown-by, shown: shown, as-country: as-country, regions: regions, sets: sets, grouped: grouped,
+    groups-n: groups-n, left-out: m.left-out + left)
+}
+
+// Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
+// megalopolis, a basin), made of the countries or regions it covers, or spanning a few
+// cities; outlined and tinted over the map, its name in the legend
 #let read-zones(m, zones) = {
   let (past, year, lenient, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())

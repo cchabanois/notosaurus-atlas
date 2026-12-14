@@ -161,6 +161,29 @@
   "fr", "gl", "hr", "hu", "hy", "id", "is", "it", "ka", "kk", "ky", "lb", "lt", "lv", "mk", "mn", "nb", "nl", "nn",
   "no", "pl", "pt", "ro", "ru", "sk", "sl", "sq", "sr", "sv", "tr", "uk", "uz", "vi")
 
+// A grid's line written in degrees (grid: its labels on the map's edges): a latitude ("lat") or
+// a longitude ("lon", -180 to 180 whatever turn it is drawn at), its hemisphere's letter in the
+// map's language (French O for west, German O for east, Portuguese L for leste; English for
+// another), none at 0° nor at 180°; a decimal comma in a language that writes one
+#let GRID-LETTERS = (fr: "NSEO", en: "NSEW", de: "NSOW", es: "NSEO", it: "NSEO", pt: "NSLO")
+#let degrees(v, axis, lang) = {
+  let v = if axis == "lon" { v - calc.round(v / 360) * 360 } else { v }
+  let v = calc.round(v, digits: 4)
+  let a = calc.abs(v)
+  let t = if a == calc.round(a) { str(int(a)) } else { str(a) }
+  let t = if (if lang == none { text.lang } else { lang }) in comma-languages { t.replace(".", ",") } else { t }
+  let letters = GRID-LETTERS.at(if lang == none { "en" } else { lang }).clusters()
+  let letter = if a == 0 or (axis == "lon" and a == 180) { none } else if axis == "lat" {
+    letters.at(if v > 0 { 0 } else { 1 })
+  } else { letters.at(if v > 0 { 2 } else { 3 }) }
+  if letter == none { t + "°" } else { t + "°" + sym.space.nobreak + letter }
+}
+
+// A grid's label: its text; the tick before it on the frame, the gap between them
+#let grid-label(body) = text(7pt, fill: luma(30), body)
+#let GRID-TICK = 3pt
+#let GRID-GAP = 1.5pt
+
 // The map's parameters checked (locator, scale, parallels, lang, pole): the language its names
 // are written in, the document's (text.lang) when one of the page's languages, or the one
 // asked; another, or none: as written

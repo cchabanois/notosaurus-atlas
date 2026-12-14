@@ -35,8 +35,8 @@
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
-  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, hatch: false, shades: none,
-  detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true) = context {
+  lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, grid: false, hatch: false,
+  shades: none, detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true) = context {
   if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
   if north and pole != none {
     panic("a map centered on a pole has no one north (it lies toward the pole, or away from it): north: false")
@@ -75,7 +75,12 @@
   m += find-places(m, rivers, reliefs, waters)
   // (a zoom inset: of the peaks, its own)
   if zoomed != none { m += (lands: m.lands.filter(l => l.item.c not in ("peak", "volcano") or l.name in zoomed.peaks)) }
-  // The frame, the projection (a zoom inset's: its own, zoom-areas')
+  // The frame, the projection (a grid's labels around the map: the map within the rest; a zoom
+  // inset's: its own, zoom-areas', no grid)
+  m += (room: grid-room(grid, lang, pole))
+  // (the insets under it as wide as the map asked, its grid's labels' room too)
+  let outer = width
+  let (width, height) = (width - m.room.left - m.room.right, height - m.room.top - m.room.bottom)
   if zoomed == none {
     m += frame-boxes(m, frame)
     m += frame-extent(m, least)
@@ -85,6 +90,7 @@
   }
   if m.moving and pole == none and not m.framed { m += names-room(m, width, height) }
   m += map-projection(m, width, height)
+  m += map-grid(m, grid)
   m += map-clip(m + (detail: detail))
   m += map-page(m)
   m += map-outlines(m)
@@ -96,7 +102,7 @@
   // (an inset's width with its frame, and its map's height)
   let inset-size(n) = {
     let columns = calc.min(n, 3)
-    let iw = (width - gutter * (columns - 1)) / calc.max(columns, 2)
+    let iw = (outer - gutter * (columns - 1)) / calc.max(columns, 2)
     (iw, calc.min((iw - 4pt) * 0.75, m.bh / 2))
   }
   let zoom = if zoomed != none or pole != none or m.moving or values != (:) { false } else { zoom }
@@ -123,6 +129,7 @@
   m += (wanted: m.wanted + m.zooms.zip(m.zoom-frames).map(((z, (x, y, w, h))) => (at: (x + w / 2, y + h / 2),
     dot: true, zoom: true, crowd: true, mark: calc.max(w, h) / 2, body: text(8pt, weight: "bold", z.letter))))
   m += place-names(m, labels)
+  m += grid-labels(m)
   // The shapes, from the back to the front
   m += map-styles(m, hatch)
   let drawn = box(width: m.bw, height: m.bh, clip: true, fill: m.water, {
@@ -134,6 +141,7 @@
     draw-outlines(m)
     draw-circles(m)
     draw-waters(m)
+    draw-grid(m, parallels)
     if parallels { draw-parallels(m) }
     draw-routes(m)
     draw-flows(m)
@@ -156,7 +164,7 @@
     // (its title on one line: the inset as wide as it, when its map is narrower)
     let wide = calc.max(measure(inner).width, measure(title).width + 4pt + measure(times).width)
     block(stroke: zoom-ink, fill: white, inset: 2pt, breakable: false, stack(spacing: 2pt,
-      box(width: wide, grid(columns: (1fr, auto), column-gutter: 4pt, title, times)), inner))
+      box(width: wide, std.grid(columns: (1fr, auto), column-gutter: 4pt, title, times)), inner))
   })
   let corners = if locator or zoom-insets.len() == 0 { none } else { zoom-corners(m, zoom-insets.map(measure)) }
   let drawn = if corners == none { drawn } else {
@@ -172,8 +180,10 @@
     })
   }
   let under = if corners == none { zoom-insets } else { () }
-  // Around the map: the locator, the scale, the legend
+  // Around the map: the locator, the grid's labels (outside the frame: never under a corner's
+  // inset), the scale, the legend
   let drawn = if not locator or pole != none { drawn } else { add-locator(drawn, m) }
+  let drawn = add-grid(drawn, m)
   // (a scale on a map of less than 80° of latitude, or centred on a pole; a north arrow asked)
   let scaled = scale and not (pole == none and m.h > 80 * m.s)
   let drawn = if not scaled and not north { drawn } else { add-scale(drawn, m, scale: scaled, north: north) }
@@ -186,7 +196,7 @@
   let ih = calc.min((iw - 4pt) * 0.75, measure(drawn).height / 2)
   // (the map in a context of its own, as when map laid the far lands' insets out: their pages
   // the same to the pixel)
-  stack(spacing: 6pt, context drawn, grid(columns: calc.min(n, 3), gutter: gutter, ..far.map(f => f(iw, ih)), ..under))
+  stack(spacing: 6pt, context drawn, std.grid(columns: calc.min(n, 3), gutter: gutter, ..far.map(f => f(iw, ih)), ..under))
 }
 
 // American spellings, as Typst itself writes them (color, center), taken for the British ones
@@ -211,10 +221,11 @@
 // group, one colour each, a legend under the map, all framed; routes: (name, places, by: "sea"
 // or "land"), each its way in its colour with arrows; flows: (from, to, kind, value, label),
 // a curved arrow each, its kind's colour, as wide as its value; routes and flows in the
-// legend, framed; each named when labels; width, height: the most the map takes
+// legend, framed; each named when labels; grid: meridians and parallels at a step, labelled in
+// degrees around the map; width, height: the most the map takes
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
-  labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, print: "color", icon-set: auto,
+  labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false) = {
   let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
   let print = if print == "color" { "colour" } else { print }
@@ -227,6 +238,10 @@
   }
   if type(lenient) != bool {
     panic("lenient is true (a name or a small option the atlas lacks left out, the rest drawn, each said in the map's metadata <notosaurus-atlas-left-out>) or false (refused, said), not " + repr(lenient))
+  }
+  // (a grid: its step in degrees, or true, chosen for the map)
+  if type(grid) != bool and (type(grid) not in (int, float) or grid <= 0 or grid > 90) {
+    panic("grid is true (meridians and parallels at a step chosen for the map, each labelled in degrees on its edges), a step in degrees, more than 0 and 90 at most (grid: 10), or false, not " + repr(grid))
   }
   if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
   // (a zoom: auto, the map's choice; false, none; a place's name or several, one asked)
@@ -256,42 +271,39 @@
   let most = if print == "bw" { 6 } else { 9 }
   let shade-form = ("shades is (values: (\"France\": 120, \"Spain\": 94), unit: \"inhabitants per km²\"): each country's or region's value, and their unit as the legend writes it; classes: 2 to "
     + str(most) + " (4 by default" + if print == "bw" { "; 6 at most in black and white: grays further apart are not told apart" } else { "" }
-    + "), or breaks: (50, 100, 200), the classes' bounds; center: a value the classes diverge from (an average, 0)")
+    + "), or breaks: (50, 100, 200), the classes' bounds; center: a value the classes diverge from (an average, 0); or a GeoJSON's features, shape: json(\"….geojson\"), their values by their name or value: \"density\", the property holding them")
   let shades = if shades == none { none } else {
-    if type(shades) != dictionary or "values" not in shades or "unit" not in shades { panic(shade-form) }
+    if type(shades) != dictionary or "unit" not in shades or ("values" not in shades and "value" not in shades) { panic(shade-form) }
     for key in shades.keys() {
-      if key not in ("values", "unit", "classes", "breaks", "centre", "shape", "key") { panic("shades holds values, a unit, classes or breaks, a center, and a shape and its key, not \"" + key + "\"") }
+      if key not in ("values", "unit", "classes", "breaks", "centre", "shape", "key", "value") { panic("shades holds values, a unit, classes or breaks, a center, and a shape, its key and its value, not \"" + key + "\"") }
     }
-    let vals = shades.values
-    // (a shape of one's own: its features shaded, each its polygons, its value by its name, the
-    // property `key`'s ("name" by default), or its own, the property `values` names)
+    let vals = shades.at("values", default: none)
+    // (a shape of one's own: its features shaded, each its parts; its value by its name in
+    // `values`, the property `key`'s ("name" by default), or its own, the property `value` names)
     let shapes = none
+    let key = none
     if "shape" in shades {
       let what = "the shades' shape"
-      let key = shades.at("key", default: if type(vals) == str { none } else { "name" })
+      if "value" in shades and "values" in shades { panic(what + ": values (each feature's, by its name) or value (the property holding them), not both") }
+      if type(vals) == str { panic(what + ": values are each feature's, by its name, (\"Lot\": 25); the property holding them is value: " + repr(vals)) }
+      key = shades.at("key", default: if "value" in shades { none } else { "name" })
       if key != none and type(key) != str { panic(what + ": key is the name of the property naming its features, not " + repr(key)) }
-      if type(vals) not in (str, dictionary) {
-        panic(what + ": values are each feature's, by its name (key's property): (\"Cantal\": 25), or the property holding them, values: \"density\"; not " + repr(vals))
-      }
       let features = if key == none {
         geojson-features(shades.shape, what, ("Polygon", "MultiPolygon")).enumerate().map(((i, f)) => (value: str(i + 1)) + f)
       } else { geojson-by(shades.shape, what, ("Polygon", "MultiPolygon"), key) }
-      if type(vals) == str {
+      if "value" in shades {
         // (a feature without that property, or none a number, left out: no value, no shade)
-        let property = vals
+        let property = shades.value
+        if type(property) != str { panic(what + ": value is the name of the property holding each feature's value, not " + repr(property)) }
         features = features.filter(f => type(f.properties.at(property, default: none)) in (int, float))
         if features.len() == 0 { panic(what + ": no feature has a number as its property " + repr(property)) }
         vals = features.map(f => (f.value, f.properties.at(property))).to-dict()
-      } else {
-        for name in vals.keys() {
-          if features.all(f => f.value != name) {
-            panic(what + ": no feature's " + repr(key) + " is " + repr(name) + "; theirs are " + features.slice(0, calc.min(8, features.len())).map(f => repr(f.value)).join(", ") + if features.len() > 8 { "…" })
-          }
-        }
-        features = features.filter(f => f.value in vals)
       }
-      shapes = features.map(f => (f.value, polygons-of(f.parts, "the shades' feature " + repr(f.value)))).to-dict()
-    } else if "key" in shades { panic("shades' key names a property of its shape's features: shape: json(\"….geojson\"), key: \"name\"") }
+      // (each feature's parts by its name: a name in values no feature has said, or left out, as the map reads them)
+      shapes = features.map(f => (f.value, f.parts)).to-dict()
+    } else if "key" in shades or "value" in shades {
+      panic("shades' key and value name properties of its shape's features: shape: json(\"….geojson\"), value: \"density\"")
+    }
     if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
       panic(shade-form + "; values not " + repr(vals))
     }
@@ -330,7 +342,7 @@
         panic(shade-form + "; breaks (one to " + str(most - 1) + " numbers, rising) not " + repr(breaks))
       }
     }
-    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes)
+    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes, key: key)
   }
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
   let countries = if type(countries) in (str, dictionary) { (countries,) } else { countries }
@@ -363,7 +375,7 @@
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades,
     detail: detail, lenient: lenient)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
-    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north, zoom: zoom)
+    points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north, grid: grid, zoom: zoom)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0
     or values != (:) or frame != none or shades != none) { return whole() }
   let held = countries.map(n => country-code(n)).filter(c => c != none)
@@ -452,7 +464,7 @@
   ))
   one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
-    locator: locator, scale: scale, north: north, rivers: in-place(rivers, river-homes, none),
+    locator: locator, scale: scale, north: north, grid: grid, rivers: in-place(rivers, river-homes, none),
     reliefs: in-place(reliefs, relief-homes, none), waters: in-place(waters, water-homes, none),
     zoom: zoom, far: far.map(far-inset))
 }

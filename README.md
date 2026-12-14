@@ -41,7 +41,8 @@ What the map draws:
 - **Borders of a past year**, from 1815 to 1991 (the Congress of Vienna, the colonial empires,
   1914's alliances, the Cold War's blocs): notosaurus-atlas-history's map.
 - **Polar views** (`pole: "north"` or `"south"`), a **frame** on a part of the world, a
-  **locator** map, a **scale** and the **parallels**; **points** (at a place or by coordinates,
+  **locator** map, a **scale**, the **parallels** and a **grid** of latitudes and longitudes labelled
+  in degrees (to read a place's coordinates); **points** (at a place or by coordinates,
   with an icon) and **lines** for what the atlas lacks; a page printed in black and white
   (`print: "bw"`).
 - Places by their codes, the safe way (ISO 3166-1 and 3166-2, Wikidata items, `"Brest, FR"`),

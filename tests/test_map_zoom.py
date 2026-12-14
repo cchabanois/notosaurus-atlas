@@ -198,6 +198,30 @@ def test_a_points_icon_zoomed_stays_in_the_legend():
     assert zoomed.count("<image") == flat.count("<image") + 1 == 6
 
 
+def test_a_zoom_on_a_map_with_its_grid():
+    """France's hubs with `grid: true`: the grid's lines, frame and degrees, and the zoom (its
+    rectangle and letter on the map, its inset under it, no grid of its own); every name of the
+    map within the grid's frame, its degrees outside it: none on another, the letter neither."""
+    svg = compile_svg(HUBS.format("", ", grid: true"))
+    assert _zooms(svg) == 1 and _insets(svg) == 1 and 'stroke="#828282"' in svg
+    frames = []
+    for element, (*_, e, f) in _placed(svg):
+        if (
+            element.get("fill") == "none"
+            and element.get("stroke") == "#000000"
+            and element.get("stroke-width") == "0.6"
+        ):
+            found = re.match(r"M 0 0v ([\d.]+)h ([\d.]+)v", element.get("d", ""))
+            if found:
+                frames.append((e, f, float(found.group(2)), float(found.group(1))))
+    ((x, y, w, h),) = frames  # (the main map's alone: the inset has no grid)
+    letters = _letters(svg)
+    assert _apart(letters)
+    # (each name within the frame, or under its degrees, in the inset)
+    for lx, ly, lw, lh in letters:
+        assert (x <= lx and lx + lw <= x + w and y <= ly and ly + lh <= y + h) or ly > y + h + 12, (lx, ly)
+
+
 CHILE = '#map(countries: "Chile", cities: ("Valparaíso", "Viña del Mar", "Punta Arenas"){})'
 
 

@@ -13,6 +13,7 @@ export const VALUES = {
   scale: ["true", "false"],
   north: ["true", "false"],
   parallels: ["true", "false"],
+  grid: ["true", "false", "10"],
   print: ['"color"', '"bw"'],
   "icon-set": ["auto", "none"],
   lang: ["auto", "none", '"en"', '"fr"', '"de"', '"es"', '"it"', '"pt"'],

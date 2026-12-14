@@ -1,4 +1,4 @@
-// The map drawn: its styles, the land, regions, zones, outlines, circles, waters, parallels,
+// The map drawn: its styles, the land, regions, zones, outlines, circles, waters, grid, parallels,
 // routes, flows and marks.
 
 #import "data.typ": *
@@ -300,12 +300,36 @@
   }
 }
 
+// The grid asked (grid: true or a step): its parallels and meridians, thin and grey, under the
+// parallels named, the routes and the names (the equator left to the parallels when they are
+// drawn); centred on a pole, its parallels circles round it, its meridians rays from it (but
+// every 90°, from its first parallel on: never a knot at the pole), its parallels' labels
+// where grid-labels put them
+#let draw-grid(m, parallels) = {
+  let (grid, grid-labels, bw, bh, pole, ..) = m
+  if grid == none { return }
+  let stroke = 0.4pt + luma(130)
+  if pole == none {
+    for p in grid.lats.filter(p => not (parallels and p.at == 0)) { place(line(start: (0pt, p.y), end: (bw, p.y), stroke: stroke)) }
+    for p in grid.lons { place(line(start: (p.x, 0pt), end: (p.x, bh), stroke: stroke)) }
+    return
+  }
+  let (ox, oy) = ((m.px)(0), (m.py)(0))
+  for p in grid.lats { place(dx: ox - p.r, dy: oy - p.r, circle(radius: p.r, stroke: stroke)) }
+  for p in grid.lons {
+    let (dx, dy) = (calc.sin(p.at * 1deg), m.sign * calc.cos(p.at * 1deg))
+    place(line(start: (ox + dx * p.start, oy + dy * p.start), end: p.to, stroke: stroke))
+  }
+  for ((x, y), body, ..) in grid-labels { place(dx: x, dy: y, body) }
+}
+
 // The parallels asked: those the frame crosses, dashed, each named where it hides no name
 // nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
 // named below the pole, else above, left, right), none where all would
 #let draw-parallels(m) = {
   let (placed, marks, bw, bh, s, lang, pole, sign, cy, h, unit, px, py, ..) = m
-  let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
+  // (and a polar grid's labels)
+  let taken = (placed + m.grid-labels).map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
     ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
   let free((x, y), m) = x >= 0pt and y >= 0pt and x + m.width <= bw and y + m.height <= bh and taken.all(b =>
     b.at(2) < x or b.at(0) > x + m.width or b.at(3) < y or b.at(1) > y + m.height)

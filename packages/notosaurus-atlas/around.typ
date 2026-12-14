@@ -1,5 +1,5 @@
 // Around the map and beside it: its icons, the cities' populations, the locator map, the
-// north arrow, the scale, the legend.
+// grid's labels, the north arrow, the scale, the legend.
 
 #import "data.typ": *
 #import "geometry.typ": *
@@ -183,6 +183,69 @@
   outer.sorted(key: p => along(p).filter(q => names.any(n => inside(q, n))).len()).slice(0, calc.min(2, outer.len()))
 }
 
+// The grid's frame and labels around the map (grid-room's room): a thin black frame, a tick out
+// of it at each line, each line's degrees beyond its tick, the parallels' on the left and the
+// right, the meridians' above and below (centred on a pole, each meridian's where its ray leaves
+// the frame); a label that would pass its edge's ends left out, its tick kept (never cut, never
+// in a corner); labels too close along an edge, one line in 2 (3, 4…) labelled, at a multiple of
+// as many steps: 0°, 20°, 40°, never a label skipped here and there
+#let add-grid(drawn, m) = {
+  let (grid, room, bw, bh, lang, pole, ..) = m
+  if grid == none { return drawn }
+  let (l, t) = (room.left, room.top)
+  // (each label: its edge, its place along it, its line's degrees and step)
+  let marks = if pole == none {
+    (grid.lats.map(p => (("left", p.y, p.at, "lat"), ("right", p.y, p.at, "lat"))).join(default: ())
+      + grid.lons.map(p => (("top", p.x, p.at, "lon"), ("bottom", p.x, p.at, "lon"))).join(default: ()))
+  } else {
+    // (where a ray from a to b leaves the frame: Liang-Barsky's last bound)
+    grid.lons.map(p => {
+      let ((ax, ay), (bx, by)) = (p.from, p.to)
+      let (enter, leave) = (0, 1)
+      for (q, d) in ((ax / 1pt, (ax - bx) / 1pt), ((bw - ax) / 1pt, (bx - ax) / 1pt), (ay / 1pt, (ay - by) / 1pt), ((bh - ay) / 1pt, (by - ay) / 1pt)) {
+        if d == 0 { if q < 0 { leave = -1 } } else if d > 0 { leave = calc.min(leave, q / d) } else { enter = calc.max(enter, q / d) }
+      }
+      if leave <= enter or leave >= 1 { return none }
+      let (x, y) = (ax + (bx - ax) * leave, ay + (by - ay) * leave)
+      let near = 0.01pt
+      let edge = if calc.abs(x) < near { "left" } else if calc.abs(x - bw) < near { "right" } else if calc.abs(y) < near { "top" } else { "bottom" }
+      (edge, if edge in ("left", "right") { y } else { x }, p.at, "lon")
+    }).filter(x => x != none)
+  }
+  let step(axis) = if axis == "lat" { grid.lat-step } else { grid.lon-step }
+  box(width: l + bw + room.right, height: t + bh + room.bottom, {
+    place(dx: l, dy: t, drawn)
+    place(dx: l, dy: t, rect(width: bw, height: bh, stroke: 0.6pt + black))
+    for edge in ("left", "right", "top", "bottom") {
+      let across = edge in ("left", "right")
+      let out = if edge in ("left", "top") { -GRID-TICK } else { GRID-TICK }
+      // (its labels, each its span along the edge; those within the edge's ends)
+      let here = marks.filter(k => k.at(0) == edge).sorted(key: k => k.at(1)).map(((_, at, v, axis)) => {
+        let body = grid-label(degrees(v, axis, lang))
+        let size = measure(body)
+        let half = if across { size.height / 2 } else { size.width / 2 }
+        (at: at, v: v, axis: axis, body: body, size: size, half: half)
+      })
+      for k in here {
+        let (x, y) = if across { (if edge == "left" { l } else { l + bw }, t + k.at) } else { (l + k.at, if edge == "top" { t } else { t + bh }) }
+        place(line(start: (x, y), end: if across { (x + out, y) } else { (x, y + out) }, stroke: 0.6pt + black))
+      }
+      let span = if across { bh } else { bw }
+      let whole = here.filter(k => k.at - k.half >= 0pt and k.at + k.half <= span)
+      // (one line in n labelled, the fewest n whose labels stand apart)
+      let every(n) = whole.filter(k => calc.abs(calc.rem(calc.round(k.v / step(k.axis)), n)) == 0)
+      let apart(ks) = range(1, ks.len()).all(i => ks.at(i).at - ks.at(i).half >= ks.at(i - 1).at + ks.at(i - 1).half + 3pt)
+      let n = range(1, 13).find(n => apart(every(n)))
+      for k in if n == none { () } else { every(n) } {
+        let (lx, ly) = if across {
+          (if edge == "left" { l - GRID-TICK - GRID-GAP - k.size.width } else { l + bw + GRID-TICK + GRID-GAP }, t + k.at - k.half)
+        } else { (l + k.at - k.half, if edge == "top" { t - GRID-TICK - GRID-GAP - k.size.height } else { t + bh + GRID-TICK + GRID-GAP }) }
+        place(dx: lx, dy: ly, k.body)
+      }
+    }
+  })
+}
+
 // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
 // width, true along the meridians and at the frame's middle latitude (none on a map taller
 // than 80° of latitude, the world's: no one scale holds there)
@@ -196,7 +259,7 @@
 
 // Under the map: its scale bar (`scale`, left), its north arrow (`north`, right)
 #let add-scale(drawn, m, scale: true, north: false) = {
-  let (s, unit, bw, ..) = m
+  let (s, unit, bw, room, ..) = m
   let bar = if scale {
     let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
     let wanted = bw / 1pt / 4 * km-per-pt
@@ -212,17 +275,17 @@
     })
     bar
   } else { none }
-  // (the scale alone as ever, under the map's left edge)
-  if not north { return stack(spacing: 3pt, drawn, pad(left: 2pt, bar)) }
+  // (the scale alone as ever, under the map's left edge; a grid's labels around it, under its frame's)
+  if not north { return stack(spacing: 3pt, drawn, pad(left: 2pt + room.left, bar)) }
   let row = grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
-    if bar == none { [] } else { pad(left: 2pt, bar) }, if north { pad(right: 2pt, north-arrow) } else { [] })
-  stack(spacing: 3pt, drawn, block(width: bw, row))
+    if bar == none { [] } else { pad(left: 2pt + room.left, bar) }, if north { pad(right: 2pt + room.right, north-arrow) } else { [] })
+  stack(spacing: 3pt, drawn, block(width: room.left + bw + room.right, row))
 }
 
 // The legend under the map, when it has anything to say (add-legend's keys); the map alone else
 #let add-legend(drawn, m) = {
   let (kinds, town-icons, drawable, draw-icon, traced, sets, zone-sets, trips, values, value-unit, most-valued,
-    bubble-r, ink, tint, zone-ink, zone-tint, hatch, lang, past, others, shown, page, bw, bh, approximate, shades, groups-n, ..) = m
+    bubble-r, ink, tint, zone-ink, zone-tint, hatch, lang, past, others, shown, page, bw, bh, approximate, shades, groups-n, room, ..) = m
   let all = (m.states)()
   let outlined = others + shown + sets.map(g => g.countries).join(default: ())
   // (the legend's word only when a dashed line is seen: one of them within the frame)
@@ -286,7 +349,7 @@
       }
       keys += (box(inset: (right: 5pt), grid(columns: 2, column-gutter: 8pt, align: horizon, sample(most-valued), sample(small))),)
     }
-    stack(spacing: 5pt, drawn, block(width: bw, {
+    stack(spacing: 5pt, drawn, block(width: room.left + bw + room.right, {
       set text(8pt)
       set par(leading: 0.6em)
       keys.join([ ])

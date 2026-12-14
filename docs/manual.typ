@@ -406,14 +406,14 @@ is a zone for each value of `name`, in the order the file first gives them, its 
 value; the features sharing a value are one zone. Each zone's color is the map's choice: a zone by
 `key` takes no `legend` nor `color` of its own. A feature without that property is refused, said
 with the properties it has. Below, the hearts of metropolitan France's eight national parks, as
-Parcs nationaux de France publishes their outlines (`docs/parcs-nationaux.geojson`, made by
+Parcs nationaux de France publishes their outlines (`docs/national-parks.geojson`, made by
 `tools/docs_geojson.py`; Licence Ouverte 2.0).
 
 #example(```typ
 #map(
   countries: "France",
-  zones: ((shape: json("parcs-nationaux.geojson"),
-    key: "parc"),),
+  zones: ((shape: json("national-parks.geojson"),
+    key: "name"),),
   width: 6cm,
 )
 ```, beside: false)
@@ -480,22 +480,22 @@ a place without a value stays white. In black and white (`print: "bw"`) the clas
 six at most: grays further apart than that are not told apart. A country is in a group or has a
 shade, not both.
 
-The places shaded can be areas of your own, from a GeoJSON file (a country's departments or
-cantons, catchments, constituencies): `shape: json("cantons.geojson")`, its polygons read as a
+The places shaded can be areas of your own, from a GeoJSON file (intercommunalities, cantons,
+catchments, constituencies): `shape: json("cantons.geojson")`, its polygons read as a
 zone's are (@zones). Each feature's value is either the lesson's, by its name, `values:
-("Lot": …, "Tarn": …)`, the name being its property `key` (`"name"` by default), or its own, `values:
-"density"`, the property that holds it. A feature without a value is not drawn; a name in
+("Lot": …, "Tarn": …)`, the name being its property `key` (`"name"` by default), or its own, `value:
+"density"`, the property that holds it (`values` is always a dictionary, as for countries). A feature without a value is not drawn; a name in
 `values` that no feature has is refused, said with the names the features have. Each feature is
 drawn in its class's shade, outlined thin, and the map is framed on them. Below, Brittany's
 intercommunalities (EPCI), their outlines Etalab's of 2024 (IGN's ADMIN EXPRESS), their density
-their municipal population (INSEE) over their area, as geo.api.gouv.fr served them on 13 December
-2026 (`docs/epci-bretagne.geojson`, made by `tools/docs_geojson.py`; Licence Ouverte 2.0).
+their municipal population (INSEE) over their area, as geo.api.gouv.fr served them on 14 December
+2026 (`docs/brittany-intercommunalities.geojson`, made by `tools/docs_geojson.py`; Licence Ouverte 2.0).
 
 #example(```typ
 #map(
   shades: (
-    shape: json("epci-bretagne.geojson"),
-    values: "density",
+    shape: json("brittany-intercommunalities.geojson"),
+    value: "density",
     unit: "inhabitants per km²",
   ),
   width: 6cm,
@@ -613,7 +613,7 @@ json("sites.geojson"))` is a point by its coordinates for each of its Points (an
 MultiPoints), named by its features' property `key`, `"name"` by default (a number is written
 as one). An `icon` and a `legend` given are each point's; `key: none` leaves them unnamed, their
 icon alone showing them. Below, the oppida Wikidata places in France (Q192601), on
-13 December 2026 (`docs/oppida.geojson`, made by `tools/docs_geojson.py`; CC0).
+14 December 2026 (`docs/oppida.geojson`, made by `tools/docs_geojson.py`; CC0).
 
 #example(```typ
 #map(
@@ -890,7 +890,7 @@ The answer's map is the same map without them.
 )
 ```)
 
-== Locator, scale, north and parallels <extras>
+== Locator, scale, north, parallels and grid <extras>
 
 #parameter("locator") `true` draws a small map of where the map lies in a corner: the world or its
 part around, the map's frame on it in red (a dot when too small to see), in the corner it hides
@@ -910,6 +910,28 @@ language where its name hides nothing.
   scale: true,
   north: true,
   parallels: true,
+  width: 6cm,
+)
+```)
+
+#parameter("grid") draws meridians and parallels at a step, each labelled in degrees on the map's
+edges, to read a place's latitude and longitude: `true` takes the step of 1, 2, 5, 10, 15, 20 or
+30° that puts 10 lines or fewer across the map (France's every 2°, the world's every 30°); a
+number is the step in degrees (`grid: 10`). The lines are thin and grey, under the names; the
+labels stand outside a thin frame, the map within the rest of `width` and `height`, so that
+none hides a name nor is cut. Each is written with its hemisphere's letter in the document's
+language (5° west `5° O` in French, `5° W` in English; 5° east `5° O` in German, `5° L` in
+Portuguese),
+`0°` without one; when lines are too close for every label, one in two (or three…) is
+labelled. Centered on a pole, its parallels are circles round it, labelled along the meridian
+where they hide least, its meridians rays from it, every 30° with `true`. An inset's far land
+has none. A step drawing more than 100 lines across the map is refused.
+
+#example(```typ
+#map(
+  countries: "France",
+  cities: ("Paris", "Brest", "Strasbourg", "Marseille"),
+  grid: true,
   width: 6cm,
 )
 ```)
@@ -1129,7 +1151,7 @@ in #link(history-manual)[its manual].
   [`zones`], [`(legend, countries, regions, places, around, shape, color)`; `(shape, key)`], [@zones],
   [`print`], [`"color"`, `"bw"`], [@groups],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
-  [`shades`], [`(values: (place: number), unit, classes or breaks, center)`; with `shape` and `key`, its features'], [@shades],
+  [`shades`], [`(values: (place: number), unit, classes or breaks, center)`; a shape's features: `shape`, `key`, `values` or `value`], [@shades],
   [`routes`], [`(legend, places, by: "sea" or "land", color)`], [@routes],
   [`flows`], [`(from, to, legend, value, label, color)`; an end `(places, name)`], [@flows],
   [`points`], [`(at: a place or (lat, lon), name, icon, legend)`; `(shape, key, icon, legend)`], [@points],
@@ -1141,6 +1163,7 @@ in #link(history-manual)[its manual].
   [`zoom`], [`auto`, `false`, places' names: `"Paris"`, `("Paris", "La Défense")`], [@zoom],
   [`labels`], [`auto`, `true`, `false`, `"numbers"`, or each kind's: `(countries: true, rivers: "numbers")`; a place's `(name, label: false or 2)`], [@names],
   [`locator`, `scale`, `north`, `parallels`], [`false`, `true`], [@extras],
+  [`grid`], [`false`, `true`, a step in degrees: `10`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
   [`year`], [from 1992, today's world; before, notosaurus-atlas-history's], [#link(history-manual)[history]],
   [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],
