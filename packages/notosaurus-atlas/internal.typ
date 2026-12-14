@@ -178,42 +178,39 @@
   let most = if print == "bw" { 6 } else { 9 }
   let shade-form = ("shades is (values: (\"France\": 120, \"Spain\": 94), unit: \"inhabitants per km²\"): each country's or region's value, and their unit as the legend writes it; classes: 2 to "
     + str(most) + " (4 by default" + if print == "bw" { "; 6 at most in black and white: grays further apart are not told apart" } else { "" }
-    + "), or breaks: (50, 100, 200), the classes' bounds; center: a value the classes diverge from (an average, 0)")
+    + "), or breaks: (50, 100, 200), the classes' bounds; center: a value the classes diverge from (an average, 0); or a GeoJSON's features, shape: json(\"….geojson\"), their values by their name or value: \"density\", the property holding them")
   let shades = if shades == none { none } else {
-    if type(shades) != dictionary or "values" not in shades or "unit" not in shades { panic(shade-form) }
+    if type(shades) != dictionary or "unit" not in shades or ("values" not in shades and "value" not in shades) { panic(shade-form) }
     for key in shades.keys() {
-      if key not in ("values", "unit", "classes", "breaks", "centre", "shape", "key") { panic("shades holds values, a unit, classes or breaks, a center, and a shape and its key, not \"" + key + "\"") }
+      if key not in ("values", "unit", "classes", "breaks", "centre", "shape", "key", "value") { panic("shades holds values, a unit, classes or breaks, a center, and a shape, its key and its value, not \"" + key + "\"") }
     }
-    let vals = shades.values
-    // (a shape of one's own: its features shaded, each its polygons, its value by its name, the
-    // property `key`'s ("name" by default), or its own, the property `values` names)
+    let vals = shades.at("values", default: none)
+    // (a shape of one's own: its features shaded, each its parts; its value by its name in
+    // `values`, the property `key`'s ("name" by default), or its own, the property `value` names)
     let shapes = none
+    let key = none
     if "shape" in shades {
       let what = "the shades' shape"
-      let key = shades.at("key", default: if type(vals) == str { none } else { "name" })
+      if "value" in shades and "values" in shades { panic(what + ": values (each feature's, by its name) or value (the property holding them), not both") }
+      if type(vals) == str { panic(what + ": values are each feature's, by its name, (\"Lot\": 25); the property holding them is value: " + repr(vals)) }
+      key = shades.at("key", default: if "value" in shades { none } else { "name" })
       if key != none and type(key) != str { panic(what + ": key is the name of the property naming its features, not " + repr(key)) }
-      if type(vals) not in (str, dictionary) {
-        panic(what + ": values are each feature's, by its name (key's property): (\"Cantal\": 25), or the property holding them, values: \"density\"; not " + repr(vals))
-      }
       let features = if key == none {
         geojson-features(shades.shape, what, ("Polygon", "MultiPolygon")).enumerate().map(((i, f)) => (value: str(i + 1)) + f)
       } else { geojson-by(shades.shape, what, ("Polygon", "MultiPolygon"), key) }
-      if type(vals) == str {
+      if "value" in shades {
         // (a feature without that property, or none a number, left out: no value, no shade)
-        let property = vals
+        let property = shades.value
+        if type(property) != str { panic(what + ": value is the name of the property holding each feature's value, not " + repr(property)) }
         features = features.filter(f => type(f.properties.at(property, default: none)) in (int, float))
         if features.len() == 0 { panic(what + ": no feature has a number as its property " + repr(property)) }
         vals = features.map(f => (f.value, f.properties.at(property))).to-dict()
-      } else {
-        for name in vals.keys() {
-          if features.all(f => f.value != name) {
-            panic(what + ": no feature's " + repr(key) + " is " + repr(name) + "; theirs are " + features.slice(0, calc.min(8, features.len())).map(f => repr(f.value)).join(", ") + if features.len() > 8 { "…" })
-          }
-        }
-        features = features.filter(f => f.value in vals)
       }
-      shapes = features.map(f => (f.value, polygons-of(f.parts, "the shades' feature " + repr(f.value)))).to-dict()
-    } else if "key" in shades { panic("shades' key names a property of its shape's features: shape: json(\"….geojson\"), key: \"name\"") }
+      // (each feature's parts by its name: a name in values no feature has said, or left out, as the map reads them)
+      shapes = features.map(f => (f.value, f.parts)).to-dict()
+    } else if "key" in shades or "value" in shades {
+      panic("shades' key and value name properties of its shape's features: shape: json(\"….geojson\"), value: \"density\"")
+    }
     if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
       panic(shade-form + "; values not " + repr(vals))
     }
@@ -252,7 +249,7 @@
         panic(shade-form + "; breaks (one to " + str(most - 1) + " numbers, rising) not " + repr(breaks))
       }
     }
-    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes)
+    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes, key: key)
   }
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
   let countries = if type(countries) in (str, dictionary) { (countries,) } else { countries }

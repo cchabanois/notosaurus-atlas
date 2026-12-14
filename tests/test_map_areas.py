@@ -482,10 +482,10 @@ def test_zones_by_a_property_wrongly_asked_said(zone, said):
 
 def test_shades_of_ones_own_shapes():
     """shades' shape: its features shaded as countries are, a value each, by their name (key's
-    property) or their own (the property values names); those without a value not drawn; framed
+    property, in values) or their own (the property `value` names); those without a value not drawn; framed
     on them; the legend's classes as ever."""
     by_property = compile_svg(
-        f'#map(countries: "France", shades: (shape: {_geojson(CANTONS)}, values: "densite", unit: "u", breaks: (40,)))'
+        f'#map(countries: "France", shades: (shape: {_geojson(CANTONS)}, value: "densite", unit: "u", breaks: (40,)))'
     )
     # (by their names, the two "A" one feature: its value the same for both)
     by_name = compile_svg(
@@ -497,10 +497,10 @@ def test_shades_of_ones_own_shapes():
     assert by_property.count('fill="#fff3c4"') == 2 + 1 and by_property.count('fill="#4a0d12"') == 2 + 1
     # (none in its classes but D: drawn nowhere, the map the same without it)
     without_d = {**CANTONS, "features": CANTONS["features"][:4]}
-    shades = f'shades: (shape: {_geojson(without_d)}, values: "densite", unit: "u", breaks: (40,))'
+    shades = f'shades: (shape: {_geojson(without_d)}, value: "densite", unit: "u", breaks: (40,))'
     assert by_property == compile_svg(f'#map(countries: "France", {shades})')
     # (a map of them alone, framed on them; in black and white, in grays)
-    alone = compile_svg(f'#map(shades: (shape: {_geojson(CANTONS)}, values: "densite", unit: "u"), print: "bw")')
+    alone = compile_svg(f'#map(shades: (shape: {_geojson(CANTONS)}, value: "densite", unit: "u"), print: "bw")')
     assert alone.count("<path") > 4
 
 
@@ -508,14 +508,37 @@ def test_shades_of_ones_own_shapes():
     ("shades", "said"),
     [
         ('shape: {}, key: "nom", values: ("A": 1, "Z": 2)', r"no feature's .nom. is .Z.; theirs are .A., .B., .C."),
-        ('shape: {}, values: "surface"', r"no feature has a number as its property .surface."),
-        ("shape: {}, values: 3", r"values are each feature's, by its name"),
-        ('key: "nom", values: ("France": 1)', r"shades' key names a property of its shape's features"),
+        ('shape: {}, value: "surface"', r"no feature has a number as its property .surface."),
+        # (a property's name in values, as circles' values: "population" was: refused, value said)
+        (
+            'shape: {}, values: "densite"',
+            r"values are each feature's, by its name.*the property holding them is value: .densite.",
+        ),
+        (
+            'shape: {}, values: ("A": 1), value: "densite"',
+            r"values \(each feature's, by its name\) or value .*, not both",
+        ),
+        ("shape: {}, value: 3", r"value is the name of the property holding each feature's value, not 3"),
+        ('shape: {}, key: "nom", values: 3', r"; values not 3"),
+        ('key: "nom", values: ("France": 1)', r"shades' key and value name properties of its shape's features"),
+        ('value: "densite"', r"shades' key and value name properties of its shape's features"),
     ],
 )
 def test_shades_of_ones_own_shapes_wrongly_asked_said(shades, said):
     with pytest.raises(Refused, match=said):
         compile_svg(f'#map(shades: ({shades.format(_geojson(CANTONS))}, unit: "u"))')
+
+
+def test_a_lenient_map_leaves_out_a_shades_name_no_feature_has():
+    """lenient: a name in shades' values that no feature of its shape has is left out, said in
+    the map's metadata as a feature, the rest drawn, as a country's name the atlas lacks is."""
+    from test_map_lenient import _left_out
+
+    shades = f'shape: {_geojson(CANTONS)}, key: "nom", unit: "u", breaks: (40,)'
+    lenient = f'#map(shades: ({shades}, values: ("A": 10, "B": 50, "Z": 2)), lenient: true)'
+    assert compile_svg(lenient) == compile_svg(f'#map(shades: ({shades}, values: ("A": 10, "B": 50)), lenient: true)')
+    ((left,),) = _left_out(lenient)
+    assert left["kind"] == "feature" and left["name"] == "Z" and 'no feature\'s "nom" is "Z"' in left["said"]
 
 
 SITES = {
