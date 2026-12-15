@@ -621,6 +621,7 @@ icon alone showing them. Below, the oppida Wikidata places in France (Q192601), 
   points: ((shape: json("oppida.geojson"),
     key: none, icon: "castle",
     legend: "Oppida"),),
+  zoom: false,
   width: 6cm,
 )
 ```, beside: false)

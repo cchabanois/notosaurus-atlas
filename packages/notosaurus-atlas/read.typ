@@ -521,14 +521,17 @@
 // A shape's features by `key`, one of their properties: (value written, its features'
 // properties, their parts) each, in the order they first come; a feature without it said
 #let geojson-by(g, what, kinds, key) = {
-  let found = ()
+  // (each value's place among them by a dictionary: a file of thousands of features read once)
+  let (found, at) = ((), (:))
   for (i, f) in geojson-features(g, what, kinds).enumerate() {
     let v = property-text(f.properties.at(key, default: none))
     if v == none {
       panic(what + ": its feature " + str(i + 1) + " has no property " + repr(key) + " (text or a number), " + if f.properties.len() == 0 { "none at all" } else { "only " + f.properties.keys().map(repr).join(", ") })
     }
-    let j = found.position(x => x.value == v)
-    if j == none { found.push((value: v, properties: f.properties, parts: f.parts)) } else { found.at(j).parts += f.parts }
+    if v in at { found.at(at.at(v)).parts += f.parts } else {
+      at.insert(v, found.len())
+      found.push((value: v, properties: f.properties, parts: f.parts))
+    }
   }
   found
 }
@@ -652,18 +655,24 @@
   let (all, history) = ((m.states)(), (m.borders)())
   let zones = if type(zones) == dictionary { (zones,) } else { zones }
   // (a shape by `key`, one of its features' properties: a zone each value, its legend)
-  let zones = zones.map(z => if type(z) != dictionary or "key" not in z { (z,) } else {
+  // (an unknown key left out by a lenient map, said; a legend or a color refused: each zone's own)
+  let (by-key, left) = ((), ())
+  for z in zones {
+    if type(z) != dictionary or "key" not in z { by-key.push(z); continue }
     let what = "the zones by " + repr(z.key)
     if "shape" not in z { panic(what + ": key names a property of a shape's features, zones: ((shape: json(\"….geojson\"), key: \"name\"),)") }
     if type(z.key) != str { panic(what + ": key is the name of a property, text") }
-    for k in z.keys().filter(k => k not in ("shape", "key")) {
-      panic(what + ": a zone each value of " + repr(z.key) + ", its legend and color their own; no " + repr(k))
+    for k in ("legend", "colour").filter(k => k in z) {
+      panic(what + ": a zone each value of " + repr(z.key) + ", its legend and color their own; no " + repr(if k == "colour" { "color" } else { k }))
     }
+    let (z, l) = known-keys(z, ("shape", "key"), "zones by a key hold a shape and its key", lenient)
+    left += l
     let found = geojson-by(z.shape, what, ("Polygon", "MultiPolygon"), z.key)
     if found.len() == 0 { panic(what + ": its shape holds no polygon") }
-    found.map(f => (legend: f.value, shape: (type: "own", polygons: polygons-of(f.parts, "the zone " + repr(f.value)))))
-  }).join(default: ())
-  let (zone-sets, left) = ((), ())
+    by-key += found.map(f => (legend: f.value, shape: (type: "own", polygons: polygons-of(f.parts, "the zone " + repr(f.value)))))
+  }
+  let zones = by-key
+  let zone-sets = ()
   for z in zones {
     if type(z) != dictionary or "legend" not in z {
       panic("a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), color: \"…\"): what the legend says of it, what it covers, its color if the lesson says one; or (shape: json(\"….geojson\"), key: \"name\"): a zone each value of its features' property")
