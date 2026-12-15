@@ -467,7 +467,7 @@ def test_zones_by_a_property_of_their_features():
     ("zone", "said"),
     [
         ('(shape: {}, key: "nom", legend: "Z")', r"its legend and color their own; no .legend."),
-        ('(shape: {}, key: "nom", color: "red")', r"its legend and color their own; no .colour."),
+        ('(shape: {}, key: "nom", color: "red")', r"its legend and color their own; no .color."),
         (
             '(shape: {}, key: "région")',
             r"its feature 1 has no property .région. \(text or a number\), only .nom., .dens",
@@ -478,6 +478,33 @@ def test_zones_by_a_property_of_their_features():
 def test_zones_by_a_property_wrongly_asked_said(zone, said):
     with pytest.raises(Refused, match=said):
         compile_svg(f'#map(countries: "France", zones: ({zone.format(_geojson(CANTONS))},))')
+
+
+def test_a_lenient_map_leaves_out_an_unknown_key_of_zones_by_a_key():
+    """lenient: an unknown key of zones by a key (fill:) left out, said, as any zone's is; a
+    legend or a color still refused, each zone's its own."""
+    from test_map_lenient import _left_out
+
+    zones = f'shape: {_geojson(CANTONS)}, key: "nom"'
+    lenient = f'#map(countries: "France", zones: (({zones}, fill: "red"),), lenient: true)'
+    assert compile_svg(lenient) == compile_svg(f'#map(countries: "France", zones: (({zones}),), lenient: true)')
+    ((left,),) = _left_out(lenient)
+    assert left["kind"] == "key" and left["name"] == "fill"
+    with pytest.raises(Refused, match=r"its legend and color their own; no .color."):
+        compile_svg(f'#map(countries: "France", zones: (({zones}, color: "red"),), lenient: true)')
+
+
+def test_shades_of_six_thousand_features_each_its_name_read_once():
+    """geojson-by finds each name's place by a dictionary: a shape of 6,000 features, each its own
+    name (a country's communes), shaded by their names in a few seconds; it looked each up among
+    those before it, ten times as long."""
+    import time
+
+    features = [_square(-4 + (i % 80) * 0.11, 42 + (i // 80) * 0.08, {"nom": f"c{i}", "v": i}) for i in range(6000)]
+    shape = _geojson({"type": "FeatureCollection", "features": features})
+    started = time.monotonic()
+    compile_svg(f'#map(shades: (shape: {shape}, key: "nom", value: "v", unit: "u"), labels: false)')
+    assert time.monotonic() - started < 20
 
 
 def test_shades_of_ones_own_shapes():

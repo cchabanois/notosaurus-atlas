@@ -20,6 +20,7 @@ Needs shapely (requirements.txt).
 import datetime
 import json
 import re
+import unicodedata
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -36,6 +37,8 @@ PARCS = (
 )
 # (the overseas parks: Guiana's, Guadeloupe's, Réunion's, on maps of their own)
 OVERSEAS = ("Parc amazonien de Guyane", "Parc national de la Guadeloupe", "Parc national de La Réunion")
+# (a park's name as its decree writes it, where the file leaves its capital's accent out)
+ACCENTED = {"Ecrins": "Écrins"}
 EPCI_2024 = "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2024/geojson/epci-1000m.geojson"
 EPCI_POPULATION = "https://geo.api.gouv.fr/epcis?fields=nom,code,population,surface,codesRegions&format=json"
 BRETAGNE = "53"
@@ -89,14 +92,16 @@ def parcs(answer: bytes) -> None:
         if p.get("code_r_enp") not in ("CTPN", "AAPN") or name in OVERSEAS:
             continue
         short = re.sub(r"^Parc national (de la |des |du |de |d')", "", name)
-        parts.setdefault(short[:1].upper() + short[1:], []).append(shape(f["geometry"]).buffer(0))
+        short = short[:1].upper() + short[1:]
+        parts.setdefault(ACCENTED.get(short, short), []).append(shape(f["geometry"]).buffer(0))
     features = [
         {
             "type": "Feature",
             "properties": {"name": name},
             "geometry": rounded(mapping(solid(unary_union(ps).simplify(TOLERANCE / 2, preserve_topology=True)))),
         }
-        for name, ps in sorted(parts.items())
+        # (in the alphabet's order, an accented capital with its letter: Écrins after Cévennes)
+        for name, ps in sorted(parts.items(), key=lambda p: unicodedata.normalize("NFD", p[0]))
     ]
     write(
         "national-parks.geojson",
