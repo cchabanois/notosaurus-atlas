@@ -48,6 +48,18 @@
   (tints: tints, water: water, tint: tint, zone-ink: zone-ink, zone-tint: zone-tint)
 }
 
+// Rings to fill, (points, ..) each, the largest first: by the area of their bounds (one lying in
+// another has smaller bounds), read on some 24 of their points (all of them made a heavy map
+// some 15 % slower; a ring around another stays the larger read so)
+#let largest-first(rings) = rings.sorted(key: r => {
+  let points = r.at(0)
+  let step = calc.max(1, calc.div-euclid(points.len(), 24))
+  let some = range(0, points.len(), step: step).map(i => points.at(i))
+  let xs = some.map(p => p.at(0))
+  let ys = some.map(p => p.at(1))
+  -(calc.max(..xs) - calc.min(..xs)) * (calc.max(..ys) - calc.min(..ys))
+})
+
 // The shapes from the back: the seas, a past year's land, the countries around grey, those
 // shown white, each group's in its colour
 #let draw-land(m) = {
@@ -68,27 +80,46 @@
       for points in rings { ring(points, luma(228), none, b: c.b, cut: cut, least: UNSEEN) }
     }
   }
-  for (code, c) in others.map(code => (code, all.at(code))) {
+  // The countries around grey, those shown white, each group's in its colour, their borders seen:
+  // every ring the largest first, whatever its kind or its group's place, so that one lying in
+  // another (a country holds no holes: Lesotho in South Africa, West Berlin in East Germany) is
+  // drawn over it, never hidden
+  let filled = ()
+  for code in others {
     let rings = drawn-of(code)
     let cut = meridian-sides(rings)
-    for points in rings { ring(points, luma(228), 0.4pt + luma(160), b: c.b, cut: cut, least: UNSEEN) }
-    if approximate(code) { dashed(code, luma(228), 0.4pt, luma(160)) }
+    for points in rings { filled.push((points, luma(228), 0.4pt + luma(160), all.at(code).b, cut, UNSEEN)) }
   }
   for code in shown {
     let rings = drawn-of(code)
     let cut = meridian-sides(rings)
-    for points in rings { ring(points, white, none, b: all.at(code).b, cut: cut) }
+    for points in rings { filled.push((points, white, none, all.at(code).b, cut, 0pt)) }
   }
-  // Each group's countries in its colour, their borders seen
   for (i, g) in sets.enumerate() {
     for code in g.countries {
       let rings = drawn-of(code)
       let cut = meridian-sides(rings)
-      for points in rings { ring(points, tint(i), 0.4pt + luma(110), b: all.at(code).b, cut: cut) }
-      if approximate(code) { dashed(code, tint(i), 0.4pt, luma(110)) }
+      for points in rings { filled.push((points, tint(i), none, all.at(code).b, cut, 0pt)) }
     }
   }
+  for (points, fill, stroke, b, cut, least) in largest-first(filled) {
+    ring(points, fill, stroke, b: b, cut: cut, least: least)
+  }
+  // (the groups' borders drawn last, seen over the smaller lands' around them, as before)
+  for g in sets {
+    for code in g.countries {
+      let rings = drawn-of(code)
+      let cut = meridian-sides(rings)
+      for points in rings { ring(points, none, 0.4pt + luma(110), b: all.at(code).b, cut: cut) }
+    }
+  }
+  // (an approximate border dashed over them all)
+  for code in others.filter(approximate) { dashed(code, luma(228), 0.4pt, luma(160)) }
+  for (i, g) in sets.enumerate() {
+    for code in g.countries.filter(approximate) { dashed(code, tint(i), 0.4pt, luma(110)) }
+  }
 }
+
 
 // The regions asked coloured, their level's others outlined (a région among the régions)
 #let draw-regions(m) = {
@@ -97,6 +128,9 @@
     let file = regions-file(code)
     let picked = areas.filter(a => a.at.code == code and a.at.level == level).map(a => a.at.index)
     let in-group = group-areas.filter(a => a.at.code == code and a.at.level == level)
+    // (the largest first, as the countries: a region lying in another, Brussels in Flanders,
+    // drawn over it)
+    let filled = ()
     for (i, r) in file.at(level).enumerate() {
       if near-frame(r.b) {
         let fill = if i in picked { rgb("#fbd38d") } else {
@@ -104,9 +138,10 @@
           if found == none { none } else { tint(found.group) }
         }
         let cut = meridian-sides(r.r)
-        for points in r.r { ring(points, fill, 0.4pt + luma(150), b: r.b, cut: cut) }
+        for points in r.r { filled.push((points, fill, r.b, cut)) }
       }
     }
+    for (points, fill, b, cut) in largest-first(filled) { ring(points, fill, 0.4pt + luma(150), b: b, cut: cut) }
   }
 }
 

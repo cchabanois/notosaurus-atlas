@@ -708,3 +708,21 @@ def test_the_present_reads_a_layers_rings_back_from_their_arcs():
         assert {code: drawn[code]["l"] for code in lines} == {
             code: [atlas_archives.undelta(line) for line in ls] for code, ls in lines.items()
         }
+
+
+def test_west_berlin_drawn_over_east_germany_whatever_the_groups_order():
+    """In 1989, West Berlin is West Germany's ring lying in East Germany (whose outer ring holds no
+    hole). Each ring drawn the largest first, West Germany's group first or not, Berlin's zoom
+    inset shows it in West Germany's colour; East Germany, drawn after, covered it."""
+    body = (
+        '#map(year: 1989, groups: ((legend: "W", countries: "West Germany"), (legend: "E", countries: '
+        '"East Germany")), cities: ("Berlin", "Potsdam"), zoom: "Berlin", labels: false)'
+    )
+    image = Image.open(io.BytesIO(to_png(compile_svg(body)))).convert("RGB")
+    west, map_colours = (239, 193, 89), ((232, 241, 248), (228, 228, 228))  # (its group's tint; sea, land)
+    # (under the map's frame, its last row with sea or grey land: the legend, then the inset)
+    below = max(
+        y for y in range(image.height) if any(image.getpixel((x, y)) in map_colours for x in range(0, image.width, 4))
+    )
+    seen = sum(1 for y in range(below, image.height) for x in range(image.width) if image.getpixel((x, y)) == west)
+    assert seen > 5000  # (the legend's swatch alone some 1,400)
