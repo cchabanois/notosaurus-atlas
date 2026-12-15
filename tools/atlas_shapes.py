@@ -197,6 +197,43 @@ def simplified_together(shapes: list, tolerance: float, grid: float = 1 / SCALE)
     return list(shapely.set_precision(simple, grid))
 
 
+def finer_enclaves(originals: list, simplified: list, grid: float = 1 / SCALE) -> list:
+    """`simplified_together`'s shapes (`simplified`, of `originals`), each part lying wholly in
+    another shape's outer ring (an enclave: Lesotho, San Marino, West Berlin, the small states of
+    1815; SMALLEST at least) simplified alone, to the grid itself: its border is only the hole of the shape around
+    it, which the atlas never draws (a country's outer rings alone), so no two borders drawn are
+    pulled apart. Simplified with the others, West Berlin was a trapezoid of six points, drawn so
+    in a zoom inset (up to 1:2,000,000)."""
+    filled = [
+        (n, shapely.Polygon(p.exterior)) for n, g in enumerate(originals) for p in parts(g) if p.geom_type == "Polygon"
+    ]
+    tree = shapely.STRtree([f for _, f in filled])
+    out = []
+    for n, (original, simple) in enumerate(zip(originals, simplified, strict=True)):
+        enclaves = [
+            p
+            for p in parts(original)
+            if p.geom_type == "Polygon"
+            and any(filled[j][0] != n and filled[j][1].buffer(1e-7).covers(p) for j in tree.query(p))
+        ]
+        if not enclaves:
+            out.append(simple)
+            continue
+        coarse, replaced = [q for q in parts(simple) if q.geom_type == "Polygon"], False
+        for p in enclaves:
+            # (one smaller than SMALLEST, Baarle-Hertog's bits a few hectares each, as it was: its
+            # points on the grid moved it off its place, kept by #78's rule)
+            if p.area < SMALLEST:
+                continue
+            fine = shapely.set_precision(shapely.Polygon(p.exterior).simplify(grid), grid)
+            # (its coarse part replaced: the one that is mostly of it, never a part of the same
+            # state beside it, a small German state's other bits in 1815)
+            coarse, replaced = [q for q in coarse if q.intersection(p).area < 0.5 * q.area] + [fine], True
+        # (a shape none of whose enclaves was replaced: as simplified together, untouched)
+        out.append(polygonal(shapely.make_valid(shapely.union_all(coarse))) if replaced else simple)
+    return out
+
+
 def tolerance(*geometries) -> float:
     """How much a drawing of these keeps: what its map can show, TOLERANCE at least (Russia's
     regions drawn coarser than France's: they are never seen at France's scale)."""

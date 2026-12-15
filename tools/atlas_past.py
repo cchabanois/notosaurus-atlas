@@ -21,6 +21,7 @@ from atlas_shapes import (
     SMALLEST,
     TOLERANCE,
     box,
+    finer_enclaves,
     main_rings,
     outline,
     parts,
@@ -810,7 +811,8 @@ def states_written(year: int, states: list[dict], nations: list, nations_tree) -
 
     flats = {i: on_land(states[i]) for i in order}
     drawn = [i for i in order if not flats[i].is_empty]
-    together = dict(zip(drawn, simplified_together([flats[i] for i in drawn], TOLERANCE), strict=True))
+    flat = [flats[i] for i in drawn]
+    together = dict(zip(drawn, finer_enclaves(flat, simplified_together(flat, TOLERANCE)), strict=True))
     # (each state's neighbours, simplified with it: a tiny part it shares a border with them by
     # is an exclave, kept)
     together_tree = shapely.STRtree([together[i] for i in drawn])

@@ -23,6 +23,7 @@ from atlas_shapes import (
     area_of,
     box,
     extent,
+    finer_enclaves,
     ints,
     main_rings,
     on_grid,
@@ -204,7 +205,8 @@ def finer_countries(coarse: dict, fine: dict) -> dict:
                 continue
         shapes[code].append(g)
     codes = [code for code in held if shapes.get(code)]
-    simple = simplified_together([shapely.union_all(shapes[code]) for code in codes], TOLERANCE)
+    whole = [shapely.union_all(shapes[code]) for code in codes]
+    simple = finer_enclaves(whole, simplified_together(whole, TOLERANCE))
     finer = dict(zip(codes, simple, strict=True))
     features = []
     for code, f in held.items():
