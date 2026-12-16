@@ -141,7 +141,7 @@ def main_rings(rings: list) -> list:
     return [r for r in rings if gap(r) <= NEAR * SCALE]
 
 
-COARSE_TOLERANCE = 0.4  # degrees: a wide frame's outlines simplified by this (a world map's pixel is about 1°)
+COARSE_TOLERANCE = 0.15  # degrees: a wide frame's outlines simplified by this (0.4: Norway and Asia angular)
 COARSE_SPECK = 0.25  # square degrees: smaller islands left out of a wide frame's outline (not a country's largest)
 DETAIL = 400  # a place's extent over this: the least its drawing keeps (a map draws it about 230 points wide)
 TILE = 4  # degrees: a large area's name has a place in each tile this wide
