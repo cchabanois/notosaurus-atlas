@@ -30,7 +30,12 @@
 }
 
 // A file of places (rivers.cbor, reliefs.cbor, waters.cbor), read back
-#let places-file(name) = cbor(name).map(unpack)
+#let places-file(name) = cbor(name).enumerate().map(((i, item)) => unpack(item) + (index: i))
+
+// A file of places' lines and rings for a regional map (fine/rivers.cbor…: tools/atlas.py's):
+// each place's, by its place in its own file (`index`), empty when it has none finer; read back
+// one by one (`unpack`), only those a map draws (the world's rivers unpacked took half a second)
+#let fine-places-file(name) = cbor("fine/" + name)
 
 // Places whose rings are stored in arcs (tools/atlas.py's arced: a border two rings share, one
 // arc, stored once), read back: the arcs' points (each by delta from the one before, the arcs

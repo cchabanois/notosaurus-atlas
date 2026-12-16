@@ -286,13 +286,14 @@ def joined_across(geometry):
     return shapely.union_all(moved)
 
 
-def area_of(geometry, simplify: float | None = None) -> dict:
+def area_of(geometry, simplify: float | None = None, fine: bool = False) -> dict:
     """A drawn area: its outer rings (simplified, unless it already is: `simplify` its
     tolerance; its parts too small to see left out but its largest), the places a name goes
     (each part's point farthest inside it, the largest first). A shape across the 180th
     meridian joined on one side of it first (`joined_across`)."""
     geometry = joined_across(geometry)
-    detail = simplify or tolerance(geometry)
+    # (`fine`: a regional map's, fine_tolerance's, as fine/<kind>.cbor keeps it)
+    detail = simplify or (fine_tolerance if fine else tolerance)(geometry)
     polygons = sorted(parts(geometry.simplify(detail) if simplify is None else geometry), key=lambda g: -g.area)
     polygons = [g for g in polygons if g.geom_type == "Polygon"]
     if not polygons:

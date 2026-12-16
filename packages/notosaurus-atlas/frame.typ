@@ -469,6 +469,26 @@
     approximate: approximate, dashed: dashed)
 }
 
+// A regional map's rivers, reliefs and waters (m.fine: map-outlines'): each found one's lines
+// and rings fine/<kind>.cbor's, those it has (a sea joined of parts, each part's), its names,
+// box and places as ever; none on another map
+#let fine-places(m) = {
+  if not m.fine { return (:) }
+  let swapped(found, file, key) = if found.len() == 0 { found } else {
+    let (fine, all) = (fine-places-file(file), places-file(file))
+    found.map(f => {
+      let index = f.item.at("index", default: none)
+      if index == none { return f }
+      let own(i) = unpack(fine.at(i)).at(key, default: all.at(i).at(key, default: ()))
+      let item = f.item
+      item.insert(key, if type(index) == array { index.map(own).join(default: ()) } else { own(index) })
+      f + (item: item)
+    })
+  }
+  let (lines, lands, seas, ..) = m
+  (lines: swapped(lines, "rivers.cbor", "l"), lands: swapped(lands, "reliefs.cbor", "r"), seas: swapped(seas, "waters.cbor", "r"))
+}
+
 // The room a grid's labels take around the map (grid: true or a step), the map drawn within the
 // rest of width × height: as wide on each side as its widest label (a latitude's, a polar map's
 // longitude's), as high above and below as a label; none without a grid

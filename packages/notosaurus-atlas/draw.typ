@@ -208,14 +208,16 @@
 // rivers crossing it, thin and pale (those asked drawn over them, as on the map); the coasts are
 // the countries' own outlines
 #let draw-context(m) = {
-  let (zoomed, near-frame, ring, runs, thinned, regions-of, ..) = m
+  let (zoomed, near-frame, ring, runs, thinned, regions-of, fine, ..) = m
   for code in zoomed.homes {
     for r in regions-of(code).units.filter(r => near-frame(r.b)) {
       for points in r.r { ring(points, none, 0.4pt + luma(170), b: r.b) }
     }
   }
+  let fine-rivers = if fine { fine-places-file("rivers.cbor") } else { () }
   for river in places-file("rivers.cbor").filter(r => near-frame(r.b)) {
-    for run in river.l.map(runs).join(default: ()) {
+    let lines = if fine and "l" in fine-rivers.at(river.index) { fine-rivers.at(river.index).l.map(unring) } else { river.l }
+    for run in lines.map(runs).join(default: ()) {
       let kept = thinned(run)
       if kept.len() >= 2 {
         place(curve(stroke: (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round"),
@@ -291,7 +293,7 @@
 // The reliefs, the lakes and the rivers
 #let draw-waters(m) = {
   let (lands, lines, seas, past, year, tints, water, ring, near-frame, pole, flat, runs, spans, moved, thinned,
-    ..) = m
+    fine, ..) = m
   let atlas = atlas-of()
   for l in lands {
     let cut = meridian-sides(l.item.r)
@@ -302,11 +304,14 @@
   let river-ends = lines.map(l => l.item.l.map(p => (p.first(), p.last())).join()).join(default: ())
   // (a reservoir filled after a past map's year: not there, its river's course drawn instead)
   let filled(lake) = not past or lake.at("y", default: 0) <= year
-  for lake in atlas.lakes {
+  // (a regional map's lakes, each its fine rings, those it has)
+  let fine-lakes = if fine { fine-places-file("lakes.cbor") } else { () }
+  for (j, lake) in atlas.lakes.enumerate() {
     if near-frame(lake.b) and filled(lake) {
       let (x0, y0, x1, y1) = lake.b
       let fed = river-ends.any(((x, y)) => x >= x0 - 5 and x <= x1 + 5 and y >= y0 - 5 and y <= y1 + 5)
-      for points in lake.r.map(unring) {
+      let rings = if fine and "r" in fine-lakes.at(j) { fine-lakes.at(j).r.map(unring) } else { lake.r.map(unring) }
+      for points in rings {
         if fed {
           ring(points, rgb("#b5d2ec"), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round"), least: UNSEEN)
         } else { ring(points, water, 0.3pt + luma(160), least: UNSEEN) }
