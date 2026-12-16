@@ -381,7 +381,7 @@
 // its middle is seen; as wide as its value ranks among theirs (the least the thinnest, the
 // largest the widest: told apart at a glance); never shorter than its arrowhead's reach
 #let flow-curves(m) = {
-  let (arrows, trips, kinds, ink, pole, page, px, py, seen-x, ..) = m
+  let (arrows, trips, kinds, ink, plane, page, px, py, seen-x, ..) = m
   let flowing = arrows.filter(f => f.value != none).map(f => f.value)
   let (least, most) = if flowing.len() == 0 { (none, none) } else { (calc.min(..flowing), calc.max(..flowing)) }
   let shortest = 22pt
@@ -389,7 +389,7 @@
     let (ax, ay) = f.from.at
     let (bx, by) = (ax + east(f.to.at.at(0) - ax), f.to.at.at(1))
     let d = seen-x((ax + bx) / 2) - (ax + bx) / 2
-    let (a, b) = if pole != none { (page(f.from.at), page(f.to.at)) } else { ((px(ax + d), py(ay)), (px(bx + d), py(by))) }
+    let (a, b) = if plane { (page(f.from.at), page(f.to.at)) } else { ((px(ax + d), py(ay)), (px(bx + d), py(by))) }
     let (dx, dy) = (b.at(0) - a.at(0), b.at(1) - a.at(1))
     let length = calc.sqrt(calc.pow(dx / 1pt, 2) + calc.pow(dy / 1pt, 2)) * 1pt
     let (ux, uy) = if length > 0pt { (dx / length, dy / length) } else { (1, 0) }
@@ -533,7 +533,7 @@
 
 // The countries' names wanted: on their land, else beside it with a line
 #let country-labels(m, to-name) = {
-  let (wanted, past, pole, page, bw, bh, left, right, cy, h, k, unit, outline, quiet, number-of, numbered, lang, ..) = m
+  let (wanted, past, plane, page, bw, bh, left, right, cy, h, k, unit, outline, quiet, number-of, numbered, lang, ..) = m
   let all = (m.states)()
   if to-name.len() > 0 {
     for (name, code, asked) in to-name {
@@ -555,7 +555,7 @@
       // name another land)
       let (ax, ay) = page(at)
       if ax < 0pt or ax > bw or ay < 0pt or ay > bh {
-        if pole != none { continue }
+        if plane { continue }
         let (x0, y0) = (calc.max(c.f.at(0), left), calc.max(c.f.at(1), cy - h / 2))
         let (x1, y1) = (calc.min(c.f.at(2), right), calc.min(c.f.at(3), cy + h / 2))
         if x0 >= x1 or y0 >= y1 { continue }
@@ -581,13 +581,13 @@
       // fits, on one line or two, within its main part's box at the map's scale (Niue,
       // Pitcairn, the Vatican on a world map: none), then on its land (the placing's probes,
       // its outline as drawn)
-      if not asked and pole == none {
+      if not asked and not plane {
         let (pw, ph) = ((c.f.at(2) - c.f.at(0)) * k * unit, (c.f.at(3) - c.f.at(1)) * unit)
         bodies = bodies.filter(body => { let m = measure(body); m.width <= pw and m.height <= ph })
       }
       for body in bodies {
-        wanted.push((at: page(at), dot: false, optional: true, country: code, within: if pole == none { (..tl, ..br) } else { none },
-          land: if pole == none { if asked { c.r } else { outline(code) } } else { none }, body: body,
+        wanted.push((at: page(at), dot: false, optional: true, country: code, within: if not plane { (..tl, ..br) } else { none },
+          land: if not plane { if asked { c.r } else { outline(code) } } else { none }, body: body,
           chosen: not asked))
       }
       if asked { wanted.push((at: page(at), dot: false, country: code, far: true, body: if number != none { numbered(number, "countries") } else { text(7pt, fill: luma(55), name) })) }

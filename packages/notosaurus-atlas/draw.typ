@@ -292,7 +292,7 @@
 
 // The reliefs, the lakes and the rivers
 #let draw-waters(m) = {
-  let (lands, lines, seas, past, year, tints, water, ring, near-frame, pole, flat, runs, spans, moved, thinned,
+  let (lands, lines, seas, past, year, tints, water, ring, near-frame, plane, flat, runs, spans, moved, thinned,
     fine, ..) = m
   let atlas = atlas-of()
   for l in lands {
@@ -325,7 +325,7 @@
   for l in lines {
     // (a past map: its course through the reservoirs not filled yet too)
     let courses = l.item.l + if past { l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ()) } else { () }
-    let all-runs = if pole != none { courses.map(p => runs(p.map(flat))).join(default: ()) } else {
+    let all-runs = if plane { courses.map(p => runs(p.map(flat))).join(default: ()) } else {
       spans.map(d => courses.map(p => runs(moved(p, d)))).join().join(default: ())
     }
     for run in all-runs {
@@ -404,13 +404,13 @@
 // Routes: each its way in its colour (a land route dashed), an arrowhead at its end and
 // one halfway, seen a turn east or west too
 #let draw-routes(m) = {
-  let (trips, ink, pole, full, curved, flat, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
+  let (trips, ink, plane, full, curved, flat, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
   for (i, t) in trips.enumerate() {
     let colour = ink(i)
     let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })
-    for d in if pole != none { (0,) } else { range(-2, 3).map(j => j * full) } {
+    for d in if plane { (0,) } else { range(-2, 3).map(j => j * full) } {
       // (centred on a pole, the way as drawn: the clip of the page cuts it)
-      let way = if pole != none { curved(t.way, closed: false).map(flat) } else { moved(t.way, d) }
+      let way = if plane { curved(t.way, closed: false).map(flat) } else { moved(t.way, d) }
       let (xs, ys) = (way.map(p => p.at(0)), way.map(p => p.at(1)))
       if not touches((calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys)), (fx0, fy0, fx1, fy1)) { continue }
       let kept = thinned(way)
