@@ -301,7 +301,7 @@ def test_a_name_over_a_line_or_a_dot_kept_left_out_only_over_another_name():
 
 WORLD_RELIEFS = (
     '#set text(lang: "fr")\n#map(reliefs: ("Everest", "Kilimandjaro", "Aconcagua", "Fuji", "Mauna Loa",'
-    ' "Piton de la Fournaise", "Amazonie", "Grand Rift"))'
+    ' "Piton de la Fournaise", "Amazonie", "Grand Rift"), projection: "equirectangular")'
 )
 
 

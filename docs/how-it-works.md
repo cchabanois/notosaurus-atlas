@@ -165,7 +165,11 @@ that hold the rest, each importing only those before it:
    frame's latitudes in from its edges, its middle meridian the frame's, framed on each box's
    middle parallel and meridian as drawn, its inverse (`unflat`) giving a name's place on its land
    and the frame's latitudes and longitudes (`frame`: what is near the frame, the locator, the
-   grid's lines). One scale, points per atlas unit, fits the frame in `width` × `height`
+   grid's lines); on the world (`EARTH`: 200° of longitude shown, not routes or flows framed
+   across the Pacific), Equal Earth, centred on Greenwich, the world's longitudes, its inverse by
+   Newton's method, a ring the atlas keeps beyond the 180th meridian (Chukotka's) cut there and
+   its part beyond drawn at the other edge (`wrapped`), the oval's edge drawn, white beyond
+   (`draw-world-edge`). Many points are projected in one loop (`flats`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
    page `map-page`, the countries' outlines `map-outlines`). `map-projection` says which
    (`projection`) and how the others draw with it (`plane`): equirectangular, a point's
