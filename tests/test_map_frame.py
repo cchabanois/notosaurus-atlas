@@ -409,3 +409,25 @@ def test_each_fine_file_holds_its_country_s_regions_in_their_places():
             assert all(u["r"] for u in fine["u"] + fine["g"]), code
         if "r" in fine:
             assert sum(map(len, fine["r"])) > sum(map(len, atlas["countries"][code]["r"])), code
+
+
+@pytest.mark.parametrize(
+    ("small", "neighbours"), [("LUX", ("BEL", "FRA", "DEU")), ("AND", ("FRA", "ESP")), ("LIE", ("CHE", "AUT"))]
+)
+def test_a_small_country_s_fine_border_is_its_neighbours(small, neighbours):
+    """On a regional map, a small country among others (smaller than SMALL_LAND across) is drawn
+    on its fine outline as they are: its border one line with theirs. It kept its own, beside
+    their fine one, a few km² of each in the other (Luxembourg and Belgium, 35 km²)."""
+    import shapely
+
+    folder = atlas_folder()
+    atlas = read_data(folder / "atlas.cbor")
+
+    def drawn(code: str):
+        fine = read_data(folder / "fine" / f"{code}.cbor") if code in atlas["fine"] else {}
+        rings = fine.get("r") or atlas["countries"][code]["r"]
+        return shapely.union_all([shapely.Polygon(r).buffer(0) for r in rings if len(r) >= 3])
+
+    for n in neighbours:
+        # (in the atlas's units squared, a hundredth of a degree's: some 0.8 km² each)
+        assert drawn(small).intersection(drawn(n)).area < 2, n
