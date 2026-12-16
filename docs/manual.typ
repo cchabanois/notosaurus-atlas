@@ -953,8 +953,10 @@ The outlines themselves are chosen by the map's scale, as an atlas's are: a worl
 lighter ones (`coarse.cbor`), a country's the atlas's own (a hundredth of a degree's grid, about
 3 km of detail), and a map whose scale shows more than these keep (a region, an island, a small
 country: Brittany, Corsica, Greece on a few centimetres) each country's fine ones
-(`fine/<code>.cbor`, about 1 km of detail), its regions' too: the Gulf of Morbihan and the
-Peloponnese's fingers as one knows them. A border two countries share stays one line at every
+(`fine/<code>.cbor`, about 1 km of detail), its regions' too, and the rivers, lakes, seas and
+reliefs it draws (`fine/rivers.cbor`, `fine/lakes.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor`):
+the Gulf of Morbihan, the Peloponnese's fingers, the Loire's meanders and Lake Geneva's crescent as
+one knows them. A border two countries share stays one line at every
 scale. `detail` then thins what is drawn, as ever.
 
 France at the default `1pt` and at `4pt`: 56 KB and 23 KB in SVG, its coasts as one sees them at
@@ -1109,6 +1111,9 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
   pole, and the locator.
 - `fine/<code>.cbor` (a country's finer outline and regions, up to 200 kB) only for the countries
   a regional map draws.
+- `fine/rivers.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor` (0.1 to 0.35 MB) only for a regional
+  map that draws a river, a water or a relief; `fine/lakes.cbor` (70 kB) for every regional map
+  (its lakes).
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
 A document of many maps reads each file once.

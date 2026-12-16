@@ -431,3 +431,38 @@ def test_a_small_country_s_fine_border_is_its_neighbours(small, neighbours):
     for n in neighbours:
         # (in the atlas's units squared, a hundredth of a degree's: some 0.8 km² each)
         assert drawn(small).intersection(drawn(n)).area < 2, n
+
+
+def test_a_regional_map_draws_its_rivers_on_their_fine_lines():
+    """A regional map draws a river on its fine lines (fine/rivers.cbor), as it draws the coasts:
+    the Loire on a map of the Pays de la Loire on more segments than its rivers.cbor line has
+    points there (half a degree around the region), its meanders seen; it drew that line."""
+    svg = compile_svg(
+        '#map(countries: "France", frame: "Pays de la Loire", rivers: ("Loire",), labels: false, width: 9cm)'
+    )
+    drawn = sum(len(re.findall(r"[lL] ", d)) for d in re.findall(r'<path[^>]*stroke="#3b7dc4"[^>]*\sd="([^"]+)"', svg))
+    folder = atlas_folder()
+    (region,) = [g for g in read_data(folder / "regions" / "FRA.cbor")["groups"] if "pays de la loire" in g["k"]]
+    x0, y0, x1, y1 = region["b"]
+    (loire,) = [r for r in read_data(folder / "rivers.cbor") if "loire" in r["k"]]
+    there = [p for line in loire["l"] for p in line if x0 - 50 <= p[0] <= x1 + 50 and y0 - 50 <= p[1] <= y1 + 50]
+    assert drawn > 1.5 * len(there), (drawn, len(there))
+
+
+def test_each_kind_s_fine_file_holds_its_places_in_their_order():
+    """fine/rivers.cbor, fine/reliefs.cbor, fine/waters.cbor and fine/lakes.cbor: one entry for each
+    place of rivers.cbor, reliefs.cbor, waters.cbor and atlas.cbor's lakes, in their order (a place
+    found by its place there drawn by the same place here), its lines or rings finer, or none."""
+    folder = atlas_folder()
+    for kind, places in (
+        ("rivers", read_data(folder / "rivers.cbor")),
+        ("reliefs", read_data(folder / "reliefs.cbor")),
+        ("waters", read_data(folder / "waters.cbor")),
+        ("lakes", read_data(folder / "atlas.cbor")["lakes"]),
+    ):
+        fine = read_data(folder / "fine" / f"{kind}.cbor")
+        assert len(fine) == len(places), kind
+        key = "l" if kind == "rivers" else "r"
+        finer = [(f, p) for f, p in zip(fine, places, strict=True) if f]
+        assert len(finer) > len(places) / 10, kind
+        assert all(sum(map(len, f[key])) > sum(map(len, p[key])) for f, p in finer), kind

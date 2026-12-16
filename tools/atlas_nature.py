@@ -15,7 +15,7 @@ from atlas_archives import ROOT
 from atlas_download import WIKIDATA_SPARQL, asked, download, wikidata_places, written
 from atlas_names import CLDR_LANGUAGES, fold, in_languages, named, names, tagged
 from atlas_seaways import CANALS
-from atlas_shapes import SCALE, area_of, box, ints, land_of, one_side, parts, tolerance
+from atlas_shapes import SCALE, area_of, box, fine_tolerance, ints, land_of, one_side, parts, tolerance
 from shapely.geometry import shape
 
 REGIONAL_LEAST = 200  # km
@@ -646,6 +646,9 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
             lines = [ints(points) for points in lines]
             if not lines:
                 continue
+            # (its course for a regional map, finer: fine/rivers.cbor's, atlas.py takes it out)
+            fine_line = whole.simplify(fine_tolerance(whole) / 2)
+            fine_lines = [ints(p) for p in one_side([list(g.coords) for g in parts(fine_line) if len(g.coords) >= 2])]
             by_year: dict = defaultdict(list)
             for _, _, _, hidden, _ in cluster:
                 for year, g in hidden:
@@ -665,7 +668,8 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
                 {"b": box(lines), "l": lines, "len": round(line.length * 10)}
                 | ({"h": under} if under else {})
                 # (dry but in the rains, all its lines: drawn dashed)
-                | ({"i": 1} if all(item[4] for item in cluster) else {}),
+                | ({"i": 1} if all(item[4] for item in cluster) else {})
+                | ({"_fine": {"l": fine_lines}} if sum(map(len, fine_lines)) > sum(map(len, lines)) else {}),
             )
             curated = RIVER_LANGUAGES.get(RIVER_NAMES[key][0][0], ()) if isinstance(key, int) else ()
             out.append(
@@ -859,6 +863,13 @@ def _named_rivers(rivers_found: list, labels: dict) -> list:
     return out
 
 
+def fine_of(geometry, drawn: dict) -> dict:
+    """An area's rings for a regional map ("_fine": fine/<kind>.cbor's, atlas.py takes them out of
+    its place), when they keep more points than `drawn`'s; else none."""
+    fine = area_of(geometry, fine=True).get("r", [])
+    return {"_fine": {"r": fine}} if sum(map(len, fine)) > sum(map(len, drawn.get("r", []))) else {}
+
+
 def reliefs(regions: dict, peaks: dict | None = None, points: dict | None = None) -> list:
     """The reliefs: Natural Earth's outlined ones (its geographic regions, RELIEF_KINDS', named
     in the page's languages, RELIEF_NAMES' too), then those at a point (peak_reliefs,
@@ -870,6 +881,7 @@ def reliefs(regions: dict, peaks: dict | None = None, points: dict | None = None
         kind = RELIEF_KINDS.get(p.get("FEATURECLA"))
         drawn = area_of(shape(feature["geometry"])) if kind and feature["geometry"] else {}
         if drawn:
+            drawn |= fine_of(shape(feature["geometry"]), drawn)
             more = added.get(fold(p["NAME"]), ())
             all_names = list(dict.fromkeys([*more, *names(p, p["NAME"], p.get("NAMEALT") or "")]))
             curated = dict(zip(CLDR_LANGUAGES, more, strict=False)) if len(more) >= len(CLDR_LANGUAGES) else {}
@@ -957,6 +969,7 @@ def waters(marine: dict, lakes: dict, passages: list | None = None) -> list:
         own = (p.get("name") or "").strip()
         drawn = area_of(shape(feature["geometry"])) if own and feature["geometry"] else {}
         if drawn:
+            drawn |= fine_of(shape(feature["geometry"]), drawn)
             lake = feature in lakes["features"]  # drawn over the land, not under it
             water = named(names(p, own, p.get("namealt") or "", p.get("name_alt") or ""), drawn | {"lake": lake})
             water["k"] = sorted(set(water["k"]) | water_keys(water["n"]) | (lake_keys(water["n"]) if lake else set()))
@@ -997,6 +1010,7 @@ def lake_rings(lakes: dict) -> list:
     reservoir's year ("y"): a past map before it doesn't draw it; one smaller than the atlas's
     grid, none."""
     drawn = [(area_of(shape(f["geometry"])), f) for f in lakes["features"] if f["geometry"]]
+    drawn = [(lake | fine_of(shape(f["geometry"]), lake) if lake else lake, f) for lake, f in drawn]
     return [
         lake | ({"y": f["properties"]["_year"]} if f["properties"].get("_year") else {}) for lake, f in drawn if lake
     ]

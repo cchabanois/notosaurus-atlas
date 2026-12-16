@@ -518,19 +518,35 @@ def build(
             d = divisions[code]
             found |= {"u": [{"r": r} for r in d["u"]], "g": [{"r": r} for r in d["g"]], "o": {"r": d["o"]}}
         fine[f"fine/{code}.cbor"] = _outlines(found)
+
+    # (the lakes', rivers', reliefs' and waters' lines and rings for a regional map: fine/<kind>.cbor,
+    # each place's in its file's order, empty when it keeps no more points so; taken out of theirs)
+    def without_fine(items: list) -> list:
+        return [{k: v for k, v in item.items() if k != "_fine"} for item in items]
+
+    def fine_of(items: list) -> list:
+        return [item.get("_fine", {}) for item in items]
+
     present |= {
         "atlas.cbor": _outlines(
             {k: v for k, v in world_data.items() if k != "years"}
-            | {"countries": countries, "fine": sorted(n.removeprefix("fine/").removesuffix(".cbor") for n in fine)}
-        )
+            | {"countries": countries, "lakes": without_fine(world_data["lakes"])}
+            | {"fine": sorted(n.removeprefix("fine/").removesuffix(".cbor") for n in fine)}
+        ),
+        "fine/lakes.cbor": _outlines(fine_of(world_data["lakes"])),
     }
     present |= fine
     present |= {
         name: _data({k: v for k, v in step.get().items() if k != "past"})
         if name == "ways.cbor"
-        else _outlines(step.get())
+        else _outlines(without_fine(step.get()))
         for name, step in made.items()
         if name != "atlas.cbor"
+    }
+    present |= {
+        f"fine/{name}": _outlines(fine_of(step.get()))
+        for name, step in made.items()
+        if name not in ("atlas.cbor", "ways.cbor")
     }
     present |= {f"regions/{code}.cbor": _data(arced_regions(data)) for code, data in sorted(all_regions.get().items())}
     # Each country's outline for a wide frame (a world map drawn as fast as a country's)

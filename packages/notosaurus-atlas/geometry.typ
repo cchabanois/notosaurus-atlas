@@ -71,7 +71,7 @@
   if parts.len() == 1 { return (item: items.at(top), parts: parts) }
   let bs = parts.map(i => items.at(i).b)
   (item: items.at(top) + (
-    r: parts.map(i => items.at(i).r).join(), at: parts.map(i => items.at(i).at).join(),
+    r: parts.map(i => items.at(i).r).join(), at: parts.map(i => items.at(i).at).join(), index: parts,
     b: (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
         calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3)))),
   ), parts: parts)

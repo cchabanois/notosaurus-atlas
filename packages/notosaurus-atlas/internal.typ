@@ -94,6 +94,7 @@
   m += map-clip(m + (detail: detail))
   m += map-page(m)
   m += map-outlines(m)
+  m += fine-places(m)
   // Marks too close to be told apart: enlarged in zoom insets (none with routes, flows or
   // circles, nor centred on a pole: map refuses one asked there), each inset as wide as the
   // far lands' and half the map at most (it may lie in a corner of it), its height three
