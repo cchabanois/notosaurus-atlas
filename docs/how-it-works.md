@@ -52,8 +52,9 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
 2. **Shapes made light and valid**
    - Shapes that tile the land are simplified together, then put on the atlas's grid together
      (`simplified_together`): today's countries (`finer_countries`), each country's regions
-     (`regions`), each past year's states (`past_states`), the coarse outlines (`coarsen`). A
-     border two share is one line, on the same points.
+     (`regions`), each past year's states (`past_states`), the coarse outlines (`coarsen`), the
+     fine ones (`finer_countries` at `FINE_TOLERANCE`, `fine_regions`). A border two share is
+     one line, on the same points.
    - Every point is on the atlas's grid, a hundredth of a degree (`SCALE`), each outline kept
      valid (`set_precision`, `on_grid`: rounding each point alone made rings cross themselves).
    - Rings are stored by delta (`delta`): each point as its difference to the one before.
@@ -76,10 +77,13 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      country's nodes and its name point (`name_point`), each past state's nodes too (in its
      `borders/<year>.cbor`); the canals; the straits the grid closes, joined (`joined`).
    - The countries' coarse outlines for world maps (`coarse.cbor`).
+   - Each country's fine outline and regions for regional maps (`fine/<code>.cbor`: 0.01°, a
+     third of the atlas's tolerance; the regions in `regions/<code>.cbor`'s order), `atlas.cbor`
+     listing those it has (`fine`).
    - A country's outline as its regions make it (each `regions/<code>.cbor`'s `outline`).
 4. **The archive's files**: `atlas.cbor` (countries, cities, lakes, parts of the world),
    `regions/<code>.cbor`, `rivers.cbor`, `reliefs.cbor`, `waters.cbor`, `ways.cbor`,
-   `coarse.cbor`, `names.cbor` (which country a region's name belongs to), `icons.json`. The
+   `coarse.cbor`, `fine/<code>.cbor`, `names.cbor` (which country a region's name belongs to), `icons.json`. The
    history's archive adds `history.cbor`, `borders/<year>.cbor`, `borders/<year>-coarse.cbor`
    and their periods' tables of rings, `borders/rings-<first year>.cbor` and
    `borders/rings-<first year>-coarse.cbor`. Each is CBOR (`_data`), which Typst reads
@@ -108,7 +112,7 @@ that hold the rest, each importing only those before it:
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
    memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
    France's regions (`regions-file`), `ways.cbor` for a route or a country's name, `coarse.cbor`
-   for a wide frame.
+   for a wide frame, `fine/FRA.cbor` for a regional map of France (`fine-file`, `fine-regions`).
 2. **`map` puts its parameters in shape.** A single place becomes a list (`countries:
    "France"`); places asked as `(name: …, label: false)` are read (`read-labels`); `labels`,
    `circles`, `print` and `insets` are checked. It decides on insets: a country asked with
@@ -162,8 +166,10 @@ that hold the rest, each importing only those before it:
    - cut to the frame, a little beyond (what isn't seen isn't drawn);
    - thinned (`thin`): one point for each point-square cell of the page, the same whoever
      draws it, so that two neighbours' common border is drawn on the same points;
-   - the right one: the coarse outline on a frame of 120° or more (`COARSE`); the regions'
-     outline when the country's regions are drawn; a far land drawn once, on its own outline.
+   - the right one: the coarse outline on a frame of 120° or more (`COARSE`); the fine one (and
+     the regions' fine rings) on a regional map, the atlas's tolerance, 0.03°, at least
+     `FINE-FROM` (0.75 pt) on the page; the regions' outline when the country's regions are
+     drawn; a far land drawn once, on its own outline.
 9. **The zoom insets** (`zoom-areas`). Marks too close to be told apart (a dot, a peak's ▲, an
    icon whose centre is nearer another's than their sizes and a name's gap) are grouped; each
    group (two at most, the most crowded first, ten places each at most) gets an inset of its

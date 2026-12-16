@@ -144,6 +144,11 @@ def main_rings(rings: list) -> list:
 COARSE_TOLERANCE = 0.4  # degrees: a wide frame's outlines simplified by this (a world map's pixel is about 1°)
 COARSE_SPECK = 0.25  # square degrees: smaller islands left out of a wide frame's outline (not a country's largest)
 DETAIL = 400  # a place's extent over this: the least its drawing keeps (a map draws it about 230 points wide)
+# A regional map's outlines (fine/<code>.cbor: a country's, its regions'), read only by a map
+# whose scale shows more than TOLERANCE keeps (a region, a small country, an island: the
+# Gulf of Morbihan, the Peloponnese's fingers), as COARSE_TOLERANCE's are by a world map's
+FINE_TOLERANCE = 0.01  # degrees
+FINE_DETAIL = 3 * DETAIL
 TILE = 4  # degrees: a large area's name has a place in each tile this wide
 
 
@@ -239,6 +244,12 @@ def tolerance(*geometries) -> float:
     regions drawn coarser than France's: they are never seen at France's scale)."""
     x0, y0, x1, y1 = shapely.total_bounds(geometries)
     return max(TOLERANCE, min(max(x1 - x0, y1 - y0), 180) / DETAIL)
+
+
+def fine_tolerance(*geometries) -> float:
+    """tolerance's for a regional map: FINE_TOLERANCE at least, a place's extent over FINE_DETAIL."""
+    x0, y0, x1, y1 = shapely.total_bounds(geometries)
+    return max(FINE_TOLERANCE, min(max(x1 - x0, y1 - y0), 180) / FINE_DETAIL)
 
 
 # A point this near the 180th meridian is on it: Natural Earth cuts its shapes at 179.999897°,

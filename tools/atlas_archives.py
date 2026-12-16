@@ -293,7 +293,7 @@ def write_archives(packages: tuple) -> None:
         archive = TARGET / f"{name}-{VERSION}.tar.gz"
         write_archive(archive, contents)
         kb = lambda files: sum(len(c.encode() if isinstance(c, str) else c) for c in files) // 1024  # noqa: E731
-        folders = ("regions/", "borders/")
+        folders = ("regions/", "fine/", "borders/")
         sizes = [f"{n} {kb([c])} KB" for n, c in contents.items() if not n.startswith(folders)]
         sizes += [f"{f} {kb(c for n, c in contents.items() if n.startswith(f))} KB" for f in folders]
         print(
