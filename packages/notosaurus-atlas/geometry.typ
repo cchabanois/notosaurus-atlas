@@ -292,3 +292,16 @@
   let (bx, by) = (x - ux * size, y - uy * size)
   place(polygon(fill: colour, (x, y), (bx + uy * size * 0.45, by - ux * size * 0.45), (bx - uy * size * 0.45, by + ux * size * 0.45)))
 }
+
+// A line of the page (its points) where it crosses x = at (axis 0) or y = at (axis 1): the
+// other coordinate, none when it doesn't
+#let crossing(points, axis, at) = {
+  for (a, b) in points.windows(2) {
+    let (va, vb) = (a.at(axis), b.at(axis))
+    if (va - at) / 1pt * ((vb - at) / 1pt) <= 0 and va != vb {
+      let t = (at - va) / (vb - va)
+      return a.at(1 - axis) + (b.at(1 - axis) - a.at(1 - axis)) * t
+    }
+  }
+  none
+}

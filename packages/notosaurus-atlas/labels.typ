@@ -495,7 +495,7 @@
 // The countries' names (a map of several countries: Southern Africa's; asked with
 // `labels: (countries: true)`, the grouped ones too): (name, code, asked) each
 #let countries-to-name(m, countries, names) = {
-  let (shown-by, shown, sets, zone-sets, past, as-country, quiet, number-of, cy, h, left, right, ..) = m
+  let (shown-by, shown, sets, zone-sets, past, as-country, quiet, number-of, frame, ..) = m
   let all = (m.states)()
   let to-name = if names == false { () } else {
     // (a part of the world: each of its countries by its own name)
@@ -515,7 +515,8 @@
       // (no country asked, grouped or in a zone, a map framed on a part of the world or a past
       // year's: the states within the frame, each where its name fits, as a part of the world's)
       if shown.len() == 0 and sets.len() == 0 and zone-sets.len() == 0 {
-        let (y0, y1) = (cy - h / 2, cy + h / 2)
+        // (the frame's latitudes and longitudes: on a conic, those its edges reach)
+        let (left, y0, right, y1) = frame
         listed += all.pairs().filter(((c, x)) => "f" in x and x.n.len() > 0 and x.f.at(0) < right and x.f.at(2) > left and x.f.at(1) < y1 and x.f.at(3) > y0)
           .map(((c, x)) => (if past { x.n.first() } else { name-in(x, "en") }, c, false))
       }
@@ -533,7 +534,8 @@
 
 // The countries' names wanted: on their land, else beside it with a line
 #let country-labels(m, to-name) = {
-  let (wanted, past, plane, page, bw, bh, left, right, cy, h, k, unit, outline, quiet, number-of, numbered, lang, ..) = m
+  let (wanted, past, pole, plane, page, bw, bh, left, right, cy, h, k, unit, outline, quiet, number-of, numbered, lang, frame,
+    ..) = m
   let all = (m.states)()
   if to-name.len() > 0 {
     for (name, code, asked) in to-name {
@@ -555,17 +557,27 @@
       // name another land)
       let (ax, ay) = page(at)
       if ax < 0pt or ax > bw or ay < 0pt or ay > bh {
-        if plane { continue }
-        let (x0, y0) = (calc.max(c.f.at(0), left), calc.max(c.f.at(1), cy - h / 2))
-        let (x1, y1) = (calc.min(c.f.at(2), right), calc.min(c.f.at(3), cy + h / 2))
+        if pole != none { continue }
+        // (on a conic, the frame's latitudes and longitudes; its middle there on the page too)
+        let (fl, fb, fr, ft) = if plane { frame } else { (left, cy - h / 2, right, cy + h / 2) }
+        let (x0, y0) = (calc.max(c.f.at(0), fl), calc.max(c.f.at(1), fb))
+        let (x1, y1) = (calc.min(c.f.at(2), fr), calc.min(c.f.at(3), ft))
         if x0 >= x1 or y0 >= y1 { continue }
         at = ((x0 + x1) / 2, (y0 + y1) / 2)
+        if plane { let (ax, ay) = page(at); if ax < 0pt or ax > bw or ay < 0pt or ay > bh { continue } }
         // (on its largest land: an island of it there, Elba on a map of Corsica, would name it
         // in the frame's corner)
         let surface(r) = calc.abs(r.enumerate().map(((i, (x, y))) => { let (u, v) = r.at(i - 1); u * y - x * v }).sum())
         if not on-land(c.r.sorted(key: r => -surface(r)).first(), at) { continue }
       }
-      let (tl, br) = (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1))))
+      // (its main part's box on the page: on a conic, around its corners and sides as drawn)
+      let (tl, br) = if not plane { (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1)))) } else {
+        let (x0, y0, x1, y1) = c.f
+        let around = range(5).map(i => i / 4).map(t => ((x0 + (x1 - x0) * t, y0), (x0 + (x1 - x0) * t, y1), (x0, y0 + (y1 - y0) * t),
+          (x1, y0 + (y1 - y0) * t))).join().map(page)
+        let (xs, ys) = (around.map(q => q.at(0)), around.map(q => q.at(1)))
+        ((calc.min(..xs), calc.min(..ys)), (calc.max(..xs), calc.max(..ys)))
+      }
       // (on its land, on two lines if one is too long for it, else beside it with a line: too
       // small for its name)
       let words = name.split(" ")
@@ -581,13 +593,15 @@
       // fits, on one line or two, within its main part's box at the map's scale (Niue,
       // Pitcairn, the Vatican on a world map: none), then on its land (the placing's probes,
       // its outline as drawn)
-      if not asked and not plane {
-        let (pw, ph) = ((c.f.at(2) - c.f.at(0)) * k * unit, (c.f.at(3) - c.f.at(1)) * unit)
+      if not asked and pole == none {
+        let (pw, ph) = if plane { (br.at(0) - tl.at(0), br.at(1) - tl.at(1)) } else {
+          ((c.f.at(2) - c.f.at(0)) * k * unit, (c.f.at(3) - c.f.at(1)) * unit)
+        }
         bodies = bodies.filter(body => { let m = measure(body); m.width <= pw and m.height <= ph })
       }
       for body in bodies {
-        wanted.push((at: page(at), dot: false, optional: true, country: code, within: if not plane { (..tl, ..br) } else { none },
-          land: if not plane { if asked { c.r } else { outline(code) } } else { none }, body: body,
+        wanted.push((at: page(at), dot: false, optional: true, country: code, within: if pole == none { (..tl, ..br) } else { none },
+          land: if pole == none { if asked { c.r } else { outline(code) } } else { none }, body: body,
           chosen: not asked))
       }
       if asked { wanted.push((at: page(at), dot: false, country: code, far: true, body: if number != none { numbered(number, "countries") } else { text(7pt, fill: luma(55), name) })) }
@@ -652,7 +666,7 @@
 // to if any, its size; traced-at: the lines by their points on the page)
 #let place-names(m, labels) = {
   let (wanted, marks, drawable, traced, curves, rings-at, circles-at, peaks-at, moving, bw, bh, unit, cx, cy, w, h, k,
-    spans, shape-page, curved, ..) = m
+    spans, shape-page, curved, unflat, full, ..) = m
   // (a peak's ▲ kept clear of the names as a small water's ring, as large)
   let rings-at = rings-at + peaks-at.map(p => p.at)
   let placed = ()
@@ -783,10 +797,15 @@
             })
             // (a country's name on its land: its corners and its sides' middles within it)
             and (want.at("land", default: none) == none or {
-              let back((qx, qy)) = (((qx / unit) + cx - w / 2) / k, cy + h / 2 - qy / unit)
+              // (on a conic, the plane's point back on the atlas)
+              let back((qx, qy)) = if unflat == none { (((qx / unit) + cx - w / 2) / k, cy + h / 2 - qy / unit) } else {
+                unflat(((qx / unit) + cx - w / 2, cy + h / 2 - qy / unit))
+              }
               let probes = ((ax, ay), (ax + lw / 2, ay), (ax + lw, ay), (ax, ay + lh), (ax + lw / 2, ay + lh), (ax + lw, ay + lh))
               // (on a frame across the 180th meridian, the land seen a turn east or west)
-              probes.map(back).all(((qx, qy)) => spans.any(d => want.land.any(r => on-land(r, (qx - d, qy)))))
+              // (on a conic, the land a turn east or west too: Alaska's beside Chukotka)
+              let turns = if unflat == none { spans } else { (0, full, -full) }
+              probes.map(back).all(((qx, qy)) => turns.any(d => want.land.any(r => on-land(r, (qx - d, qy)))))
             })
         )
       }

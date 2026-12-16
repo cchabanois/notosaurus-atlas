@@ -159,7 +159,13 @@ that hold the rest, each importing only those before it:
    `frame-extent`, `names-room`).
 7. **The projection.** Equirectangular around the frame's middle latitude (longitudes
    shortened by its cosine: true enough for a country); with `pole:`, azimuthal equidistant
-   around the pole. One scale, points per atlas unit, fits the frame in `width` × `height`
+   around the pole; on a large frame of the middle latitudes (`ALBERS`: what is shown 20° by
+   30° at least, its middle between 20° and 75°, its edges 10° off the equator) or asked
+   (`projection: "albers"`), an Albers equal-area conic, its standard parallels a sixth of the
+   frame's latitudes in from its edges, its middle meridian the frame's, framed on each box's
+   middle parallel and meridian as drawn, its inverse (`unflat`) giving a name's place on its land
+   and the frame's latitudes and longitudes (`frame`: what is near the frame, the locator, the
+   grid's lines). One scale, points per atlas unit, fits the frame in `width` × `height`
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
    page `map-page`, the countries' outlines `map-outlines`). `map-projection` says which
    (`projection`) and how the others draw with it (`plane`): equirectangular, a point's

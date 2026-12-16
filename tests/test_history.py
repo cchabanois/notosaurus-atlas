@@ -292,11 +292,12 @@ def test_grouped_countries_named_short_on_two_lines_if_need_be():
     the description's name and the atlas's ("France", not "Troisième République française",
     once stacked with the other long official names over central Europe); a name too long for
     its land on one line on two; none over another; a state the frame cuts (the Russian
-    Empire) named on its part within it."""
+    Empire) named on its part within it (equirectangular: on the conic its name's own place lies
+    within the frame, named there)."""
     svg = compile_svg(
         '#map(year: 1914, labels: (countries: true), groups: ((legend: "Triple-Entente", countries: ("France",'
         ' "Royaume-Uni", "Empire russe")), (legend: "Triple-Alliance", countries: ("Empire allemand",'
-        ' "Autriche-Hongrie", "Italie"))))',
+        ' "Autriche-Hongrie", "Italie"))), projection: "equirectangular")',
     )
     labels = _labels(svg)
     assert len(labels) == 6

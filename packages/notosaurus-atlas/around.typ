@@ -97,7 +97,7 @@
 // then the least of the regions and groups asked, then the least of the countries shown's
 // land (top right, bottom right, top left, bottom left on a tie); none centred on a pole
 #let add-locator(drawn, m) = {
-  let (frame, bw, bh, px, py, areas, group-areas, sets, shown, year, placed, marks, ..) = m
+  let (frame, bw, bh, px, py, areas, group-areas, sets, shown, year, placed, marks, plane, page, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
   let small = locator-map(frame, calc.min(bw, bh) * 0.3)
   let m = measure(small)
@@ -105,14 +105,18 @@
   let pad = 4pt
   let corners = ((bw - lw - pad, pad), (bw - lw - pad, bh - lh - pad), (pad, pad), (pad, bh - lh - pad))
   let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
+  // (a box on the page: on a conic, around its corners as drawn)
   let on-page(b) = {
-    let ((ax, ay), (zx, zy)) = ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
-    (calc.min(ax, zx), calc.min(ay, zy), calc.max(ax, zx), calc.max(ay, zy))
+    let corners = if plane { ((b.at(0), b.at(1)), (b.at(0), b.at(3)), (b.at(2), b.at(1)), (b.at(2), b.at(3))).map(page) } else {
+      ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
+    }
+    let (xs, ys) = (corners.map(q => q.at(0)), corners.map(q => q.at(1)))
+    (calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys))
   }
   let picked = (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
   // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
   let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
-    .map(ring => ring.map(((x, y)) => (px(x), py(y))))
+    .map(ring => if plane { ring.map(page) } else { ring.map(((x, y)) => (px(x), py(y))) })
   let on-land((x, y)) = lands.any(ring => {
     let inside = false
     for (i, (bx, by)) in ring.enumerate() {
@@ -194,7 +198,11 @@
   if grid == none { return drawn }
   let (l, t) = (room.left, room.top)
   // (each label: its edge, its place along it, its line's degrees and step)
-  let marks = if pole == none {
+  let marks = if grid.at("curved", default: false) {
+    // (on a conic: each line's label where it crosses the edge, none where it doesn't)
+    (grid.lats.map(p => (("left", p.y, p.at, "lat"), ("right", p.y2, p.at, "lat"))).join(default: ())
+      + grid.lons.map(p => (("bottom", p.x, p.at, "lon"), ("top", p.x2, p.at, "lon"))).join(default: ())).filter(k => k.at(1) != none)
+  } else if pole == none {
     (grid.lats.map(p => (("left", p.y, p.at, "lat"), ("right", p.y, p.at, "lat"))).join(default: ())
       + grid.lons.map(p => (("top", p.x, p.at, "lon"), ("bottom", p.x, p.at, "lon"))).join(default: ()))
   } else {
