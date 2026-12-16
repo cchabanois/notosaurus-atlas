@@ -96,6 +96,27 @@
   data
 }
 
+// A country's outlines for a regional map (fine/<code>.cbor, tools/atlas.py's: simplified
+// finer, a border two share one line as ever), read back: its rings (`r`), its regions' units'
+// and groups' rings in regions/<code>.cbor's order and the outline they make, those it has
+#let fine-file(code) = {
+  let file = cbor("fine/" + code + ".cbor")
+  (r: file.at("r", default: ()).map(unring), units: file.at("u", default: ()).map(u => u.r.map(unring)),
+    groups: file.at("g", default: ()).map(g => g.r.map(unring)), outline: file.at("o", default: (r: ())).r.map(unring))
+}
+
+// A country's regions as a regional map draws them: regions-file's, each its fine rings (the
+// same places, names and boxes); a country without fine ones, as they are
+#let fine-regions(code) = {
+  let file = regions-file(code)
+  if code not in atlas.at("fine", default: ()) { return file }
+  let fine = fine-file(code)
+  if fine.units.len() == file.units.len() { file.units = file.units.zip(fine.units).map(((u, r)) => u + (r: r)) }
+  if fine.groups.len() == file.groups.len() { file.groups = file.groups.zip(fine.groups).map(((g, r)) => g + (r: r)) }
+  if fine.outline.len() > 0 { file.outline = fine.outline }
+  file
+}
+
 // A name as tools/atlas.py folded it (the same): lower case, its marked letters plain, its
 // hyphens, apostrophes and dots spaces, its spaces single
 // (the letters' table by itself: a function that names `atlas` carries the whole atlas with it,

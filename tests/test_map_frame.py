@@ -380,3 +380,32 @@ def test_a_frame_grows_points_to_their_region_and_frames_areas_close():
     # (a long one as ever: neither a strip nor a band)
     w, h = _extent((0, 0, 10, 2))
     assert w == pytest.approx(12, rel=1e-3) and h == pytest.approx(12 * 0.55, rel=1e-3)
+
+
+def test_a_regional_map_draws_the_fine_outlines():
+    """A map whose scale shows more than the atlas's outlines keep (a region, an island: Corsica
+    on a map of 6 cm) draws each country's fine outline (fine/<code>.cbor): Corsica's coast on
+    more points than its whole ring has in atlas.cbor, the Gulf of Porto and the calanques seen;
+    it drew that ring, angular (#133)."""
+    svg = compile_svg('#map(countries: "France", frame: "Corse", labels: false, width: 6cm, height: 8cm)')
+    drawn = max(len(re.findall(r"[lL] ", d)) for d in re.findall(r'<path fill="#ffffff"[^>]*\sd="([^"]+)"', svg))
+    atlas = read_data(atlas_folder() / "atlas.cbor")
+    (corsica,) = [r for r in atlas["countries"]["FRA"]["r"] if all(850 <= x <= 960 and 4100 <= y <= 4320 for x, y in r)]
+    assert drawn > 1.5 * len(corsica), (drawn, len(corsica))
+
+
+def test_each_fine_file_holds_its_country_s_regions_in_their_places():
+    """fine/<code>.cbor, a country's outlines for a regional map: its regions' units and groups in
+    regions/<code>.cbor's order (a region found by its place there drawn by the same place here),
+    each with rings; its own outline, when it has one, on more points than atlas.cbor's."""
+    folder = atlas_folder()
+    atlas = read_data(folder / "atlas.cbor")
+    assert len(atlas["fine"]) > 200
+    for code in atlas["fine"]:
+        fine = read_data(folder / "fine" / f"{code}.cbor")
+        if "u" in fine:
+            regions = read_data(folder / "regions" / f"{code}.cbor")
+            assert (len(fine["u"]), len(fine["g"])) == (len(regions["units"]), len(regions["groups"])), code
+            assert all(u["r"] for u in fine["u"] + fine["g"]), code
+        if "r" in fine:
+            assert sum(map(len, fine["r"])) > sum(map(len, atlas["countries"][code]["r"])), code

@@ -949,6 +949,14 @@ Canada, its thousands of islands and lakes, under 200 KB in SVG (Notosaurus's fi
 Lakes and lands around smaller than a point across are left out whatever it is: they would not
 be seen.
 
+The outlines themselves are chosen by the map's scale, as an atlas's are: a world map draws
+lighter ones (`coarse.cbor`), a country's the atlas's own (a hundredth of a degree's grid, about
+3 km of detail), and a map whose scale shows more than these keep (a region, an island, a small
+country: Brittany, Corsica, Greece on a few centimetres) each country's fine ones
+(`fine/<code>.cbor`, about 1 km of detail), its regions' too: the Gulf of Morbihan and the
+Peloponnese's fingers as one knows them. A border two countries share stays one line at every
+scale. `detail` then thins what is drawn, as ever.
+
 France at the default `1pt` and at `4pt`: 56 KB and 23 KB in SVG, its coasts as one sees them at
 this size.
 
@@ -1099,6 +1107,8 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
   looked for in: each country's regions are a file of their own;
 - `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude, a map centered on a
   pole, and the locator.
+- `fine/<code>.cbor` (a country's finer outline and regions, up to 200 kB) only for the countries
+  a regional map draws.
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
 A document of many maps reads each file once.

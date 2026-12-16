@@ -17,6 +17,12 @@
 // The frame's width (in degrees) from which a country is drawn with its coarse outline
 #let COARSE = 120
 
+// A regional map: one whose page shows the atlas's outlines' TOLERANCE (0.03°, the build's) this
+// long at least, drawn with each country's fine ones (fine-file: 0.01°): a region, a small
+// country, an island (the Gulf of Morbihan, the Peloponnese's fingers); a country's whole, as ever
+#let FINE-FROM = 0.75pt
+#let TOLERANCE-UNITS = 3
+
 #let touches(b, c) = b.at(2) >= c.at(0) and b.at(0) <= c.at(2) and b.at(3) >= c.at(1) and b.at(1) <= c.at(3)
 
 // A shape's sides along the 180th meridian, in all its rings: their latitudes (lowest first)

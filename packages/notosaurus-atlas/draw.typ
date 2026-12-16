@@ -123,9 +123,9 @@
 
 // The regions asked coloured, their level's others outlined (a région among the régions)
 #let draw-regions(m) = {
-  let (areas, group-areas, near-frame, ring, tint, ..) = m
+  let (areas, group-areas, near-frame, ring, tint, regions-of, ..) = m
   for (code, level) in (areas + group-areas).map(a => (a.at.code, a.at.level)).dedup() {
-    let file = regions-file(code)
+    let file = regions-of(code)
     let picked = areas.filter(a => a.at.code == code and a.at.level == level).map(a => a.at.index)
     let in-group = group-areas.filter(a => a.at.code == code and a.at.level == level)
     // (the largest first, as the countries: a region lying in another, Brussels in Flanders,
@@ -161,11 +161,11 @@
 // Zones: tinted, their outline dashed (the borders between their parts left out: one
 // area); one spanning cities rounded around them
 #let draw-zones(m) = {
-  let (zone-sets, zone-areas, zone-towns, drawn-of, ring, shape-page, page, curved, zone-ink, zone-tint, ..) = m
+  let (zone-sets, zone-areas, zone-towns, drawn-of, regions-of, ring, shape-page, page, curved, zone-ink, zone-tint, ..) = m
   for (i, (z, (zas, zts))) in zone-sets.zip(zone-areas.zip(zone-towns)).enumerate() {
     let colour = zone-ink(i)
     let line = (paint: colour, thickness: 1.3pt, dash: "dashed", join: "round")
-    let rings = z.countries.map(drawn-of).join(default: ()) + zas.map(a => region(a).r).join(default: ())
+    let rings = z.countries.map(drawn-of).join(default: ()) + zas.map(a => regions-of(a.at.code).at(a.at.level).at(a.at.index).r).join(default: ())
     for points in rings { ring(points, zone-tint(i), none) }
     // (an edge two of its parts share is inside it)
     let key(a, b) = if (a.at(0), a.at(1)) < (b.at(0), b.at(1)) { repr((a, b)) } else { repr((b, a)) }
@@ -208,9 +208,9 @@
 // rivers crossing it, thin and pale (those asked drawn over them, as on the map); the coasts are
 // the countries' own outlines
 #let draw-context(m) = {
-  let (zoomed, near-frame, ring, runs, thinned, ..) = m
+  let (zoomed, near-frame, ring, runs, thinned, regions-of, ..) = m
   for code in zoomed.homes {
-    for r in regions-file(code).units.filter(r => near-frame(r.b)) {
+    for r in regions-of(code).units.filter(r => near-frame(r.b)) {
       for points in r.r { ring(points, none, 0.4pt + luma(170), b: r.b) }
     }
   }

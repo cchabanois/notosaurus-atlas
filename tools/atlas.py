@@ -150,8 +150,8 @@ from atlas_past import (
 )
 from atlas_seaways import CAPES, seaways
 from atlas_seaways import SEA_ISLAND as SEA_ISLAND
+from atlas_shapes import FINE_TOLERANCE, coarsen
 from atlas_shapes import SCALE as SCALE
-from atlas_shapes import coarsen
 from atlas_world import CAPITALS_FILE as CAPITALS_FILE
 from atlas_world import (
     DISPUTED,
@@ -159,6 +159,8 @@ from atlas_world import (
     atlas,
     capital_items,
     country_nations,
+    fine_outlines,
+    fine_regions,
     finer_countries,
     nation_names,
     recognised_countries,
@@ -218,6 +220,11 @@ def _territories(admin1: dict, world: dict, usual: dict, relief: dict) -> dict:
 
 def _small_lands(admin1: dict, countries: dict, world: dict, usual: dict) -> dict:
     return small_lands(admin1, countries, world["countries"], usual)
+
+
+def _fine_outlines(fine: dict, whole: dict) -> dict:
+    """fine_outlines of atlas.cbor's countries."""
+    return fine_outlines(fine, whole["countries"])
 
 
 def _whole_world(world: dict, areas_found: list, found_territories: dict, small: dict, admin1: dict) -> dict:
@@ -425,6 +432,13 @@ def build(
     all_regions = cache.step(
         regions, admin1, cache.value("region names", region_names(codes.get(), refresh_history)), own_nations
     )
+    # A regional map's outlines (fine/<code>.cbor): the countries simplified together again,
+    # finer, and each country's regions
+    fine_countries = cache.step(
+        finer_countries, countries_50m, countries_10m, tolerance=FINE_TOLERANCE, name="fine countries"
+    )
+    fine_lands = cache.step(_fine_outlines, fine_countries, whole)
+    fine_divisions = cache.step(fine_regions, admin1, own_nations)
 
     def past_layers() -> dict:
         """Each layer's states: OHM's, and FILLS_FILE's for the land it leaves to none."""
@@ -494,9 +508,23 @@ def build(
     countries = {
         code: c | ({"at": points[code]} if code in points else {}) for code, c in world_data["countries"].items()
     }
+    # (each country's finer outline and regions, for a regional map: fine/<code>.cbor, atlas.cbor
+    # listing those it has)
+    lands, divisions = fine_lands.get(), fine_divisions.get()
+    fine = {}
+    for code in sorted(set(lands) | set(divisions)):
+        found = {"r": lands[code]} if code in lands else {}
+        if code in divisions:
+            d = divisions[code]
+            found |= {"u": [{"r": r} for r in d["u"]], "g": [{"r": r} for r in d["g"]], "o": {"r": d["o"]}}
+        fine[f"fine/{code}.cbor"] = _outlines(found)
     present |= {
-        "atlas.cbor": _outlines({k: v for k, v in world_data.items() if k != "years"} | {"countries": countries})
+        "atlas.cbor": _outlines(
+            {k: v for k, v in world_data.items() if k != "years"}
+            | {"countries": countries, "fine": sorted(n.removeprefix("fine/").removesuffix(".cbor") for n in fine)}
+        )
     }
+    present |= fine
     present |= {
         name: _data({k: v for k, v in step.get().items() if k != "past"})
         if name == "ways.cbor"

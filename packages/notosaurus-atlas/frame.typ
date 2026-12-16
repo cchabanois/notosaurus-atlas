@@ -407,7 +407,7 @@
 // (`others`: their codes), a past state's approximate borders (approximate, dashed)
 #let map-outlines(m) = {
   let (pole, fx0, fx1, s, past, year, areas, group-areas, about, near-frame, runs, flat, spans, moved, thinned,
-    ..) = m
+    unit, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
   // A country's outline at the frame's scale: on a wide frame (a continent or more), its
   // coarse one ("q": simplified for a world map, its specks left out), the same borders as
@@ -417,9 +417,15 @@
   // (a country whose regions are drawn: the outline they make, their edges' own points; its
   // own, another source's coarser line, ran beside them, the regions over it here and there)
   let regioned = if past or coarse { () } else { (areas + group-areas).map(a => a.at.code).dedup() }
+  // (a regional map: each country's fine outline and regions, those it has; FINE-FROM)
+  let fine = not past and not coarse and pole == none and TOLERANCE-UNITS * unit >= FINE-FROM
+  let fine-codes = if fine { atlas-of().at("fine", default: ()) } else { () }
+  let regions-of = if fine { fine-regions } else { regions-file }
   let outline(code) = {
-    let own = if code in regioned { regions-file(code).outline } else { () }
-    if own.len() > 0 { own } else { coarse-of.at(code, default: all.at(code).r) }
+    let own = if code in regioned { regions-of(code).outline } else { () }
+    if own.len() > 0 { own } else if code in fine-codes and fine-file(code).r.len() > 0 { fine-file(code).r } else {
+      coarse-of.at(code, default: all.at(code).r)
+    }
   }
   // A country as the map draws it: its outline without its own copy of a far part the atlas
   // has as a place of its own (France's La Réunion, Portugal's Azores: Natural Earth's
@@ -459,7 +465,8 @@
       }
     }
   }
-  (coarse: coarse, outline: outline, drawn-of: drawn-of, others: others, approximate: approximate, dashed: dashed)
+  (coarse: coarse, fine: fine, regions-of: regions-of, outline: outline, drawn-of: drawn-of, others: others,
+    approximate: approximate, dashed: dashed)
 }
 
 // The room a grid's labels take around the map (grid: true or a step), the map drawn within the
