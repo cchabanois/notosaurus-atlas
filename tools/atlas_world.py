@@ -634,16 +634,15 @@ def outer_rings(simple: list, detail: float) -> list:
 def fine_outlines(fine: dict, countries: dict) -> dict[str, list]:
     """Each country's outline for a regional map (`fine`: finer_countries' at FINE_TOLERANCE,
     simplified together as the atlas's are, a border two share one line): those of `countries`
-    (atlas.cbor's) that keep more points so, not a far part ("t") nor a small land refine_small
-    outlined already from the 1:10m regions (smaller than SMALL_LAND across)."""
+    (atlas.cbor's) that keep more points so, not a far part ("t"). A small country among others
+    (Luxembourg, Andorra, San Marino) too, its border its neighbours' fine one: left out, it kept
+    its own beside theirs, a few km² of each in the other; an island refine_small outlined from the
+    1:10m regions keeps those, finer still."""
     out = {}
     for f in fine["features"]:
         code = f["properties"]["ADM0_A3"]
         c = countries.get(code)
         if c is None or "t" in c or not f["geometry"]:
-            continue
-        (x0, y0, x1, y1) = c["b"]
-        if max(x1 - x0, y1 - y0) < SMALL_LAND * SCALE:
             continue
         rings = outline(f["geometry"], simplified_already=f["properties"].get("_simplified", False))
         if rings and sum(len(r) for r in rings) > sum(len(r) for r in c["r"]):
