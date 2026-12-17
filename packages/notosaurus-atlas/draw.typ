@@ -453,39 +453,76 @@
 // Routes: each its way in its colour (a land route dashed), an arrowhead at its end and
 // one halfway, seen a turn east or west too
 #let draw-routes(m) = {
-  let (trips, ink, plane, full, curved, flat, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
+  let (trips, ink, plane, pole, full, curved, flat, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
+  // (on a plane, a way across the meridian opposite its middle (Magellan's across the Pacific on
+  // Equal Earth's world) cut there, each piece on its own side, the next from the other edge: it
+  // ran off the page, the rest of the voyage with it; none centred on a pole, every way whole)
+  let pieces(way) = if not plane or pole != none or way.len() < 2 { (way,) } else {
+    let (c, half) = (m.middle-x, full / 2)
+    let near(x) = c + x - c - full * calc.floor((x - c + half) / full)
+    let out = ()
+    let piece = ()
+    for (i, (x, y)) in way.enumerate() {
+      let b = (near(x), y)
+      if i > 0 {
+        let a = piece.last()
+        if calc.abs(b.at(0) - a.at(0)) > half {
+          // (its crossing: on the edge it leaves, then on the other)
+          let (edge, other) = if b.at(0) > a.at(0) { (c - half, c + half) } else { (c + half, c - half) }
+          let bx = b.at(0) + (if b.at(0) > a.at(0) { -full } else { full })
+          let f = (edge - a.at(0)) / (bx - a.at(0))
+          let at = a.at(1) + (b.at(1) - a.at(1)) * f
+          piece.push((edge, at))
+          out.push(piece)
+          piece = ((other, at),)
+        }
+      }
+      piece.push(b)
+    }
+    out.push(piece)
+    out.filter(p => p.len() >= 2)
+  }
   for (i, t) in trips.enumerate() {
     let colour = ink(i)
     let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })
     for d in if plane { (0,) } else { range(-2, 3).map(j => j * full) } {
       // (centred on a pole, the way as drawn: the clip of the page cuts it)
-      let way = if plane { (m.flats)(curved(t.way, closed: false)) } else { moved(t.way, d) }
-      let (xs, ys) = (way.map(p => p.at(0)), way.map(p => p.at(1)))
-      if not touches((calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys)), (fx0, fy0, fx1, fy1)) { continue }
-      let kept = thinned(way)
-      let last = (px(way.last().at(0)), py(way.last().at(1)))
-      if kept.last() != last { kept.push(last) }
-      if kept.len() < 2 { continue }
-      // Its end short of the place's dot, the arrowhead there, pointing the way it comes
-      // from 8pt back (not the last few steps of a port's mouth)
-      let back = range(kept.len() - 1).rev().find(j => unit-of(kept.at(j), kept.last()).at(2) >= 8)
-      let (ux, uy, _) = unit-of(kept.at(if back == none { 0 } else { back }), kept.last())
-      let tip = (kept.last().at(0) - ux * (dot + 0.8pt), kept.last().at(1) - uy * (dot + 0.8pt))
-      kept.last() = (tip.at(0) - ux * 4pt, tip.at(1) - uy * 4pt)
-      place(curve(stroke: line, curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
-      head(tip, ux, uy, 6pt, colour)
-      // Halfway along it, its direction
-      let lengths = range(1, kept.len()).map(j => unit-of(kept.at(j - 1), kept.at(j)).at(2))
-      let (total, run) = (lengths.sum(), 0)
-      for (j, l) in lengths.enumerate() {
-        if run + l >= total / 2 and l > 0 {
-          let (ux, uy, _) = unit-of(kept.at(j), kept.at(j + 1))
-          let f = (total / 2 - run) / l
-          let a = kept.at(j)
-          head((a.at(0) + (kept.at(j + 1).at(0) - a.at(0)) * f + ux * 2.5pt, a.at(1) + (kept.at(j + 1).at(1) - a.at(1)) * f + uy * 2.5pt), ux, uy, 5pt, colour)
-          break
+      let parts = if plane { pieces(t.way).map(p => (m.flats)(curved(p, closed: false))) } else { (moved(t.way, d),) }
+      // (its middle's arrowhead on its longest piece, its end's on its last)
+      let longest = range(parts.len()).sorted(key: j => -parts.at(j).len()).first()
+      for (j, way) in parts.enumerate() {
+        let (xs, ys) = (way.map(p => p.at(0)), way.map(p => p.at(1)))
+        if not touches((calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys)), (fx0, fy0, fx1, fy1)) { continue }
+        let kept = thinned(way)
+        let last = (px(way.last().at(0)), py(way.last().at(1)))
+        if kept.last() != last { kept.push(last) }
+        if kept.len() < 2 { continue }
+        if j == parts.len() - 1 {
+          // Its end short of the place's dot, the arrowhead there, pointing the way it comes
+          // from 8pt back (not the last few steps of a port's mouth)
+          let back = range(kept.len() - 1).rev().find(j => unit-of(kept.at(j), kept.last()).at(2) >= 8)
+          let (ux, uy, _) = unit-of(kept.at(if back == none { 0 } else { back }), kept.last())
+          let tip = (kept.last().at(0) - ux * (dot + 0.8pt), kept.last().at(1) - uy * (dot + 0.8pt))
+          kept.last() = (tip.at(0) - ux * 4pt, tip.at(1) - uy * 4pt)
+          place(curve(stroke: line, curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
+          head(tip, ux, uy, 6pt, colour)
+        } else {
+          place(curve(stroke: line, curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
         }
-        run += l
+        if j != longest { continue }
+        // Halfway along it, its direction
+        let lengths = range(1, kept.len()).map(j => unit-of(kept.at(j - 1), kept.at(j)).at(2))
+        let (total, run) = (lengths.sum(), 0)
+        for (j, l) in lengths.enumerate() {
+          if run + l >= total / 2 and l > 0 {
+            let (ux, uy, _) = unit-of(kept.at(j), kept.at(j + 1))
+            let f = (total / 2 - run) / l
+            let a = kept.at(j)
+            head((a.at(0) + (kept.at(j + 1).at(0) - a.at(0)) * f + ux * 2.5pt, a.at(1) + (kept.at(j + 1).at(1) - a.at(1)) * f + uy * 2.5pt), ux, uy, 5pt, colour)
+            break
+          }
+          run += l
+        }
       }
     }
   }

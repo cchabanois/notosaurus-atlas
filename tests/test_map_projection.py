@@ -231,3 +231,126 @@ def test_a_conic_as_wide_as_the_equirectangular_draws_its_coarse_outlines():
     # (its corners' longitudes, a cone's spread far apart in the north, would have made it coarse)
     europe = segments('#map(frame: "Europe", labels: false)')
     assert europe > 0.7 * segments('#map(frame: "Europe", labels: false, projection: "equirectangular")')
+
+
+def _plane(*boxes: tuple[float, float, float, float], asked: str = "auto", width: str = "300pt", height: str = "250pt"):
+    """map-projection on boxes (degrees: west, south, east, north), framed as frame-extent would:
+    its projection's name, its frame in degrees, its width and height in degrees."""
+    asked = "auto" if asked == "auto" else f'"{asked}"'
+    listed = "".join(f"({x0} * s, {y0} * s, {x1} * s, {y1} * s)," for x0, y0, x1, y1 in boxes)
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    found = internals(
+        "#let s = atlas-scale\n"
+        f"#let k = calc.cos(({y0} + {y1}) / 2 * 1deg)\n"
+        f"#let m = (boxes: ({listed}), pole: none, s: s, k: k,"
+        f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: calc.max(({x1} - {x0}) * 1.2, 4.8) * s * k,"
+        f" h: calc.max(({y1} - {y0}) * 1.2, 4.8) * s, moving: false, projection-asked: {asked},"
+        " states: () => atlas.countries,"
+        " borders: () => none, shown: (), grouped: (), year: none)\n"
+        f"#let p = map-projection(m, {width}, {height})\n"
+        "#metadata((p.projection, p.frame.map(v => v / s), p.w / s, p.h / s)) <found>"
+    )
+    return found
+
+
+def test_a_route_across_the_pacific_on_equal_earth_drawn_whole():
+    """On Equal Earth's world a route across the 180th meridian (Magellan's, from the Strait of
+    Magellan to Guam) is cut there, each piece on its side of the oval: it ran off the oval
+    over the white, Guam, Manila, the Cape and Seville lost."""
+    svg = compile_svg(
+        '#map(routes: ((legend: "Magellan", places: ("Seville", "Rio de Janeiro", "Strait of Magellan", "Guam",'
+        ' "Manila", "Cape of Good Hope", "Seville"), by: "sea"), (legend: "Gama", places: ("Lisbon",'
+        ' "Cape of Good Hope", "Calicut"), by: "sea"), (legend: "Cook", places: ("Plymouth", "Cape Horn", "Tahiti"),'
+        ' by: "sea")), width: 16cm, height: 10cm)'
+    )
+    magellan = re.findall(r'<path fill="none" stroke="(#[0-9a-f]{6})" stroke-width="1.5"', svg)[0]
+    # (its two pieces and its legend's sample)
+    assert len(re.findall(f'<path fill="none" stroke="{magellan}" stroke-width="1.5"', svg)) >= 3
+
+
+def test_equal_earth_s_frame_is_what_its_page_shows():
+    """Equal Earth's frame in degrees is its page's, grown to the oval's shape: Russia and the United
+    States on a wide page show the world down to the southern tropics, drawn and gridded there;
+    its frame stopped at what was asked, Australia and the equator left out."""
+    projection, (_, south, _, _), _, _ = _plane((-180, 18, 180, 82), asked="equal-earth", width="440pt", height="270pt")
+    assert projection == "equal-earth" and south < 0, south
+
+
+@pytest.mark.parametrize("box", [(-180, -90, 180, -60), (-80, -90, 160, -62)])
+def test_what_reaches_a_pole_is_centred_on_it(box):
+    """Antarctica on no conic (its pole an arc, its ring along it a hole), nor Equal Earth's world
+    (a strip under an empty page), nor equirectangular (a strip 360° wide): centred on its pole,
+    azimuthal, as `pole: "south"` draws it; `projection: "equirectangular"` its strip as asked."""
+    assert _plane(box)[0] == "azimuthal"
+    assert _plane(box, asked="equirectangular")[0] == "equirectangular"
+
+
+def test_a_frame_across_the_180th_meridian_spans_the_short_way():
+    """The longitudes what is shown spans, across the 180th meridian the short way round: New
+    Zealand and Tonga 21° wide, never a conic (30° at least); 354° measured the long way, they were."""
+    assert _plane((166, -47, 179.9, -34), (-176, -21.5, -173.9, -15.5))[0] == "equirectangular"
+    # (Australia, New Zealand and Samoa as with Fiji instead: Lambert's, a continent's)
+    assert _plane((113, -44, 154, -10), (166, -47, 179.9, -34), (-172.8, -14.1, -171.4, -13.4))[0] == "lambert"
+
+
+@pytest.mark.parametrize(
+    ("box", "asked"),
+    [
+        ((2.35, 48.85, 2.35, 48.85), "albers"),
+        ((5.7, 49.4, 6.5, 50.2), "albers"),
+        ((2.35, 45.75, 4.85, 48.85), "lambert"),
+    ],
+)
+def test_a_small_frame_asked_on_a_plane_keeps_its_room(box, asked):
+    """A city alone, a small country, two cities asked on a plane: the equirectangular frame's room
+    around them, 4° of latitude at least, a city's region, a small country's neighbours; a point alone divided
+    by zero, Luxembourg filled the page, Paris and Lyon its corners."""
+    projection, _, w, h = _plane(box, asked=asked)
+    # (in the plane's units: a degree of longitude at 49° north some 0.66 of one)
+    assert projection == asked and min(w, h) >= 3, (w, h)
+
+
+def test_a_zoom_asked_on_a_projection_asked_refused_said():
+    """A zoom asked by its places with a projection asked (it draws on an equirectangular map) is
+    refused, said, as with a pole: it was left out unsaid."""
+    with pytest.raises(Refused, match=r"a zoom asked by its places is drawn on an equirectangular map"):
+        compile_svg('#map(countries: "France", cities: ("Paris", "Versailles"), zoom: "Paris", projection: "lambert")')
+
+
+def test_a_conic_map_s_crowded_cities_zoomed():
+    """Europe on its conic, Paris and its neighbours, Brussels and Flanders' cities too close to be
+    told apart: zoom insets as on an equirectangular map, the inset its own; none was drawn on a plane."""
+    svg = compile_svg(
+        '#map(countries: "Europe", cities: ("Paris", "Versailles", "Saint-Denis", "Marseille", "Lyon",'
+        ' "Bruxelles", "Anvers", "Gand"))'
+    )
+    assert len(re.findall(r'stroke="#3c3c3c"[^>]*stroke-width="0.7"', svg)) >= 2
+
+
+def test_a_conic_s_bottom_meridians_labelled():
+    """The United States on their conic (its middle meridian 96° west): its meridians labelled under
+    it too; the south pole sought on Greenwich's meridian fell within the page, every label there dropped."""
+
+    def glyphs(body: str) -> int:
+        return len(re.findall(r"<use ", compile_svg(body)))
+
+    # (the grid's labels' glyphs: 29 without its bottom's, 47 with)
+    assert glyphs('#map(countries: "United States", grid: true)') - glyphs('#map(countries: "United States")') > 40
+
+
+def test_equal_earth_s_scale_bar_true_at_its_middle():
+    """Equal Earth's scale bar is true along the parallel at the map's middle: Oslo and Helsinki, near
+    60° north, as far apart on the page as the bar says; it was 23 % off (its scale at the equator's)."""
+    svg = compile_svg(
+        '#map(countries: ("Norway", "Sweden", "Finland"), cities: ("Oslo", "Helsinki"), projection: "equal-earth",'
+        " scale: true, labels: false)"
+    )
+    (x1, y1), (x2, y2) = [
+        (float(x), float(y))
+        for x, y in re.findall(r'<path fill="#d62f2f"[^>]*transform="translate\(([\d.]+) ([\d.]+)\)', svg)
+    ][:2]
+    per_km = math.hypot(x2 - x1, y2 - y1) / 787  # (Oslo to Helsinki, km)
+    half = float(re.findall(r'<path fill="#000000"[^>]*d="M 0 0v 3h ([\d.]+)v', svg)[0])
+    km = min((f * 10**n for n in range(1, 5) for f in (1, 2, 5)), key=lambda k: abs(math.log(2 * half / k / per_km)))
+    assert abs(2 * half / km / per_km - 1) < 0.1

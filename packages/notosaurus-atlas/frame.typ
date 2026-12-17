@@ -193,6 +193,13 @@
 // with a pole. Not with a zoom inset's own frame
 #let ALBERS = (lat: 20, lon: 30, from: 20, to: 75, off: 10)
 
+// (a latitude what is shown reaches a pole from: Antarctica's -90°, not Greenland's 83.6°)
+#let POLAR = 85
+
+// (degrees under which what a plane asked for shows (a city, a small country) is given the
+// equirectangular frame's room)
+#let SMALL-PLANE = 10
+
 // A large continent the conic leaves (LAMBERT: what is shown so many degrees of latitude and
 // of longitude at least, less than the world's: Africa, South America, Asia whole, Oceania):
 // Lambert's azimuthal equal-area, centred on the frame's middle, as the atlases draw a continent
@@ -215,24 +222,37 @@
 
 #let map-projection(m, width, height) = {
   let (boxes, pole, s, k, cx, cy, w, h, moving, ..) = m
+  let (w0, h0) = (w, h)
   let asked = m.at("projection-asked", default: auto)
   let (lat0, lat1) = (calc.max((cy - h / 2) / s, -85), calc.min((cy + h / 2) / s, 85))
   let middle = (lat0 + lat1) / 2
   // (its spans those of what is asked, not of its frame grown around them: Chile's 10° of
   // longitude, framed 30° wide, no conic)
-  let (along, up) = ((calc.max(..boxes.map(b => b.at(2))) - calc.min(..boxes.map(b => b.at(0)))) / s,
+  // (across the 180th meridian the short way round, `spread`'s: Australia, New Zealand and Samoa
+  // 60° wide, not 340°, as with Fiji)
+  let (sa, sb) = spread(boxes)
+  let (along, up) = (calc.min(calc.max(..boxes.map(b => b.at(2))) - calc.min(..boxes.map(b => b.at(0))), sb - sa) / s,
     (calc.max(..boxes.map(b => b.at(3))) - calc.min(..boxes.map(b => b.at(1)))) / s)
+  // (what is shown reaching a pole, Antarctica, on no plane by itself: the conic draws a pole as
+  // an arc, Antarctica's ring along it a hole the sea's colour in it, Equal Earth a strip under
+  // an empty page; equirectangular as ever, or centred on its pole, `pole:`)
+  let polar = boxes.any(b => b.at(1) <= -POLAR * s or b.at(3) >= POLAR * s)
+  // (so on `projection: auto`, without routes or flows, centred on that pole, azimuthal, as
+  // `pole:` draws it: Antarctica whole, round its pole, never a strip 360° wide)
+  if pole == none and asked == auto and polar and not moving and m.at("zoomed", default: none) == none {
+    pole = if boxes.any(b => b.at(1) <= -POLAR * s) { "south" } else { "north" }
+  }
   let albers = pole == none and m.at("zoomed", default: none) == none and calc.abs(lat0 + lat1) > 4 and (asked == "albers"
-    or asked == auto and up >= ALBERS.lat and along >= ALBERS.lon and calc.abs(middle) >= ALBERS.from
+    or asked == auto and not polar and up >= ALBERS.lat and along >= ALBERS.lon and calc.abs(middle) >= ALBERS.from
       and calc.abs(middle) <= ALBERS.to and (lat0 >= ALBERS.off or lat1 <= -ALBERS.off))
   // (the world's countries framed across the Pacific, the narrower way round: Equal Earth,
   // the whole world from Greenwich; routes or flows across the Pacific, as they were framed;
   // points on either side of the 180th meridian, framed the short way round, never)
   let earth = pole == none and not albers and m.at("zoomed", default: none) == none and (asked == "equal-earth"
-    or asked == auto and calc.min(along, w / k / s) >= EARTH.lon and (not moving or calc.abs(cx / k / s) <= EARTH.off))
+    or asked == auto and not polar and calc.min(along, w / k / s) >= EARTH.lon and (not moving or calc.abs(cx / k / s) <= EARTH.off))
   // (a continent neither takes: Lambert's azimuthal equal-area, centred on its frame)
   let lambert = pole == none and not albers and not earth and m.at("zoomed", default: none) == none and (asked == "lambert"
-    or asked == auto and up >= LAMBERT.lat and along >= LAMBERT.lon and along < LAMBERT.most)
+    or asked == auto and not polar and up >= LAMBERT.lat and along >= LAMBERT.lon and along < LAMBERT.most)
   let (projection, plane) = if pole != none { ("azimuthal", true) } else if albers { ("albers", true) } else if earth {
     ("equal-earth", true)
   } else if lambert { ("lambert", true) } else { ("equirectangular", false) }
@@ -417,6 +437,9 @@
     let grow = if moving { 1 } else if lands.len() > 0 { 1.1 } else { 1.2 }
     (cx, cy) = ((calc.min(..xs) + calc.max(..xs)) / 2, (calc.min(..ys) + calc.max(..ys)) / 2)
     (w, h) = ((calc.max(..xs) - calc.min(..xs)) * grow, (calc.max(..ys) - calc.min(..ys)) * grow)
+    // (what is small, asked on a plane (a city alone, Luxembourg), the room frame-extent gave it
+    // at least: a city's region, a small country's neighbours; a point alone divided by zero)
+    if calc.max(along, up) < SMALL-PLANE { (w, h) = (calc.max(w, w0), calc.max(h, h0)) }
     (w, h) = (calc.max(w, h * 0.75), calc.max(h, w * 0.55))
     k = 1
     // (the frame's latitudes and longitudes: its edges' points back on the atlas)
@@ -439,6 +462,14 @@
     (w, h) = ((calc.max(..xs) - calc.min(..xs)) * 1.02, (calc.max(..ys) - calc.min(..ys)) * 1.02)
     (w, h) = (calc.max(w, h * 0.75), calc.max(h, w * 0.45))
     k = 1
+    // (the frame's latitudes and longitudes again, its edges' points back on the atlas, the
+    // world's at most: the page grown taller than what was asked shows more, Australia and the
+    // southern Atlantic under Russia and the United States, drawn and gridded there too)
+    let back = range(25).map(i => i / 24).map(f => ((cx - w / 2 + w * f, cy - h / 2), (cx - w / 2 + w * f, cy + h / 2),
+      (cx - w / 2, cy - h / 2 + h * f), (cx + w / 2, cy - h / 2 + h * f))).join().map(unflat)
+    let (xs, ys) = (back.map(q => q.at(0)), back.map(q => q.at(1)))
+    geo-frame = (calc.max(calc.min(..xs), clamped.at(0)), calc.max(calc.min(..ys), -90 * s),
+      calc.min(calc.max(..xs), clamped.at(2)), calc.min(calc.max(..ys), 90 * s))
   }
   let unit = calc.min(width / w, height / h)  // a length per atlas unit
   let (bw, bh) = (w * unit, h * unit)
@@ -452,8 +483,11 @@
     let (x, y) = if plane { flat(q) } else { q }
     x >= left and x <= right and y >= cy - h / 2 and y <= cy + h / 2
   }
-  (projection: projection, plane: plane, sign: sign, flat: flat, flats: flats, unflat: unflat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
-    py: py, left: left, right: right, frame: frame, inside: inside)
+  // (the meridian a plane's middle lies on, in atlas units: the one opposite it its seam, a way
+  // across it cut there; Equal Earth's Greenwich)
+  let middle-x = if earth { 0 } else { lon0 * s }
+  (projection: projection, plane: plane, pole: pole, sign: sign, flat: flat, flats: flats, unflat: unflat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
+    py: py, left: left, right: right, frame: frame, inside: inside, middle-x: middle-x)
 }
 
 // What outlines are drawn with: cut to the frame, a little beyond (fx0, fx1, fy0, fy1; clipped,
@@ -823,8 +857,12 @@
     (at: v, line: line, y: if y == none and flat-line { line.first().at(1) } else { y },
       y2: if y2 == none and flat-line { line.last().at(1) } else { y2 })
   })
+  // (beyond 80°, toward a pole, only every 30° or so of them, as atlases draw them: five degrees
+  // apart, the meridians met there in a knot of ink)
+  let through = lon-step * calc.ceil(30 / lon-step - 1e-9)
   let lons = steps(x0 / s, x1 / s, lon-step).map(v => {
-    let line = range(calc.max(-89, calc.floor(y0 / s) - 1), calc.min(89, calc.ceil(y1 / s) + 1) + 1).map(y => on-page((v * s, y * s)))
+    let most = if calc.abs(calc.rem(v, through)) < 1e-6 { 89 } else { 80 }
+    let line = range(calc.max(-most, calc.floor(y0 / s) - 1), calc.min(most, calc.ceil(y1 / s) + 1) + 1).map(y => on-page((v * s, y * s)))
     // (one ending at the frame's bottom or top, on Equal Earth's world, labelled there)
     let (x, x2) = (crossing(line, 1, bh), crossing(line, 1, 0pt))
     let near = 0.03 * bh
@@ -848,7 +886,9 @@
   let lons = spaced(spaced(lons, "x"), "x2")
   // (and none on the edge a pole lies on or near, a quarter of the map at most beyond it: the
   // meridians all meet there, a label naming one of them where all of them are)
-  let near-pole(y) = { let (_, v) = flat((0, y)); let at = py(v); at > -bh / 4 and at < bh + bh / 4 }
+  // (the pole on the map's middle meridian, the nearest it lies to the page: on Greenwich's, a
+  // conic of the United States swung the south pole's point within the page, its bottom unlabelled)
+  let near-pole(y) = { let (_, v) = flat((m.middle-x, y)); let at = py(v); at > -bh / 4 and at < bh + bh / 4 }
   let lons = lons.map(l => {
     if near-pole(90 * s) { l.insert("x2", none) }
     if near-pole(-90 * s) { l.insert("x", none) }
