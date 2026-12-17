@@ -295,22 +295,38 @@
     // `values`, the property `key`'s ("name" by default), or its own, the property `value` names)
     let shapes = none
     let key = none
+    // (its features a lenient map left out, read-shown listing them: a name, or a value, lacking)
+    let skipped = ()
     if "shape" in shades {
       let what = "the shades' shape"
       if "value" in shades and "values" in shades { panic(what + ": values (each feature's, by its name) or value (the property holding them), not both") }
       if type(vals) == str { panic(what + ": values are each feature's, by its name, (\"Lot\": 25); the property holding them is value: " + repr(vals)) }
       key = shades.at("key", default: if "value" in shades { none } else { "name" })
       if key != none and type(key) != str { panic(what + ": key is the name of the property naming its features, not " + repr(key)) }
+      // (a feature with no polygon draws nothing: left out before its name is asked)
       let features = if key == none {
         geojson-features(shades.shape, what, ("Polygon", "MultiPolygon")).enumerate().map(((i, f)) => (value: str(i + 1)) + f)
-      } else { geojson-by(shades.shape, what, ("Polygon", "MultiPolygon"), key) }
+          .filter(f => f.parts.len() > 0)
+      } else {
+        let (found, l) = geojson-by-and-left(shades.shape, what, ("Polygon", "MultiPolygon"), key, lenient: lenient)
+        skipped += l
+        found
+      }
+      if features.len() == 0 and skipped.len() == 0 { geojson-none(shades.shape, what, ("Polygon", "MultiPolygon")) }
       if "value" in shades {
-        // (a feature without that property, or none a number, left out: no value, no shade)
+        // (a feature without that property, or none a number, left out: no value, no shade;
+        // lenient, said. A number written as text, "12.5", as a file made from a table gives it, taken)
         let property = shades.value
         if type(property) != str { panic(what + ": value is the name of the property holding each feature's value, not " + repr(property)) }
-        features = features.filter(f => type(f.properties.at(property, default: none)) in (int, float))
+        let number(v) = if type(v) in (int, float) { v } else if type(v) == str and v.trim().match(regex("^-?[0-9]+(\.[0-9]+)?$")) != none {
+          float(v.trim())
+        } else { none }
+        let valued = features.filter(f => number(f.properties.at(property, default: none)) != none)
+        skipped += features.filter(f => number(f.properties.at(property, default: none)) == none).map(f => left-out("feature", f.value,
+          what + ": its feature " + repr(f.value) + " has no number as its property " + repr(property) + ", " + repr(f.properties.at(property, default: none))))
+        features = valued
         if features.len() == 0 { panic(what + ": no feature has a number as its property " + repr(property)) }
-        vals = features.map(f => (f.value, f.properties.at(property))).to-dict()
+        vals = features.map(f => (f.value, number(f.properties.at(property)))).to-dict()
       }
       // (each feature's parts by its name: a name in values no feature has said, or left out, as the map reads them)
       shapes = features.map(f => (f.value, f.parts)).to-dict()
@@ -355,7 +371,7 @@
         panic(shade-form + "; breaks (one to " + str(most - 1) + " numbers, rising) not " + repr(breaks))
       }
     }
-    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes, key: key)
+    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes, key: key, skipped: skipped)
   }
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
   let countries = if type(countries) in (str, dictionary) { (countries,) } else { countries }

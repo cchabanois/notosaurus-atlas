@@ -856,7 +856,7 @@ its height three quarters of that and two fifths of the map's at most.
 )
 ```, beside: false)
 
-#refusal(`#map(countries: "Chile", cities: ("Valparaíso", "Viña del Mar"), zoom: "Valparaíso")`, `the places zoom names are too close to be told apart at ×20, the most this atlas's data allows (Natural Earth's, read no closer than 1:2,000,000): leave zoom out to draw them as one agglomeration`)
+#refusal(`#map(countries: "Chile", cities: ("Valparaíso", "Viña del Mar"), zoom: "Valparaíso")`, `the places zoom names are too close to be told apart at ×20, the most an inset enlarges a map: leave zoom out to draw them as one agglomeration`)
 
 #refusal(`#map(countries: "France", cities: ("Paris", "Lyon"), zoom: "Lille")`, `zoom names places the map marks (its cities, points and peaks, as they are asked): "Lille" is none of "Paris" or "Lyon"; or zoom: auto, false`)
 
@@ -1229,6 +1229,8 @@ in #link(history-manual)[its manual].
   [`locator`, `scale`, `north`, `parallels`], [`false`, `true`], [@extras],
   [`grid`], [`false`, `true`, a step in degrees: `10`], [@extras],
   [`width`, `height`], [lengths: `8cm`, `7cm`], [Size],
+  [`detail`], [a length on the page: `1pt`, `2pt` lighter], [Size],
+  [`lenient`], [`false`, `true`: what the atlas lacks left out, listed], [@refusals],
   [`year`], [from 1992, today's world; before, notosaurus-atlas-history's], [#link(history-manual)[history]],
   [`lang`], [`auto` (the document's), a language's code, `none` (as written)], [@languages],
 )

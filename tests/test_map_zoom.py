@@ -236,7 +236,9 @@ def test_places_too_close_even_at_the_most_an_inset_enlarges_are_one_agglomerati
     marks = _marks(svg)
     assert len(marks) == 2 and _seen(marks)
     assert _written(svg, "Valparaíso – Viña del Mar", "8pt") and _apart(_letters(svg))
-    with pytest.raises(Refused, match=r"too close to be told apart at ×\d+, the most this atlas's data allows"):
+    # (the limit said as it is: an inset's ×20 here, Chile's map small; the data's 1:2,000,000 on a
+    # map of a larger scale; it blamed the data whichever)
+    with pytest.raises(Refused, match=r"too close to be told apart at ×20, the most an inset enlarges a map:"):
         compile_svg(CHILE.format(', zoom: ("Valparaíso", "Viña del Mar")'))
     assert compile_svg(CHILE.format(', zoom: "Valparaíso", lenient: true')) == compile_svg(
         CHILE.format(", zoom: false, lenient: true")

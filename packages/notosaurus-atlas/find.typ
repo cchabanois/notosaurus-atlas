@@ -108,7 +108,9 @@
       + ": one of them when it is that place written otherwise, else leave it out")
   }
   let theirs = if near == none { () } else { found.filter(i => touches(i.b, near)) }
-  let top = (if theirs.len() > 0 { theirs } else { found }).sorted(key: i => -size(i.b)).first()
+  // (the largest; of places at a point, a peak's, the highest: Guadeloupe's Soufrière, not
+  // Montserrat's, Greece's Olympus, not Washington's, the file's order deciding no more)
+  let top = (if theirs.len() > 0 { theirs } else { found }).sorted(key: i => (-size(i.b), -i.at("e", default: 0))).first()
   if what != "water" { return top }
   let all = range(items.len()).filter(i => key in items.at(i).k)
   joined(items, all, all.find(i => items.at(i) == top)).item

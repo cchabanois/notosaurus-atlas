@@ -448,6 +448,8 @@
 // A shape of one's own (a range, a site, a zone of the lesson), as GeoJSON gives it (the
 // document reads its file: json("range.geojson")): a FeatureCollection, a Feature or a
 // geometry, its parts of the kinds `kinds` asked ("Polygon"…): (kind, coordinates) each
+#let geojson-kinds = ("Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon")
+
 #let geojson-parts(g, what, kinds) = {
   let form = (what + ": a shape is GeoJSON, json(\"….geojson\"): a FeatureCollection, a Feature or a geometry ("
     + kinds.join(", ") + "), longitudes then latitudes in degrees")
@@ -461,9 +463,32 @@
     g.at("geometries", default: ()).map(x => geojson-parts(x, what, kinds)).join(default: ())
   } else if g.type in kinds {
     ((g.type, g.coordinates),)
+  } else if g.type in geojson-kinds {
+    // (a geometry of another kind, as an OpenStreetMap or a QGIS export mixes them: left out,
+    // geojson-none saying so when none of those asked is left)
+    ()
   } else {
     panic(form + "; not a " + repr(g.type))
   }
+}
+
+// The kinds of geometry a GeoJSON holds, each once
+#let geojson-held(g) = {
+  if type(g) != dictionary { return () }
+  let t = g.at("type", default: none)
+  if t == "FeatureCollection" { g.at("features", default: ()).map(geojson-held).join(default: ()).dedup() }
+  else if t == "Feature" { let x = g.at("geometry", default: none); if x == none { () } else { geojson-held(x) } }
+  else if t == "GeometryCollection" { g.at("geometries", default: ()).map(geojson-held).join(default: ()).dedup() }
+  else if t in geojson-kinds { (t,) } else { () }
+}
+
+// A shape holding none of the kinds asked, refused: what it holds instead, or that it holds no
+// geometry at all (an empty FeatureCollection, its features' geometries null)
+#let geojson-none(g, what, kinds) = {
+  let held = geojson-held(g)
+  panic(what + ": its shape holds no " + kinds.join(" nor ") + if held.len() == 0 { ", no geometry at all" } else {
+    "; it holds " + held.map(repr).join(", ") + " only"
+  })
 }
 
 // What a GeoJSON says of its coordinates' reference system (`crs`, GeoJSON's of 2008, as QGIS
@@ -518,23 +543,36 @@
 // A feature's property, as the map writes it (a name, a legend): text, a number written
 #let property-text(v) = if type(v) == str { v } else if type(v) in (int, float) { str(v) } else { none }
 
+// A feature without `key`, said: its place in its file and the properties it has
+#let no-key(what, i, f, key, to: "") = (what + ": its feature " + str(i + 1) + " has no property " + repr(key)
+  + " (text or a number)" + to + ", " + if f.properties.len() == 0 { "none at all" } else { "only " + f.properties.keys().map(repr).join(", ") })
+
 // A shape's features by `key`, one of their properties: (value written, its features'
-// properties, their parts) each, in the order they first come; a feature without it said
-#let geojson-by(g, what, kinds, key) = {
+// properties, their parts) each, in the order they first come; with what a lenient map left out,
+// (found, left). A feature with no geometry of the kinds asked (null, as GeoJSON allows, or
+// another kind) draws nothing: never asked its key; one with geometry but without it said
+// (lenient: left out, a "feature")
+#let geojson-by-and-left(g, what, kinds, key, lenient: false) = {
   // (each value's place among them by a dictionary: a file of thousands of features read once)
-  let (found, at) = ((), (:))
+  let (found, at, left) = ((), (:), ())
   for (i, f) in geojson-features(g, what, kinds).enumerate() {
+    if f.parts.len() == 0 { continue }
     let v = property-text(f.properties.at(key, default: none))
     if v == none {
-      panic(what + ": its feature " + str(i + 1) + " has no property " + repr(key) + " (text or a number), " + if f.properties.len() == 0 { "none at all" } else { "only " + f.properties.keys().map(repr).join(", ") })
+      let said = no-key(what, i, f, key)
+      if not lenient { panic(said) }
+      left.push(left-out("feature", str(i + 1), said))
+      continue
     }
     if v in at { found.at(at.at(v)).parts += f.parts } else {
       at.insert(v, found.len())
       found.push((value: v, properties: f.properties, parts: f.parts))
     }
   }
-  found
+  (found, left)
 }
+
+#let geojson-by(g, what, kinds, key) = geojson-by-and-left(g, what, kinds, key).at(0)
 
 // The countries shown (a part of the world: its countries), the regions asked that are countries
 // of the atlas, the groups: (countries-kept: the names found, shown-by: each one's codes, shown,
@@ -572,6 +610,8 @@
     if text.lang in comma-languages { t.replace(".", ",") } else { t }
   }
   if shades != none {
+    // (its shape's features a lenient map left out: lacking their name or their value)
+    if lenient { left += shades.at("skipped", default: ()) }
     let b = shades.breaks
     let k = b.len() + 1
     let members = range(k).map(_ => (countries: (), names: (), regions: (), shapes: ()))
@@ -582,8 +622,10 @@
       if shades.shapes != none {
         if name not in shades.shapes {
           let theirs = shades.shapes.keys()
-          left += left-if-refused(refusal("the shades' shape: no feature's " + repr(shades.key) + " is " + repr(name) + "; theirs are "
-            + theirs.slice(0, calc.min(8, theirs.len())).map(repr).join(", ") + if theirs.len() > 8 { "…" }), "feature", name, lenient)
+          let listed = if theirs.len() == 0 { "it has none" } else {
+            "theirs are " + theirs.slice(0, calc.min(8, theirs.len())).map(repr).join(", ") + if theirs.len() > 8 { "…" }
+          }
+          left += left-if-refused(refusal("the shades' shape: no feature's " + repr(shades.key) + " is " + repr(name) + "; " + listed), "feature", name, lenient)
           continue
         }
         members.at(j).shapes += polygons-of(shades.shapes.at(name), "the shades' feature " + repr(name))
@@ -667,8 +709,10 @@
     }
     let (z, l) = known-keys(z, ("shape", "key"), "zones by a key hold a shape and its key", lenient)
     left += l
-    let found = geojson-by(z.shape, what, ("Polygon", "MultiPolygon"), z.key)
-    if found.len() == 0 { panic(what + ": its shape holds no polygon") }
+    let (found, l) = geojson-by-and-left(z.shape, what, ("Polygon", "MultiPolygon"), z.key, lenient: lenient)
+    left += l
+    if found.len() == 0 and l.len() > 0 { continue }
+    if found.len() == 0 { geojson-none(z.shape, what, ("Polygon", "MultiPolygon")) }
     by-key += found.map(f => (legend: f.value, shape: (type: "own", polygons: polygons-of(f.parts, "the zone " + repr(f.value)))))
   }
   let zones = by-key
@@ -689,7 +733,11 @@
     // (shape: its own outline, GeoJSON's polygons, holes and all)
     let shape = if "shape" not in z { () } else if type(z.shape) == dictionary and z.shape.at("type", default: none) == "own" {
       z.shape.polygons
-    } else { geojson-polygons(z.shape, "the zone \"" + z.name + "\"") }
+    } else {
+      let found = geojson-polygons(z.shape, "the zone \"" + z.name + "\"")
+      if found.len() == 0 { geojson-none(z.shape, "the zone \"" + z.name + "\"", ("Polygon", "MultiPolygon")) }
+      found
+    }
     if listed("countries").len() + listed("regions").len() + listed("places").len() + around.len() + shape.len() == 0 {
       panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around, or a shape of polygons)")
     }
@@ -789,16 +837,26 @@
     let what = "the points of a shape"
     if key == none and "icon" not in p { panic(what + ": key: none leaves them unnamed, an icon shows them") }
     let own = ("icon", "legend").filter(k => k in p).map(k => (k, p.at(k))).to-dict()
+    // (a feature with no Point draws nothing, its key never asked; one without its name, said,
+    // lenient left out; a shape holding none, said)
+    let (drawn, l) = (0, ())
     for (i, f) in geojson-features(p.shape, what, ("Point", "MultiPoint")).enumerate() {
+      if f.parts.len() == 0 { continue }
       let name = if key == none { none } else { property-text(f.properties.at(key, default: none)) }
       if key != none and name == none and "icon" not in p {
-        panic(what + ": its feature " + str(i + 1) + " has no property " + repr(key) + " (text or a number) to name it, " + if f.properties.len() == 0 { "none at all" } else { "only " + f.properties.keys().map(repr).join(", ") })
+        let said = no-key(what, i, f, key, to: " to name it")
+        if not lenient { panic(said) }
+        l.push(left-out("feature", str(i + 1), said))
+        continue
       }
       for q in f.parts.map(((kind, c)) => if kind == "Point" { (c,) } else { c }).join(default: ()) {
         let _ = geojson-point(q, what)
         points-asked.push((at: (q.at(1), q.at(0))) + own + if name != none { (name: name) } else { (:) })
+        drawn += 1
       }
     }
+    left += l
+    if drawn == 0 and l.len() == 0 { geojson-none(p.shape, what, ("Point", "MultiPoint")) }
   }
   for p in points-asked {
     if type(p) != dictionary or "at" not in p { panic(point-form) }
@@ -840,7 +898,8 @@
       let name = p.at("name", default: none)
       if name == none and icon == none { panic("a point by its coordinates has a name, or an icon: what it shows") }
       let (x, y) = geo(p.at, "the point " + repr(if name != none { name } else { icon }))
-      towns.push((name: name, city: (x: x, y: y, cap: false)))
+      // (a point of one's own, never a town's suburb: zoom-areas joins none into an agglomeration)
+      towns.push((name: name, city: (x: x, y: y, cap: false), own: true))
       town-icons.push(spec)
     }
   }
@@ -868,7 +927,7 @@
     // (a shape: GeoJSON's lines, each a line of that style, the legend naming the first)
     if "shape" in l {
       let parts = geojson-lines(l.shape, "the line " + repr(name))
-      if parts.len() == 0 { panic("the line " + repr(name) + "'s shape holds no line of two points") }
+      if parts.len() == 0 { geojson-none(l.shape, "the line " + repr(name), ("LineString", "MultiLineString")) }
       traced += parts.enumerate().map(((i, at)) => (name: if i == 0 { name }, style: style, at: at))
       continue
     }

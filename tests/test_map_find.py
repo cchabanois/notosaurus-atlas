@@ -456,3 +456,18 @@ def test_a_parameter_of_one_name_and_a_year_written_wrong():
     )
     with pytest.raises(Refused, match=r'year is a whole number, year: 1914, not "1914"'):
         compile_svg('#map(countries: "France", year: "1914")')
+
+
+def test_a_peak_two_share_the_name_of_is_the_higher():
+    """A name two peaks share (La Soufrière, Mount Olympus), no country of the map holding
+    either: the higher (Natural Earth's elevation), never the file's order (Montserrat's Soufrière
+    Hills before Guadeloupe's La Soufrière); a map showing one of them, its own as ever."""
+    from atlas_typst import internals
+
+    found = lambda name, near="none": internals(  # noqa: E731
+        f'#let r = places-file("reliefs.cbor")\n#metadata(in-lookup(r, "{name}", "relief", {near}).at) <found>'
+    )
+    assert found("La Soufrière") == [[-6166, 1604]]  # (Guadeloupe's, 1,467 m)
+    assert found("mont Olympe") == [[2235, 4008]]  # (Greece's, 2,917 m)
+    # (Saint Vincent shown: its own)
+    assert found("La Soufrière", "(-6130, 1300, -6100, 1340)") == [[-6118, 1335]]

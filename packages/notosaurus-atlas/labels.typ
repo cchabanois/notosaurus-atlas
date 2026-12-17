@@ -85,12 +85,14 @@
   let reach(a, b) = a.r + b.r + gap
   // The most an inset enlarges, its points per atlas unit: `zoom-times` the map's, 1:`zoom-finest`
   // at most (a degree's kilometres on the page at that scale, a millimetre 72/25.4 points)
-  let most = calc.min(zoom-times * unit, KM-PER-DEGREE * 1000000 / (m.s * zoom-finest) * (72pt / 25.4))
+  let by-data = KM-PER-DEGREE * 1000000 / (m.s * zoom-finest) * (72pt / 25.4)
+  let most = calc.min(zoom-times * unit, by-data)
   // Towns too close to be told apart even so (Valparaíso and Viña del Mar on Chile's map), auto:
   // one agglomeration, the most populated one's dot, their names joined after it, never an
   // inset; their dots one over the other, their names off with lines, read as one blob
   if zoom == auto {
-    let dots = marks.filter(q => "town" in q and q.r == dot and type(q.name) == str)
+    // (the atlas's towns only: points of one's own, sites, finds, each its own mark)
+    let dots = marks.filter(q => "town" in q and q.r == dot and type(q.name) == str and not towns.at(q.town).at("own", default: false))
     let into = range(dots.len())
     for i in range(dots.len()) {
       for j in range(i + 1, dots.len()) {
@@ -191,8 +193,12 @@
     // (a zoom asked whose places even the most it may enlarge can't tell apart: refused; lenient,
     // left out)
     if zoom != auto and u < tight {
-      let said = ("the places zoom names are too close to be told apart at ×" + str(calc.round(most / unit))
-        + ", the most this atlas's data allows (Natural Earth's, read no closer than 1:2,000,000): leave zoom out to draw them as one agglomeration")
+      // (which limit it is: an inset's ×20, or the data's 1:2,000,000)
+      let why = if zoom-times * unit <= by-data { ", the most an inset enlarges a map" } else {
+        ", the most this atlas's data allows (Natural Earth's, read no closer than 1:2,000,000)"
+      }
+      let said = ("the places zoom names are too close to be told apart at ×" + str(calc.round(most / unit)) + why
+        + ": leave zoom out to draw them as one agglomeration")
       if not m.lenient { panic(said) }
       left.push(left-out("zoom", (if type(zoom) == str { (zoom,) } else { zoom }).join(", "), said))
       continue

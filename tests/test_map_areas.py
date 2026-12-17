@@ -418,8 +418,14 @@ def test_a_line_of_ones_own_shape_is_the_line_through_its_points():
     ("asked", "said"),
     [
         ('zones: ((legend: "Z", shape: "loup.geojson"),)', r"a shape is GeoJSON, json"),
-        (f'zones: ((legend: "Z", shape: {_geojson({"type": "Point", "coordinates": [2, 48]})}),)', r"not a .Point."),
-        (f'lines: ((name: "L", shape: {_geojson({"type": "Polygon", "coordinates": [SQUARE]})}),)', r"not a .Polygon."),
+        (
+            f'zones: ((legend: "Z", shape: {_geojson({"type": "Point", "coordinates": [2, 48]})}),)',
+            r"holds no Polygon nor MultiPolygon; it holds .Point. only",
+        ),
+        (
+            f'lines: ((name: "L", shape: {_geojson({"type": "Polygon", "coordinates": [SQUARE]})}),)',
+            r"holds no LineString nor MultiLineString; it holds .Polygon. only",
+        ),
         ('lines: ((name: "L", through: ((1, 2), (3, 4)), shape: "x"),)', r"its points or has a shape, not both"),
         (
             f'zones: ((legend: "Z", shape: {_geojson(TEXT_POINT)}),)',
@@ -765,3 +771,93 @@ def test_a_country_lying_in_another_drawn_over_it(drawn):
     svg = compile_svg(f'#map({drawn}, cities: ("Johannesburg", "Maseru"), labels: false, zoom: false)')
     (_, johannesburg), (_, maseru) = _under_dots(svg)  # (Johannesburg the northern)
     assert maseru != johannesburg
+
+
+def _collection(*features: dict) -> dict:
+    return {"type": "FeatureCollection", "features": list(features)}
+
+
+NULL = {"type": "Feature", "properties": None, "geometry": None}
+POINT = {"type": "Feature", "properties": {"name": "P"}, "geometry": {"type": "Point", "coordinates": [2, 46]}}
+
+
+def test_a_feature_without_geometry_draws_nothing_and_is_never_asked_its_key():
+    """A feature whose geometry is null (GeoJSON allows it), or of a kind not asked, draws
+    nothing: its key never asked (a zone by key, points, shades by key); the map the same as
+    without it. It stopped the map, "no property", lenient or not."""
+    zones = lambda *f: compile_svg(  # noqa: E731
+        f'#map(countries: "France", zones: ((shape: {_geojson(_collection(*f))}, key: "nom"),))'
+    )
+    square = _square(2, 45, {"nom": "A"})
+    assert zones(square, NULL) == zones(square) == zones(square, POINT)
+    points = lambda *f: compile_svg(f'#map(countries: "France", points: ((shape: {_geojson(_collection(*f))}),))')  # noqa: E731
+    assert points(POINT, NULL) == points(POINT) == points(POINT, square)
+
+
+def test_a_feature_without_its_key_left_out_by_a_lenient_map_said():
+    """A feature drawn but without its key: refused, said; lenient, left out (a "feature"),
+    the rest drawn, said in the map's metadata: a zone by key, points by key, shades by key."""
+    from test_map_lenient import _left_out
+
+    shape = _geojson(_collection(_square(2, 45, {"nom": "A"}), _square(3, 45, {"x": 1})))
+    for asked in (
+        f'zones: ((shape: {shape}, key: "nom"),)',
+        f'shades: (shape: {shape}, key: "nom", values: ("A": 1), unit: "u")',
+        f"points: ((shape: {_geojson(_collection(POINT, POINT | {'properties': {}}))}),)",
+    ):
+        with pytest.raises(Refused, match=r"its feature 2 has no property"):
+            compile_svg(f'#map(countries: "France", {asked})')
+        ((left,),) = _left_out(f'#map(countries: "France", {asked}, lenient: true)')
+        assert left["kind"] == "feature" and left["name"] == "2", asked
+
+
+@pytest.mark.parametrize(
+    "asked",
+    [
+        'zones: ((shape: {}, key: "nom"),)',
+        'zones: ((legend: "Z", shape: {}),)',
+        "points: ((shape: {}),)",
+        'shades: (shape: {}, values: ("A": 1), unit: "u")',
+        'lines: ((name: "L", shape: {}),)',
+    ],
+)
+def test_an_empty_shape_said(asked):
+    """An empty FeatureCollection (or features without geometry) refused, said: no geometry at
+    all; points of it drew nothing, said nothing; shades' said "theirs are " and nothing."""
+    with pytest.raises(Refused, match=r"its shape holds no .*, no geometry at all"):
+        compile_svg(f'#map(countries: "France", {asked.format(_geojson(_collection(NULL)))})')
+
+
+def test_a_shape_mixing_kinds_keeps_those_asked():
+    """A shape mixing kinds (an OpenStreetMap or a QGIS export's Polygons and Points): each
+    parameter takes its own (a zone its polygons, points its Points, a line its LineStrings), the
+    others left out; it was refused whole."""
+    line = {"type": "Feature", "properties": {}, "geometry": {"type": "LineString", "coordinates": [[2, 45], [4, 46]]}}
+    square = _square(2, 45, {})
+    mixed = _geojson(_collection(square, POINT, line))
+    assert compile_svg(f'#map(countries: "France", zones: ((legend: "Z", shape: {mixed}),))') == compile_svg(
+        f'#map(countries: "France", zones: ((legend: "Z", shape: {_geojson(_collection(square))}),))'
+    )
+    assert compile_svg(f'#map(countries: "France", points: ((shape: {mixed}),))') == compile_svg(
+        f'#map(countries: "France", points: ((shape: {_geojson(_collection(POINT))}),))'
+    )
+    assert compile_svg(f'#map(countries: "France", lines: ((name: "L", shape: {mixed}),))') == compile_svg(
+        f'#map(countries: "France", lines: ((name: "L", shape: {_geojson(_collection(line))}),))'
+    )
+
+
+def test_shades_take_a_number_written_as_text_and_say_a_value_lacking():
+    """shades by value: a number written as text ("12.5", as a file made from a table gives
+    it) taken, the same map as the number; a feature without one not drawn as ever, and,
+    lenient, said in the map's metadata (a "feature"): it was dropped without a word."""
+    from test_map_lenient import _left_out
+
+    shades = lambda d: compile_svg(  # noqa: E731
+        '#map(countries: "France", shades: (shape: '
+        + _geojson(_collection(_square(2, 45, {"nom": "A", "d": d}), _square(3, 45, {"nom": "B", "d": 30})))
+        + ', value: "d", unit: "u", breaks: (20,)))'
+    )
+    assert shades("12.5") == shades(12.5) != shades(25)
+    shape = _geojson(_collection(_square(2, 45, {"nom": "A", "d": 10}), _square(3, 45, {"nom": "B", "d": "n/a"})))
+    ((left,),) = _left_out(f'#map(countries: "France", shades: (shape: {shape}, value: "d", unit: "u"), lenient: true)')
+    assert left["kind"] == "feature" and "no number as its property" in left["said"]
