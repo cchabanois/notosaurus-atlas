@@ -466,3 +466,60 @@ def test_each_kind_s_fine_file_holds_its_places_in_their_order():
         finer = [(f, p) for f, p in zip(fine, places, strict=True) if f]
         assert len(finer) > len(places) / 10, kind
         assert all(sum(map(len, f[key])) > sum(map(len, p[key])) for f, p in finer), kind
+
+
+@pytest.mark.parametrize("code", ["RUS", "CAN", "USA"])
+def test_a_large_country_s_fine_regions_as_fine_as_its_neighbours(code):
+    """A large country's fine regions at FINE_TOLERANCE, as its neighbours' fine outlines: their
+    outline on more points than the country's own in atlas.cbor. At its extent over FINE_DETAIL
+    (Russia's 0.15°) it was coarser than that outline, beside Poland's and Lithuania's fine one
+    around Kaliningrad, Maine's along New Brunswick."""
+    folder = atlas_folder()
+    fine = read_data(folder / "fine" / f"{code}.cbor")
+    own = read_data(folder / "atlas.cbor")["countries"][code]["r"]
+    assert sum(map(len, fine["o"]["r"])) > sum(map(len, own)), code
+
+
+def test_a_far_part_s_fine_outline_its_country_s():
+    """A far part (Svalbard, Alaska, Kaliningrad, French Guiana) has a fine outline, its country's
+    fine one where it lies, on more points than its own in atlas.cbor: never fine, Svalbard drew
+    angular on a map of its own, as in an inset."""
+    folder = atlas_folder()
+    atlas = read_data(folder / "atlas.cbor")
+    for name in ("svalbard", "alaska", "kaliningrad", "guyane"):
+        (code,) = [c for c, v in atlas["countries"].items() if "t" in v and name in v["k"]]
+        assert code in atlas["fine"], name
+        fine = read_data(folder / "fine" / f"{code}.cbor")
+        assert sum(map(len, fine["r"])) > sum(map(len, atlas["countries"][code]["r"])), name
+
+
+def test_a_water_a_country_s_fine_regions_surround_stays_water():
+    """The waters a country's fine regions close (Lac Saint-Pierre, the St. Lawrence's banks met
+    on the grid at Quebec; the Limfjord; Lake Pontchartrain) are kept with their outline ("h") and
+    drawn as water over it, on a map of Central Jutland: the outline, their union's outer rings
+    alone, drew them white, as land. Another country's land in them is none: Lesotho, in South
+    Africa's regions, never a lake."""
+    import shapely
+
+    folder = atlas_folder()
+
+    def in_a_hole(code: str, x: float, y: float) -> bool:
+        fine = read_data(folder / "fine" / f"{code}.cbor")
+        return any(shapely.Polygon(r).contains(shapely.Point(x, y)) for r in fine.get("h", {}).get("r", []))
+
+    assert in_a_hole("CAN", -7249, 4637) and in_a_hole("DNK", 825, 5597) and in_a_hole("USA", -9008, 3021)
+    assert not in_a_hole("ZAF", 2816, -2961)
+    regioned = compile_svg('#map(countries: "Denmark", regions: ("Jutland-Central",), labels: false)')
+    plain = compile_svg('#map(countries: "Denmark", labels: false)')
+    assert regioned.count('fill="#e8f1f8"') > plain.count('fill="#e8f1f8"')
+
+
+def test_a_country_s_whole_on_a_large_page_on_its_own_outline():
+    """A country's whole on a large page (France on 17 cm: a frame some 12° across) on its own
+    outline, as on a small one: the fine level is a region's, an island's (FINE-SPAN). It drew
+    France fine there, its SVG twice as large: more segments than its atlas.cbor outline has
+    points."""
+    svg = compile_svg('#map(countries: "France", labels: false, width: 17cm, height: 15cm)')
+    drawn = sum(len(re.findall(r"[lL] ", d)) for d in re.findall(r'<path fill="#ffffff"[^>]*\sd="([^"]+)"', svg))
+    france = read_data(atlas_folder() / "atlas.cbor")["countries"]["FRA"]["r"]
+    assert drawn <= sum(map(len, france)), drawn

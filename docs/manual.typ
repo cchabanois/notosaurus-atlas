@@ -995,13 +995,16 @@ be seen.
 
 The outlines themselves are chosen by the map's scale, as an atlas's are: a world map draws
 lighter ones (`coarse.cbor`), a country's the atlas's own (a hundredth of a degree's grid, about
-3 km of detail), and a map whose scale shows more than these keep (a region, an island, a small
-country: Brittany, Corsica, Greece on a few centimetres) each country's fine ones
-(`fine/<code>.cbor`, about 1 km of detail), its regions' too, and the rivers, lakes, seas and
-reliefs it draws (`fine/rivers.cbor`, `fine/lakes.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor`):
-the Gulf of Morbihan, the Peloponnese's fingers, the Loire's meanders and Lake Geneva's crescent as
-one knows them. A border two countries share stays one line at every
-scale. `detail` then thins what is drawn, as ever.
+3 km of detail), and a map whose scale shows more than these keep, of a frame no larger than 9°
+(a region, an island, a small country: Brittany, Corsica, Greece on a few centimetres), each
+country's fine ones (`fine/<code>.cbor`, about 1 km of detail; a far land's, Svalbard's or
+Alaska's, its country's), its regions' too, and the rivers, lakes, seas and reliefs it draws
+(`fine/rivers.cbor`, `fine/lakes.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor`): the Gulf of
+Morbihan, the Peloponnese's fingers, the Loire's meanders as one knows them. A country's whole
+(France, the United Kingdom) keeps its own outline on any page, however large. The lakes are
+Natural Earth's at 1:50m, a little finer only (Lake Geneva some twenty points). A map drawn on a
+projection asked (`projection: "albers"` on a region) has no fine level. A border two countries
+share stays one line at every scale. `detail` then thins what is drawn, as ever.
 
 France at the default `1pt` and at `4pt`: 56 KB and 23 KB in SVG, its coasts as one sees them at
 this size.
@@ -1140,12 +1143,12 @@ it on every refusal above.
 
 = Performance <performance>
 
-The atlas is some 3 MB of data (5.6 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
+The atlas is some 5 MB of data (10 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
 outlines stored by delta (a ring's first point, then each point's difference to the one before: a
 third lighter, read back as its file is read), a border two regions share once. A map
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
 
-- `atlas.cbor` (the countries, cities, lakes and parts of the world, 0.8 MB) on every map;
+- `atlas.cbor` (the countries, cities, lakes and parts of the world, 1 MB) on every map;
 - `rivers.cbor`, `reliefs.cbor`, `waters.cbor` (some 0.35 to 0.5 MB each) only when the map asks for
   a river, a relief or a water, frames on a relief or a sea, or has routes or flows;
 - `ways.cbor` (the sea ways, 1.5 MB) for routes and flows only;
@@ -1153,8 +1156,8 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
   looked for in: each country's regions are a file of their own;
 - `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude, a map centered on a
   pole, and the locator.
-- `fine/<code>.cbor` (a country's finer outline and regions, up to 200 kB) only for the countries
-  a regional map draws.
+- `fine/<code>.cbor` (a country's finer outline and regions, up to 350 kB) only for the countries
+  a regional map draws near its frame, its regions only when they are drawn, those it meets.
 - `fine/rivers.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor` (0.1 to 0.35 MB) only for a regional
   map that draws a river, a water or a relief; `fine/lakes.cbor` (70 kB) for every regional map
   (its lakes).

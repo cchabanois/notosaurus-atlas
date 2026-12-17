@@ -18,9 +18,14 @@
 #let COARSE = 120
 
 // A regional map: one whose page shows the atlas's outlines' TOLERANCE (0.03°, the build's) this
-// long at least, drawn with each country's fine ones (fine-file: 0.01°): a region, a small
+// long at least, drawn with each country's fine ones (fine-outline: 0.01°): a region, a small
 // country, an island (the Gulf of Morbihan, the Peloponnese's fingers); a country's whole, as ever
 #let FINE-FROM = 0.75pt
+
+// (and a frame no larger than this, in degrees across its longer side, its longitudes shortened
+// as drawn: a region, an island, Greece, Scotland; a country's whole, France or the United
+// Kingdom on a page of 17 cm, as ever, its SVG not doubled)
+#let FINE-SPAN = 9
 #let TOLERANCE-UNITS = 3
 
 #let touches(b, c) = b.at(2) >= c.at(0) and b.at(0) <= c.at(2) and b.at(3) >= c.at(1) and b.at(1) <= c.at(3)

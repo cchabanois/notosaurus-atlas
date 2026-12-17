@@ -695,15 +695,22 @@
   // own, another source's coarser line, ran beside them, the regions over it here and there)
   let regioned = if past or coarse { () } else { (areas + group-areas).map(a => a.at.code).dedup() }
   // (a regional map: each country's fine outline and regions, those it has; FINE-FROM)
-  let fine = not past and not coarse and not plane and TOLERANCE-UNITS * unit >= FINE-FROM
+  let fine = (not past and not coarse and not plane and TOLERANCE-UNITS * unit >= FINE-FROM
+    and calc.max(m.w, m.h) <= FINE-SPAN * s)
   let fine-codes = if fine { atlas-of().at("fine", default: ()) } else { () }
-  let regions-of = if fine { fine-regions } else { regions-file }
+  let regions-of = if fine { code => fine-regions(code, near: (m.fx0, m.fy0, m.fx1, m.fy1)) } else { regions-file }
+  // (a country's fine outline only where the frame meets it, its file's other rings left packed:
+  // Canada, the United States, Russia and China shown on a map of Nova Scotia read Canada's alone)
+  let fine-of(code) = if code in fine-codes and near-frame(all.at(code).b) { fine-outline(code) } else { () }
   let outline(code) = {
     let own = if code in regioned { regions-of(code).outline } else { () }
-    if own.len() > 0 { own } else if code in fine-codes and fine-file(code).r.len() > 0 { fine-file(code).r } else {
-      coarse-of.at(code, default: all.at(code).r)
+    if own.len() > 0 { own } else {
+      let found = fine-of(code)
+      if found.len() > 0 { found } else { coarse-of.at(code, default: all.at(code).r) }
     }
   }
+  // (a regioned country's waters its regions surround, fine: drawn as water over its outline)
+  let holes(code) = if fine and code in regioned { regions-of(code).at("holes", default: ()) } else { () }
   // A country as the map draws it: its outline without its own copy of a far part the atlas
   // has as a place of its own (France's La Réunion, Portugal's Azores: Natural Earth's
   // countries hold them, coarse), and those parts on their own outline instead, in its style:
@@ -742,7 +749,7 @@
       }
     }
   }
-  (coarse: coarse, fine: fine, regions-of: regions-of, outline: outline, drawn-of: drawn-of, others: others,
+  (coarse: coarse, fine: fine, regions-of: regions-of, outline: outline, holes: holes, drawn-of: drawn-of, others: others,
     approximate: approximate, dashed: dashed)
 }
 
