@@ -442,6 +442,19 @@
   // Points as drawn (thin), a square of the page `detail` wide its cell (a point by default)
   // (centred on a pole, every coast of the Arctic in the frame: a point and a half)
   let step = (if pole != none { 1.6 } else { 1 }) * m.at("detail", default: 1pt).abs / 1pt
+  // (a conic's or Equal Earth's ring thinned first on the atlas's grid, by half a cell of the
+  // page: a point the page's thinning would take for its neighbour never put through the
+  // projection's trigonometry, Europe's coasts a third as many; the page's thinning after, as ever)
+  let before-cell = step * 1pt / unit / 2
+  let before(points) = if not plane or pole != none { points } else {
+    let kept = ()
+    let cell = none
+    for (x, y) in points {
+      let here = (calc.floor(x / before-cell), calc.floor(y / before-cell))
+      if here != cell { kept.push((x, y)); cell = here }
+    }
+    kept
+  }
   // (px and py written in the loop, as the projection writes them: no call a point)
   let (x0, y0) = (cx - w / 2, cy + h / 2)
   let thinned(points) = {
@@ -531,7 +544,7 @@
     // (a copy moved round the world drawn only where it meets the frame: on a world map
     // crossed by routes, each ring is worked out once, not three times)
     for d in if plane { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
-      let kept = thinned(clipped(if plane { flats(curved(points)) } else { moved(points, d) }))
+      let kept = thinned(clipped(if plane { flats(curved(before(points))) } else { moved(points, d) }))
       // (its size on the page, across: a ring smaller than `least` left out)
       let seen = least == 0pt or kept.len() >= 3 and {
         let (xs, ys) = (kept.map(p => p.at(0)).sorted(), kept.map(p => p.at(1)).sorted())
@@ -606,8 +619,15 @@
   let (all, history) = ((m.states)(), (m.borders)())
   // A country's outline at the frame's scale: on a wide frame (a continent or more), its
   // coarse one ("q": simplified for a world map, its specks left out), the same borders as
-  // its neighbours'; its full one else (a country, a region, an inset)
-  let coarse = pole != none or fx1 - fx0 >= COARSE * s
+  // its neighbours'; its full one else (a country, a region, an inset). A conic's or Equal
+  // Earth's frame wide by the longitudes its middle parallel spans, as the equirectangular's:
+  // its plane's width, a third narrower, drew Russia on its full outline, twice the points,
+  // twice as long; its corners' longitudes, a cone's spread far apart in the north, Europe coarse
+  let wide = if plane and pole == none {
+    let (cx, cy, w, unflat, ..) = m
+    unflat((cx + w / 2, cy)).at(0) - unflat((cx - w / 2, cy)).at(0)
+  } else { fx1 - fx0 }
+  let coarse = pole != none or wide >= COARSE * s
   let coarse-of = if coarse { coarse-outlines(year, history) } else { (:) }
   // (a country whose regions are drawn: the outline they make, their edges' own points; its
   // own, another source's coarser line, ran beside them, the regions over it here and there)

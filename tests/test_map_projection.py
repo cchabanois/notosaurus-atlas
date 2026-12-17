@@ -3,6 +3,7 @@ Albers equal-area conic on a large frame of the middle latitudes (Russia, Canada
 States, Europe), Equal Earth on the world, `projection` asking one."""
 
 import math
+import re
 
 import pytest
 from atlas_typst import Refused, compile_svg, internals
@@ -152,3 +153,17 @@ def test_world_maps_drawn_on_equal_earth_whole():
     assert compile_svg(groups + ")") != compile_svg(groups + ', projection: "equirectangular")')
     fiji = '#map(points: ((name: "A", at: (-17, 179)), (name: "B", at: (-17, -179))))'
     assert compile_svg(fiji) == compile_svg(fiji[:-1] + ', projection: "equirectangular")')
+
+
+def test_a_conic_as_wide_as_the_equirectangular_draws_its_coarse_outlines():
+    """A conic's frame is wide by the longitudes its middle parallel spans, as the
+    equirectangular's: Russia, some 170°, drawn on its coarse outlines as before, about as many
+    segments; its plane's width, a third narrower, drew its full one, twice as many and twice as
+    long to compile. Europe, under 120°, on its own outlines as ever."""
+    segments = lambda body: len(re.findall(r"[lL] ", compile_svg(body)))  # noqa: E731
+    conic = segments('#map(countries: "Russia", labels: false)')
+    flat = segments('#map(countries: "Russia", labels: false, projection: "equirectangular")')
+    assert conic < 1.3 * flat, (conic, flat)
+    # (its corners' longitudes, a cone's spread far apart in the north, would have made it coarse)
+    europe = segments('#map(frame: "Europe", labels: false)')
+    assert europe > 0.7 * segments('#map(frame: "Europe", labels: false, projection: "equirectangular")')
