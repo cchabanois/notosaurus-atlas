@@ -185,7 +185,8 @@ that hold the rest, each importing only those before it:
    is there), the outlines cut to the frame on that plane, never copied round the world. What
    is the pole's own (its distance, its circles, `sign`) asks `pole`. The spans the rule weighs
    are what is shown's, across the 180th meridian the short way round (`spread`); what reaches a
-   pole (`POLAR`, Antarctica) is on no plane by itself; a small frame asked on a plane
+   pole (`POLAR`, Antarctica) is on no plane by itself: on `projection: auto`, centred on that
+   pole (`map-projection` sets `pole`, `one-map` takes it back); a small frame asked on a plane
    (`SMALL-PLANE`) keeps frame-extent's room. Equal Earth's `frame` is its page's, its edges
    back on the atlas (`unflat`). A route across the meridian opposite a plane's middle
    (`middle-x`) is cut there, each piece on its side (`draw-routes`); the grid's meridians stop

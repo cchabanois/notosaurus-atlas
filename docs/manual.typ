@@ -742,8 +742,9 @@ or flows framed across the Pacific stays equirectangular. #parameter("projection
 `"equirectangular"` draws a map as earlier versions did, `"albers"` a conic, `"lambert"`
 Lambert's azimuthal equal-area and `"equal-earth"` Equal Earth on any frame but one centered on a
 pole; a small frame asked on one (a city, a small country) keeps the room the equirectangular map
-gives it. What reaches a pole (Antarctica) is on none of them by itself: equirectangular as ever,
-or centered on its pole with `pole`. A map with a zoom asked by its places stays equirectangular
+gives it. What reaches a pole (Antarctica) is on none of them by itself: it is centered on its pole,
+azimuthal, as `pole` draws it (below); `projection: "equirectangular"` draws it as a strip, as
+earlier versions did. A map with a zoom asked by its places stays equirectangular
 (refused with a projection asked); a map's zoom found by itself (`zoom: auto`) is drawn on its
 projection, its insets equirectangular. A route across the Pacific on Equal Earth's world is cut
 at the oval's edge and goes on from the other. The scale bar is true at the map's middle; the

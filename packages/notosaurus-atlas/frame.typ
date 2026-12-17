@@ -237,6 +237,11 @@
   // an arc, Antarctica's ring along it a hole the sea's colour in it, Equal Earth a strip under
   // an empty page; equirectangular as ever, or centred on its pole, `pole:`)
   let polar = boxes.any(b => b.at(1) <= -POLAR * s or b.at(3) >= POLAR * s)
+  // (so on `projection: auto`, without routes or flows, centred on that pole, azimuthal, as
+  // `pole:` draws it: Antarctica whole, round its pole, never a strip 360° wide)
+  if pole == none and asked == auto and polar and not moving and m.at("zoomed", default: none) == none {
+    pole = if boxes.any(b => b.at(1) <= -POLAR * s) { "south" } else { "north" }
+  }
   let albers = pole == none and m.at("zoomed", default: none) == none and calc.abs(lat0 + lat1) > 4 and (asked == "albers"
     or asked == auto and not polar and up >= ALBERS.lat and along >= ALBERS.lon and calc.abs(middle) >= ALBERS.from
       and calc.abs(middle) <= ALBERS.to and (lat0 >= ALBERS.off or lat1 <= -ALBERS.off))
@@ -481,7 +486,7 @@
   // (the meridian a plane's middle lies on, in atlas units: the one opposite it its seam, a way
   // across it cut there; Equal Earth's Greenwich)
   let middle-x = if earth { 0 } else { lon0 * s }
-  (projection: projection, plane: plane, sign: sign, flat: flat, flats: flats, unflat: unflat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
+  (projection: projection, plane: plane, pole: pole, sign: sign, flat: flat, flats: flats, unflat: unflat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
     py: py, left: left, right: right, frame: frame, inside: inside, middle-x: middle-x)
 }
 

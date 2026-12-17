@@ -91,6 +91,8 @@
   }
   if m.moving and pole == none and not m.framed { m += names-room(m, width, height) }
   m += map-projection(m, width, height)
+  // (its pole as the projection found it: Antarctica's, on `projection: auto`)
+  let pole = m.pole
   m += map-grid(m, grid)
   m += map-clip(m + (detail: detail))
   m += map-page(m)

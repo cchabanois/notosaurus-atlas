@@ -278,10 +278,12 @@ def test_equal_earth_s_frame_is_what_its_page_shows():
 
 
 @pytest.mark.parametrize("box", [(-180, -90, 180, -60), (-80, -90, 160, -62)])
-def test_what_reaches_a_pole_is_on_no_plane_by_itself(box):
+def test_what_reaches_a_pole_is_centred_on_it(box):
     """Antarctica on no conic (its pole an arc, its ring along it a hole), nor Equal Earth's world
-    (a strip under an empty page): equirectangular as ever, `pole:` centring it on its pole."""
-    assert _plane(box)[0] == "equirectangular"
+    (a strip under an empty page), nor equirectangular (a strip 360° wide): centred on its pole,
+    azimuthal, as `pole: "south"` draws it; `projection: "equirectangular"` its strip as asked."""
+    assert _plane(box)[0] == "azimuthal"
+    assert _plane(box, asked="equirectangular")[0] == "equirectangular"
 
 
 def test_a_frame_across_the_180th_meridian_spans_the_short_way():
