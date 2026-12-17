@@ -296,7 +296,15 @@
 #let add-scale(drawn, m, scale: true, north: false) = {
   let (s, unit, bw, room, ..) = m
   let bar = if scale {
-    let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt)
+    // (on Equal Earth, its scale along the parallel at the map's middle: a degree of longitude
+    // there as long on the plane as on the globe, not as at the equator; Europe's bar 11 % off)
+    let stretch = if m.projection != "equal-earth" { 1 } else {
+      let (cx, cy, flat, unflat, ..) = m
+      let (x, y) = unflat((cx, cy))
+      let ((u0, _), (u1, _)) = (flat((x - s / 2, y)), flat((x + s / 2, y)))
+      calc.abs(u1 - u0) / (s * calc.cos(y / s * 1deg))
+    }
+    let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt) / stretch
     let wanted = bw / 1pt / 4 * km-per-pt
     let magnitude = calc.pow(10, calc.floor(calc.log(wanted)))
     let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)

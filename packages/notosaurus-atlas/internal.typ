@@ -107,7 +107,9 @@
     let iw = (outer - gutter * (columns - 1)) / calc.max(columns, 2)
     (iw, calc.min((iw - 4pt) * 0.75, m.bh / 2))
   }
-  let zoom = if zoomed != none or m.plane or m.moving or values != (:) { false } else { zoom }
+  // (on a conic's, Lambert's or Equal Earth's plane too, the inset its own, equirectangular: Europe
+  // on its conic, Paris, Versailles and Saint-Denis in an inset; never centred on a pole)
+  let zoom = if zoomed != none or pole != none or m.moving or values != (:) { false } else { zoom }
   let zoom-size(n) = {
     let iw = calc.min(inset-size(n).at(0), m.bw / 2) - 4pt
     (iw, calc.min(iw * 0.75, m.bh * 0.4))
@@ -263,6 +265,10 @@
   }
   if type(zoom) in (str, array) and (routes.len() + flows.len() > 0 or circles != none or pole != none) {
     panic("a zoom inset enlarges a map's cities, points and peaks: none on a map with routes, flows or circles, nor centered on a pole (zoom: auto or false)")
+  }
+  // (a zoom asked on a projection asked: refused, said, as with a pole, never left out unsaid)
+  if type(zoom) in (str, array) and projection in ("albers", "equal-earth", "lambert") {
+    panic("a zoom asked by its places is drawn on an equirectangular map: projection: auto or \"equirectangular\", or zoom: auto")
   }
   // Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)
   let circle-form = "circles is (values: (\"Tokyo\": 37.4, \"Delhi\": 32.9), unit: \"million people\"): each city's value, or population(\"Tokyo\", \"Delhi\"), and its unit as the legend writes it"
