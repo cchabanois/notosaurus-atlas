@@ -74,17 +74,80 @@ def test_a_large_frame_of_the_middle_latitudes_is_an_albers_conic():
     [
         ((-5, 42, 8, 51), "France: a country"),
         ((-76, -56, -66, -17), "Chile: 10° of longitude"),
-        ((25, -11, 150, 78), "Asia: down to the equator"),
+        ((95, -11, 141, 6), "Indonesia: 17° of latitude"),
     ],
 )
 def test_a_country_a_long_land_and_the_world_stay_equirectangular(box, why):
     assert _projected(box)[0] == "equirectangular", why
 
 
+@pytest.mark.parametrize(
+    ("box", "why"),
+    [
+        ((-18, -35, 52, 37), "Africa"),
+        ((-82, -56, -34, 13), "South America"),
+        ((25, -11, 150, 78), "Asia whole, down to the equator: no conic"),
+    ],
+)
+def test_a_continent_the_conic_leaves_is_lambert_s_azimuthal_equal_area(box, why):
+    """A continent neither the conic nor Equal Earth takes, 30° of latitude and of longitude at
+    least, is Lambert's azimuthal equal-area, centred on its frame: each point back where it was;
+    its middle meridian straight down the middle; a degree's square at its edge (40° south of
+    Africa's middle) as large against one at its middle as on the sphere."""
+    x0, y0, x1, y1 = box
+    (mx, my) = ((x0 + x1) / 2, (y0 + y1) / 2)
+    name, found = _projected(
+        box,
+        (mx, my),
+        (mx, my + 20),
+        (mx, my - 20),
+        (mx, my),
+        (mx + 1, my),
+        (mx, my + 1),
+        (mx, y0),
+        (mx + 1, y0),
+        (mx, y0 + 1),
+    )
+    assert name == "lambert", why
+    assert all(
+        back is not None and back[0] / 100 == pytest.approx(q[0], abs=1e-6)
+        for (_, back), q in zip(
+            found,
+            [
+                (mx, my),
+                (mx, my + 20),
+                (mx, my - 20),
+                (mx, my),
+                (mx + 1, my),
+                (mx, my + 1),
+                (mx, y0),
+                (mx + 1, y0),
+                (mx, y0 + 1),
+            ],
+            strict=True,
+        )
+    ), why
+    (middle, _), (north, _), (south, _) = found[:3]
+    assert north[0] == pytest.approx(middle[0]) and south[0] == pytest.approx(middle[0])
+
+    def area(a, b, c):
+        return abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]))
+
+    ratio = area(*(p for p, _ in found[6:9])) / area(*(p for p, _ in found[3:6]))
+    sphere = (math.sin(math.radians(y0 + 1)) - math.sin(math.radians(y0))) / (
+        math.sin(math.radians(my + 1)) - math.sin(math.radians(my))
+    )
+    assert ratio == pytest.approx(sphere, rel=0.03), why
+
+
 def test_projection_asked():
     """`projection: "albers"` on France's frame, `"equirectangular"` on Russia's."""
     assert _projected((-5, 42, 8, 51), asked="albers")[0] == "albers"
     assert _projected((27, 41, 190, 82), asked="equirectangular")[0] == "equirectangular"
+    assert _projected((-5, 42, 8, 51), asked="lambert")[0] == "lambert"
+    assert _projected((-18, -35, 52, 37), asked="equirectangular")[0] == "equirectangular"
+    # (the conic's frames the conic's still: Russia)
+    assert _projected((27, 41, 190, 82))[0] == "albers"
 
 
 def test_maps_drawn_on_their_projection():
@@ -101,9 +164,10 @@ def test_maps_drawn_on_their_projection():
     [
         (
             'projection: "mercator"',
-            r'projection is auto .*"equirectangular", "albers" or "equal-earth", not "mercator"',
+            r'projection is auto .*"equirectangular", "albers", "lambert" or "equal-earth", not "mercator"',
         ),
         ('pole: "north", projection: "albers"', r"a map centered on a pole is azimuthal: projection: auto"),
+        ('pole: "north", projection: "lambert"', r"a map centered on a pole is azimuthal: projection: auto"),
     ],
 )
 def test_a_projection_wrongly_asked_said(asked, said):

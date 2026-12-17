@@ -72,7 +72,8 @@ def test_a_grid_with_the_parallels_and_around_a_pole():
     equator its own, dashed, not the grid's too); centred on a pole, its parallels circles round
     it and its meridians rays from it, labelled apart from the names; with the scale, the north
     arrow and the locator; an inset's far land without one."""
-    brazil = '#map(countries: "Brazil", labels: false, grid: 10'
+    # (Brazil equirectangular: its grid's lines counted straight, Lambert's its own test)
+    brazil = '#map(countries: "Brazil", labels: false, projection: "equirectangular", grid: 10'
     alone, both = compile_svg(brazil + ")"), compile_svg(brazil + ", parallels: true)")
     assert alone != both and _lines(both)[0] == _lines(alone)[0] - 1
     arctic = '#map(pole: "north", countries: ("Greenland", "Iceland", "Norway"), cities: ("Reykjavík", "Nuuk")'

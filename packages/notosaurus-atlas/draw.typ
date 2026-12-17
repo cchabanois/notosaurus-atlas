@@ -398,7 +398,7 @@
     let m = measure(name)
     let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
     // (on a conic: its arc across the frame's longitudes, named where it meets an edge)
-    if projection in ("albers", "equal-earth") {
+    if projection in ("albers", "equal-earth", "lambert") {
       if y < frame.at(1) or y > frame.at(3) { continue }
       let arc = range(calc.floor(frame.at(0) / s) - 1, calc.ceil(frame.at(2) / s) + 2).map(x => {
         let (u, v) = flat((x * s, y)); (px(u), py(v))

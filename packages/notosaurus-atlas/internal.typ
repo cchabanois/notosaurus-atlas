@@ -247,12 +247,13 @@
     panic("grid is true (meridians and parallels at a step chosen for the map, each labelled in degrees on its edges), a step in degrees, more than 0 and 90 at most (grid: 10), or false, not " + repr(grid))
   }
   // (the projection: auto, the map's choice, an Albers conic on a large frame of the middle
-  // latitudes, Equal Earth on the world; "equirectangular", as every map was before; "albers" or
-  // "equal-earth" asked on any frame)
-  if projection not in (auto, "equirectangular", "albers", "equal-earth") {
-    panic("projection is auto (the map's choice: an Albers conic on a large frame of the middle latitudes, Equal Earth on the world, else equirectangular), \"equirectangular\", \"albers\" or \"equal-earth\", not " + repr(projection))
+  // latitudes, Lambert's azimuthal equal-area on another continent, Equal Earth on the world;
+  // "equirectangular", as every map was before; "albers", "lambert" or "equal-earth" asked on
+  // any frame)
+  if projection not in (auto, "equirectangular", "albers", "equal-earth", "lambert") {
+    panic("projection is auto (the map's choice: an Albers conic on a large frame of the middle latitudes, Lambert's azimuthal equal-area on another continent, Equal Earth on the world, else equirectangular), \"equirectangular\", \"albers\", \"lambert\" or \"equal-earth\", not " + repr(projection))
   }
-  if projection in ("albers", "equal-earth") and pole != none { panic("a map centered on a pole is azimuthal: projection: auto") }
+  if projection in ("albers", "equal-earth", "lambert") and pole != none { panic("a map centered on a pole is azimuthal: projection: auto") }
   // (a zoom asked: an equirectangular map, its insets' rectangles drawn on it)
   let projection = if projection == auto and type(zoom) in (str, array) { "equirectangular" } else { projection }
   if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
