@@ -78,8 +78,10 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      `borders/<year>.cbor`); the canals; the straits the grid closes, joined (`joined`).
    - The countries' coarse outlines for world maps (`coarse.cbor`).
    - Each country's fine outline and regions for regional maps (`fine/<code>.cbor`: 0.01°, a
-     third of the atlas's tolerance; the regions in `regions/<code>.cbor`'s order), `atlas.cbor`
-     listing those it has (`fine`); each river's, lake's, sea's and relief's for them too
+     third of the atlas's tolerance, whatever the country's size; the regions in
+     `regions/<code>.cbor`'s order, the waters their outline closes, `h`, another country's land
+     taken out: `outer_rings_and_holes`; a far land's outline its country's fine one where it lies,
+     `fine_outlines`), `atlas.cbor` listing those it has (`fine`); each river's, lake's, sea's and relief's for them too
      (`fine/rivers.cbor`, `fine/lakes.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor`: one entry a
      place, in its own file's order, empty when it keeps no more points so; `fine_of`, a river's
      line at `fine_tolerance`).
@@ -115,7 +117,7 @@ that hold the rest, each importing only those before it:
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
    memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
    France's regions (`regions-file`), `ways.cbor` for a route or a country's name, `coarse.cbor`
-   for a wide frame, `fine/FRA.cbor` for a regional map of France (`fine-file`, `fine-regions`),
+   for a wide frame, `fine/FRA.cbor` for a regional map of France (`fine-outline`, `fine-regions`: only the regions the frame meets unpacked),
    `fine/rivers.cbor` for its rivers (`fine-places`: the places found keep their names, boxes
    and places, their lines and rings the fine ones, read one by one).
 2. **`map` puts its parameters in shape.** A single place becomes a list (`countries:

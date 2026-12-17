@@ -63,7 +63,7 @@
 // The shapes from the back: the seas, a past year's land, the countries around grey, those
 // shown white, each group's in its colour
 #let draw-land(m) = {
-  let (seas, past, coarse, others, shown, sets, ring, near-frame, drawn-of, approximate, dashed, tint, ..) = m
+  let (seas, past, coarse, others, shown, sets, ring, near-frame, drawn-of, holes, approximate, dashed, tint, water, ..) = m
   let atlas = atlas-of()
   let all = (m.states)()
   for w in seas {
@@ -101,6 +101,11 @@
       let cut = meridian-sides(rings)
       for points in rings { filled.push((points, tint(i), none, all.at(code).b, cut, 0pt)) }
     }
+  }
+  // (a regioned country's waters its regions surround, as water over its outline, the largest
+  // first with the land: an island in one drawn over it)
+  for code in (others + shown + sets.map(g => g.countries).join(default: ())).dedup() {
+    for points in holes(code) { filled.push((points, water, none, all.at(code).b, none, 0pt)) }
   }
   for (points, fill, stroke, b, cut, least) in largest-first(filled) {
     ring(points, fill, stroke, b: b, cut: cut, least: least)

@@ -16,6 +16,7 @@ from atlas_download import WIKIDATA_SPARQL, download, written
 from atlas_names import CLDR_LANGUAGES, LETTERS, fold, in_languages, named, names, tagged, usual_in_languages
 from atlas_shapes import (
     DETAIL,
+    FINE_TOLERANCE,
     NEAR,
     SCALE,
     TOLERANCE,
@@ -23,7 +24,6 @@ from atlas_shapes import (
     area_of,
     box,
     extent,
-    fine_tolerance,
     finer_enclaves,
     ints,
     main_rings,
@@ -631,20 +631,41 @@ def outer_rings(simple: list, detail: float) -> list:
     return [ints(r) for r in rings if len(r) >= 3]
 
 
+FAR_REACH = 0.3  # degrees: a far part's own rings grown by this, its country's fine outline cut to them
+
+
 def fine_outlines(fine: dict, countries: dict) -> dict[str, list]:
     """Each country's outline for a regional map (`fine`: finer_countries' at FINE_TOLERANCE,
     simplified together as the atlas's are, a border two share one line): those of `countries`
-    (atlas.cbor's) that keep more points so, not a far part ("t"). A small country among others
-    (Luxembourg, Andorra, San Marino) too, its border its neighbours' fine one: left out, it kept
-    its own beside theirs, a few km² of each in the other; an island refine_small outlined from the
-    1:10m regions keeps those, finer still."""
+    (atlas.cbor's) that keep more points so. A small country among others (Luxembourg, Andorra,
+    San Marino) too, its border its neighbours' fine one: left out, it kept its own beside theirs,
+    a few km² of each in the other; an island refine_small outlined from the 1:10m regions keeps
+    those, finer still. A far part ("t": Alaska, Svalbard, French Guiana, Kaliningrad) its
+    country's fine outline where it lies (its own rings grown by FAR_REACH): its border its
+    neighbours' fine one too (Alaska's with Canada's); it kept its own, a 400th of its extent
+    (Alaska's 0.1°), angular on a map of Svalbard or in an inset."""
     out = {}
-    for f in fine["features"]:
-        code = f["properties"]["ADM0_A3"]
+    own = {f["properties"]["ADM0_A3"]: f for f in fine["features"] if f["geometry"]}
+    for code, f in own.items():
         c = countries.get(code)
-        if c is None or "t" in c or not f["geometry"]:
+        if c is None or "t" in c:
             continue
         rings = outline(f["geometry"], simplified_already=f["properties"].get("_simplified", False))
+        if rings and sum(len(r) for r in rings) > sum(len(r) for r in c["r"]):
+            out[code] = rings
+    for code, c in countries.items():
+        home = own.get(c.get("o")) if "t" in c else None
+        if home is None:
+            continue
+        where = shapely.union_all(
+            [shapely.Polygon([(x / SCALE, y / SCALE) for x, y in r]).buffer(0) for r in c["r"] if len(r) >= 3]
+        ).buffer(FAR_REACH)
+        cut = shapely.make_valid(shape(home["geometry"])).intersection(where)
+        polygons = [g for g in parts(cut) if g.geom_type == "Polygon" and not g.is_empty]
+        if not polygons:
+            continue
+        geometry = json.loads(shapely.to_geojson(shapely.MultiPolygon(polygons)))
+        rings = outline(geometry, simplified_already=True)
         if rings and sum(len(r) for r in rings) > sum(len(r) for r in c["r"]):
             out[code] = rings
     return out
@@ -653,12 +674,18 @@ def fine_outlines(fine: dict, countries: dict) -> dict[str, list]:
 def fine_regions(admin1: dict, nations: dict | None = None) -> dict[str, dict]:
     """Each country's regions for a regional map: `regions`' units, groups and outline, in their
     order (a region found by its place in regions/<code>.cbor drawn by the same place here), each
-    its rings simplified together at fine_tolerance; one that keeps no ring so, regions' own."""
+    its rings simplified together at FINE_TOLERANCE; one that keeps no ring so, regions' own."""
     by_country: dict = defaultdict(list)
     for feature in admin1["features"]:
         if feature["geometry"]:
             by_country[feature["properties"]["adm0_a3"]].append(feature)
     out = {}
+    # (every country's regions, to take another country's land out of the waters one's regions
+    # close: Lesotho, in South Africa's, is no lake)
+    lands = [
+        (f["properties"]["adm0_a3"], shapely.make_valid(shape(f["geometry"]))) for fs in by_country.values() for f in fs
+    ]
+    tree = shapely.STRtree([g for _, g in lands])
 
     def kept(shapes: list, detail: float, fine_detail: float) -> list:
         """The rings of those `regions` draws (its own simplification's), the fine ones."""
@@ -671,7 +698,10 @@ def fine_regions(admin1: dict, nations: dict | None = None) -> dict[str, dict]:
     for code, features in by_country.items():
         shapes = [shapely.make_valid(shape(f["geometry"])) for f in features]
         largest = max((g for shape_ in shapes for g in parts(shape_)), key=lambda g: g.area)
-        detail, fine_detail = tolerance(largest), fine_tolerance(largest)
+        # (the fine regions as fine as the countries' fine outlines, FINE_TOLERANCE, whatever the
+        # country's size: Russia's at its extent over FINE_DETAIL, 0.15°, coarser than its own
+        # outline, ran beside Poland's and Lithuania's fine ones around Kaliningrad)
+        detail, fine_detail = tolerance(largest), FINE_TOLERANCE
         units = kept(shapes, detail, fine_detail)
         members: dict = defaultdict(list)
         for f, g in zip(features, shapes, strict=True):
@@ -682,9 +712,38 @@ def fine_regions(admin1: dict, nations: dict | None = None) -> dict[str, dict]:
         if country_parts:
             groups += kept([country_parts["lands"][n] for n in sorted(country_parts["lands"])], detail, fine_detail)
         if units:
-            outline_ = outer_rings(simplified_together(shapes, fine_detail), fine_detail)
-            out[code] = {"u": units, "g": groups, "o": outline_}
+            others = [lands[i][1] for i in tree.query(shapely.union_all(shapes)) if lands[i][0] != code]
+            outline_, holes = outer_rings_and_holes(simplified_together(shapes, fine_detail), fine_detail, others)
+            out[code] = {"u": units, "g": groups, "o": outline_} | ({"h": holes} if holes else {})
     return out
+
+
+def outer_rings_and_holes(simple: list, detail: float, others: list = ()) -> tuple[list, list]:
+    """outer_rings', and the holes their union leaves that are no smaller than a part kept (a
+    water the regions surround: Lac Saint-Pierre, the Limfjord), drawn as water over the land the
+    outline fills; another country's land in one (`others`: Lesotho in South Africa's, an
+    enclave) taken out, never drawn as water; each on the grid, as outer_rings'."""
+    union = shapely.union_all(simple)
+    least = (3 * detail) ** 2
+    # (on the grid first, as the outline is: a river its banks' rounding closes, the St. Lawrence
+    # at Quebec, leaves the water upstream a hole of the outline, Lac Saint-Pierre, never of the
+    # union before it)
+    snapped = [
+        g
+        for p in parts(union)
+        if p.geom_type == "Polygon"
+        for g in parts(shapely.set_precision(shapely.make_valid(p), 1 / SCALE))
+    ]
+    land = shapely.union_all(list(others)) if others else None
+    waters = [shapely.Polygon(hole) for g in snapped if g.geom_type == "Polygon" for hole in g.interiors]
+    waters = [w.difference(land) if land is not None and w.intersects(land) else w for w in waters]
+    holes = [
+        list(g.exterior.coords)[:-1]
+        for w in waters
+        for g in parts(shapely.set_precision(shapely.make_valid(w), 1 / SCALE))
+        if g.geom_type == "Polygon" and g.area >= least
+    ]
+    return outer_rings(simple, detail), [ints(r) for r in one_side(holes) if len(r) >= 3]
 
 
 # A country's far parts (its overseas departments, its archipelagos across the sea): places

@@ -517,6 +517,7 @@ def build(
         if code in divisions:
             d = divisions[code]
             found |= {"u": [{"r": r} for r in d["u"]], "g": [{"r": r} for r in d["g"]], "o": {"r": d["o"]}}
+            found |= {"h": {"r": d["h"]}} if d.get("h") else {}
         fine[f"fine/{code}.cbor"] = _outlines(found)
 
     # (the lakes', rivers', reliefs' and waters' lines and rings for a regional map: fine/<kind>.cbor,

@@ -102,23 +102,30 @@
 }
 
 // A country's outlines for a regional map (fine/<code>.cbor, tools/atlas.py's: simplified
-// finer, a border two share one line as ever), read back: its rings (`r`), its regions' units'
-// and groups' rings in regions/<code>.cbor's order and the outline they make, those it has
-#let fine-file(code) = {
-  let file = cbor("fine/" + code + ".cbor")
-  (r: file.at("r", default: ()).map(unring), units: file.at("u", default: ()).map(u => u.r.map(unring)),
-    groups: file.at("g", default: ()).map(g => g.r.map(unring)), outline: file.at("o", default: (r: ())).r.map(unring))
-}
+// finer, a border two share one line as ever): its own rings (`r`); its regions' units' and
+// groups' rings in regions/<code>.cbor's order (`u`, `g`), the outline they make (`o`) and the
+// waters it closes (`h`), read by fine-regions. Its own alone, the regions' left packed: a map
+// drawing the country, not its regions, unpacks only these (Canada's file some 21,000 points of
+// regions besides)
+#let fine-outline(code) = cbor("fine/" + code + ".cbor").at("r", default: ()).map(unring)
 
 // A country's regions as a regional map draws them: regions-file's, each its fine rings (the
-// same places, names and boxes); a country without fine ones, as they are
-#let fine-regions(code) = {
+// same places, names and boxes); a country without fine ones, as they are. `near`: the map's
+// frame (west, south, east, north), only the regions it meets unpacked fine, the others as they
+// are (Canada's thirteen at 0.01° unpacked, for a map of Nova Scotia, took 0.7 s)
+#let fine-regions(code, near: none) = {
   let file = regions-file(code)
   if code not in atlas.at("fine", default: ()) { return file }
-  let fine = fine-file(code)
-  if fine.units.len() == file.units.len() { file.units = file.units.zip(fine.units).map(((u, r)) => u + (r: r)) }
-  if fine.groups.len() == file.groups.len() { file.groups = file.groups.zip(fine.groups).map(((g, r)) => g + (r: r)) }
-  if fine.outline.len() > 0 { file.outline = fine.outline }
+  let raw = cbor("fine/" + code + ".cbor")
+  let meets(b) = near == none or (b.at(2) >= near.at(0) and b.at(0) <= near.at(2) and b.at(3) >= near.at(1) and b.at(1) <= near.at(3))
+  let fine(found, own) = if own.len() != found.len() { found } else {
+    found.zip(own).map(((x, f)) => if meets(x.b) { x + (r: f.r.map(unring)) } else { x })
+  }
+  file.units = fine(file.units, raw.at("u", default: ()))
+  file.groups = fine(file.groups, raw.at("g", default: ()))
+  let outline = raw.at("o", default: (r: ())).r
+  if outline.len() > 0 { file.outline = outline.map(unring) }
+  file.holes = raw.at("h", default: (r: ())).r.map(unring)
   file
 }
 
