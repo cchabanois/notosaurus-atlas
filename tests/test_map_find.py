@@ -433,16 +433,18 @@ def test_a_far_land_asked_as_a_region_is_drawn():
     """Greenland among Denmark's regions framed the map westward, on the sea, Greenland itself
     left out (the frame's crop for a land far larger than the others, meant for Russia beside
     Europe, cut it to its part nearest Denmark: sea). On one map (`insets: false`), a land away
-    from the others is framed whole: the map as wide as Greenland and Denmark."""
+    from the others is framed whole: the map as wide as Greenland and Denmark. (Equirectangular:
+    the frame's crop is the projection's business of none; on a conic the frame is the cone's.)"""
 
     def aspect(svg):
         w, h = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
         return w, h
 
-    both = compile_svg('#map(countries: ("Danemark",), regions: ("Groenland",), insets: false, labels: false)')
+    plain = ', projection: "equirectangular"'
+    both = compile_svg(f'#map(countries: ("Danemark",), regions: ("Groenland",), insets: false, labels: false{plain})')
     width, height = aspect(both)
     assert height > 0.8 * width  # (Greenland's 30 degrees of latitude, not a band of sea)
-    assert both == compile_svg('#map(countries: ("Danemark", "Groenland"), insets: false, labels: false)')
+    assert both == compile_svg(f'#map(countries: ("Danemark", "Groenland"), insets: false, labels: false{plain})')
 
 
 def test_a_parameter_of_one_name_and_a_year_written_wrong():

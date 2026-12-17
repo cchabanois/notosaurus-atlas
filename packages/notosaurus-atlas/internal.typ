@@ -36,7 +36,7 @@
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
   lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, grid: false, hatch: false,
-  shades: none, detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true) = context {
+  shades: none, detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true, projection: auto) = context {
   if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
   if north and pole != none {
     panic("a map centered on a pole has no one north (it lies toward the pole, or away from it): north: false")
@@ -58,7 +58,8 @@
   let all = year-borders(year, borders)
   // (the values' unit, `value-unit`: the map's own `unit` is the length of an atlas unit; the map's
   // own icons, unless a function of the document's draws them)
-  let m = (lang: lang, quiet: quiet, number-of: number-of, numbered: numbered, shades: shades, year: year, pole: pole, past: year != none and year < today-from, s: atlas-scale,
+  let m = (lang: lang, quiet: quiet, number-of: number-of, numbered: numbered, shades: shades, year: year, pole: pole,
+    projection-asked: projection, past: year != none and year < today-from, s: atlas-scale,
     states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
     draw-icon: if icon == auto { atlas-icon } else { icon }, own-icons: icon == auto, lenient: lenient, left-out: ())
   // Each name found in the atlas, never guessed
@@ -106,7 +107,7 @@
     let iw = (outer - gutter * (columns - 1)) / calc.max(columns, 2)
     (iw, calc.min((iw - 4pt) * 0.75, m.bh / 2))
   }
-  let zoom = if zoomed != none or pole != none or m.moving or values != (:) { false } else { zoom }
+  let zoom = if zoomed != none or m.plane or m.moving or values != (:) { false } else { zoom }
   let zoom-size(n) = {
     let iw = calc.min(inset-size(n).at(0), m.bw / 2) - 4pt
     (iw, calc.min(iw * 0.75, m.bh * 0.4))
@@ -227,7 +228,7 @@
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
-  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false) = {
+  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false, projection: auto) = {
   let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
   let print = if print == "color" { "colour" } else { print }
   // (the least distance between two points of an outline on the page: finer, heavier)
@@ -244,6 +245,14 @@
   if type(grid) != bool and (type(grid) not in (int, float) or grid <= 0 or grid > 90) {
     panic("grid is true (meridians and parallels at a step chosen for the map, each labelled in degrees on its edges), a step in degrees, more than 0 and 90 at most (grid: 10), or false, not " + repr(grid))
   }
+  // (the projection: auto, the map's choice, an Albers conic on a large frame of the middle
+  // latitudes; "equirectangular", as every map was before; "albers" asked on any frame)
+  if projection not in (auto, "equirectangular", "albers") {
+    panic("projection is auto (the map's choice: an Albers conic on a large frame of the middle latitudes, else equirectangular), \"equirectangular\" or \"albers\", not " + repr(projection))
+  }
+  if projection == "albers" and pole != none { panic("a map centered on a pole is azimuthal: projection: auto") }
+  // (a zoom asked: an equirectangular map, its insets' rectangles drawn on it)
+  let projection = if projection == auto and type(zoom) in (str, array) { "equirectangular" } else { projection }
   if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
   // (a zoom: auto, the map's choice; false, none; a place's name or several, one asked)
   if zoom != auto and zoom != false and type(zoom) != str and not (type(zoom) == array and zoom.len() > 0 and zoom.all(z => type(z) == str)) {
@@ -374,7 +383,7 @@
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades,
-    detail: detail, lenient: lenient)
+    detail: detail, lenient: lenient, projection: projection)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north, grid: grid, zoom: zoom)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0

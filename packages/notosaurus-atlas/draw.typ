@@ -349,6 +349,13 @@
   let (grid, grid-labels, bw, bh, pole, ..) = m
   if grid == none { return }
   let stroke = 0.4pt + luma(130)
+  // (on a conic: each line as drawn, an arc, a line to the apex)
+  if grid.at("curved", default: false) {
+    for p in grid.lats.filter(p => not (parallels and p.at == 0)) + grid.lons {
+      place(curve(stroke: stroke, curve.move(p.line.first()), ..p.line.slice(1).map(curve.line)))
+    }
+    return
+  }
   if pole == none {
     for p in grid.lats.filter(p => not (parallels and p.at == 0)) { place(line(start: (0pt, p.y), end: (bw, p.y), stroke: stroke)) }
     for p in grid.lons { place(line(start: (p.x, 0pt), end: (p.x, bh), stroke: stroke)) }
@@ -367,7 +374,7 @@
 // nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
 // named below the pole, else above, left, right), none where all would
 #let draw-parallels(m) = {
-  let (placed, marks, bw, bh, s, lang, pole, sign, cy, h, unit, px, py, ..) = m
+  let (placed, marks, bw, bh, s, lang, pole, sign, cy, h, unit, px, py, projection, flat, frame, ..) = m
   // (and a polar grid's labels)
   let taken = (placed + m.grid-labels).map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
     ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
@@ -378,6 +385,25 @@
     let name = text(7.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
     let m = measure(name)
     let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
+    // (on a conic: its arc across the frame's longitudes, named where it meets an edge)
+    if projection == "albers" {
+      if y < frame.at(1) or y > frame.at(3) { continue }
+      let arc = range(calc.floor(frame.at(0) / s) - 1, calc.ceil(frame.at(2) / s) + 2).map(x => {
+        let (u, v) = flat((x * s, y)); (px(u), py(v))
+      })
+      place(curve(stroke: line-style, curve.move(arc.first()), ..arc.slice(1).map(curve.line)))
+      // (where it meets the right edge, the left, else the top or the bottom: its name beside)
+      let (yr, yl, xt, xb) = (crossing(arc, 0, bw), crossing(arc, 0, 0pt), crossing(arc, 1, 0pt), crossing(arc, 1, bh))
+      let spots = ((bw - m.width - 3pt, yr), (3pt, yl)).filter(q => q.at(1) != none).map(((x, y)) => (x, y - m.height - 2pt))
+      spots += (xt, xb).filter(x => x != none).map(x => ((x + 3pt, 3pt), (x - m.width - 3pt, 3pt), (x + 3pt, bh - m.height - 3pt),
+        (x - m.width - 3pt, bh - m.height - 3pt))).join(default: ())
+      let spot = spots.find(q => free(q, m))
+      if spot != none {
+        place(dx: spot.at(0), dy: spot.at(1), haloed(name))
+        taken.push((spot.at(0), spot.at(1), spot.at(0) + m.width, spot.at(1) + m.height))
+      }
+      continue
+    }
     if pole == none and (y < cy - h / 2 or y > cy + h / 2) { continue }
     if pole != none and sign * par.at <= 0 { continue }
     let (ox, oy) = (px(0), py(0))
