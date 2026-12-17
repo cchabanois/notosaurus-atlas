@@ -1,6 +1,6 @@
 """notosaurus-atlas: a map's projection: equirectangular as ever on a country or a region, an
 Albers equal-area conic on a large frame of the middle latitudes (Russia, Canada, the United
-States, Europe), `projection` asking either."""
+States, Europe), Equal Earth on the world, `projection` asking one."""
 
 import math
 
@@ -74,7 +74,6 @@ def test_a_large_frame_of_the_middle_latitudes_is_an_albers_conic():
         ((-5, 42, 8, 51), "France: a country"),
         ((-76, -56, -66, -17), "Chile: 10° of longitude"),
         ((25, -11, 150, 78), "Asia: down to the equator"),
-        ((-180, -56, 180, 84), "the world"),
     ],
 )
 def test_a_country_a_long_land_and_the_world_stay_equirectangular(box, why):
@@ -99,10 +98,57 @@ def test_maps_drawn_on_their_projection():
 @pytest.mark.parametrize(
     ("asked", "said"),
     [
-        ('projection: "mercator"', r'projection is auto .*"equirectangular" or "albers", not "mercator"'),
+        (
+            'projection: "mercator"',
+            r'projection is auto .*"equirectangular", "albers" or "equal-earth", not "mercator"',
+        ),
         ('pole: "north", projection: "albers"', r"a map centered on a pole is azimuthal: projection: auto"),
     ],
 )
 def test_a_projection_wrongly_asked_said(asked, said):
     with pytest.raises(Refused, match=said):
         compile_svg(f'#map(countries: ("Norway",), {asked})')
+
+
+def test_the_world_is_equal_earth():
+    """The world's frame is Equal Earth: each point back where it was; its parallels straight (a
+    parallel's points at one height), its meridians curving to the poles (the 180th nearer the
+    middle at 60° than at the equator); a degree's square at 60° half as large as at the
+    equator, as on the sphere."""
+    name, found = _projected(
+        (-180, -56, 180, 84),
+        (40, 30),
+        (-120, 30),
+        (180, 0),
+        (180, 60),
+        (0, 0),
+        (1, 0),
+        (0, 1),
+        (0, 60),
+        (1, 60),
+        (0, 61),
+    )
+    assert name == "equal-earth"
+    assert all(back is not None for _, back in found)
+    assert [round(c / 100, 6) for c in found[0][1]] == [40, 30]
+    (_, a), (_, b) = (p for p, _ in found[:2])
+    assert a == pytest.approx(b)
+    (equator, _), (sixty, _) = (p for p, _ in found[2:4])
+    assert sixty < equator
+
+    def area(a, b, c):
+        return abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]))
+
+    low, high = area(*(p for p, _ in found[4:7])), area(*(p for p, _ in found[7:10]))
+    sphere = (math.sin(math.radians(61)) - math.sin(math.radians(60))) / math.sin(math.radians(1))
+    assert high / low == pytest.approx(sphere, rel=0.02)
+
+
+def test_world_maps_drawn_on_equal_earth_whole():
+    """A world map (groups across it) drawn on Equal Earth, another map than its equirectangular
+    one; its parallels' and meridians' grid labelled; points on either side of the 180th meridian
+    framed the short way, never the world."""
+    groups = '#map(groups: ((legend: "A", countries: ("Brazil", "Russia", "Australia")),), labels: false'
+    assert compile_svg(groups + ")") != compile_svg(groups + ', projection: "equirectangular")')
+    fiji = '#map(points: ((name: "A", at: (-17, 179)), (name: "B", at: (-17, -179))))'
+    assert compile_svg(fiji) == compile_svg(fiji[:-1] + ', projection: "equirectangular")')

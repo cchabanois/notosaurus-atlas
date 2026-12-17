@@ -257,6 +257,18 @@
   }
 }
 
+// On Equal Earth, the world's edge: the 180th meridian round it, a thin line, what lies beyond
+// it white (the page's corners never a sea)
+#let draw-world-edge(m) = {
+  let (projection, flat, px, py, bw, bh, s, ..) = m
+  if projection != "equal-earth" { return }
+  let around = (range(-90, 91, step: 2).map(y => (180 * s, y * s)) + range(-90, 91, step: 2).rev().map(y => (-180 * s, y * s)))
+    .map(q => { let (u, v) = flat(q); (px(u), py(v)) })
+  let path(points) = (curve.move(points.first()), ..points.slice(1).map(curve.line), curve.close())
+  place(curve(fill: white, fill-rule: "even-odd", stroke: none, ..path(((0pt, 0pt), (bw, 0pt), (bw, bh), (0pt, bh))), ..path(around)))
+  place(curve(stroke: 0.6pt + luma(110), ..path(around)))
+}
+
 // The circles around what is too small to see
 #let draw-circles(m) = {
   let (circles-at, sets, group-areas, near-frame, k, unit, page, group-colours, groups-n, s, ..) = m
@@ -325,7 +337,7 @@
   for l in lines {
     // (a past map: its course through the reservoirs not filled yet too)
     let courses = l.item.l + if past { l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ()) } else { () }
-    let all-runs = if plane { courses.map(p => runs(p.map(flat))).join(default: ()) } else {
+    let all-runs = if plane { courses.map(p => runs((m.flats)(p))).join(default: ()) } else {
       spans.map(d => courses.map(p => runs(moved(p, d)))).join().join(default: ())
     }
     for run in all-runs {
@@ -386,7 +398,7 @@
     let m = measure(name)
     let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
     // (on a conic: its arc across the frame's longitudes, named where it meets an edge)
-    if projection == "albers" {
+    if projection in ("albers", "equal-earth") {
       if y < frame.at(1) or y > frame.at(3) { continue }
       let arc = range(calc.floor(frame.at(0) / s) - 1, calc.ceil(frame.at(2) / s) + 2).map(x => {
         let (u, v) = flat((x * s, y)); (px(u), py(v))
@@ -397,6 +409,12 @@
       let spots = ((bw - m.width - 3pt, yr), (3pt, yl)).filter(q => q.at(1) != none).map(((x, y)) => (x, y - m.height - 2pt))
       spots += (xt, xb).filter(x => x != none).map(x => ((x + 3pt, 3pt), (x - m.width - 3pt, 3pt), (x + 3pt, bh - m.height - 3pt),
         (x - m.width - 3pt, bh - m.height - 3pt))).join(default: ())
+      // (one ending within the frame, on Equal Earth's oval: named at its eastern end, else its western)
+      let inside = arc.filter(((x, y)) => x >= 0pt and x <= bw and y >= 0pt and y <= bh)
+      if inside.len() > 0 {
+        let (e, w) = (inside.last(), inside.first())
+        spots += ((e.at(0) - m.width - 3pt, e.at(1) - m.height - 2pt), (w.at(0) + 3pt, w.at(1) - m.height - 2pt))
+      }
       let spot = spots.find(q => free(q, m))
       if spot != none {
         place(dx: spot.at(0), dy: spot.at(1), haloed(name))
@@ -436,7 +454,7 @@
     let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })
     for d in if plane { (0,) } else { range(-2, 3).map(j => j * full) } {
       // (centred on a pole, the way as drawn: the clip of the page cuts it)
-      let way = if plane { curved(t.way, closed: false).map(flat) } else { moved(t.way, d) }
+      let way = if plane { (m.flats)(curved(t.way, closed: false)) } else { moved(t.way, d) }
       let (xs, ys) = (way.map(p => p.at(0)), way.map(p => p.at(1)))
       if not touches((calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys)), (fx0, fy0, fx1, fy1)) { continue }
       let kept = thinned(way)

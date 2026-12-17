@@ -193,6 +193,18 @@
 // with a pole. Not with a zoom inset's own frame
 #let ALBERS = (lat: 20, lon: 30, from: 20, to: 75, off: 10)
 
+// The world, or nearly (EARTH: what is shown so many degrees of longitude wide at least, its
+// middle so near Greenwich at most): Equal Earth (Šavrič, Patterson and Jenny, 2018), as the
+// atlases of today draw it, each area as large as it is, its parallels straight, its meridians
+// curving to the poles, the world an oval; centred on Greenwich, the 180th meridian its edge,
+// the whole world's longitudes (routes or flows framed across the Pacific: equirectangular as
+// ever). Asked (`projection:
+// "equal-earth"`) on another frame too, centred on Greenwich all the same
+#let EARTH = (lon: 200, off: 30)
+
+// Equal Earth's constants (its polynomial's, A1 to A4), on a sphere a radian long
+#let EQUAL-EARTH = (a1: 1.340264, a2: -0.081106, a3: 0.000893, a4: 0.003796, m: calc.sqrt(3) / 2)
+
 #let map-projection(m, width, height) = {
   let (boxes, pole, s, k, cx, cy, w, h, moving, ..) = m
   let asked = m.at("projection-asked", default: auto)
@@ -205,9 +217,14 @@
   let albers = pole == none and m.at("zoomed", default: none) == none and calc.abs(lat0 + lat1) > 4 and (asked == "albers"
     or asked == auto and up >= ALBERS.lat and along >= ALBERS.lon and calc.abs(middle) >= ALBERS.from
       and calc.abs(middle) <= ALBERS.to and (lat0 >= ALBERS.off or lat1 <= -ALBERS.off))
-  let (projection, plane) = if pole != none { ("azimuthal", true) } else if albers { ("albers", true) } else {
-    ("equirectangular", false)
-  }
+  // (the world's countries framed across the Pacific, the narrower way round: Equal Earth,
+  // the whole world from Greenwich; routes or flows across the Pacific, as they were framed;
+  // points on either side of the 180th meridian, framed the short way round, never)
+  let earth = pole == none and not albers and m.at("zoomed", default: none) == none and (asked == "equal-earth"
+    or asked == auto and calc.min(along, w / k / s) >= EARTH.lon and (not moving or calc.abs(cx / k / s) <= EARTH.off))
+  let (projection, plane) = if pole != none { ("azimuthal", true) } else if albers { ("albers", true) } else if earth {
+    ("equal-earth", true)
+  } else { ("equirectangular", false) }
   let sign = if pole == "south" { -1 } else { 1 }
   // (the conic's constants, its points in atlas units: a radian `big` long, its middle parallel
   // at the frame's middle latitude; a longitude taken the short way round from the middle
@@ -220,7 +237,18 @@
   let lon0 = cx / k / s
   let r-of(lat) = calc.sqrt(calc.max(0, c - 2 * n * calc.sin(lat * rad))) / n
   let r0 = if albers { r-of(middle) } else { 0 }
-  let flat = if albers {
+  // (Equal Earth's: a parallel's latitude through its parametric one, θ, and the polynomial; a
+  // longitude as the atlas keeps it, Chukotka's beyond 180° cut at the edge by the ring that
+  // draws it, map-clip's `wrapped`)
+  let (a1, a2, a3, a4, mm) = (EQUAL-EARTH.a1, EQUAL-EARTH.a2, EQUAL-EARTH.a3, EQUAL-EARTH.a4, EQUAL-EARTH.m)
+  let flat = if earth {
+    ((x, y)) => {
+      let t = calc.asin(mm * calc.sin(y / s * rad)).rad()
+      let (t2, t6) = (t * t, calc.pow(t, 6))
+      (big * x / s * rad * calc.cos(t) / (mm * (a1 + 3 * a2 * t2 + t6 * (7 * a3 + 9 * a4 * t2))),
+        big * t * (a1 + a2 * t2 + t6 * (a3 + a4 * t2)))
+    }
+  } else if albers {
     ((x, y)) => {
       let d = x / s - lon0
       let t = n * (d - 360 * calc.round(d / 360)) * rad
@@ -233,9 +261,48 @@
       (r * calc.sin(a), -sign * r * calc.cos(a))
     }
   }
+  // (many points at once, as `flat` puts each, written in one loop: a call a point, Typst keeping
+  // some 300 bytes for each, put a world map's tens of thousands of points over its memory)
+  let flats(points) = {
+    let out = ()
+    if earth {
+      for (x, y) in points {
+        let t = calc.asin(mm * calc.sin(y / s * rad)).rad()
+        let (t2, t6) = (t * t, calc.pow(t, 6))
+        out.push((big * x / s * rad * calc.cos(t) / (mm * (a1 + 3 * a2 * t2 + t6 * (7 * a3 + 9 * a4 * t2))),
+          big * t * (a1 + a2 * t2 + t6 * (a3 + a4 * t2))))
+      }
+    } else if albers {
+      for (x, y) in points {
+        let d = x / s - lon0
+        let t = n * (d - 360 * calc.round(d / 360)) * rad
+        let r = calc.sqrt(calc.max(0, c - 2 * n * calc.sin(y / s * rad))) / n
+        out.push((big * r * calc.sin(t), middle * s + big * (r0 - r * calc.cos(t))))
+      }
+    } else {
+      for (x, y) in points {
+        let (r, a) = (90 * s - sign * y, x / s * 1deg)
+        out.push((r * calc.sin(a), -sign * r * calc.cos(a)))
+      }
+    }
+    out
+  }
   // (a point of the conic's plane back to the atlas's: a name's place on a land, the frame's
   // latitudes and longitudes for the locator)
-  let unflat = if albers {
+  let unflat = if earth {
+    // (its parametric latitude found again by Newton's method, a few steps)
+    ((u, v)) => {
+      let target = v / big
+      let t = target
+      for _ in range(8) {
+        let (t2, t6) = (t * t, calc.pow(t, 6))
+        t -= (t * (a1 + a2 * t2 + t6 * (a3 + a4 * t2)) - target) / (a1 + 3 * a2 * t2 + t6 * (7 * a3 + 9 * a4 * t2))
+      }
+      let (t2, t6) = (t * t, calc.pow(t, 6))
+      let lon = mm * u / big * (a1 + 3 * a2 * t2 + t6 * (7 * a3 + 9 * a4 * t2)) / calc.cos(t)
+      (lon / rad * s, calc.asin(calc.max(-1, calc.min(1, calc.sin(t) / mm))).rad() / rad * s)
+    }
+  } else if albers {
     ((u, v)) => {
       let (a, b) = (u / big, r0 - (v - middle * s) / big)
       let r = calc.sqrt(a * a + b * b) * (if n < 0 { -1 } else { 1 })
@@ -307,26 +374,42 @@
     let (xs, ys) = (back.map(q => q.at(0)), back.map(q => q.at(1)))
     geo-frame = (calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys))
   }
+  // (Equal Earth's frame: the frame's latitudes, the world's longitudes it reaches, as drawn)
+  if earth {
+    let (x0, y0, x1, y1) = geo-frame
+    let world = along >= EARTH.lon
+    let clamped = (if world { -180 * s } else { calc.max(x0, -180 * s) }, calc.max(y0, -90 * s),
+      if world { 180 * s } else { calc.min(x1, 180 * s) }, calc.min(y1, 90 * s))
+    geo-frame = clamped
+    let points = range(37).map(i => i / 36).map(f => ((clamped.at(0) + (clamped.at(2) - clamped.at(0)) * f, clamped.at(1)),
+      (clamped.at(0) + (clamped.at(2) - clamped.at(0)) * f, clamped.at(3)), (clamped.at(0), clamped.at(1) + (clamped.at(3) - clamped.at(1)) * f),
+      (clamped.at(2), clamped.at(1) + (clamped.at(3) - clamped.at(1)) * f))).join().map(flat)
+    let (xs, ys) = (points.map(q => q.at(0)), points.map(q => q.at(1)))
+    (cx, cy) = ((calc.min(..xs) + calc.max(..xs)) / 2, (calc.min(..ys) + calc.max(..ys)) / 2)
+    (w, h) = ((calc.max(..xs) - calc.min(..xs)) * 1.02, (calc.max(..ys) - calc.min(..ys)) * 1.02)
+    (w, h) = (calc.max(w, h * 0.75), calc.max(h, w * 0.45))
+    k = 1
+  }
   let unit = calc.min(width / w, height / h)  // a length per atlas unit
   let (bw, bh) = (w * unit, h * unit)
   let px(x) = (x * k - (cx - w / 2)) * unit
   let py(y) = ((cy + h / 2) - y) * unit
   let left = (cx - w / 2) / k
   let right = (cx + w / 2) / k
-  let frame = if albers { geo-frame } else { (left, cy - h / 2, right, cy + h / 2) }
+  let frame = if albers or earth { geo-frame } else { (left, cy - h / 2, right, cy + h / 2) }
   // (a point of the atlas within the frame: as drawn, when centred on a pole)
   let inside(q) = {
     let (x, y) = if plane { flat(q) } else { q }
     x >= left and x <= right and y >= cy - h / 2 and y <= cy + h / 2
   }
-  (projection: projection, plane: plane, sign: sign, flat: flat, unflat: unflat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
+  (projection: projection, plane: plane, sign: sign, flat: flat, flats: flats, unflat: unflat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
     py: py, left: left, right: right, frame: frame, inside: inside)
 }
 
 // What outlines are drawn with: cut to the frame, a little beyond (fx0, fx1, fy0, fy1; clipped,
 // runs), thinned, seen a turn east or west too (spans, moved), drawn (ring)
 #let map-clip(m) = {
-  let (pole, plane, s, sign, flat, curved, cx, cy, w, h, k, unit, left, right, px, py, moving, ..) = m
+  let (pole, plane, s, sign, flat, flats, curved, cx, cy, w, h, k, unit, left, right, px, py, moving, ..) = m
   // A ring cut to the frame, a little beyond (Sutherland-Hodgman): what isn't seen isn't
   // drawn, the figure stays light
   let (fx0, fx1) = (left - (right - left) * 0.05, right + (right - left) * 0.05)
@@ -409,7 +492,19 @@
   // A ring drawn: `cut` its shape's sides along the 180th meridian (meridian-sides of all its
   // rings; its own alone by default); `least`, the size on the page it is drawn from (a lake, a
   // land around: one too small to see left out, the figure light; a place asked always drawn)
-  let ring(points, fill, stroke, b: none, cut: none, least: 0pt) = {
+  // (on Equal Earth, a ring beyond the 180th meridian, as the atlas keeps a land across it on
+  // one side, Chukotka's east of 180°: cut there, its part beyond drawn at the world's other
+  // edge, where it is)
+  let edge = 180 * s
+  let wrapped(points) = {
+    if m.projection != "equal-earth" { return (points,) }
+    let xs = points.map(q => q.at(0))
+    if calc.min(..xs) >= -edge and calc.max(..xs) <= edge { return (points,) }
+    let inner = cut(points, 0, -edge, true)
+    if inner.len() > 0 { inner = cut(inner, 0, edge, false) }
+    (inner, moved(cut(points, 0, edge, true), -2 * edge), moved(cut(points, 0, -edge, false), 2 * edge)).filter(p => p.len() >= 3)
+  }
+  let one-ring(points, fill, stroke, b: none, cut: none, least: 0pt) = {
     let cut = if cut == none { meridian-sides((points,)) } else { cut }
     let seam(a, b) = seam-side(a, b, cut, sign: if pole == none { none } else { sign })
     // (a side on the meridian, or any on a map centred on a pole, asked whether a seam: the
@@ -432,11 +527,11 @@
       (paint: fill, thickness: 0.8pt)
     }
     // (its points on the page's plane, a copy moved by `d`: its sides cut to the frame)
-    let on-plane(points, d) = if plane { runs(curved(points, closed: false).map(flat)) } else { runs(moved(points, d)) }
+    let on-plane(points, d) = if plane { runs(flats(curved(points, closed: false))) } else { runs(moved(points, d)) }
     // (a copy moved round the world drawn only where it meets the frame: on a world map
     // crossed by routes, each ring is worked out once, not three times)
     for d in if plane { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
-      let kept = thinned(clipped(if plane { curved(points).map(flat) } else { moved(points, d) }))
+      let kept = thinned(clipped(if plane { flats(curved(points)) } else { moved(points, d) }))
       // (its size on the page, across: a ring smaller than `least` left out)
       let seen = least == 0pt or kept.len() >= 3 and {
         let (xs, ys) = (kept.map(p => p.at(0)).sorted(), kept.map(p => p.at(1)).sorted())
@@ -448,6 +543,9 @@
         if seamed { for piece in unseamed(points, seam) { lines(on-plane(piece, d), stroke) } }
       }
     }
+  }
+  let ring(points, fill, stroke, b: none, cut: none, least: 0pt) = for part in wrapped(points) {
+    one-ring(part, fill, stroke, b: b, cut: cut, least: least)
   }
   (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, clipped: clipped, thinned: thinned, runs: runs, full: full,
     spans: spans, moved: moved, ring: ring)
@@ -550,7 +648,7 @@
   let approximate(code) = all.at(code).at("a", default: 0) == 1
   let dashed(code, fill, thickness, paint) = {
     let lines = all.at(code).at("l", default: ())
-    let all-runs = if plane { lines.map(p => runs(p.map(flat))).join(default: ()) } else {
+    let all-runs = if plane { lines.map(p => runs((m.flats)(p))).join(default: ()) } else {
       spans.map(d => lines.map(p => runs(moved(p, d)))).join().join(default: ())
     }
     for run in all-runs {
@@ -611,11 +709,11 @@
 // one drawing more than 100 lines across the map refused
 #let GRID-STEPS = (1, 2, 5, 10, 15, 20, 30)
 
-// A grid on a conic (map-grid's, its steps chosen as ever on the frame's latitudes and
+// A grid on a conic or Equal Earth (map-grid's, its steps chosen as ever on the frame's latitudes and
 // longitudes): each parallel an arc, each meridian a line to its apex, as drawn (`line`, their
 // points on the page); a parallel's labels where it crosses the left and right edges (y, y2),
 // a meridian's where it crosses the bottom and the top (x, x2), none where it doesn't
-#let albers-grid(m, grid) = {
+#let plane-grid(m, grid) = {
   let (s, frame, flat, px, py, bw, bh, ..) = m
   let (x0, y0, x1, y1) = frame
   let (across, up) = ((x1 - x0) / s, (y1 - y0) / s)
@@ -630,18 +728,27 @@
   // (each degree along it, a little beyond the frame)
   let lats = steps(y0 / s, y1 / s, lat-step).filter(v => calc.abs(v) < 90).map(v => {
     let line = range(calc.floor(x0 / s) - 1, calc.ceil(x1 / s) + 2).map(x => on-page((x * s, v * s)))
-    (at: v, line: line, y: crossing(line, 0, 0pt), y2: crossing(line, 0, bw))
+    // (one that never meets the side edges, on Equal Earth's oval: straight, its labels at its height)
+    let flat-line = calc.abs((line.first().at(1) - line.last().at(1)) / 1pt) < 0.5
+    let (y, y2) = (crossing(line, 0, 0pt), crossing(line, 0, bw))
+    (at: v, line: line, y: if y == none and flat-line { line.first().at(1) } else { y },
+      y2: if y2 == none and flat-line { line.last().at(1) } else { y2 })
   })
   let lons = steps(x0 / s, x1 / s, lon-step).map(v => {
     let line = range(calc.max(-89, calc.floor(y0 / s) - 1), calc.min(89, calc.ceil(y1 / s) + 1) + 1).map(y => on-page((v * s, y * s)))
-    (at: if v > 180 { v - 360 } else if v < -180 { v + 360 } else { v }, line: line, x: crossing(line, 1, bh), x2: crossing(line, 1, 0pt))
+    // (one ending at the frame's bottom or top, on Equal Earth's world, labelled there)
+    let (x, x2) = (crossing(line, 1, bh), crossing(line, 1, 0pt))
+    let near = 0.03 * bh
+    (at: if v > 180 { v - 360 } else if v < -180 { v + 360 } else { v }, line: line,
+      x: if x == none and line.first().at(1) >= bh - near { line.first().at(0) } else { x },
+      x2: if x2 == none and line.last().at(1) <= near { line.last().at(0) } else { x2 })
   })
   (grid: (lat-step: lat-step, lon-step: lon-step, lats: lats, lons: lons, curved: true))
 }
 #let map-grid(m, grid) = {
   if grid == false { return (grid: none) }
   let (pole, sign, s, k, cx, cy, w, h, unit, bw, bh, px, py, ..) = m
-  if m.projection == "albers" { return albers-grid(m, grid) }
+  if m.projection in ("albers", "equal-earth") { return plane-grid(m, grid) }
   let (x0, y0) = (cx - w / 2, cy - h / 2)
   // (the frame's spans in degrees, across and up; centred on a pole, round it and from the pole
   // to its farthest corner)

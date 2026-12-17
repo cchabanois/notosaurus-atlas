@@ -36,7 +36,8 @@ def test_a_grid_drawn_at_a_step_chosen_for_the_map_or_given():
     assert width <= 8 / 2.54 * 72 + 12 and height <= 7 / 2.54 * 72 + 12, (width, height)
     # (the names placed apart as ever; the labels outside the frame)
     assert _apart(_labels(auto))
-    world = '#map(countries: ("Brazil", "Russia", "Australia", "Canada"), labels: false'
+    # (the world equirectangular: its lines straight, counted; on Equal Earth, test_map_projection's)
+    world = '#map(countries: ("Brazil", "Russia", "Australia", "Canada"), labels: false, projection: "equirectangular"'
     assert compile_svg(world + ", grid: true)") == compile_svg(world + ", grid: 30)")
     across, down = _lines(compile_svg(world + ", grid: 30)"))
     assert across == 5 and down >= 11, (across, down)  # 60° S to 60° N; round the world
