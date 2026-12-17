@@ -408,3 +408,36 @@ def test_detail_the_least_distance_between_two_points_of_an_outline():
     for wrong in ("0pt", "2", "1em", '"fine"'):
         with pytest.raises(Refused, match="detail is a length"):
             compile_svg(usa.format(f", detail: {wrong}"))
+
+
+def test_points_of_ones_own_never_joined_as_a_towns_suburbs():
+    """zoom: auto joins towns too close to tell apart into one agglomeration (one dot, their
+    names after it); points of one's own (sites, finds), with no population to choose a main
+    one, each stay their own mark: two sites 3 km apart were one dot."""
+    sites = '(at: (45.0, 3.0), name: "Alpha"), (at: (45.02, 3.03), name: "Beta")'
+    body = '#map(countries: "France", points: (' + sites + "), zoom: {})"
+    assert (
+        compile_svg(body.format("auto")).count('fill="#d62f2f"')
+        == compile_svg(body.format("false")).count('fill="#d62f2f"')
+        == 2
+    )
+
+
+def test_a_zoom_inset_never_hides_a_zone_or_a_line():
+    """A zoom inset goes in a corner of the map only where it hides none of what the map was
+    asked besides its land: a zone (by shape, around, countries, regions, places), a line, a
+    river (a point of it there), a water or a relief (half of it); else under the map. It hid a
+    zone of one's own in Japan's top left corner whole, its legend naming nothing seen."""
+    import json
+
+    def height(svg: str) -> float:
+        return float(re.search(r'<svg[^>]*height="([\d.]+)', svg).group(1))
+
+    cities = 'countries: "Japan", cities: ("Tokyo", "Yokohama", "Kawasaki", "Osaka", "Sapporo")'
+    square = {"type": "Polygon", "coordinates": [[[131, 40.5], [135, 40.5], [135, 42.5], [131, 42.5], [131, 40.5]]]}
+    shape = "json(bytes(" + json.dumps(json.dumps(square)) + "))"
+    zone = compile_svg(f'#map({cities}, zones: ((legend: "Z", shape: {shape}),))')
+    line = compile_svg(f'#map({cities}, lines: ((name: "L", through: ((43, 132), (41, 136))),))')
+    # (in its corner, the inset adds the legend's height only; under the map, its own too)
+    alone = compile_svg(f'#map({cities}, zones: ((legend: "Z", around: ((31, 129), (31, 130), (32, 130))),))')
+    assert height(zone) > height(alone) + 50 and height(line) > height(alone) + 50

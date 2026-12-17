@@ -182,6 +182,20 @@ def test_the_live_demo_fetches_nothing_from_a_server_of_anothers():
     assert fonts["files"] and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in fonts["files"].values())
 
 
+def test_the_manuals_table_names_every_parameter_of_map():
+    """The manual's "All the parameters" table names every parameter of map's, as the README's
+    table does; detail and lenient were missing from it. But borders, notosaurus-atlas-history's,
+    said under the table."""
+    manual = (ROOT / "docs" / "manual.typ").read_text(encoding="utf-8")
+    table = manual.split("= All the parameters <summary>", 1)[1].split("\n)\n", 1)[0]
+    named = set(re.findall(r"^  \[((?:`[a-z-]+`(?:, )?)+)\]", table, re.M))
+    names = {n for cell in named for n in re.findall(r"`([a-z-]+)`", cell)}
+    code = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "packages" / PRESENT).glob("*.typ")))
+    signature = code.split("#let map(", 1)[1].split(") = {", 1)[0]
+    taken = set(re.findall(r"(?<![\w-])([a-z][a-z-]*):", signature))
+    assert taken - {"borders"} == names, (taken - {"borders"}) ^ names
+
+
 def test_the_live_demo_helps_with_every_parameter_of_map():
     """The live demo's editor helps with map's parameters as the README tables them
     (params.json): every row read, each name one of map's own; its code's reading (help.js)

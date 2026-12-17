@@ -156,6 +156,25 @@
   taken += (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
   let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
     .map(ring => ring.map(((x, y)) => (px(x) / 1pt, py(y) / 1pt)))
+  // What the map was asked to show besides its land, never hidden under an inset: its zones
+  // (their outlines, by shape, around, countries or regions, and the cities they span: a point
+  // of theirs in a corner, or the corner on them), its lines and rivers (a point of theirs, or
+  // of a side, in it), its waters and reliefs (more than half of them under it). An inset hid a
+  // zone of one's own whole, its legend left naming nothing seen
+  let to-page(ring) = ring.map(((x, y)) => (px(x) / 1pt, py(y) / 1pt))
+  let (zone-sets, zone-areas, zone-towns) = (m.at("zone-sets", default: ()), m.at("zone-areas", default: ()), m.at("zone-towns", default: ()))
+  let zones = zone-sets.zip(zone-areas).map(((z, zas)) => (z.shape.map(polygon => polygon.first())
+    + (if z.around.len() >= 3 { (z.around,) } else { () })
+    + z.countries.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
+    + zas.map(a => region(a).r).join(default: ())).map(to-page)).join(default: ())
+  zones += zone-towns.join(default: ()).map(c => ((px(c.x) / 1pt, py(c.y) / 1pt),))
+  // (a side's points every few points along it: a long one crossing a corner, its ends outside)
+  let along(line) = line.windows(2).map(((a, b)) => range(4).map(t => (a.at(0) + (b.at(0) - a.at(0)) * t / 4,
+    a.at(1) + (b.at(1) - a.at(1)) * t / 4))).join(default: ()) + line.slice(-1)
+  let strokes = m.at("traced-at", default: ()).map(line => along(line.map(((x, y)) => (x / 1pt, y / 1pt))))
+  strokes += m.at("lines", default: ()).map(l => l.item.l.map(to-page).map(along)).join(default: ())
+  let areas-asked = (m.at("seas", default: ()) + m.at("lands", default: ())).filter(w => w.item.at("r", default: ()).len() > 0)
+    .map(w => on-page(w.item.b))
   let used = ()
   for size in sizes {
     let (w, h) = (size.width, size.height)
@@ -164,8 +183,16 @@
       and taken.all(t => overlap((x - pad, y - pad, x + w + pad, y + h + pad), t) == 0)).map(((x, y)) => {
       // (a point of their outlines within it, or its middle on their land)
       let (x0, y0, x1, y1) = ((x - pad) / 1pt, (y - pad) / 1pt, (x + w + pad) / 1pt, (y + h + pad) / 1pt)
-      let edge = lands.any(ring => ring.any(((qx, qy)) => qx >= x0 and qx <= x1 and qy >= y0 and qy <= y1))
-      (x, y, edge or lands.any(ring => on-land(ring, ((x0 + x1) / 2, (y0 + y1) / 2))))
+      let within((qx, qy)) = qx >= x0 and qx <= x1 and qy >= y0 and qy <= y1
+      let edge = lands.any(ring => ring.any(within))
+      let middle = ((x0 + x1) / 2, (y0 + y1) / 2)
+      let asked = (zones.any(ring => ring.any(within) or (ring.len() >= 3 and on-land(ring, middle)))
+        or strokes.any(line => line.any(within))
+        or areas-asked.any(b => {
+          let size = (b.at(2) - b.at(0)) / 1pt * (b.at(3) - b.at(1)) / 1pt
+          size > 0 and overlap((x - pad, y - pad, x + w + pad, y + h + pad), b) > size / 2
+        }))
+      (x, y, edge or asked or lands.any(ring => on-land(ring, middle)))
     }).filter(c => not c.at(2))
     if free.len() == 0 { return none }
     let corner = free.first().slice(0, 2)

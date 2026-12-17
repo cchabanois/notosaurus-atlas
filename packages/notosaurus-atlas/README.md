@@ -228,7 +228,7 @@ place is that place alone: `countries: "France"`.
 | `scale` | `true`, `false` | a scale bar in kilometres under the map, true at its middle latitude (none on a map taller than 80° of latitude, the world's) |
 | `north` | `true`, `false` | a north arrow under the map, on its right (refused on a map centered on a pole) |
 | `parallels` | `true`, `false` | the equator, the tropics and the polar circles the map crosses, dashed and named |
-| `grid` | `false`, `true`, a step in degrees (`10`) | meridians and parallels at that step (`true`: 1, 2, 5, 10, 15, 20 or 30°, about 4 to 8 lines across the map), each labelled in degrees on the map's edges, its hemisphere's letter in the map's language (`45° N`, `5° O` in French, `5° W` in English): to read a place's latitude and longitude; centered on a pole, circles round it and rays from it |
+| `grid` | `false`, `true`, a step in degrees (`10`) | meridians and parallels at that step (`true`: the first of 1, 2, 5, 10, 15, 20 and 30° drawing ten lines or fewer across the map's longer way, fewer on a frame of a few degrees), each labelled in degrees on the map's edges, its hemisphere's letter in the map's language (`45° N`, `5° O` in French, `5° W` in English): to read a place's latitude and longitude; centered on a pole, circles round it and rays from it |
 | `print` | `"color"`, `"bw"` | `"bw"`: groups and zones in black patterns, for a page printed in black and white |
 | `icon-set` | `auto` (the map's own 45), `none`, or your function | what draws the points' icons |
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |

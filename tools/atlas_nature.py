@@ -466,7 +466,9 @@ def peak_reliefs(peaks: dict, points: dict) -> list:
         own = names(p, p["name"], *(p.get("name_alt") or "").split("|"))
         more = [n for e in same for n in [*e["n"], *e["more"]]]
         all_names = list(dict.fromkeys([*own, *theirs.get("l", {}).values(), *more]))
-        peak = named(all_names, at_point(x, y) | {"c": "volcano" if theirs.get("v") else "peak"})
+        # (its height ("e", metres): a name two peaks share, the higher found, where a map shows neither)
+        height = {"e": round(p["elevation"])} if isinstance(p.get("elevation"), int | float) else {}
+        peak = named(all_names, at_point(x, y) | {"c": "volcano" if theirs.get("v") else "peak"} | height)
         peak["k"] = sorted(set(peak["k"]) | peak_keys(peak["n"]))
         out.append(tagged(peak, theirs.get("l", {}), *(e["l"] for e in same), in_languages(p)))
     for e in extra:
