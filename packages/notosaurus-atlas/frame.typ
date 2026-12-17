@@ -174,12 +174,16 @@
 
 // The projection: the scale (`unit`, a length per atlas unit) fitting the frame in width ×
 // height, a point's place on the page (px, py; `flat` centred on a pole), the frame's box
-// (left, right, `frame`), whether a point is in it (`inside`)
+// (left, right, `frame`), whether a point is in it (`inside`). Its name (`projection`) and
+// whether it puts the atlas's points on a plane of its own (`plane`: each point through `flat`,
+// a long side cut every degree first, `curved`; the outlines cut to the frame there, never
+// copied a turn east or west), or draws them as they are, a longitude shortened by `k`
 // Centred on a pole (the Arctic, Antarctica): azimuthal equidistant, a point as far from
 // the middle as from the pole, in the direction of its longitude (Greenwich down for the
 // north, up for the south); framed on what is shown, down to 50° of latitude at most
 #let map-projection(m, width, height) = {
   let (boxes, pole, s, k, cx, cy, w, h, ..) = m
+  let (projection, plane) = if pole != none { ("azimuthal", true) } else { ("equirectangular", false) }
   let sign = if pole == "south" { -1 } else { 1 }
   let flat((x, y)) = {
     let (r, a) = (90 * s - sign * y, x / s * 1deg)
@@ -222,17 +226,17 @@
   let frame = (left, cy - h / 2, right, cy + h / 2)
   // (a point of the atlas within the frame: as drawn, when centred on a pole)
   let inside(q) = {
-    let (x, y) = if pole == none { q } else { flat(q) }
+    let (x, y) = if plane { flat(q) } else { q }
     x >= left and x <= right and y >= cy - h / 2 and y <= cy + h / 2
   }
-  (sign: sign, flat: flat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
+  (projection: projection, plane: plane, sign: sign, flat: flat, curved: curved, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px,
     py: py, left: left, right: right, frame: frame, inside: inside)
 }
 
 // What outlines are drawn with: cut to the frame, a little beyond (fx0, fx1, fy0, fy1; clipped,
 // runs), thinned, seen a turn east or west too (spans, moved), drawn (ring)
 #let map-clip(m) = {
-  let (pole, s, sign, flat, curved, cx, cy, w, h, k, unit, left, right, px, py, moving, ..) = m
+  let (pole, plane, s, sign, flat, curved, cx, cy, w, h, k, unit, left, right, px, py, moving, ..) = m
   // A ring cut to the frame, a little beyond (Sutherland-Hodgman): what isn't seen isn't
   // drawn, the figure stays light
   let (fx0, fx1) = (left - (right - left) * 0.05, right + (right - left) * 0.05)
@@ -294,7 +298,7 @@
   // too (Alaska beside Asia on a map of the Pacific)
   let full = 360 * s
   // (and on a frame across the 180th meridian: what lies beyond it drawn there, Fiji's east)
-  let spans = if pole == none and (moving or left < -180 * s or right > 180 * s) { (0, full, -full) } else { (0,) }
+  let spans = if not plane and (moving or left < -180 * s or right > 180 * s) { (0, full, -full) } else { (0,) }
   let moved(points, d) = if d == 0 { points } else {
     let out = ()
     for (x, y) in points { out.push((x + d, y)) }
@@ -338,11 +342,11 @@
       (paint: fill, thickness: 0.8pt)
     }
     // (its points on the page's plane, a copy moved by `d`: its sides cut to the frame)
-    let on-plane(points, d) = if pole != none { runs(curved(points, closed: false).map(flat)) } else { runs(moved(points, d)) }
+    let on-plane(points, d) = if plane { runs(curved(points, closed: false).map(flat)) } else { runs(moved(points, d)) }
     // (a copy moved round the world drawn only where it meets the frame: on a world map
     // crossed by routes, each ring is worked out once, not three times)
-    for d in if pole != none { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
-      let kept = thinned(clipped(if pole != none { curved(points).map(flat) } else { moved(points, d) }))
+    for d in if plane { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
+      let kept = thinned(clipped(if plane { curved(points).map(flat) } else { moved(points, d) }))
       // (its size on the page, across: a ring smaller than `least` left out)
       let seen = least == 0pt or kept.len() >= 3 and {
         let (xs, ys) = (kept.map(p => p.at(0)).sorted(), kept.map(p => p.at(1)).sorted())
@@ -361,22 +365,22 @@
 
 // The atlas's points on the page: (near-frame, seen-x, page, shape-page, place-of, river-place)
 #let map-page(m) = {
-  let (pole, s, sign, cx, cy, w, h, k, spans, fx0, fx1, fy0, fy1, flat, px, py, left, right, inside, moved, runs,
+  let (pole, plane, s, sign, cx, cy, w, h, k, spans, fx0, fx1, fy0, fy1, flat, px, py, left, right, inside, moved, runs,
     ..) = m
   let near-frame(b) = if pole != none {
     // (centred on a pole: what comes within the frame's corners of it)
     90 * s - sign * (if sign > 0 { b.at(3) } else { b.at(1) }) <= calc.sqrt(calc.pow(calc.abs(cx) + w / 2, 2) + calc.pow(calc.abs(cy) + h / 2, 2))
   } else { spans.any(d => touches((b.at(0) + d, b.at(1), b.at(2) + d, b.at(3)), (fx0, fy0, fx1, fy1))) }
   // A point where it is seen (a turn east or west, with routes or flows)
-  let seen-x(x) = if pole != none { x } else {
+  let seen-x(x) = if plane { x } else {
     let found = spans.map(d => x + d).find(x => x >= fx0 and x <= fx1)
     if found == none { x } else { found }
   }
   // A point of the atlas on the page
-  let page((x, y)) = if pole != none { let (u, v) = flat((x, y)); (px(u), py(v)) } else { (px(seen-x(x)), py(y)) }
+  let page((x, y)) = if plane { let (u, v) = flat((x, y)); (px(u), py(v)) } else { (px(seen-x(x)), py(y)) }
   // A shape's points on the page, all on one side of the world (the turn putting its middle
   // nearest the frame's): a line or an outline across the 180th meridian never split in two
-  let shape-page(points) = if pole != none or points.len() == 0 { points.map(page) } else {
+  let shape-page(points) = if plane or points.len() == 0 { points.map(page) } else {
     let xs = points.map(q => q.at(0))
     let mid = (calc.min(..xs) + calc.max(..xs)) / 2
     let d = spans.sorted(key: d => calc.abs(mid + d - (left + right) / 2)).first()
@@ -388,13 +392,13 @@
     let found = spans.map(d => moved(item.at, d)).join().filter(inside)
     // (the one nearest the frame's middle)
     let off(q) = {
-      let (x, y) = if pole != none { flat(q) } else { (q.at(0) * k, q.at(1)) }
+      let (x, y) = if plane { flat(q) } else { (q.at(0) * k, q.at(1)) }
       calc.abs(x - cx) / w + calc.abs(y - cy) / h
     }
     if found.len() == 0 { none } else { found.sorted(key: off).first() }
   }
   let river-place(item) = {
-    let pts = if pole != none { item.l.join().filter(inside) } else {
+    let pts = if plane { item.l.join().filter(inside) } else {
       spans.map(d => item.l.map(p => runs(moved(p, d)))).join().flatten().chunks(2).filter(inside)
     }
     if pts.len() == 0 { none } else { pts.at(calc.div-euclid(pts.len(), 2)) }
@@ -406,7 +410,7 @@
 // The countries' outlines as drawn (coarse, outline, drawn-of), the countries around
 // (`others`: their codes), a past state's approximate borders (approximate, dashed)
 #let map-outlines(m) = {
-  let (pole, fx0, fx1, s, past, year, areas, group-areas, about, near-frame, runs, flat, spans, moved, thinned,
+  let (pole, plane, fx0, fx1, s, past, year, areas, group-areas, about, near-frame, runs, flat, spans, moved, thinned,
     unit, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
   // A country's outline at the frame's scale: on a wide frame (a continent or more), its
@@ -418,7 +422,7 @@
   // own, another source's coarser line, ran beside them, the regions over it here and there)
   let regioned = if past or coarse { () } else { (areas + group-areas).map(a => a.at.code).dedup() }
   // (a regional map: each country's fine outline and regions, those it has; FINE-FROM)
-  let fine = not past and not coarse and pole == none and TOLERANCE-UNITS * unit >= FINE-FROM
+  let fine = not past and not coarse and not plane and TOLERANCE-UNITS * unit >= FINE-FROM
   let fine-codes = if fine { atlas-of().at("fine", default: ()) } else { () }
   let regions-of = if fine { fine-regions } else { regions-file }
   let outline(code) = {
@@ -453,7 +457,7 @@
   let approximate(code) = all.at(code).at("a", default: 0) == 1
   let dashed(code, fill, thickness, paint) = {
     let lines = all.at(code).at("l", default: ())
-    let all-runs = if pole != none { lines.map(p => runs(p.map(flat))).join(default: ()) } else {
+    let all-runs = if plane { lines.map(p => runs(p.map(flat))).join(default: ()) } else {
       spans.map(d => lines.map(p => runs(moved(p, d)))).join().join(default: ())
     }
     for run in all-runs {

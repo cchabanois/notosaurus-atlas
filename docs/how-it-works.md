@@ -161,7 +161,13 @@ that hold the rest, each importing only those before it:
    shortened by its cosine: true enough for a country); with `pole:`, azimuthal equidistant
    around the pole. One scale, points per atlas unit, fits the frame in `width` × `height`
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
-   page `map-page`, the countries' outlines `map-outlines`).
+   page `map-page`, the countries' outlines `map-outlines`). `map-projection` says which
+   (`projection`) and how the others draw with it (`plane`): equirectangular, a point's
+   longitude shortened by `k`, the world drawn a turn east or west too where routes cross it
+   (`spans`); a projection of its own (`plane`), each point put on its plane by `flat`, a long
+   side cut every degree first (`curved`: a parallel, a border along one, drawn as the curve it
+   is there), the outlines cut to the frame on that plane, never copied round the world. What
+   is the pole's own (its distance, its circles, `sign`) asks `pole`.
 8. **The shapes, from the back to the front**: the sea; the land around in grey; the
    countries asked in white; groups, regions, the shades' shapes of one's own and zones in colour; lakes; reliefs tinted;
    rivers; routes and flows; the zoom insets' rectangles, proportional circles; icons, peaks,
