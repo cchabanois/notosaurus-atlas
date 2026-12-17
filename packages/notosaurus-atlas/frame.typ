@@ -193,6 +193,14 @@
 // with a pole. Not with a zoom inset's own frame
 #let ALBERS = (lat: 20, lon: 30, from: 20, to: 75, off: 10)
 
+// A large continent the conic leaves (LAMBERT: what is shown so many degrees of latitude and
+// of longitude at least, less than the world's: Africa, South America, Asia whole, Oceania):
+// Lambert's azimuthal equal-area, centred on the frame's middle, as the atlases draw a continent
+// (the one statistics draw Europe on, EPSG:3035), each area as large as it is, every direction
+// from its middle true; equatorial on the equator, oblique off it. Asked (`projection:
+// "lambert"`) on another frame too; refused with a pole. Not with a zoom inset's own frame
+#let LAMBERT = (lat: 30, lon: 30, most: 180)
+
 // The world, or nearly (EARTH: what is shown so many degrees of longitude wide at least, its
 // middle so near Greenwich at most): Equal Earth (Šavrič, Patterson and Jenny, 2018), as the
 // atlases of today draw it, each area as large as it is, its parallels straight, its meridians
@@ -222,9 +230,12 @@
   // points on either side of the 180th meridian, framed the short way round, never)
   let earth = pole == none and not albers and m.at("zoomed", default: none) == none and (asked == "equal-earth"
     or asked == auto and calc.min(along, w / k / s) >= EARTH.lon and (not moving or calc.abs(cx / k / s) <= EARTH.off))
+  // (a continent neither takes: Lambert's azimuthal equal-area, centred on its frame)
+  let lambert = pole == none and not albers and not earth and m.at("zoomed", default: none) == none and (asked == "lambert"
+    or asked == auto and up >= LAMBERT.lat and along >= LAMBERT.lon and along < LAMBERT.most)
   let (projection, plane) = if pole != none { ("azimuthal", true) } else if albers { ("albers", true) } else if earth {
     ("equal-earth", true)
-  } else { ("equirectangular", false) }
+  } else if lambert { ("lambert", true) } else { ("equirectangular", false) }
   let sign = if pole == "south" { -1 } else { 1 }
   // (the conic's constants, its points in atlas units: a radian `big` long, its middle parallel
   // at the frame's middle latitude; a longitude taken the short way round from the middle
@@ -237,6 +248,9 @@
   let lon0 = cx / k / s
   let r-of(lat) = calc.sqrt(calc.max(0, c - 2 * n * calc.sin(lat * rad))) / n
   let r0 = if albers { r-of(middle) } else { 0 }
+  // (Lambert's: its middle's latitude's sine and cosine, a point's distance from the middle
+  // through `kk`; a longitude taken the short way round, as the conic's)
+  let (sin1, cos1) = (calc.sin(middle * rad), calc.cos(middle * rad))
   // (Equal Earth's: a parallel's latitude through its parametric one, θ, and the polynomial; a
   // longitude as the atlas keeps it, Chukotka's beyond 180° cut at the edge by the ring that
   // draws it, map-clip's `wrapped`)
@@ -254,6 +268,14 @@
       let t = n * (d - 360 * calc.round(d / 360)) * rad
       let r = r-of(y / s)
       (big * r * calc.sin(t), middle * s + big * (r0 - r * calc.cos(t)))
+    }
+  } else if lambert {
+    ((x, y)) => {
+      let d = x / s - lon0
+      let l = (d - 360 * calc.round(d / 360)) * rad
+      let (sp, cp, cl) = (calc.sin(y / s * rad), calc.cos(y / s * rad), calc.cos(l))
+      let kk = calc.sqrt(2 / calc.max(1e-9, 1 + sin1 * sp + cos1 * cp * cl))
+      (big * kk * cp * calc.sin(l), middle * s + big * kk * (cos1 * sp - sin1 * cp * cl))
     }
   } else {
     ((x, y)) => {
@@ -278,6 +300,14 @@
         let t = n * (d - 360 * calc.round(d / 360)) * rad
         let r = calc.sqrt(calc.max(0, c - 2 * n * calc.sin(y / s * rad))) / n
         out.push((big * r * calc.sin(t), middle * s + big * (r0 - r * calc.cos(t))))
+      }
+    } else if lambert {
+      for (x, y) in points {
+        let d = x / s - lon0
+        let l = (d - 360 * calc.round(d / 360)) * rad
+        let (sp, cp, cl) = (calc.sin(y / s * rad), calc.cos(y / s * rad), calc.cos(l))
+        let kk = calc.sqrt(2 / calc.max(1e-9, 1 + sin1 * sp + cos1 * cp * cl))
+        out.push((big * kk * cp * calc.sin(l), middle * s + big * kk * (cos1 * sp - sin1 * cp * cl)))
       }
     } else {
       for (x, y) in points {
@@ -309,6 +339,17 @@
       let t = if n < 0 { calc.atan2(-b, -a) } else { calc.atan2(b, a) }
       let q = (c - calc.pow(r * n, 2)) / (2 * n)
       ((lon0 + t.rad() / n / rad) * s, calc.asin(calc.max(-1, calc.min(1, q))).rad() / rad * s)
+    }
+  } else if lambert {
+    ((u, v)) => {
+      let (a, b) = (u / big, (v - middle * s) / big)
+      let rho = calc.sqrt(a * a + b * b)
+      if rho < 1e-9 { return (lon0 * s, middle * s) }
+      let cc = 2 * calc.asin(calc.min(1, rho / 2)).rad()
+      let (sc, ccos) = (calc.sin(cc), calc.cos(cc))
+      let lat = calc.asin(calc.max(-1, calc.min(1, ccos * sin1 + b * sc * cos1 / rho))).rad()
+      let lon = calc.atan2(rho * cos1 * ccos - b * sin1 * sc, a * sc).rad()
+      ((lon0 + lon / rad) * s, lat / rad * s)
     }
   }
   // (a long side cut every degree first: a parallel, the 49th between the United States and
@@ -345,7 +386,7 @@
   // names no longer fitting their lands; with routes or flows, the frame found for them, room
   // for their places' names, its edges whole as drawn: Lisbon in its corner)
   let geo-frame = (cx / k - w / 2 / k, cy - h / 2, cx / k + w / 2 / k, cy + h / 2)
-  if albers {
+  if albers or lambert {
     let edges(b) = range(13).map(i => i / 12).map(f => ((b.at(0) + (b.at(2) - b.at(0)) * f, b.at(1)),
       (b.at(0) + (b.at(2) - b.at(0)) * f, b.at(3)), (b.at(0), b.at(1) + (b.at(3) - b.at(1)) * f),
       (b.at(2), b.at(1) + (b.at(3) - b.at(1)) * f))).join()
@@ -361,6 +402,15 @@
       let rings = (m.shown + m.grouped).dedup().map(code => outlines.at(code, default: all.at(code).r)).join(default: ())
       rings += (m.at("areas", default: ()) + m.at("group-areas", default: ())).map(a => region(a).r).join(default: ())
       rings.join(default: ()).filter(((x, y)) => boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3)))
+    }
+    // (an azimuthal continent asked as a frame, Asia, its countries none shown: those whose
+    // middle it holds, their coarse outlines' points within it, Siberia's north coast in its map,
+    // which its cross alone left out)
+    let lands = if not lambert or moving or lands.len() > 0 { lands } else {
+      let outlines = coarse-outlines(m.year, (m.borders)())
+      let within((x, y)) = boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3))
+      all.pairs().filter(((_, c)) => "t" not in c and within(((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)))
+        .map(((code, c)) => outlines.at(code, default: c.r)).join(default: ()).join(default: ()).filter(within)
     }
     let points = ((if moving { edges(geo-frame) } else { boxes.map(cross).join() }) + lands).map(flat)
     let (xs, ys) = (points.map(q => q.at(0)), points.map(q => q.at(1)))
@@ -396,7 +446,7 @@
   let py(y) = ((cy + h / 2) - y) * unit
   let left = (cx - w / 2) / k
   let right = (cx + w / 2) / k
-  let frame = if albers or earth { geo-frame } else { (left, cy - h / 2, right, cy + h / 2) }
+  let frame = if albers or earth or lambert { geo-frame } else { (left, cy - h / 2, right, cy + h / 2) }
   // (a point of the atlas within the frame: as drawn, when centred on a pole)
   let inside(q) = {
     let (x, y) = if plane { flat(q) } else { q }
@@ -446,7 +496,19 @@
   // page: a point the page's thinning would take for its neighbour never put through the
   // projection's trigonometry, Europe's coasts a third as many; the page's thinning after, as ever)
   let before-cell = step * 1pt / unit / 2
+  // (on Lambert's azimuthal plane, a ring round the point opposite its middle, Antarctica on a
+  // map of Asia, left out: drawn round the whole plane, it covered the map)
+  let antipode = if m.projection == "lambert" {
+    let (u, v) = (m.unflat)((cx, cy))
+    (u + 180 * s, -v)
+  }
   let before(points) = if not plane or pole != none { points } else {
+    if antipode != none and points.len() > 2 {
+      let (ax, ay) = antipode
+      let (xs, ys) = (points.map(q => q.at(0)), points.map(q => q.at(1)))
+      let (x0, x1, y0, y1) = (calc.min(..xs), calc.max(..xs), calc.min(..ys), calc.max(..ys))
+      if ay >= y0 and ay <= y1 and range(-1, 2).any(t => ax + t * 360 * s >= x0 and ax + t * 360 * s <= x1) { return () }
+    }
     let kept = ()
     let cell = none
     for (x, y) in points {
@@ -763,12 +825,34 @@
       x: if x == none and line.first().at(1) >= bh - near { line.first().at(0) } else { x },
       x2: if x2 == none and line.last().at(1) <= near { line.last().at(0) } else { x2 })
   })
+  // (a meridian labelled on an edge only a label's room from the one before there: where they
+  // converge to a pole near an edge, Asia's top, one label, not a dozen ticks on one another)
+  let room = 30pt
+  let spaced(lons, key) = {
+    let last = none
+    let out = ()
+    for l in lons.sorted(key: l => if l.at(key) == none { 0pt } else { l.at(key) }) {
+      let at = l.at(key)
+      if at != none and last != none and at - last < room { l.insert(key, none) } else if at != none { last = at }
+      out.push(l)
+    }
+    out.sorted(key: l => l.at)
+  }
+  let lons = spaced(spaced(lons, "x"), "x2")
+  // (and none on the edge a pole lies on or near, a quarter of the map at most beyond it: the
+  // meridians all meet there, a label naming one of them where all of them are)
+  let near-pole(y) = { let (_, v) = flat((0, y)); let at = py(v); at > -bh / 4 and at < bh + bh / 4 }
+  let lons = lons.map(l => {
+    if near-pole(90 * s) { l.insert("x2", none) }
+    if near-pole(-90 * s) { l.insert("x", none) }
+    l
+  })
   (grid: (lat-step: lat-step, lon-step: lon-step, lats: lats, lons: lons, curved: true))
 }
 #let map-grid(m, grid) = {
   if grid == false { return (grid: none) }
   let (pole, sign, s, k, cx, cy, w, h, unit, bw, bh, px, py, ..) = m
-  if m.projection in ("albers", "equal-earth") { return plane-grid(m, grid) }
+  if m.projection in ("albers", "equal-earth", "lambert") { return plane-grid(m, grid) }
   let (x0, y0) = (cx - w / 2, cy - h / 2)
   // (the frame's spans in degrees, across and up; centred on a pole, round it and from the pole
   // to its farthest corner)

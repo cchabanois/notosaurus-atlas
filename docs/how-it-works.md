@@ -165,7 +165,11 @@ that hold the rest, each importing only those before it:
    frame's latitudes in from its edges, its middle meridian the frame's, framed on each box's
    middle parallel and meridian as drawn, its inverse (`unflat`) giving a name's place on its land
    and the frame's latitudes and longitudes (`frame`: what is near the frame, the locator, the
-   grid's lines); on the world (`EARTH`: 200° of longitude shown, not routes or flows framed
+   grid's lines); on another continent the conic leaves (`LAMBERT`: what is shown 30° by 30°
+   at least, less than the world), Lambert's azimuthal equal-area centred on the frame, framed
+   as the conic's (a frame asked alone, Asia, on the coarse outlines of the countries whose
+   middle it holds), a ring round the point opposite its middle left out (`before`), the grid's
+   meridians unlabelled on an edge a pole lies near; on the world (`EARTH`: 200° of longitude shown, not routes or flows framed
    across the Pacific), Equal Earth, centred on Greenwich, the world's longitudes, its inverse by
    Newton's method, a ring the atlas keeps beyond the 180th meridian (Chukotka's) cut there and
    its part beyond drawn at the other edge (`wrapped`), the oval's edge drawn, white beyond

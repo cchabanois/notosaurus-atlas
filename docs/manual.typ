@@ -729,13 +729,19 @@ edges 10° off the equator: Russia, Canada, the United States, Europe) is an Alb
 conic, as a school atlas draws them: each area as large as it is (a land of the north never
 swollen beside one of the south, shades and circles compared true), its parallels arcs, its
 meridians converging, its standard parallels a sixth of its latitudes in from its edges. Its
-grid and its parallels are drawn as such, labelled where they meet the frame. The world (what is
+grid and its parallels are drawn as such, labelled where they meet the frame. Another continent
+(30° of latitude and of longitude at least, what is shown, less than the world, the conic not
+taking it: Africa, South America, Asia whole, Australia, South Asia) is drawn on Lambert's
+azimuthal equal-area, centred on its frame, the projection atlases and statistics draw a
+continent on (Europe's, EPSG:3035): each area as large as it is too, every direction from its
+middle true, its meridians and parallels curving away from it. The world (what is
 shown 200° of longitude wide at least) is drawn on Equal Earth (Šavrič, Patterson and Jenny,
 2018), as today's atlases draw it: equal-area too, its parallels straight, its meridians curving
 to the poles, the world an oval centered on Greenwich, white beyond it; a world crossed by routes
 or flows framed across the Pacific stays equirectangular. #parameter("projection") asks one:
-`"equirectangular"` draws a map as earlier versions did, `"albers"` a conic and `"equal-earth"`
-Equal Earth on any frame but one centered on a pole. A map with a zoom asked stays
+`"equirectangular"` draws a map as earlier versions did, `"albers"` a conic, `"lambert"`
+Lambert's azimuthal equal-area and `"equal-earth"` Equal Earth on any frame but one centered on a
+pole. A map with a zoom asked stays
 equirectangular.
 
 #example(```typ
@@ -1213,7 +1219,7 @@ in #link(history-manual)[its manual].
   [`icon-set`], [`auto` (the map's own icons), `none` or a function], [@icons],
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],
-  [`projection`], [`auto`, `"equirectangular"`, `"albers"`, `"equal-earth"`], [@projection],
+  [`projection`], [`auto`, `"equirectangular"`, `"albers"`, `"lambert"`, `"equal-earth"`], [@projection],
   [`insets`], [`true`, `false`], [@insets],
   [`zoom`], [`auto`, `false`, places' names: `"Paris"`, `("Paris", "La Défense")`], [@zoom],
   [`labels`], [`auto`, `true`, `false`, `"numbers"`, or each kind's: `(countries: true, rivers: "numbers")`; a place's `(name, label: false or 2)`], [@names],
