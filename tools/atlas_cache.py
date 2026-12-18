@@ -1,10 +1,13 @@
 """The atlas's steps kept (tools/atlas.py): each step's result stored under a key made of what
-it reads (the sources' bytes, the results of the steps before it, its parameters) and of its
+it reads (the sources' bytes, what the steps before it made, its parameters) and of its
 code (its function's code, the code of every function of the build (its module's and those
 beside it, tools/atlas_*.py) and the value of every constant it reaches, however deep), so
 that a build redoes only the steps whose code or data changed, and gives what a whole build
 gives: a result kept is the very object the step made (pickled), and every step is given its
-own copy of what it reads (a step that changes its input changes nobody else's).
+own copy of what it reads (a step that changes its input changes nobody else's). A step reading
+another is keyed by what that one made (its result's sha256, kept beside it), not by its key: a
+step whose code changed but whose result did not (a helper rewritten, a refactoring) keeps every
+step after it, those reading only sources and values keyed as ever.
 
   cache = Cache(folder, salt="the libraries' versions")
   borders = cache.source("ohm-1914.json", lambda: load(...), cache.file_key(path))
@@ -200,6 +203,14 @@ class Node:
     def get(self) -> Any:
         raise NotImplementedError
 
+    def content(self) -> str:
+        """What a step reading it is keyed by: what it holds (a source's or a value's key is)."""
+        return self.key
+
+    def known_content(self) -> str | None:
+        """`content`, when known without making anything: always, for a source or a value."""
+        return self.key
+
 
 class Source(Node):
     """A file read (or downloaded) by `load`, its key what it holds."""
@@ -223,17 +234,49 @@ class Value(Node):
 
 
 class Step(Node):
+    """A step: its key its function's code, its salt, its parameters and what its inputs hold
+    (`content`: a step's, its result's sha256, known once it is made or read back, or from the
+    record kept beside its result: no step made nor read for it)."""
+
     def __init__(self, cache: "Cache", function: Callable, inputs: tuple[Node, ...], params: dict, name: str):
         self._cache, self._function, self._inputs, self._params, self.name = cache, function, inputs, params, name
         self._bytes: bytes | None = None
-        self.key = _digest(
-            "step",
-            function.__qualname__,
-            cache.salt,
-            cache.code(function),
-            *(i.key for i in inputs),
-            repr(sorted(params.items())),
-        )
+        self._key: str | None = None
+        self._content: str | None = None
+        self._head = (function.__qualname__, cache.salt, cache.code(function), repr(sorted(params.items())))
+
+    def _keyed(self, contents: list[str]) -> str:
+        name, salt, code, params = self._head
+        return _digest("step", name, salt, code, *contents, params)
+
+    @property
+    def key(self) -> str:
+        """Its key, its inputs' contents found first (each read back, or made, when not recorded)."""
+        if self._key is None:
+            self._key = self._keyed([i.content() for i in self._inputs])
+        return self._key
+
+    def known_key(self) -> str | None:
+        """Its key when its inputs' contents are known without making anything; else none."""
+        if self._key is None:
+            contents = [i.known_content() for i in self._inputs]
+            if any(c is None for c in contents):
+                return None
+            self._key = self._keyed(contents)  # type: ignore[arg-type]
+        return self._key
+
+    def known_content(self) -> str | None:
+        if self._content is None:
+            key = self.known_key()
+            if key is not None:
+                self._content = self._cache.recorded(key)
+        return self._content
+
+    def content(self) -> str:
+        if self._content is None and self.known_content() is None:
+            _pickled(self)  # (read back or made: its content found then)
+        assert self._content is not None
+        return self._content
 
     def get(self) -> Any:
         if self._bytes is None:
@@ -244,6 +287,12 @@ class Step(Node):
         # (its inputs read or made first: not counted in its time)
         made, self._cache.seconds[self.name] = _timed(self._function, [i.get() for i in self._inputs], self._params)
         return made
+
+
+def _result(data: bytes) -> str:
+    """A step's result as the steps reading it are keyed: its pickle's sha256 (a result pickled
+    otherwise each run, a set of strings', only keys them otherwise: made again, never mistaken)."""
+    return hashlib.sha256(data).hexdigest()
 
 
 def _made_from_pickles(function: Callable, inputs: list[bytes], params: dict) -> tuple[bytes, float]:
@@ -320,7 +369,9 @@ class Cache:
         here, one step's as it starts, and sent as pickled: a step's or a value's own bytes,
         never a copy of their objects here for each step running (the countries' shapes, a
         gigabyte unpickled, read by every year)."""
-        todo = [s for s in steps if s._bytes is None and not (self._file(s) and self._file(s).is_file())]
+        # (those whose key is known and kept read back when asked; the others, their inputs maybe
+        # being made here, keyed once they are)
+        todo = [s for s in steps if s._bytes is None and not self._kept(s.known_key())]
         if workers < 2 or len(todo) < 2:
             return  # (each made when asked)
         # (spawned: the same on every system and Python, no lock of this process's threads copied)
@@ -333,29 +384,61 @@ class Cache:
                 while ready and len(running) < workers:
                     step = ready.pop(0)
                     todo.remove(step)
+                    # (its key known now its inputs are: kept after all when one was made the same)
+                    if self._kept(step.key):
+                        continue
                     inputs = [_pickled(i) for i in step._inputs]
                     running[pool.submit(_made_from_pickles, step._function, inputs, step._params)] = step
+                if not running:
+                    continue
                 done, _ = futures.wait(running, return_when=futures.FIRST_COMPLETED)
                 for future in done:
                     step = running.pop(future)
                     step._bytes, self.seconds[step.name] = future.result()
                     self.made.append(step.name)
-                    if self._file(step):
-                        self._write(self._file(step), step._bytes)
+                    self._kept_as(step, step._bytes, made=True)
 
     def _file(self, step: Step) -> Path | None:
         return self.folder / f"{step.key}.pickle" if self.folder else None
 
+    def _kept(self, key: str | None) -> bool:
+        return bool(self.folder and key and (self.folder / f"{key}.pickle").is_file())
+
+    def recorded(self, key: str) -> str | None:
+        """What the step of this key made, as recorded beside its result (its sha256); none when
+        not kept, or kept by a build before records (read back then, recorded)."""
+        if not self._kept(key):
+            return None
+        assert self.folder is not None
+        try:
+            return (self.folder / f"{key}.sha256").read_text(encoding="utf-8").strip() or None
+        except OSError:
+            return None
+
+    def _kept_as(self, step: Step, data: bytes, made: bool) -> None:
+        """A step's result known: its content, and kept with it, made (written whole, its record
+        after it: a record never without what it says) or read back (its record written when a
+        build before records kept none)."""
+        step._content = _result(data)
+        if self.folder:
+            record = self.folder / f"{step.key}.sha256"
+            if made:
+                self._write(self.folder / f"{step.key}.pickle", data)
+            if made or self.recorded(step.key) != step._content:
+                self._write(record, step._content.encode())
+
     def load(self, step: Step) -> bytes:
         file = self._file(step)
-        if file and file.is_file():
+        made = not (file and file.is_file())
+        if made:
+            data = step.make()
+            self.made.append(step.name)
+        else:
+            assert file is not None
             self.kept.append(step.name)
-            return file.read_bytes()
-        made = step.make()
-        self.made.append(step.name)
-        if file:
-            self._write(file, made)
-        return made
+            data = file.read_bytes()
+        self._kept_as(step, data, made=made)
+        return data
 
     @staticmethod
     def _write(file: Path, data: bytes) -> None:
