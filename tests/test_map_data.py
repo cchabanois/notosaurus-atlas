@@ -59,7 +59,7 @@ def test_a_small_land_has_its_real_outline(land):
     assert max(len(r) for r in countries[code]["r"]) >= 14, countries[code]["r"]
 
 
-def _atlas_tools():
+def _atlas_shapes():
     import sys
 
     sys.path.insert(0, str(ROOT / "tools"))
@@ -69,11 +69,11 @@ def _atlas_tools():
 
 
 def test_coarse_outlines_keep_neighbours_joined_and_leave_specks_out():
-    """A wide frame's outlines (tools/atlas.py, coarsen): fewer points; a border two countries
+    """A wide frame's outlines (tools/atlas_shapes.py, coarsen): fewer points; a border two countries
     share simplified once (the same points in both); a speck of an island left out, never a
     country's largest part."""
-    atlas = _atlas_tools()
-    scale = atlas.SCALE
+    shapes = _atlas_shapes()
+    scale = shapes.SCALE
     # two countries side by side, their border a zigzag of 1/100° steps; one with a speck
     zig = [[0, y * 10 + (y % 2) * 3] for y in range(101)]
     west = [[-2000, 0], *zig, [-2000, 1000]]
@@ -81,7 +81,7 @@ def test_coarse_outlines_keep_neighbours_joined_and_leave_specks_out():
     speck = [[3000, 3000], [3010, 3000], [3010, 3010]]
     tiny = [[5000, 5000], [5004, 5000], [5004, 5004]]
     countries = {"W": {"r": [west]}, "E": {"r": [east, speck]}, "T": {"r": [tiny]}}
-    coarse = atlas.coarsen(countries)
+    coarse = shapes.coarsen(countries)
     assert sum(map(len, coarse["W"])) < len(west)
     assert len(coarse["E"]) == 1, "the speck left out"
     shared_w = {tuple(p) for p in coarse["W"][0] if 0 < p[1] < 1000 and abs(p[0]) < 10}

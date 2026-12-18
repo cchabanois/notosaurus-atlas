@@ -12,7 +12,7 @@ from map_helpers import _atlas_folder, _labels
 PEAK, VOLCANO = "#6b4a1f", "#c8381e"  # (a peak's ▲, a volcano's: draw-marks')
 
 
-def _marks(svg: str, colour: str) -> int:
+def _peak_marks(svg: str, colour: str) -> int:
     """How many peaks' marks of a colour the map draws (a ▲ outlined in white)."""
     return len(re.findall(rf'<path fill="{colour}"[^>]*stroke="#ffffff"', svg))
 
@@ -42,9 +42,9 @@ def test_a_peak_is_a_triangle_a_volcano_a_red_one_cut():
     """A peak is drawn as a brown ▲ at its point, its name beside it; a volcano (Wikidata's:
     Etna, Vesuvius, Kilimanjaro) red; never a tinted area (a peak has no outline)."""
     peak = compile_svg('#map(countries: "France", reliefs: ("mont Blanc",))')
-    assert _marks(peak, PEAK) == 1 and _marks(peak, VOLCANO) == 0
+    assert _peak_marks(peak, PEAK) == 1 and _peak_marks(peak, VOLCANO) == 0
     volcanoes = compile_svg('#map(countries: "Italy", reliefs: ("Etna", "Vésuve"))')
-    assert _marks(volcanoes, VOLCANO) == 2 and _marks(volcanoes, PEAK) == 0
+    assert _peak_marks(volcanoes, VOLCANO) == 2 and _peak_marks(volcanoes, PEAK) == 0
     assert len(_labels(volcanoes)) == 2
     # (a volcano's ▲ has its top cut: four sides, a peak's three; its path's sides, then closed)
     sides = lambda svg, colour: len(  # noqa: E731
@@ -80,7 +80,7 @@ def test_a_landform_with_no_outline_is_named_at_its_place(country, landform):
     alone = compile_svg(f'#map(countries: "{country}")')
     named = compile_svg(f'#map(countries: "{country}", reliefs: ("{landform}",))')
     assert len(_labels(named)) == len(_labels(alone)) + 1
-    assert _marks(named, PEAK) == _marks(named, VOLCANO) == 0
+    assert _peak_marks(named, PEAK) == _peak_marks(named, VOLCANO) == 0
     # (no tint: the map's shapes the same, the name's letters aside)
     shapes = lambda svg: re.findall(r'<path fill="(#[0-9a-f]{6})"[^>]*fill-opacity', svg)  # noqa: E731
     assert shapes(named) == shapes(alone)

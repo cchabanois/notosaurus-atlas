@@ -96,9 +96,9 @@ def outline(svg: bytes) -> str:
 
 def main(folder: Path | None = None) -> None:
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
+    from atlas_download import sources_for
 
-    sources = atlas.sources_for(folder)
+    sources = sources_for(folder)
 
     def fetch(name: str) -> bytes:
         # (kept by the name Maki gives it, its folder's: icons/<icon>.svg)

@@ -12,8 +12,19 @@ import sys
 
 import cbor2
 import pytest
-from atlas_typst import PAST, ROOT, VERSION, Refused, arced, atlas_folder, internals, land, read_data, to_png
-from atlas_typst import compile_svg as _compile
+from atlas_typst import (
+    PAST,
+    ROOT,
+    VERSION,
+    Refused,
+    arced,
+    atlas_folder,
+    compile_svg,
+    internals,
+    land,
+    read_data,
+    to_png,
+)
 from map_helpers import _apart, _atlas_value, _labels
 from PIL import Image
 
@@ -22,31 +33,25 @@ import atlas_archives
 import atlas_past
 
 
-def compile_svg(body: str) -> str:
-    """The map of notosaurus-atlas-history."""
-    return _compile(body, past=True)
-
-
 def test_a_past_years_states_with_their_borders_then():
     """1914's alliances and the Cold War's blocs: the atlas had today's countries only, the
     Austro-Hungarian Empire, the Soviet Union or East Germany drawn as Austria, Russia or
     nothing. A map's `year` draws that time's states (OpenHistoricalMap), named then in the
     page's languages, by their short names too (« RDA », « Allemagne » in 1914)."""
 
-    def drawn(body):
-        return compile_svg(body)
-
     for names in (("Autriche-Hongrie", "Austria-Hungary", "Österreich-Ungarn"), ("URSS", "Union soviétique", "USSR")):
         year = 1914 if "Autriche" in names[0] else 1960
-        assert len({drawn(f'#map(year: {year}, countries: ("{n}",), labels: false)') for n in names}) == 1
+        drawn = {compile_svg(f'#map(year: {year}, countries: ("{n}",), labels: false)', past=True) for n in names}
+        assert len(drawn) == 1
     # the German Empire's borders are not today's Germany's; 1914's lasts the war
-    today = drawn('#map(countries: ("Allemagne",), labels: false)')
-    then = {drawn(f'#map(year: {y}, countries: ("Allemagne",), labels: false)') for y in (1914, 1918)}
+    today = compile_svg('#map(countries: ("Allemagne",), labels: false)', past=True)
+    then = {compile_svg(f'#map(year: {y}, countries: ("Allemagne",), labels: false)', past=True) for y in (1914, 1918)}
     assert len(then) == 1 and today not in then
-    assert drawn('#map(year: 1985, countries: ("RDA", "RFA"), labels: false)')
-    assert drawn('#map(year: 2005, countries: ("Allemagne",), labels: false)') == today  # today's from 1992
+    assert compile_svg('#map(year: 1985, countries: ("RDA", "RFA"), labels: false)', past=True)
+    # today's from 1992
+    assert compile_svg('#map(year: 2005, countries: ("Allemagne",), labels: false)', past=True) == today
     with pytest.raises(Refused, match="Autriche-Hongrie"):
-        drawn('#map(countries: ("Autriche-Hongrie",))')  # today's atlas: no such country
+        compile_svg('#map(countries: ("Autriche-Hongrie",))', past=True)  # today's atlas: no such country
 
 
 @pytest.mark.parametrize(
@@ -79,7 +84,7 @@ def test_the_years_of_history_lessons(year, states):
     kingdom of Hungary « Hongrie », the Ethiopian Empire « Éthiopie »: the country of today
     each mostly is)."""
     names = ", ".join(f'"{s}"' for s in states)
-    assert compile_svg(f"#map(year: {year}, countries: ({names},))").startswith("<svg")
+    assert compile_svg(f"#map(year: {year}, countries: ({names},))", past=True).startswith("<svg")
 
 
 @pytest.mark.parametrize(
@@ -172,7 +177,7 @@ def test_a_past_years_states_are_places_of_flows():
     """A flow between the Cold War's states (East Germany's refugees to West Germany): from
     each state's inmost point, as a country of today; « RDA » was no place for a flow."""
     flow = '#map(year: 1960, countries: ("RDA", "RFA"), flows: ((from: "RDA", to: "RFA", legend: "réfugiés"),))'
-    assert compile_svg(flow).startswith("<svg")
+    assert compile_svg(flow, past=True).startswith("<svg")
 
 
 @pytest.mark.parametrize(
@@ -189,7 +194,7 @@ def test_a_past_state_by_the_sea_is_a_sea_routes_place(year, places):
     coast, as between countries of today: a past state was "not by the sea", the nodes off
     the coasts known for today's countries alone."""
     route = f'#map(year: {year}, routes: ((legend: "A", places: {places!r}, by: "sea"),))'.replace("'", '"')
-    assert compile_svg(route).startswith("<svg")
+    assert compile_svg(route, past=True).startswith("<svg")
 
 
 def test_a_past_states_coast_nodes_shipped_light_and_read_back():
@@ -213,7 +218,7 @@ def test_a_past_state_with_no_coast_is_no_sea_routes_place(year, state):
     after 1918, within a degree of the Gulf of Trieste, was by the sea)."""
     route = f'#map(year: {year}, routes: ((legend: "A", places: ("{state}", "Lisbonne"), by: "sea"),))'
     with pytest.raises(Refused, match=f".{state}. is not by the sea"):
-        compile_svg(route)
+        compile_svg(route, past=True)
 
 
 @pytest.mark.parametrize(
@@ -229,7 +234,7 @@ def test_a_past_year_the_atlas_lacks_said_never_drawn_wrong(body, said):
     """Another time than the atlas's years (1789, before 1815) refused, said, rather than drawn
     with the borders of another; a state that didn't exist then refused too."""
     with pytest.raises(Refused, match=said):
-        compile_svg(body)
+        compile_svg(body, past=True)
 
 
 def test_the_past_states_names_kept_as_listed():
@@ -301,6 +306,7 @@ def test_grouped_countries_named_short_on_two_lines_if_need_be():
         '#map(year: 1914, labels: (countries: true), groups: ((legend: "Triple-Entente", countries: ("France",'
         ' "Royaume-Uni", "Empire russe")), (legend: "Triple-Alliance", countries: ("Empire allemand",'
         ' "Autriche-Hongrie", "Italie"))), projection: "equirectangular")',
+        past=True,
     )
     labels = _labels(svg)
     assert len(labels) == 6
@@ -317,10 +323,10 @@ def test_a_past_map_framed_alone_names_its_states_with_a_capital():
     were); now those within the frame where their name fits. A past state's name as Wikidata's
     French writes it ("royaume de Saxe") starts with a capital on the map: as written with
     one."""
-    assert len(_labels(compile_svg('#map(year: 1866, frame: "Europe", labels: (countries: true))'))) >= 2
+    assert len(_labels(compile_svg('#map(year: 1866, frame: "Europe", labels: (countries: true))', past=True))) >= 2
 
     def widths(written: str) -> list[float]:
-        svg = compile_svg(f'#set text(lang: "fr")\n#map(year: 1866, countries: ({written}))')
+        svg = compile_svg(f'#set text(lang: "fr")\n#map(year: 1866, countries: ({written}))', past=True)
         return sorted(w for _, _, w, _ in _labels(svg))
 
     # (written in English: labelled with Wikidata's French, "royaume de Saxe")
@@ -343,13 +349,15 @@ def test_a_refusal_says_what_the_atlas_has_instead(body, said):
     country, a state of a past year, the year's states on a country's land, a country's far
     part), for the next try to be right, never "leave it out" when it can tell."""
     with pytest.raises(Refused, match=said):
-        compile_svg(body)
+        compile_svg(body, past=True)
 
 
 def test_the_sites_of_history_are_places():
     """The camps of the Shoah are places of history lessons, on a map of 1942 too (Auschwitz
     was refused: no town of its country's largest)."""
-    svg = compile_svg('#map(year: 1942, countries: ("Reich allemand",), cities: ("Auschwitz", "Treblinka", "Drancy"))')
+    svg = compile_svg(
+        '#map(year: 1942, countries: ("Reich allemand",), cities: ("Auschwitz", "Treblinka", "Drancy"))', past=True
+    )
     assert svg.startswith("<svg")
 
 
@@ -358,17 +366,17 @@ def test_a_frame_asked_wins_over_what_is_drawn():
     as the world the British Empire spans."""
     size = lambda svg: tuple(float(v) for v in re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg).groups())  # noqa: E731
     groups = 'groups: ((legend: "R", empire: "Royaume-Uni"), (legend: "F", empire: "France")), labels: false'
-    world = size(compile_svg(f"#map(year: 1914, {groups})"))
-    africa = size(compile_svg(f'#map(year: 1914, frame: "Afrique", {groups})'))
+    world = size(compile_svg(f"#map(year: 1914, {groups})", past=True))
+    africa = size(compile_svg(f'#map(year: 1914, frame: "Afrique", {groups})', past=True))
     assert world[0] > world[1] * 1.2 and africa[1] > africa[0]
     with pytest.raises(Refused, match=r"no place called .Atlantide. to frame"):
-        compile_svg('#map(countries: ("France",), frame: "Atlantide")')
+        compile_svg('#map(countries: ("France",), frame: "Atlantide")', past=True)
 
 
 def test_an_empire_with_a_land_of_no_name():
     """Spain's empire in 1914: one of its lands has no name in the atlas ("array is empty",
     the figure refused); its code then, the map drawn."""
-    assert compile_svg('#map(year: 1914, groups: ((legend: "E", empire: "Espagne"),))').startswith("<svg")
+    assert compile_svg('#map(year: 1914, groups: ((legend: "E", empire: "Espagne"),))', past=True).startswith("<svg")
 
 
 def test_an_empire_holds_its_dominions():
@@ -417,7 +425,7 @@ def test_a_past_state_by_the_name_lessons_give_it(name, year):
     """A state of the past by the name a French lesson writes (« Inde britannique » for the
     British Raj, « Nord-Vietnam »): refused, the map lost the state."""
     body = f'#map(year: {year}, countries: ("{name}",))'
-    assert compile_svg(body).startswith("<svg")
+    assert compile_svg(body, past=True).startswith("<svg")
 
 
 def test_every_layer_of_the_past_has_its_files():
@@ -440,11 +448,11 @@ def test_the_history_map_is_the_present_one_given_the_past():
     """notosaurus-atlas-history's map: notosaurus-atlas's, the same drawing for today; a past
     year drawn with the borders of then (the history's files, read by its own functions); the
     present's functions given too."""
-    from atlas_typst import compile_svg as present
-
     body = '#map(countries: ("France", "Allemagne"), cities: ("Paris",), rivers: ("Rhin",))'
-    assert compile_svg(body) == present(body)
-    assert compile_svg('#map(year: 1914, countries: ("Allemagne",))') != compile_svg('#map(countries: ("Allemagne",))')
+    assert compile_svg(body, past=True) == compile_svg(body)
+    assert compile_svg('#map(year: 1914, countries: ("Allemagne",))', past=True) != compile_svg(
+        '#map(countries: ("Allemagne",))', past=True
+    )
     assert _past_value('fold("Łódź")') == "lodz"
 
 
@@ -472,7 +480,9 @@ def test_a_reservoir_filled_after_the_year_not_drawn_its_river_instead():
     through it before (never a hole)."""
 
     def drawn(year: int) -> tuple[int, float]:
-        svg = compile_svg(f'#map(year: {year}, rivers: ("Dniepr",), cities: ("Kiev", "Odessa"), labels: false)')
+        svg = compile_svg(
+            f'#map(year: {year}, rivers: ("Dniepr",), cities: ("Kiev", "Odessa"), labels: false)', past=True
+        )
         lakes = len(re.findall(r'<path fill="#b5d2ec"', svg))
         river = re.findall(r'<path fill="none" stroke="#3b7dc4" stroke-width="1.1"[^>]*d="([^"]*)"', svg)
         return lakes, sum(len(d) for d in river)
@@ -487,14 +497,14 @@ def test_a_land_no_state_holds_is_drawn_as_land():
     Coast's inland, which the year's sources leave to no state, grey too (today's land under
     the states), not the sea's colour it had (a hole in Africa)."""
     body = '#map(year: 1900, frame: "Africa", labels: false'
-    plain = Image.open(io.BytesIO(to_png(compile_svg(body + ")")))).convert("RGB")
+    plain = Image.open(io.BytesIO(to_png(compile_svg(body + ")", past=True)))).convert("RGB")
     for name, at in {
         "Monrovia": (6.5, -9.8),
         "Mongu": (-15.25, 23.13),
         "Kumasi": (6.69, -1.62),
         "Tamale": (9.4, -0.85),
     }.items():
-        x, y = _red_dot(to_png(compile_svg(body + f', points: ((name: "{name}", at: {at}),))')))
+        x, y = _red_dot(to_png(compile_svg(body + f', points: ((name: "{name}", at: {at}),))', past=True)))
         assert plain.getpixel((x, y)) == (228, 228, 228), name
 
 
@@ -502,9 +512,9 @@ def test_a_land_no_state_holds_is_drawn_as_land():
 def test_no_state_white_unless_asked(year):
     """Every layer's states: white only when asked (countries), every other grey."""
     for frame in ("Africa", "Europe"):
-        svg = compile_svg(f'#map(year: {year}, frame: "{frame}", labels: false)')
+        svg = compile_svg(f'#map(year: {year}, frame: "{frame}", labels: false)', past=True)
         assert svg.count('fill="#ffffff"') == 1, frame  # (the page's, under the map)
-    shown = compile_svg(f'#map(year: {year}, countries: ("France",), labels: false)')
+    shown = compile_svg(f'#map(year: {year}, countries: ("France",), labels: false)', past=True)
     assert shown.count('fill="#ffffff"') > 1
 
 
@@ -524,8 +534,8 @@ def test_a_state_of_approximate_borders_drawn_dashed_and_said():
     zones = [c for c in _past_states(1946).values() if any("occupation zone" in n for n in c["n"])]
     assert len(zones) == 4 and all("a" not in c for c in zones)
 
-    dashed = compile_svg('#map(year: 1880, countries: ("Ethiopian Empire",))')
-    whole = compile_svg('#map(year: 1880, countries: ("Empire allemand",))')
+    dashed = compile_svg('#map(year: 1880, countries: ("Ethiopian Empire",))', past=True)
+    whole = compile_svg('#map(year: 1880, countries: ("Empire allemand",))', past=True)
     assert "stroke-dasharray" in dashed and "stroke-dasharray" not in whole
     # (a legend under the map: the figure taller than its frame; none without)
     assert _below_frame(dashed) > _below_frame(whole) + 8
@@ -736,7 +746,7 @@ def test_west_berlin_drawn_over_east_germany_whatever_the_groups_order():
         '#map(year: 1989, groups: ((legend: "W", countries: "West Germany"), (legend: "E", countries: '
         '"East Germany")), cities: ("Berlin", "Potsdam"), zoom: "Berlin", labels: false)'
     )
-    image = Image.open(io.BytesIO(to_png(compile_svg(body)))).convert("RGB")
+    image = Image.open(io.BytesIO(to_png(compile_svg(body, past=True)))).convert("RGB")
     west, map_colours = (239, 193, 89), ((232, 241, 248), (228, 228, 228))  # (its group's tint; sea, land)
     # (under the map's frame, its last row with sea or grey land: the legend, then the inset)
     below = max(

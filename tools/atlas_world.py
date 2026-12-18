@@ -684,11 +684,10 @@ def fine_regions(admin1: dict, nations: dict | None = None) -> dict[str, dict]:
         if feature["geometry"]:
             by_country[feature["properties"]["adm0_a3"]].append(feature)
     out = {}
-    # (every country's regions, to take another country's land out of the waters one's regions
-    # close: Lesotho, in South Africa's, is no lake)
-    lands = [
-        (f["properties"]["adm0_a3"], shapely.make_valid(shape(f["geometry"]))) for fs in by_country.values() for f in fs
-    ]
+    # (every country's regions, made valid once: its own below, and another country's land taken
+    # out of the waters one's regions close: Lesotho, in South Africa's, is no lake)
+    shapes_of = {code: [shapely.make_valid(shape(f["geometry"])) for f in fs] for code, fs in by_country.items()}
+    lands = [(code, g) for code, shapes in shapes_of.items() for g in shapes]
     tree = shapely.STRtree([g for _, g in lands])
 
     def kept(shapes: list, detail: float, fine_detail: float, fines: list | None = None) -> list:
@@ -702,7 +701,7 @@ def fine_regions(admin1: dict, nations: dict | None = None) -> dict[str, dict]:
         return rings
 
     for code, features in by_country.items():
-        shapes = [shapely.make_valid(shape(f["geometry"])) for f in features]
+        shapes = shapes_of[code]
         largest = max((g for shape_ in shapes for g in parts(shape_)), key=lambda g: g.area)
         # (the fine regions as fine as the countries' fine outlines, FINE_TOLERANCE, whatever the
         # country's size: Russia's at its extent over FINE_DETAIL, 0.15°, coarser than its own

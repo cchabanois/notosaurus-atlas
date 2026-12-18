@@ -36,14 +36,16 @@ A land Natural Earth draws its holder's that the United Nations recognise anothe
 given to that country, its towns and regions too (recognised_*).
 
 Each step's result is kept (tools/atlas_cache.py) in ~/.cache/notosaurus-atlas (--cache=<dir>
-another), by what it reads (the sources' bytes, the keys of the steps before it, the lists kept
-in tools/) and its code (its function's, every helper's of tools/atlas*.py it reaches, the values of
+another), by what it reads (the sources' bytes, what the steps before it made (their results'
+sha256, not their keys: a step made again the same keeps those after it), the lists kept in
+tools/) and its code (its function's, every helper's of tools/atlas*.py it reaches, the values of
 the constants they read): a build redoes only the steps whose code or data changed, and writes
 the archive a whole build would, byte for byte. A whole build takes some 25 minutes from an
 empty cache (the past's 20 years, four at once, some 20 minutes; the sea ways some 2.5), 4 with
 --present-only; nothing changed, 10 seconds; lib.typ alone changed, the same; a list of names,
 the steps reading it. --no-cache: every step made, nothing kept. The
-folder can be deleted at any time; it grows with each version of a step (some 20 MB a build).
+folder can be deleted at any time; it grows with each version of a step: a whole build keeps
+some 400 MB in it, 120 with --present-only.
 
 The regions' names in the page's languages from Wikidata (CC0), by their ISO 3166-2 codes, kept
 in tools/atlas-regions.json (the codes it lacks asked; all of them again with --refresh-history).
@@ -90,6 +92,7 @@ import os
 import sys
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -340,6 +343,50 @@ def _names(all_regions: dict, world: dict, *states: dict) -> dict:
     }
 
 
+def _past_stages(
+    cache: Cache, year: int, ohm: Node, named: Node, nations: Step, pieces: Step, fills: Node
+) -> tuple[Step, ...]:
+    """A year's three steps, `past_states`' stages: a change to the writing, the end most often
+    changed, makes only it again."""
+    found = cache.step(_past_found, ohm, named, nations, year=year, name=f"found {year}")
+    year_fills = cache.value(f"fills {year}", fills.get().get(str(year), []))
+    filled = cache.step(_past_filled, found, named, nations, pieces, year_fills, year=year, name=f"filled {year}")
+    return found, filled, cache.step(_past_written, filled, nations, year=year, name=f"states {year}")
+
+
+def _past_layers(
+    cache: Cache,
+    source: Callable[..., Node],
+    folder: Path | None,
+    refresh_history: bool,
+    nations: Step,
+    held_countries: Step,
+    held_admin1: Node,
+) -> dict[int, tuple[Step, ...]]:
+    """Each layer's states (its year's stages): OHM's, and FILLS_FILE's for the land it leaves
+    to none (`held_countries`, `held_admin1`: Natural Earth's as it gives them)."""
+    ever_query = 'rel["boundary"="administrative"]["admin_level"="2"];out tags;'
+    ever = source("ohm-states.json", query=ever_query)
+    asked = cache.step(_asked_states, ever)
+
+    def layer(year: int) -> Node:
+        name = f"ohm-{year}.json"
+        return source(name, query=f"rel(id:{asked.get()[year]});out geom;")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
+    # (their licences: each state's, each of its ways' (asked apart: their tags), credited)
+    licensed = source("ohm-ways-licensed.json", query=ohm_ways_licensed_query(asked.get()))
+    known = cache.value("ohm licences", ohm_licences())
+    check_ohm_credited(cache.step(ohm_credits, licensed, known, *ohm.values()).get())
+    fills = cache.value("fills", past_fills())
+    pieces = cache.step(_fill_pieces, held_countries, held_admin1, fills)
+    ids = cache.step(_state_items, ever, fills, *ohm.values())
+    titles = cache.step(_state_articles)
+    named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
+    return {year: _past_stages(cache, year, ohm[year], named, nations, pieces, fills) for year in LAYERS}
+
+
 def cache_folder() -> Path:
     """Where the steps are kept by default: the user's cache, outside git."""
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "notosaurus-atlas"
@@ -438,43 +485,13 @@ def build(
     fine_lands = cache.step(_fine_outlines, fine_countries, whole)
     fine_divisions = cache.step(fine_regions, admin1, own_nations)
 
-    def past_layers() -> dict:
-        """Each layer's states: OHM's, and FILLS_FILE's for the land it leaves to none."""
-        ever_query = 'rel["boundary"="administrative"]["admin_level"="2"];out tags;'
-        ever = source("ohm-states.json", query=ever_query)
-        asked = cache.step(_asked_states, ever)
-
-        def layer(year: int) -> Node:
-            name = f"ohm-{year}.json"
-            return source(name, query=f"rel(id:{asked.get()[year]});out geom;")
-
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
-        # (their licences: each state's, each of its ways' (asked apart: their tags), credited)
-        licensed = source("ohm-ways-licensed.json", query=ohm_ways_licensed_query(asked.get()))
-        known = cache.value("ohm licences", ohm_licences())
-        check_ohm_credited(cache.step(ohm_credits, licensed, known, *ohm.values()).get())
-        fills = cache.value("fills", past_fills())
-        pieces = cache.step(_fill_pieces, held_countries, held_admin1, fills)
-        ids = cache.step(_state_items, ever, fills, *ohm.values())
-        titles = cache.step(_state_articles)
-        named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
-
-        # (each year three steps, `past_states`' stages: a change to the writing, the end most often
-        # changed, makes only it again)
-        def stages(year: int) -> tuple[Step, ...]:
-            found = cache.step(_past_found, ohm[year], named, nations, year=year, name=f"found {year}")
-            year_fills = cache.value(f"fills {year}", fills.get().get(str(year), []))
-            whole = cache.step(
-                _past_filled, found, named, nations, pieces, year_fills, year=year, name=f"filled {year}"
-            )
-            return found, whole, cache.step(_past_written, whole, nations, year=year, name=f"states {year}")
-
-        return {year: stages(year) for year in LAYERS}
-
     # (today's package alone, `present_only`: the past's states and the history package not
     # made, the build's longest steps; a release builds both)
-    layers = {} if present_only else past_layers()
+    layers = (
+        {}
+        if present_only
+        else _past_layers(cache, source, folder, refresh_history, nations, held_countries, held_admin1)
+    )
     # (the past's years, each read by none of the others and the build's longest steps, three
     # quarters of a cold build: made side by side, some gigabyte each, the oldest (longest) first,
     # a year's next stage as soon as the one before is made)
@@ -487,7 +504,7 @@ def build(
     named_rivers = cache.step(
         _named_rivers, found_rivers, cache.value("river names", river_labels(found_rivers.get(), refresh_history))
     )
-    made = {
+    by_file = {
         "atlas.cbor": whole,
         "rivers.cbor": named_rivers,
         "reliefs.cbor": all_reliefs,
@@ -499,9 +516,9 @@ def build(
     past_coarse = {year: cache.step(_coarse, state, name=f"coarse {year}") for year, state in states.items()}
     arcs = cache.step(_arced, all_regions)
     names = cache.step(_names, all_regions, whole, *states.values()).get()
-    ways = made["ways.cbor"].get()  # (read once: some 2.5 MB unpickled)
+    ways = by_file["ways.cbor"].get()  # (read once: some 2.5 MB unpickled)
     world_data = whole.get()
-    kinds = {name: step.get() for name, step in made.items() if name not in ("atlas.cbor", "ways.cbor")}
+    kinds = {name: step.get() for name, step in by_file.items() if name not in ("atlas.cbor", "ways.cbor")}
     present = present_files(
         world_data, ways, kinds, fine_lands.get(), fine_divisions.get(), arcs.get(), coarse.get(), names
     )

@@ -196,7 +196,8 @@ def _path_box(d: str) -> tuple[float, float, float, float] | None:
 
 def _letters(svg: str) -> list[tuple[float, float, float, float]]:
     """Each name's letters on the page, their box as drawn (an accent above its box, a descender
-    below: `_name_boxes`' are from the capitals' top to the baseline): x, y, width, height."""
+    below: the names' boxes, `_labels`', are from the capitals' top to the baseline): x, y, width,
+    height."""
     placed = _placed(svg)
     root = placed[0][0]
     glyphs = {}

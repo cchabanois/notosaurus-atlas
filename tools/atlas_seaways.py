@@ -314,25 +314,30 @@ def toward(sea: SeaLand, nodes: list, sources: list, limit: float = 60) -> list:
     nodes_xy = np.array(nodes)
     segments, meta = [], []
     for i, (x, y) in enumerate(sources):
-        dx = _east(nodes_xy[:, 0] - x)
-        ex, ey = dx * np.cos(np.radians((nodes_xy[:, 1] + y) / 2)), nodes_xy[:, 1] - y
+        # (the nodes within the limit's latitudes alone measured: one further north or south
+        # is further than the limit)
+        band = np.flatnonzero(np.abs(nodes_xy[:, 1] - y) <= limit)
+        dx = _east(nodes_xy[band, 0] - x)
+        ex, ey = dx * np.cos(np.radians((nodes_xy[band, 1] + y) / 2)), nodes_xy[band, 1] - y
         d = np.hypot(ex, ey)
-        cone = ((np.arctan2(ey, ex) + math.pi) / (2 * math.pi) * SEA_CONES).astype(int) % SEA_CONES
         # Each direction's SEA_SEEN nearest within the limit, however far: not only among the
         # nearest of all (a node deep in a fjord, its nearest hundreds all in it, saw nothing
         # off its mouth)
         # (those within the limit sorted alone: the same order, a stable sort's, as all sorted)
         near = np.flatnonzero((d > 1e-9) & (d <= limit))
         order = near[np.argsort(d[near], kind="stable")]
-        in_cone = cone[order]
+        # (the direction of those alone)
+        in_cone = ((np.arctan2(ey[order], ex[order]) + math.pi) / (2 * math.pi) * SEA_CONES).astype(int) % SEA_CONES
         # (each one's rank in its direction: its place among its cone's, nearest first)
         by_cone = np.argsort(in_cone, kind="stable")
         starts = np.searchsorted(in_cone[by_cone], in_cone[by_cone], side="left")
         rank = np.empty(len(order), int)
         rank[by_cone] = np.arange(len(order)) - starts
-        for j in order[rank < SEA_SEEN]:
-            segments.append([(x, y), (x + dx[j], nodes_xy[j, 1])])
-            meta.append((i, int(j), int(cone[j]), float(d[j])))
+        seen = rank < SEA_SEEN
+        for k, c in zip(order[seen], in_cone[seen], strict=True):
+            j = band[k]
+            segments.append([(x, y), (x + dx[k], nodes_xy[j, 1])])
+            meta.append((i, int(j), int(c), float(d[k])))
     best: dict = {}
     for (i, j, c, d), b in zip(meta, blocked(sea, segments), strict=True):
         if not b and ((i, c) not in best or d < best[(i, c)][1]):

@@ -213,7 +213,7 @@ def test_a_step_made_after_another_keys_by_the_one_before(tmp_path):
     assert run([2]) == ([8], ["double", "again"])
 
 
-def test_every_step_reads_its_own_copy(tmp_path):
+def test_every_step_reads_its_own_copy():
     cache = atlas_cache.Cache(None)
     shared = cache.step(list, cache.value("data", [1, 2]))
     shared.get().append(3)
