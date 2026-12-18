@@ -270,3 +270,19 @@ def test_a_zoom_inset_on_a_curved_plane_keeps_the_places_proportions():
     (px, py), (vx, vy) = _point("Paris"), _point("Versailles")
     expected = abs(px - vx) * math.cos(math.radians((py + vy) / 2)) / abs(py - vy)
     assert abs(ax - bx) / abs(ay - by) == pytest.approx(expected, rel=0.05)
+
+
+def test_a_zoom_inset_on_a_curved_plane_hides_none_of_the_countries_shown():
+    """Six countries of Europe with Paris, Versailles and Saint-Denis (Albers): each corner holds
+    a country shown as the plane draws it (the top left, Sweden's coast), the inset under the
+    map. Its corners were judged on the atlas's points, not the plane's: the inset in the top
+    left corner, over Sweden's."""
+    body = (
+        '#map(countries: ("France", "Germany", "Poland", "Spain", "Italy", "Sweden"),'
+        ' cities: ("Paris", "Versailles", "Saint-Denis", "Berlin"){})'
+    )
+    svg, flat = compile_svg(body.format("")), compile_svg(body.format(", zoom: false"))
+    (inset,) = [
+        t for element, t in _placed(svg) if element.get("fill") == "#ffffff" and element.get("stroke") == "#3c3c3c"
+    ]
+    assert _zooms(svg) == 1 and inset[5] >= _height(flat) and _height(svg) > _height(flat)

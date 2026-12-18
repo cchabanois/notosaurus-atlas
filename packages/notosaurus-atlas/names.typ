@@ -184,16 +184,11 @@
 #let GRID-TICK = 3pt
 #let GRID-GAP = 1.5pt
 
-// The map's parameters checked (locator, scale, parallels, lang, pole): the language its names
-// are written in, the document's (text.lang) when one of the page's languages, or the one
-// asked; another, or none: as written
-#let map-language(lang, locator, scale, parallels, pole) = {
-  if type(locator) != bool { panic("locator is true (a small map of where the map lies, in a corner) or false, not " + repr(locator)) }
-  if type(scale) != bool { panic("scale is true (a scale bar in kilometres under the map) or false, not " + repr(scale)) }
-  if type(parallels) != bool { panic("parallels is true (the equator, the tropics and the polar circles the map crosses) or false, not " + repr(parallels)) }
+// The language a map's names are written in, the document's (text.lang) when one of the page's
+// languages, or the one asked; another, or none: as written
+#let map-language(lang) = {
   let lang = if lang == auto { text.lang } else { lang }
   if lang != none and type(lang) != str { panic("lang is auto, none or a language's code (\"fr\"), not " + repr(lang)) }
   let lang = if lang in languages { lang } else { none }
-  if pole not in (none, "north", "south") { panic("pole is \"north\" or \"south\" (a map centered on it), not " + repr(pole)) }
   lang
 }

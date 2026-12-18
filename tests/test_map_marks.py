@@ -133,6 +133,10 @@ def test_a_zone_by_its_outline():
         ('lines: ((name: "L", through: ((48, 2), (47, 3)), style: "zigzag"),)', r"a line's style is"),
         ('zones: ((legend: "Z", around: ((48, 2), (47, 3))),)', r"three points"),
         ('cities: ("Atlantis",)', r"no city called .Atlantis."),
+        ("points: 3", r"a point is \(at: .*; or a list of them, not 3"),
+        ("lines: 3", r"a line is \(name: .*; or a list of them, not 3"),
+        ("cities: 3", r"cities is a name, a list of them, or \(name: .…., label: false\), not 3"),
+        ("rivers: 3", r"rivers is a name, a list of them, or \(name: .…., label: false\), not 3"),
     ],
 )
 def test_coordinates_wrongly_written_said(asked, said):
@@ -347,6 +351,11 @@ def test_the_largest_cities_of_the_maps_countries():
         ("cities: (largest: 5)", r"the largest cities are the map's countries'"),
         ('countries: "France", cities: (largest: 0)', r"\(largest: 5\), or \(largest: 3, each: true\)"),
         ('countries: "France", cities: (largest: 5, of: "Spain")', r"not .of."),
+        # (the groups' and zones' countries read for them, written wrong: refused with their
+        # form, never "type string has no method map")
+        ('groups: "Spain", cities: (largest: 5)', r'a group is \(legend.*; or a list of them, not "Spain"'),
+        ('groups: ("Spain",), cities: (largest: 5)', r"a group is \(legend"),
+        ('zones: ((legend: "Z", countries: 3),), cities: (largest: 5)', r"a zone is \(legend.*; countries not 3"),
     ],
 )
 def test_the_largest_cities_wrongly_asked_said(asked, said):

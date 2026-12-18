@@ -68,6 +68,9 @@ def test_a_region_coloured_in_a_group():
         ('((legend: "A", countries: ("France",)), (legend: "B", countries: ("France",)))', r"is in two groups"),
         ('((legend: "A"),)', r"holds no country nor region"),
         ('(("France",),)', r"a group is \(legend"),
+        ("3", r"a group is \(legend.*; or a list of them, not 3"),
+        ('((legend: "A", countries: 3),)', r"a group is \(legend.*; countries not 3"),
+        ('((legend: "A", regions: 3),)', r"a group is \(legend.*; regions not 3"),
         ('((legend: "A", countries: ("France",), fill: red),)', r"not .fill."),
         ("(" + '(legend: "A", countries: ("France",)),' * 11 + ")", r"at most 10 groups"),
     ],
@@ -105,6 +108,10 @@ def test_a_zone_is_one_area_outlined_with_its_name_in_the_legend():
         ('((legend: "Z", regions: ("Meuse",), colour: red),)', r"color is one of the map's 10, .orange., .blue."),
         ('((legend: "Z", regions: ("Meuse",), colour: "turquoise"),)', r"not .turquoise."),
         ('((legend: "Z", regions: ("Atlantis",)),)', r"no region called .Atlantis."),
+        ("3", r"a zone is \(legend.*; or a list of them, not 3"),
+        ('((legend: "Z", countries: 3),)', r"a zone is \(legend.*; countries not 3"),
+        ('((legend: "Z", regions: 3),)', r"a zone is \(legend.*; regions not 3"),
+        ('((legend: "Z", places: 3),)', r"a zone is \(legend.*; places not 3"),
     ],
 )
 def test_a_zone_wrongly_written_said(zones, said):
