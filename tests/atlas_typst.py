@@ -111,26 +111,39 @@ def atlas_folder(name: str = PRESENT) -> Path:
     return packages() / "preview" / name / VERSION
 
 
-def compile_svg(body: str, past: bool = False) -> str:
-    """The map's SVG (notosaurus-atlas-history's map when `past`); Refused when Typst refuses it
-    (its message)."""
+def _with_map(body: str, past: bool, run):
+    """`run(path, typst's arguments)` on a document of the map `body` (notosaurus-atlas-history's
+    when `past`), as Notosaurus draws it; Refused when Typst refuses it (its message)."""
     with tempfile.TemporaryDirectory(prefix="notosaurus-atlas-map-") as tmp:
         path = Path(tmp) / "map.typ"
         path.write_text(preamble(PAST if past else PRESENT) + body.strip() + "\n", encoding="utf-8")
+        arguments = {
+            "root": tmp,
+            "package_path": str(packages()),
+            "package_cache_path": str(PACKAGE_CACHE),
+            "font_paths": [str(FONTS)],
+            "ignore_system_fonts": True,
+        }
         try:
-            svg = typst.compile(
-                path,
-                format="svg",
-                root=tmp,
-                package_path=str(packages()),
-                package_cache_path=str(PACKAGE_CACHE),
-                font_paths=[str(FONTS)],
-                ignore_system_fonts=True,
-            )
+            return run(path, arguments)
         except Exception as e:
             raise Refused(str(e).replace(str(path), "map.typ")) from e
+
+
+def compile_svg(body: str, past: bool = False) -> str:
+    """The map's SVG (notosaurus-atlas-history's map when `past`); Refused when Typst refuses it
+    (its message)."""
+    svg = _with_map(body, past, lambda path, arguments: typst.compile(path, format="svg", **arguments))
     assert isinstance(svg, bytes)
     return svg.decode("utf-8")
+
+
+def query(body: str, label: str, past: bool = False):
+    """What `typst query` finds of a map's `label` (a metadata's value), read back: a list, each
+    map's."""
+    return json.loads(
+        _with_map(body, past, lambda path, arguments: typst.query(path, label, field="value", **arguments))
+    )
 
 
 def compile_document(

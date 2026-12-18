@@ -321,13 +321,15 @@ def toward(sea: SeaLand, nodes: list, sources: list, limit: float = 60) -> list:
         # Each direction's SEA_SEEN nearest within the limit, however far: not only among the
         # nearest of all (a node deep in a fjord, its nearest hundreds all in it, saw nothing
         # off its mouth)
-        order = np.argsort(d, kind="stable")
-        order = order[(d[order] > 1e-9) & (d[order] <= limit)]
+        # (those within the limit sorted alone: the same order, a stable sort's, as all sorted)
+        near = np.flatnonzero((d > 1e-9) & (d <= limit))
+        order = near[np.argsort(d[near], kind="stable")]
         in_cone = cone[order]
-        rank = np.zeros(len(order), int)
-        for c in range(SEA_CONES):
-            here = in_cone == c
-            rank[here] = np.arange(np.count_nonzero(here))
+        # (each one's rank in its direction: its place among its cone's, nearest first)
+        by_cone = np.argsort(in_cone, kind="stable")
+        starts = np.searchsorted(in_cone[by_cone], in_cone[by_cone], side="left")
+        rank = np.empty(len(order), int)
+        rank[by_cone] = np.arange(len(order)) - starts
         for j in order[rank < SEA_SEEN]:
             segments.append([(x, y), (x + dx[j], nodes_xy[j, 1])])
             meta.append((i, int(j), int(cone[j]), float(d[j])))

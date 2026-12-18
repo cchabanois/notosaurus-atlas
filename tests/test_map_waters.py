@@ -118,10 +118,10 @@ def test_the_passages_kept_as_listed():
     import sys
 
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
+    import atlas_download
 
-    kept = json.loads(atlas.PASSAGES_FILE.read_text(encoding="utf-8"))
-    assert [p["title"] for p in kept] == [title for title, _ in atlas.PASSAGES]
+    kept = json.loads(atlas_download.PASSAGES_FILE.read_text(encoding="utf-8"))
+    assert [p["title"] for p in kept] == [title for title, _ in atlas_download.PASSAGES]
     assert all(p["n"] and len(p["xy"]) == 2 for p in kept)
 
 

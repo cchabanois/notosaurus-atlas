@@ -624,7 +624,11 @@ def outer_rings(simple: list, detail: float) -> list:
     together, a border shared one line: their outer edges' own points), its parts too small to
     see left out as a region's are. The map draws the country so when it draws its regions: its
     outline (Natural Earth's 1:50m country, simplified alone) would be another, coarser line."""
-    union = shapely.union_all(simple)
+    return _outer_rings(shapely.union_all(simple), detail)
+
+
+def _outer_rings(union, detail: float) -> list:
+    """outer_rings' of the regions' union, made already."""
     polygons = sorted((g for g in parts(union) if g.geom_type == "Polygon"), key=lambda g: -g.area)
     kept = [g for g in polygons if g.area >= (3 * detail) ** 2] or polygons[:1]
     rings = one_side([ring for g in kept for ring in on_grid(g)])
@@ -687,10 +691,12 @@ def fine_regions(admin1: dict, nations: dict | None = None) -> dict[str, dict]:
     ]
     tree = shapely.STRtree([g for _, g in lands])
 
-    def kept(shapes: list, detail: float, fine_detail: float) -> list:
-        """The rings of those `regions` draws (its own simplification's), the fine ones."""
+    def kept(shapes: list, detail: float, fine_detail: float, fines: list | None = None) -> list:
+        """The rings of those `regions` draws (its own simplification's), the fine ones (`fines`,
+        when made already)."""
         rings = []
-        for g, fine in zip(simplified_together(shapes, detail), simplified_together(shapes, fine_detail), strict=True):
+        fines = simplified_together(shapes, fine_detail) if fines is None else fines
+        for g, fine in zip(simplified_together(shapes, detail), fines, strict=True):
             if area_of(g, simplify=detail):
                 rings.append((area_of(fine, simplify=fine_detail) or area_of(g, simplify=detail))["r"])
         return rings
@@ -702,7 +708,8 @@ def fine_regions(admin1: dict, nations: dict | None = None) -> dict[str, dict]:
         # country's size: Russia's at its extent over FINE_DETAIL, 0.15°, coarser than its own
         # outline, ran beside Poland's and Lithuania's fine ones around Kaliningrad)
         detail, fine_detail = tolerance(largest), FINE_TOLERANCE
-        units = kept(shapes, detail, fine_detail)
+        fines = simplified_together(shapes, fine_detail)
+        units = kept(shapes, detail, fine_detail, fines)
         members: dict = defaultdict(list)
         for f, g in zip(features, shapes, strict=True):
             if (f["properties"].get("region") or "").strip():
@@ -712,8 +719,9 @@ def fine_regions(admin1: dict, nations: dict | None = None) -> dict[str, dict]:
         if country_parts:
             groups += kept([country_parts["lands"][n] for n in sorted(country_parts["lands"])], detail, fine_detail)
         if units:
-            others = [lands[i][1] for i in tree.query(shapely.union_all(shapes)) if lands[i][0] != code]
-            outline_, holes = outer_rings_and_holes(simplified_together(shapes, fine_detail), fine_detail, others)
+            near = tree.query(shapely.box(*shapely.total_bounds(shapes)))
+            others = [lands[i][1] for i in near if lands[i][0] != code]
+            outline_, holes = outer_rings_and_holes(fines, fine_detail, others)
             out[code] = {"u": units, "g": groups, "o": outline_} | ({"h": holes} if holes else {})
     return out
 
@@ -734,8 +742,11 @@ def outer_rings_and_holes(simple: list, detail: float, others: list = ()) -> tup
         if p.geom_type == "Polygon"
         for g in parts(shapely.set_precision(shapely.make_valid(p), 1 / SCALE))
     ]
-    land = shapely.union_all(list(others)) if others else None
     waters = [shapely.Polygon(hole) for g in snapped if g.geom_type == "Polygon" for hole in g.interiors]
+    # (the others' land made only when a water may lie on it: most countries' outlines have no hole)
+    # (and of those only that touch one: Lesotho, not all of South Africa's neighbours)
+    touching = [o for o in others if any(o.intersects(w) for w in waters)]
+    land = shapely.union_all(touching) if touching else None
     waters = [w.difference(land) if land is not None and w.intersects(land) else w for w in waters]
     holes = [
         list(g.exterior.coords)[:-1]
@@ -743,7 +754,7 @@ def outer_rings_and_holes(simple: list, detail: float, others: list = ()) -> tup
         for g in parts(shapely.set_precision(shapely.make_valid(w), 1 / SCALE))
         if g.geom_type == "Polygon" and g.area >= least
     ]
-    return outer_rings(simple, detail), [ints(r) for r in one_side(holes) if len(r) >= 3]
+    return _outer_rings(union, detail), [ints(r) for r in one_side(holes) if len(r) >= 3]
 
 
 # A country's far parts (its overseas departments, its archipelagos across the sea): places

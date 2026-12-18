@@ -19,13 +19,13 @@ def _land():
     import shapely.affinity
 
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
+    import atlas_seaways
 
     folder, _ = _atlas_folder()
     countries = read_data(folder / "atlas.cbor")["countries"]
     world = land([r for c in countries.values() for r in c["r"]])
     # (a land's holes water: its lakes, a sea a closed passage leads into, the Black Sea)
-    parts = [g for g in getattr(world, "geoms", [world]) if g.area >= atlas.SEA_ISLAND]
+    parts = [g for g in getattr(world, "geoms", [world]) if g.area >= atlas_seaways.SEA_ISLAND]
     whole = shapely.union_all(parts)
     return shapely.union_all([shapely.affinity.translate(whole, dx) for dx in (-360, 0, 360)])
 

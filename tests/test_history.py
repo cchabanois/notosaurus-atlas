@@ -2,6 +2,7 @@
 map given the borders of then; the past's states, their names and refusals, empires and colonies
 (atlas_typst: how a map is drawn here)."""
 
+import functools
 import io
 import itertools
 import json
@@ -13,7 +14,7 @@ import cbor2
 import pytest
 from atlas_typst import PAST, ROOT, VERSION, Refused, arced, atlas_folder, internals, land, read_data, to_png
 from atlas_typst import compile_svg as _compile
-from map_helpers import _apart, _labels
+from map_helpers import _apart, _atlas_value, _labels
 from PIL import Image
 
 sys.path.insert(0, str(ROOT / "tools"))
@@ -24,11 +25,6 @@ import atlas_past
 def compile_svg(body: str) -> str:
     """The map of notosaurus-atlas-history."""
     return _compile(body, past=True)
-
-
-def _atlas_value(tmp_path, expression: str):
-    """What the atlas's map function computes, read back (a Typst value, as JSON)."""
-    return internals(f"#metadata({expression}) <found>", past=True)
 
 
 def test_a_past_years_states_with_their_borders_then():
@@ -100,7 +96,7 @@ def test_the_years_of_history_lessons(year, states):
         (1880, "Sénégal", "France"),
     ],
 )
-def test_a_land_a_state_ruled_far_from_its_own_is_its(tmp_path, year, land, ruler):
+def test_a_land_a_state_ruled_far_from_its_own_is_its(year, land, ruler):
     """Algeria was France's departments, Angola Portugal's province: OpenHistoricalMap draws
     them as part of France or Portugal, and « Algérie » was no state of 1960. A state's land
     far from its own, on another of today's countries, is a land it ruled named as that
@@ -112,10 +108,10 @@ def test_a_land_a_state_ruled_far_from_its_own_is_its(tmp_path, year, land, rule
         f"{{ let all = year-borders({year}, past-borders); let at(n) = find-country(n, all: all, year: {year}); "
         f'all.at(at("{land}")).at("o", default: none) == at("{ruler}") }}'
     )
-    assert _atlas_value(tmp_path, expression)
+    assert _past_value(expression)
 
 
-def test_a_country_of_its_own_is_nobodys_colony(tmp_path):
+def test_a_country_of_its_own_is_nobodys_colony():
     """OpenHistoricalMap says Kenya's republic (1985) a colony of the British Empire: a state
     that says it was a country, not a colony, ruled by none; Jamaica's colony (1914) still
     the United Kingdom's."""
@@ -123,12 +119,12 @@ def test_a_country_of_its_own_is_nobodys_colony(tmp_path):
         "{ let all = year-borders(1985, past-borders); "
         'all.at(find-country("Kenya", all: all, year: 1985)).at("o", default: none) }'
     )
-    assert _atlas_value(tmp_path, expression) is None
+    assert _past_value(expression) is None
     expression = (
         "{ let all = year-borders(1914, past-borders); "
         'all.at(find-country("Jamaïque", all: all, year: 1914)).at("o", default: none) }'
     )
-    assert _atlas_value(tmp_path, expression) is not None
+    assert _past_value(expression) is not None
 
 
 @pytest.mark.parametrize(
@@ -148,17 +144,17 @@ def test_a_country_of_its_own_is_nobodys_colony(tmp_path):
         (1976, "Angola", None),  # (11 November 1975)
     ],
 )
-def test_decolonisation_drawn_year_by_year(tmp_path, year, land, ruler):
+def test_decolonisation_drawn_year_by_year(year, land, ruler):
     """Decolonisation, its waves a layer each since 1945 (a year drawn by its layer's day, a few
     years at most: 1955 was 1960's, after the Congo's independence, and 1965 still had French
     Algeria): each land free, or still ruled, as it was then."""
     owner = f'all.at(find-country("{land}", all: all, year: {year})).at("o", default: none)'
     expected = "none" if ruler is None else f'find-country("{ruler}", all: all, year: {year})'
     expression = f"{{ let all = year-borders({year}, past-borders); {owner} == {expected} }}"
-    assert _atlas_value(tmp_path, expression)
+    assert _past_value(expression)
 
 
-def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled(tmp_path):
+def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled():
     """A colonial empire's map (1914) as a group `empire: "France"`: the ruler and its colonies
     and protectorates (OHM's colony_of, Wikidata's « part of », a colony's name: « German
     East Africa »), never a colony listed by hand."""
@@ -167,7 +163,7 @@ def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled(tmp_path):
         f"read-groups({groups}, all: year-borders(1914, past-borders), year: 1914)"
         ".at(0).map(g => g.countries.map(c => year-borders(1914, past-borders).at(c).n))"
     )
-    french, german = ({name for names in group for name in names} for group in _atlas_value(tmp_path, expression))
+    french, german = ({name for names in group for name in names} for group in _past_value(expression))
     assert {"France", "French West Africa", "Algeria", "French protectorate in Morocco"} <= french
     assert {"German Empire", "Kamerun", "Togoland", "German East Africa"} <= german and "Kamerun" not in french
 
@@ -251,8 +247,15 @@ def test_the_past_states_names_kept_as_listed():
     assert all(kept["articles"].get(article) for _, article in atlas_past.ITEMS.values())
 
 
+def _past_value(expression: str):
+    """What the atlas's map function computes with the history's internals, read back."""
+    return _atlas_value(expression, past=True)
+
+
+@functools.cache
 def _past_states(year: int) -> dict:
-    """A year's states as the atlas ships them (borders/<year>.cbor in its archive)."""
+    """A year's states as the atlas ships them (borders/<year>.cbor in its archive), read once a
+    process: never changed by a test."""
     return read_data(atlas_folder(PAST) / "borders" / f"{year}.cbor")["countries"]
 
 
@@ -380,7 +383,7 @@ def test_an_empire_holds_its_dominions():
 
 @pytest.mark.parametrize("year", [1914, 1925, 1942, 1946, 1950, 1960])
 @pytest.mark.parametrize("land", ["Canada", "Union sud-africaine", "Australie", "Nouvelle-Zélande"])
-def test_a_dominion_leaves_its_empire(tmp_path, year, land):
+def test_a_dominion_leaves_its_empire(year, land):
     """The British Empire of 1960 drew Canada and the Union of South Africa as British:
     OpenHistoricalMap gives them a colony_of until 1982 and 1961. A dominion is its empire's
     until the year it left it (1948), never after, whatever OpenHistoricalMap says; on a map
@@ -389,13 +392,13 @@ def test_a_dominion_leaves_its_empire(tmp_path, year, land):
     owner = f'all.at(find-country("{land}", all: all, year: {year})).at("o", default: none)'
     ruler = f'find-country("Royaume-Uni", all: all, year: {year})'
     expression = f"{{ let all = year-borders({year}, past-borders); {owner} == {ruler} }}"
-    assert _atlas_value(tmp_path, expression) == british
+    assert _past_value(expression) == british
     group = (
         f"{{ let all = year-borders({year}, past-borders); "
         f'read-groups(((legend: "E", empire: "Royaume-Uni"),), all: all, year: {year}).at(0).at(0).countries'
         f'.contains(find-country("{land}", all: all, year: {year})) }}'
     )
-    assert _atlas_value(tmp_path, group) == british
+    assert _past_value(group) == british
 
 
 @pytest.mark.parametrize(
@@ -417,18 +420,23 @@ def test_a_past_state_by_the_name_lessons_give_it(name, year):
     assert compile_svg(body).startswith("<svg")
 
 
-def test_wide_maps_of_the_past_read_coarse_outlines():
+def test_every_layer_of_the_past_has_its_files():
+    """history.cbor's years are atlas_past's layers: the tests by year below run on each."""
+    years = [year for year, _, _ in read_data(atlas_folder(PAST) / "history.cbor")["years"]]
+    assert sorted(years) == sorted(atlas_past.LAYERS)
+
+
+@pytest.mark.parametrize("year", sorted(atlas_past.LAYERS))
+def test_wide_maps_of_the_past_read_coarse_outlines(year):
     """Each past year's coarse outlines in a file of their own (read only by a wide map), fewer
     points than its fine ones."""
-    folder = atlas_folder(PAST)
-    for year, _, _ in read_data(folder / "history.cbor")["years"]:
-        fine = read_data(folder / "borders" / f"{year}.cbor")["countries"]
-        coarse = read_data(folder / "borders" / f"{year}-coarse.cbor")
-        count = lambda rings: sum(len(r) for r in rings)  # noqa: E731
-        assert sum(count(r) for r in coarse.values()) * 2 < sum(count(fine[c]["r"]) for c in coarse), year
+    fine = _past_states(year)
+    coarse = read_data(atlas_folder(PAST) / "borders" / f"{year}-coarse.cbor")
+    count = lambda rings: sum(len(r) for r in rings)  # noqa: E731
+    assert sum(count(r) for r in coarse.values()) * 2 < sum(count(fine[c]["r"]) for c in coarse), year
 
 
-def test_the_history_map_is_the_present_one_given_the_past(tmp_path):
+def test_the_history_map_is_the_present_one_given_the_past():
     """notosaurus-atlas-history's map: notosaurus-atlas's, the same drawing for today; a past
     year drawn with the borders of then (the history's files, read by its own functions); the
     present's functions given too."""
@@ -437,7 +445,7 @@ def test_the_history_map_is_the_present_one_given_the_past(tmp_path):
     body = '#map(countries: ("France", "Allemagne"), cities: ("Paris",), rivers: ("Rhin",))'
     assert compile_svg(body) == present(body)
     assert compile_svg('#map(year: 1914, countries: ("Allemagne",))') != compile_svg('#map(countries: ("Allemagne",))')
-    assert _atlas_value(tmp_path, 'fold("Łódź")') == "lodz"
+    assert _past_value('fold("Łódź")') == "lodz"
 
 
 def test_the_two_packages_at_one_version():
@@ -535,21 +543,19 @@ def _length(points: list) -> float:
     return sum(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 for (x0, y0), (x1, y1) in itertools.pairwise(points))
 
 
-def test_a_past_states_coast_is_todays_not_its_waters():
+@pytest.mark.parametrize("year", sorted(atlas_past.LAYERS))
+def test_a_past_states_coast_is_todays_not_its_waters(year):
     """OpenHistoricalMap's states reach into the sea (their waters); they were cut to the land
     and a margin of 0.1° around it (to find what each holds), never to the land itself:
     Corsica's and Sardinia's coasts, 11 km out each, joined across the Strait of Bonifacio
     (11 km) on every past map. Each state now cut to today's land: the two islands apart."""
     import shapely
 
-    folder = atlas_folder(PAST)
     strait = shapely.box(7.5, 38.5, 10.5, 43.5)
-    for layer in sorted(folder.glob("borders/[0-9][0-9][0-9][0-9].cbor")):
-        states = read_data(layer)["countries"]
-        lands = [land(s["r"]) for s in states.values()]
-        corsica = next(g for g in lands if g.contains(shapely.Point(9.15, 42.2)))
-        sardinia = next(g for g in lands if g.contains(shapely.Point(9.0, 40.0)))
-        assert corsica.intersection(strait).distance(sardinia.intersection(strait)) > 0.05, layer.name
+    lands = [land(s["r"]) for s in _past_states(year).values()]
+    corsica = next(g for g in lands if g.contains(shapely.Point(9.15, 42.2)))
+    sardinia = next(g for g in lands if g.contains(shapely.Point(9.0, 40.0)))
+    assert corsica.intersection(strait).distance(sardinia.intersection(strait)) > 0.05, year
 
 
 def test_two_past_states_share_their_border_on_the_same_points():
@@ -589,41 +595,52 @@ def _land_of(states: dict):
     )
 
 
-def test_a_past_states_exclave_is_kept_not_left_to_none():
+@functools.cache
+def _todays_land():
+    """Today's land without its lakes, in degrees (the exclaves' test's, made once a process)."""
+    today = read_data(atlas_folder() / "atlas.cbor")
+    return _land_of(today["countries"]).difference(_land_of(dict(enumerate(today["lakes"]))))
+
+
+def test_schwarzburg_rudolstadt_keeps_frankenhausen():
     """A part of a state smaller than SMALLEST was left out as a small island is, though it lay
     on land, its border with the states around it: Schwarzburg-Rudolstadt's Frankenhausen in
-    1815 drawn as no one's land, its state without it; Liechtenstein, a part of the land OHM
-    leaves to none, too (that land, across the whole world, its European parts moved by 360°
-    as a place framed across the 180th meridian is). A small part sharing a border is kept, the
-    land no one holds where it is: no land within a year's states is left out of them (but its
-    lakes; a strip between two states' borders OHM draws apart, thin, is another matter)."""
+    1815 drawn as no one's land, its state without it."""
     import shapely
 
-    states = read_data(atlas_folder(PAST) / "borders" / "1815.cbor")["countries"]
-    (rudolstadt,) = [s for s in states.values() if "principauté de Schwarzbourg-Rudolstadt" in s["n"]]
+    (rudolstadt,) = [s for s in _past_states(1815).values() if "principauté de Schwarzbourg-Rudolstadt" in s["n"]]
     assert _land_of({"r": rudolstadt}).contains(shapely.Point(11.10, 51.36))  # (Frankenhausen)
-    today = read_data(atlas_folder() / "atlas.cbor")
-    land = _land_of(today["countries"]).difference(_land_of(dict(enumerate(today["lakes"]))))
-    layers = sorted(atlas_folder(PAST).glob("borders/[0-9][0-9][0-9][0-9].cbor"))
-    assert len(layers) >= 20  # (every year's: a glob of another file name finds none, the test then empty)
-    for layer in layers:
-        then = _land_of(read_data(layer)["countries"])
-        holes = [
-            shapely.Polygon(hole)
-            for g in getattr(then, "geoms", [then])
-            if g.geom_type == "Polygon"
-            for hole in g.interiors
-        ]
-        # (an exclave's hole: as large as a small state, compact, not a strip (4πA/P², a disc's
-        # 1: an estuary between two banks some 0.1), on land)
-        left = [
-            h
-            for h in holes
-            if 0.002 <= h.area < 0.02
-            and 4 * math.pi * h.area / h.length**2 >= 0.2
-            and h.intersection(land).area >= 0.9 * h.area
-        ]
-        assert not left, (layer.name, [tuple(round(c, 2) for c in h.representative_point().coords[0]) for h in left])
+
+
+@pytest.mark.parametrize("year", sorted(atlas_past.LAYERS))
+def test_a_past_states_exclave_is_kept_not_left_to_none(year):
+    """A part of a state smaller than SMALLEST was left out as a small island is, though it lay
+    on land, its border with the states around it (Frankenhausen, above); Liechtenstein, a part
+    of the land OHM leaves to none, too (that land, across the whole world, its European parts
+    moved by 360° as a place framed across the 180th meridian is). A small part sharing a border
+    is kept, the land no one holds where it is: no land within a year's states is left out of
+    them (but its lakes; a strip between two states' borders OHM draws apart, thin, is another
+    matter)."""
+    import shapely
+
+    land = _todays_land()
+    then = _land_of(_past_states(year))
+    holes = [
+        shapely.Polygon(hole)
+        for g in getattr(then, "geoms", [then])
+        if g.geom_type == "Polygon"
+        for hole in g.interiors
+    ]
+    # (an exclave's hole: as large as a small state, compact, not a strip (4πA/P², a disc's
+    # 1: an estuary between two banks some 0.1), on land)
+    left = [
+        h
+        for h in holes
+        if 0.002 <= h.area < 0.02
+        and 4 * math.pi * h.area / h.length**2 >= 0.2
+        and h.intersection(land).area >= 0.9 * h.area
+    ]
+    assert not left, (year, [tuple(round(c, 2) for c in h.representative_point().coords[0]) for h in left])
 
 
 def test_a_tiny_part_of_a_state_inside_its_neighbour_is_kept():
@@ -682,7 +699,7 @@ def test_the_history_gives_the_present_each_layer_as_it_was():
     tables = sorted(p.name for p in folder.glob("borders/rings-*.cbor"))
     assert tables and len(tables) < len(list(folder.glob("borders/[0-9][0-9][0-9][0-9].cbor")))
     for year in (1815, 1914, 1985):
-        layer, coarse = _atlas_value(None, f"((past-borders.layer)({year}), (past-borders.coarse)({year}))")
+        layer, coarse = _past_value(f"((past-borders.layer)({year}), (past-borders.coarse)({year}))")
         stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())
         assert list(layer) == ["year", "countries", "arcs"] and layer["year"] == year
         table = cbor2.loads((folder / "borders" / f"{stored['rings']}.cbor").read_bytes())
@@ -701,7 +718,7 @@ def test_the_present_reads_a_layers_rings_back_from_their_arcs():
     the part of its outline its fills make) read back by delta, as before."""
     folder = atlas_folder(PAST)
     for year in (1815, 1914, 1972):
-        drawn = _atlas_value(None, f"year-borders({year}, past-borders)")
+        drawn = _past_value(f"year-borders({year}, past-borders)")
         assert drawn == read_data(folder / "borders" / f"{year}.cbor")["countries"], year
         stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())["countries"]
         lines = {code: s["l"] for code, s in stored.items() if "l" in s}

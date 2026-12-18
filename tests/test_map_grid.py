@@ -6,19 +6,13 @@ import re
 
 import pytest
 from atlas_typst import Refused, compile_svg, internals
-from map_helpers import _apart, _labels
+from map_helpers import _apart, _labels, _size
 
 
 def _lines(svg: str) -> tuple[int, int]:
     """The grid's lines: its parallels (across the page) and meridians (down it), thin and grey."""
     drawn = re.findall(r'stroke="#828282"[^>]*d="M 0 0([hv]) ', svg)
     return drawn.count("h"), drawn.count("v")
-
-
-def _size(svg: str) -> tuple[float, float]:
-    found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
-    assert found, svg[:200]
-    return float(found.group(1)), float(found.group(2))
 
 
 def test_a_grid_drawn_at_a_step_chosen_for_the_map_or_given():
