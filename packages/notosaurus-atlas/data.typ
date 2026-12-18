@@ -97,7 +97,7 @@
 #let atlas = {
   let data = cbor("atlas.cbor")
   data.countries = unpacked-states(data.countries)
-  // (the lakes, a thousand, read back only those a map's frame meets: lib.typ's drawing)
+  // (the lakes, a thousand, read back only those a map's frame meets: draw.typ's)
   data
 }
 

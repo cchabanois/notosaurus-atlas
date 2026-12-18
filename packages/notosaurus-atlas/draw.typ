@@ -6,14 +6,14 @@
 #import "read.typ": *
 #import "labels.typ": *
 
-// The parallels a map can draw (parallels: true): the equator, the tropics and the polar
-// circles, their latitude (the tropics' and circles' as the Earth's tilt puts them, 23.44°) and
-// their names in the page's languages
 // The least a lake or a land around measures on the page, across, to be drawn: smaller, unseen
 // (a 100 km² lake on a map of the United States 8 cm wide: 0.4 pt), its outline only weight in
 // the figure (a map of the United States, 222 lakes, most of them Canada's, 146 KB)
 #let UNSEEN = 1pt
 
+// The parallels a map can draw (parallels: true): the equator, the tropics and the polar
+// circles, their latitude (the tropics' and circles' as the Earth's tilt puts them, 23.44°) and
+// their names in the page's languages
 #let PARALLELS = (
   (at: 0, names: (fr: "Équateur", en: "Equator", de: "Äquator", es: "Ecuador", it: "Equatore", pt: "Equador")),
   (at: 23.44, names: (fr: "Tropique du Cancer", en: "Tropic of Cancer", de: "Wendekreis des Krebses",
@@ -100,8 +100,8 @@
   let atlas = atlas-of()
   let all = (m.states)()
   for w in seas {
-    let cut = meridian-sides(w.item.r)
-    for points in w.item.r { ring(points, rgb("#b5d2ec"), none, cut: cut) }
+    let sides = meridian-sides(w.item.r)
+    for points in w.item.r { ring(points, rgb("#b5d2ec"), none, sides: sides) }
   }
   // A past year: today's land under its states, grey, unoutlined (a land its sources leave
   // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
@@ -109,8 +109,8 @@
     let today = if coarse { unpacked-outlines(cbor("coarse.cbor")) } else { (:) }
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
       let rings = today.at(code, default: c.r)
-      let cut = meridian-sides(rings)
-      for points in rings { ring(points, luma(228), none, b: c.b, cut: cut, least: UNSEEN) }
+      let sides = meridian-sides(rings)
+      for points in rings { ring(points, luma(228), none, b: c.b, sides: sides, least: UNSEEN) }
     }
   }
   // The countries around grey, those shown white, each group's in its colour, their borders seen:
@@ -120,19 +120,19 @@
   let filled = ()
   for code in others {
     let rings = drawn-of(code)
-    let cut = meridian-sides(rings)
-    for points in rings { filled.push((points, luma(228), 0.4pt + luma(160), all.at(code).b, cut, UNSEEN)) }
+    let sides = meridian-sides(rings)
+    for points in rings { filled.push((points, luma(228), 0.4pt + luma(160), all.at(code).b, sides, UNSEEN)) }
   }
   for code in shown {
     let rings = drawn-of(code)
-    let cut = meridian-sides(rings)
-    for points in rings { filled.push((points, white, none, all.at(code).b, cut, 0pt)) }
+    let sides = meridian-sides(rings)
+    for points in rings { filled.push((points, white, none, all.at(code).b, sides, 0pt)) }
   }
   for (i, g) in sets.enumerate() {
     for code in g.countries {
       let rings = drawn-of(code)
-      let cut = meridian-sides(rings)
-      for points in rings { filled.push((points, tint(i), none, all.at(code).b, cut, 0pt)) }
+      let sides = meridian-sides(rings)
+      for points in rings { filled.push((points, tint(i), none, all.at(code).b, sides, 0pt)) }
     }
   }
   // (a regioned country's waters its regions surround, as water over its outline, the largest
@@ -140,15 +140,15 @@
   for code in (others + shown + sets.map(g => g.countries).join(default: ())).dedup() {
     for points in holes(code) { filled.push((points, water, none, all.at(code).b, none, 0pt)) }
   }
-  for (points, fill, stroke, b, cut, least) in largest-first(filled) {
-    ring(points, fill, stroke, b: b, cut: cut, least: least)
+  for (points, fill, stroke, b, sides, least) in largest-first(filled) {
+    ring(points, fill, stroke, b: b, sides: sides, least: least)
   }
   // (the groups' borders drawn last, seen over the smaller lands' around them, as before)
   for g in sets {
     for code in g.countries {
       let rings = drawn-of(code)
-      let cut = meridian-sides(rings)
-      for points in rings { ring(points, none, 0.4pt + luma(110), b: all.at(code).b, cut: cut) }
+      let sides = meridian-sides(rings)
+      for points in rings { ring(points, none, 0.4pt + luma(110), b: all.at(code).b, sides: sides) }
     }
   }
   // (an approximate border dashed over them all)
@@ -175,11 +175,11 @@
           let found = in-group.find(a => a.at.index == i)
           if found == none { none } else { tint(found.group) }
         }
-        let cut = meridian-sides(r.r)
-        for points in r.r { filled.push((points, fill, r.b, cut)) }
+        let sides = meridian-sides(r.r)
+        for points in r.r { filled.push((points, fill, r.b, sides)) }
       }
     }
-    for (points, fill, b, cut) in largest-first(filled) { ring(points, fill, 0.4pt + luma(150), b: b, cut: cut) }
+    for (points, fill, b, sides) in largest-first(filled) { ring(points, fill, 0.4pt + luma(150), b: b, sides: sides) }
   }
 }
 
@@ -246,7 +246,7 @@
 // rivers crossing it, thin and pale (those asked drawn over them, as on the map); the coasts are
 // the countries' own outlines
 #let draw-context(m) = {
-  let (zoomed, near-frame, ring, runs, thinned, regions-of, fine, ..) = m
+  let (zoomed, near-frame, ring, runs, regions-of, fine, ..) = m
   for code in zoomed.homes {
     for r in regions-of(code).units.filter(r => near-frame(r.b)) {
       for points in r.r { ring(points, none, 0.4pt + luma(170), b: r.b) }
@@ -255,12 +255,7 @@
   let fine-rivers = if fine { fine-places-file("rivers.cbor") } else { () }
   for river in places-file("rivers.cbor").filter(r => near-frame(r.b)) {
     let lines = if fine and "l" in fine-rivers.at(river.index) { fine-rivers.at(river.index).l.map(unring) } else { river.l }
-    for run in lines.map(runs).join(default: ()) {
-      let kept = thinned(run)
-      if kept.len() >= 2 {
-        polyline(kept, (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round"))
-      }
-    }
+    (m.stroked)(lines.map(runs).join(default: ()), (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round"))
   }
 }
 
@@ -282,8 +277,8 @@
   }
   for code in shown {
     let rings = drawn-of(code)
-    let cut = meridian-sides(rings)
-    for points in rings { ring(points, none, 0.7pt + black, b: all.at(code).b, cut: cut) }
+    let sides = meridian-sides(rings)
+    for points in rings { ring(points, none, 0.7pt + black, b: all.at(code).b, sides: sides) }
     if approximate(code) { dashed(code, white, 0.7pt, black) }
   }
   // Centred on a pole: its polar circle, dashed
@@ -341,12 +336,11 @@
 
 // The reliefs, the lakes and the rivers
 #let draw-waters(m) = {
-  let (lands, lines, seas, past, year, tints, water, ring, near-frame, plane, runs, spans, moved, thinned,
-    fine, ..) = m
+  let (lands, lines, seas, past, year, tints, water, ring, near-frame, fine, ..) = m
   let atlas = atlas-of()
   for l in lands {
-    let cut = meridian-sides(l.item.r)
-    for points in l.item.r { ring(points, tints.at(l.item.c), none, cut: cut) }
+    let sides = meridian-sides(l.item.r)
+    for points in l.item.r { ring(points, tints.at(l.item.c), none, sides: sides) }
   }
   // (a lake a river drawn ends at, its course cut there: drawn as that river's water, its
   // outline the river's blue, a reservoir as thin as the river read as its course, not a gap)
@@ -368,20 +362,15 @@
     }
   }
   for w in seas.filter(w => w.item.lake) {
-    let cut = meridian-sides(w.item.r)
-    for points in w.item.r { ring(points, rgb("#b5d2ec"), 0.3pt + luma(160), cut: cut) }
+    let sides = meridian-sides(w.item.r)
+    for points in w.item.r { ring(points, rgb("#b5d2ec"), 0.3pt + luma(160), sides: sides) }
   }
   for l in lines {
     // (a past map: its course through the reservoirs not filled yet too)
     let courses = l.item.l + if past { l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ()) } else { () }
-    let all-runs = (m.line-runs)(courses)
-    for run in all-runs {
-      let kept = thinned(run)
-      if kept.len() >= 2 {
-        // (a river that runs only in the rains, Australia's Cooper Creek: dashed)
-        polyline(kept, (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round", dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }))
-      }
-    }
+    // (a river that runs only in the rains, Australia's Cooper Creek: dashed)
+    (m.stroked)((m.line-runs)(courses), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round",
+      dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }))
   }
 }
 
@@ -485,7 +474,7 @@
   // (on a plane, a way across the meridian opposite its middle (Magellan's across the Pacific on
   // Equal Earth's world) cut there, each piece on its own side: seam-pieces; none centred on a
   // pole, every way whole)
-  let pieces(way) = if not plane or pole != none or way.len() < 2 { (way,) } else { seam-pieces(way, m.middle-x, full) }
+  let pieces(way) = if m.family != "curved" or way.len() < 2 { (way,) } else { seam-pieces(way, m.middle-x, full) }
   for (i, t) in trips.enumerate() {
     let colour = ink(i)
     let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })
@@ -553,7 +542,7 @@
 #let draw-marks(m) = {
   let (bubbles, rings-at, peaks-at, marks, drawable, glyphs, ticks, placed, ..) = m
   // Each zoom inset's area: a rectangle
-  for (x, y, w, h) in m.at("zoom-frames", default: ()) {
+  for (x, y, w, h) in m.zoom-frames {
     place(dx: x, dy: y, rect(width: w, height: h, stroke: zoom-ink))
   }
   // Proportional circles, the largest under

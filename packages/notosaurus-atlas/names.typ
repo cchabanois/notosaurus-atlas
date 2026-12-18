@@ -73,10 +73,6 @@
 // Wikidata item's (Q90)
 #let is-code(name) = name.match(regex("^([A-Z]{2,3}|[A-Z]{2}-[A-Z0-9]{1,3}|Q[0-9]+)$")) != none
 
-// The name a map writes for a place asked as `written`, in `lang` (one of the page's
-// languages; none: as written): a name the place has in another of them, or a code, written
-// in `lang`; a name in `lang` already, or one in none of them (a former name: Königsberg,
-// Bombay; a variant), as written; the country after a comma left off ("Brest, FR": Brest)
 // A place's name in a language: that language's, else English's, else the first of French,
 // German, Spanish, Italian and Portuguese that has one, else its source's own (the fallback a
 // map writes when the atlas lacks the place's name in the page's language)
@@ -90,6 +86,10 @@
   item.n.first()
 }
 
+// The name a map writes for a place asked as `written`, in `lang` (one of the page's
+// languages; none: as written): a name the place has in another of them, or a code, written
+// in `lang`; a name in `lang` already, or one in none of them (a former name: Königsberg,
+// Bombay; a variant), as written; the country after a comma left off ("Brest, FR": Brest)
 #let label-of(written, item, lang) = {
   if lang == none or type(written) != str { return written }
   let bare = qualified(written).at(0)

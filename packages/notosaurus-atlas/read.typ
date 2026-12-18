@@ -149,9 +149,9 @@
 }
 
 // An item of a list asked: a dictionary holding every key of `required` and one of `any-of` at
-// least, else refused with its form; its keys none but `allowed`, a lenient map leaving out the
-// others, said (known-keys): (item, left)
-#let item-read(item, form, allowed, holds, lenient, required: (), any-of: ()) = {
+// least, else refused with its `form`; its keys none but `allowed`, a lenient map leaving out the
+// others, said with what it `holds` (known-keys): (item, left)
+#let item-read(item, allowed, lenient, form: none, holds: none, required: (), any-of: ()) = {
   if type(item) != dictionary or required.any(k => k not in item) or (any-of.len() > 0 and any-of.all(k => k not in item)) {
     panic(form)
   }
@@ -187,9 +187,8 @@
   let out = ()
   let left = ()  // (what a lenient map leaves out)
   for g in groups {
-    let (g, l) = item-read(g, group-form,
-      ("legend", "countries", "regions", "empire", "colour"), "a group holds a legend, countries, regions and a color", lenient,
-      required: ("legend",))
+    let (g, l) = item-read(g, ("legend", "countries", "regions", "empire", "colour"), lenient, required: ("legend",),
+      form: group-form, holds: "a group holds a legend, countries, regions and a color")
     left += l
     let before = left.len()
     let g = g + (name: g.legend)
@@ -369,8 +368,8 @@
   let left = ()
   let trips = ()
   for r in routes {
-    let (r, l) = item-read(r, route-form,
-      ("legend", "places", "by", "colour"), "a route holds a legend, places, by and a color", lenient, required: ("legend", "places"))
+    let (r, l) = item-read(r, ("legend", "places", "by", "colour"), lenient, required: ("legend", "places"),
+      form: route-form, holds: "a route holds a legend, places, by and a color")
     left += l
     let r = r + (name: r.legend)
     let (colour, l) = colour-or-left(r.at("colour", default: none), "the route \"" + r.legend + "\"", lenient)
@@ -421,8 +420,8 @@
   let left = ()
   let arrows = ()
   for f in flows {
-    let (f, l) = item-read(f, flow-form,
-      ("from", "to", "legend", "value", "label", "colour"), "a flow holds from, to, legend, value, label and a color", lenient, required: ("from", "to"))
+    let (f, l) = item-read(f, ("from", "to", "legend", "value", "label", "colour"), lenient, required: ("from", "to"),
+      form: flow-form, holds: "a flow holds from, to, legend, value, label and a color")
     left += l
     let value = f.at("value", default: none)
     if value != none and type(value) not in (int, float) {
@@ -487,11 +486,12 @@
   line: (paint: rgb("#1d4ed8"), thickness: 1.4pt, join: "round"),
 )
 
+// GeoJSON's geometries
+#let geojson-kinds = ("Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon")
+
 // A shape of one's own (a range, a site, a zone of the lesson), as GeoJSON gives it (the
 // document reads its file: json("range.geojson")): a FeatureCollection, a Feature or a
 // geometry, its parts of the kinds `kinds` asked ("Polygon"…): (kind, coordinates) each
-#let geojson-kinds = ("Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon")
-
 #let geojson-parts(g, what, kinds) = {
   let form = (what + ": a shape is GeoJSON, json(\"….geojson\"): a FeatureCollection, a Feature or a geometry ("
     + kinds.join(", ") + "), longitudes then latitudes in degrees")
@@ -643,7 +643,7 @@
   let regions = regions.filter(n => n not in as-country)
   let (sets, l) = read-groups(groups, all: all, year: if past { year }, history: history, lenient: lenient)
   left += l
-  // Shades (a choropleth: values by country or region, map's checked them, their classes'
+  // Shades (a choropleth: values by country or region, read-shades checked them, their classes'
   // bounds): each class drawn as a group of its own, after the groups, in its shade (light to
   // dark; greys in black and white), never one of the groups' colours
   let groups-n = sets.len()
@@ -735,12 +735,10 @@
 #let read-circles(circles) = {
   let circle-form = "circles is (values: (\"Tokyo\": 37.4, \"Delhi\": 32.9), unit: \"million people\"): each city's value, or population(\"Tokyo\", \"Delhi\"), and its unit as the legend writes it"
   if circles == none { return ((:), none) }
-  {
-    if type(circles) != dictionary or "values" not in circles or "unit" not in circles { panic(circle-form) }
-    let _ = known-keys(circles, ("values", "unit"), "circles holds values and a unit", false)
-    if type(circles.values) != dictionary { panic(circle-form + "; values not " + repr(circles.values)) }
-    (circles.values, circles.unit)
-  }
+  if type(circles) != dictionary or "values" not in circles or "unit" not in circles { panic(circle-form) }
+  let _ = known-keys(circles, ("values", "unit"), "circles holds values and a unit", false)
+  if type(circles.values) != dictionary { panic(circle-form + "; values not " + repr(circles.values)) }
+  (circles.values, circles.unit)
 }
 
 // Shades (a choropleth): each country's or region's value, their unit as the legend writes
@@ -756,93 +754,91 @@
     + str(most) + " (4 by default" + if print == "bw" { "; 6 at most in black and white: grays further apart are not told apart" } else { "" }
     + "), or breaks: (50, 100, 200), the classes' bounds; center: a value the classes diverge from (an average, 0); or a GeoJSON's features, shape: json(\"….geojson\"), their values by their name or value: \"density\", the property holding them")
   if shades == none { return none }
-  {
-    if type(shades) != dictionary or "unit" not in shades or ("values" not in shades and "value" not in shades) { panic(shade-form) }
-    let _ = known-keys(shades, ("values", "unit", "classes", "breaks", "centre", "shape", "key", "value"),
-      "shades holds values, a unit, classes or breaks, a center, and a shape, its key and its value", false)
-    let vals = shades.at("values", default: none)
-    // (a shape of one's own: its features shaded, each its parts; its value by its name in
-    // `values`, the property `key`'s ("name" by default), or its own, the property `value` names)
-    let shapes = none
-    let key = none
-    // (its features a lenient map left out, read-shown listing them: a name, or a value, lacking)
-    let skipped = ()
-    if "shape" in shades {
-      let what = "the shades' shape"
-      if "value" in shades and "values" in shades { panic(what + ": values (each feature's, by its name) or value (the property holding them), not both") }
-      if type(vals) == str { panic(what + ": values are each feature's, by its name, (\"Lot\": 25); the property holding them is value: " + repr(vals)) }
-      key = shades.at("key", default: if "value" in shades { none } else { "name" })
-      if key != none and type(key) != str { panic(what + ": key is the name of the property naming its features, not " + repr(key)) }
-      // (a feature with no polygon draws nothing: left out before its name is asked)
-      let features = if key == none {
-        geojson-features(shades.shape, what, ("Polygon", "MultiPolygon")).enumerate().map(((i, f)) => (value: str(i + 1)) + f)
-          .filter(f => f.parts.len() > 0)
-      } else {
-        let (found, l) = geojson-by(shades.shape, what, ("Polygon", "MultiPolygon"), key, lenient: lenient)
-        skipped += l
-        found
-      }
-      if features.len() == 0 and skipped.len() == 0 { geojson-none(shades.shape, what, ("Polygon", "MultiPolygon")) }
-      if "value" in shades {
-        // (a feature without that property, or none a number, left out: no value, no shade;
-        // lenient, said. A number written as text, "12.5", as a file made from a table gives it, taken)
-        let property = shades.value
-        if type(property) != str { panic(what + ": value is the name of the property holding each feature's value, not " + repr(property)) }
-        let number(v) = if type(v) in (int, float) { v } else if type(v) == str and v.trim().match(regex("^-?[0-9]+(\.[0-9]+)?$")) != none {
-          float(v.trim())
-        } else { none }
-        let valued = features.filter(f => number(f.properties.at(property, default: none)) != none)
-        skipped += features.filter(f => number(f.properties.at(property, default: none)) == none).map(f => left-out("feature", f.value,
-          what + ": its feature " + repr(f.value) + " has no number as its property " + repr(property) + ", " + repr(f.properties.at(property, default: none))))
-        features = valued
-        if features.len() == 0 { panic(what + ": no feature has a number as its property " + repr(property)) }
-        vals = features.map(f => (f.value, number(f.properties.at(property)))).to-dict()
-      }
-      // (each feature's parts by its name: a name in values no feature has said, or left out, as the map reads them)
-      shapes = features.map(f => (f.value, f.parts)).to-dict()
-    } else if "key" in shades or "value" in shades {
-      panic("shades' key and value name properties of its shape's features: shape: json(\"….geojson\"), value: \"density\"")
-    }
-    if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
-      panic(shade-form + "; values not " + repr(vals))
-    }
-    if type(shades.unit) not in (str, content) { panic(shade-form + "; unit not " + repr(shades.unit)) }
-    let centre = shades.at("centre", default: none)
-    if centre != none and type(centre) not in (int, float) { panic(shade-form + "; center not " + repr(centre)) }
-    let breaks = shades.at("breaks", default: none)
-    if breaks == none {
-      let k = shades.at("classes", default: 4)
-      if type(k) != int or k < 2 or k > most { panic(shade-form + "; classes not " + repr(k)) }
-      // (a bound rounded to two figures: 1234 → 1200, 0.0456 → 0.046)
-      let nice(x) = if x == 0 { 0 } else {
-        let d = calc.floor(calc.log(calc.abs(x)))
-        calc.round(x / calc.pow(10.0, d - 1)) * calc.pow(10.0, d - 1)
-      }
-      // (the bounds of `k` classes of about as many of `sorted` each)
-      let quantiles(sorted, k) = range(1, k).map(j => nice(sorted.at(calc.min(sorted.len() - 1, calc.floor(j * sorted.len() / k)))))
-      let sorted = vals.values().sorted()
-      let n = sorted.len()
-      let under = sorted.filter(v => centre != none and v < centre)
-      breaks = if under.len() == 0 or under.len() == n {
-        quantiles(sorted, k)
-      } else {
-        // (each side its share of the classes, one at least: its bounds among its own places)
-        let k-under = calc.max(1, calc.min(k - 1, int(calc.round(k * under.len() / n))))
-        let over = sorted.slice(under.len())
-        (quantiles(under, k-under).filter(x => x < centre) + (centre,)
-          + quantiles(over, k - k-under).filter(x => x > centre))
-      }
-      // (the lowest class never empty, a bound never twice)
-      breaks = breaks.dedup().filter(x => x > sorted.first())
+  if type(shades) != dictionary or "unit" not in shades or ("values" not in shades and "value" not in shades) { panic(shade-form) }
+  let _ = known-keys(shades, ("values", "unit", "classes", "breaks", "centre", "shape", "key", "value"),
+    "shades holds values, a unit, classes or breaks, a center, and a shape, its key and its value", false)
+  let vals = shades.at("values", default: none)
+  // (a shape of one's own: its features shaded, each its parts; its value by its name in
+  // `values`, the property `key`'s ("name" by default), or its own, the property `value` names)
+  let shapes = none
+  let key = none
+  // (its features a lenient map left out, read-shown listing them: a name, or a value, lacking)
+  let skipped = ()
+  if "shape" in shades {
+    let what = "the shades' shape"
+    if "value" in shades and "values" in shades { panic(what + ": values (each feature's, by its name) or value (the property holding them), not both") }
+    if type(vals) == str { panic(what + ": values are each feature's, by its name, (\"Lot\": 25); the property holding them is value: " + repr(vals)) }
+    key = shades.at("key", default: if "value" in shades { none } else { "name" })
+    if key != none and type(key) != str { panic(what + ": key is the name of the property naming its features, not " + repr(key)) }
+    // (a feature with no polygon draws nothing: left out before its name is asked)
+    let features = if key == none {
+      geojson-features(shades.shape, what, ("Polygon", "MultiPolygon")).enumerate().map(((i, f)) => (value: str(i + 1)) + f)
+        .filter(f => f.parts.len() > 0)
     } else {
-      if "classes" in shades { panic("shades takes classes or breaks, not both") }
-      if (type(breaks) != array or breaks.len() < 1 or breaks.len() > most - 1 or breaks.any(x => type(x) not in (int, float))
-        or range(1, breaks.len()).any(j => breaks.at(j) <= breaks.at(j - 1))) {
-        panic(shade-form + "; breaks (one to " + str(most - 1) + " numbers, rising) not " + repr(breaks))
-      }
+      let (found, l) = geojson-by(shades.shape, what, ("Polygon", "MultiPolygon"), key, lenient: lenient)
+      skipped += l
+      found
     }
-    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes, key: key, skipped: skipped)
+    if features.len() == 0 and skipped.len() == 0 { geojson-none(shades.shape, what, ("Polygon", "MultiPolygon")) }
+    if "value" in shades {
+      // (a feature without that property, or none a number, left out: no value, no shade;
+      // lenient, said. A number written as text, "12.5", as a file made from a table gives it, taken)
+      let property = shades.value
+      if type(property) != str { panic(what + ": value is the name of the property holding each feature's value, not " + repr(property)) }
+      let number(v) = if type(v) in (int, float) { v } else if type(v) == str and v.trim().match(regex("^-?[0-9]+(\.[0-9]+)?$")) != none {
+        float(v.trim())
+      } else { none }
+      let valued = features.filter(f => number(f.properties.at(property, default: none)) != none)
+      skipped += features.filter(f => number(f.properties.at(property, default: none)) == none).map(f => left-out("feature", f.value,
+        what + ": its feature " + repr(f.value) + " has no number as its property " + repr(property) + ", " + repr(f.properties.at(property, default: none))))
+      features = valued
+      if features.len() == 0 { panic(what + ": no feature has a number as its property " + repr(property)) }
+      vals = features.map(f => (f.value, number(f.properties.at(property)))).to-dict()
+    }
+    // (each feature's parts by its name: a name in values no feature has said, or left out, as the map reads them)
+    shapes = features.map(f => (f.value, f.parts)).to-dict()
+  } else if "key" in shades or "value" in shades {
+    panic("shades' key and value name properties of its shape's features: shape: json(\"….geojson\"), value: \"density\"")
   }
+  if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
+    panic(shade-form + "; values not " + repr(vals))
+  }
+  if type(shades.unit) not in (str, content) { panic(shade-form + "; unit not " + repr(shades.unit)) }
+  let centre = shades.at("centre", default: none)
+  if centre != none and type(centre) not in (int, float) { panic(shade-form + "; center not " + repr(centre)) }
+  let breaks = shades.at("breaks", default: none)
+  if breaks == none {
+    let k = shades.at("classes", default: 4)
+    if type(k) != int or k < 2 or k > most { panic(shade-form + "; classes not " + repr(k)) }
+    // (a bound rounded to two figures: 1234 → 1200, 0.0456 → 0.046)
+    let nice(x) = if x == 0 { 0 } else {
+      let d = calc.floor(calc.log(calc.abs(x)))
+      calc.round(x / calc.pow(10.0, d - 1)) * calc.pow(10.0, d - 1)
+    }
+    // (the bounds of `k` classes of about as many of `sorted` each)
+    let quantiles(sorted, k) = range(1, k).map(j => nice(sorted.at(calc.min(sorted.len() - 1, calc.floor(j * sorted.len() / k)))))
+    let sorted = vals.values().sorted()
+    let n = sorted.len()
+    let under = sorted.filter(v => centre != none and v < centre)
+    breaks = if under.len() == 0 or under.len() == n {
+      quantiles(sorted, k)
+    } else {
+      // (each side its share of the classes, one at least: its bounds among its own places)
+      let k-under = calc.max(1, calc.min(k - 1, int(calc.round(k * under.len() / n))))
+      let over = sorted.slice(under.len())
+      (quantiles(under, k-under).filter(x => x < centre) + (centre,)
+        + quantiles(over, k - k-under).filter(x => x > centre))
+    }
+    // (the lowest class never empty, a bound never twice)
+    breaks = breaks.dedup().filter(x => x > sorted.first())
+  } else {
+    if "classes" in shades { panic("shades takes classes or breaks, not both") }
+    if (type(breaks) != array or breaks.len() < 1 or breaks.len() > most - 1 or breaks.any(x => type(x) not in (int, float))
+      or range(1, breaks.len()).any(j => breaks.at(j) <= breaks.at(j - 1))) {
+      panic(shade-form + "; breaks (one to " + str(most - 1) + " numbers, rising) not " + repr(breaks))
+    }
+  }
+  (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes, key: key, skipped: skipped)
 }
 
 // Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
@@ -874,9 +870,8 @@
   let zones = by-key
   let zone-sets = ()
   for z in zones {
-    let (z, l) = item-read(z, zone-form,
-      ("legend", "countries", "regions", "places", "around", "shape", "colour"), "a zone holds a legend, countries, regions, places, around, a shape and a color", lenient,
-      required: ("legend",))
+    let (z, l) = item-read(z, ("legend", "countries", "regions", "places", "around", "shape", "colour"), lenient, required: ("legend",),
+      form: zone-form, holds: "a zone holds a legend, countries, regions, places, around, a shape and a color")
     left += l
     let z = z + (name: z.legend)
     let listed(key) = listed-in(z, key, zone-form)
@@ -1017,8 +1012,8 @@
     if drawn == 0 and l.len() == 0 { geojson-none(p.shape, what, ("Point", "MultiPoint")) }
   }
   for p in points-asked {
-    if type(p) != dictionary or "at" not in p { panic(point-form) }
-    let (p, l) = known-keys(p, ("at", "name", "icon", "legend"), "a point holds at, a name, an icon and a legend", lenient)
+    let (p, l) = item-read(p, ("at", "name", "icon", "legend"), lenient, required: ("at",), form: point-form,
+      holds: "a point holds at, a name, an icon and a legend")
     left += l
     let icon = p.at("icon", default: none)
     let legend = p.at("legend", default: none)
@@ -1070,8 +1065,8 @@
   let left = ()
   let traced = ()
   for l in asked-lines {
-    let (l, unknown) = item-read(l, line-form,
-      ("name", "through", "shape", "style"), "a line holds a name, through or a shape, and a style", lenient, any-of: ("through", "shape"))
+    let (l, unknown) = item-read(l, ("name", "through", "shape", "style"), lenient, any-of: ("through", "shape"),
+      form: line-form, holds: "a line holds a name, through or a shape, and a style")
     left += unknown
     if "through" in l and "shape" in l { panic("a line goes through its points or has a shape, not both") }
     let style = l.at("style", default: "line")
