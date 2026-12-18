@@ -132,6 +132,26 @@ def test_a_route_left_fewer_than_two_places_and_a_flow_without_an_end_are_left_o
     ]
 
 
+def test_a_group_and_a_zone_left_with_nothing_are_left_out_and_said():
+    """A group whose every country the atlas lacks, a zone the same: left out with their
+    countries and said themselves, as a route left fewer than two places or a flow without an end
+    is; the rest drawn."""
+    body = (
+        '#map(groups: ((legend: "A", countries: ("Atlantide",)), (legend: "B", countries: ("France",))), '
+        'zones: ((legend: "Z", countries: ("Lémurie",)),), lenient: true)'
+    )
+    assert compile_svg(body) == compile_svg('#map(groups: ((legend: "B", countries: ("France",)),))')
+    ((country, group, other, zone),) = _left_out(body)
+    assert [(x["kind"], x["name"]) for x in (country, group, other, zone)] == [
+        ("country", "Atlantide"),
+        ("group", "A"),
+        ("country", "Lémurie"),
+        ("zone", "Z"),
+    ]
+    assert group["said"] == 'the group "A" holds no country nor region the atlas has'
+    assert zone["said"] == 'the zone "Z" covers nothing the atlas has'
+
+
 def test_a_lenient_map_lists_every_thing_left_out():
     """Each thing the atlas lacks said once where it is asked, in the map's order."""
     body = (

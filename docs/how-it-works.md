@@ -106,9 +106,9 @@ that hold the rest, each importing only those before it:
 | `data.typ` | the archive's files read back (`atlas`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
 | `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `thin`, `geo`, `region`, `union`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
 | `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
-| `find.typ` | places by their names: `find-city`, `find-country`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
+| `find.typ` | places by their names: `not-found`, `find-city`, `find-country`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
-| `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by-and-left`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-circles`, `read-shades`, `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines-and-left`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
+| `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-circles`, `read-shades`, `read-options`, `named-items`, `items`, `item-read` (each reader returning what it found and what a lenient map left out), `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
 | `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `pick-projection`, `plane-of`, `fit-polar`, `fit-conic`, `fit-earth`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
 | `labels.typ` | the names: the marks' sizes, `haloed`, `zoom-areas`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
 | `draw.typ` | the shapes: `hatched` (black-and-white patterns), `map-styles`, `draw-land` … `draw-marks` |
@@ -143,12 +143,12 @@ that hold the rest, each importing only those before it:
      country to add, the right parameter (`what-is`).
    - A GeoJSON of one's own (`shape:` of a zone, a line, points, the shades) is read as the
      document gives it (`json(…)`): its features, each its properties and its parts
-     (`geojson-features`), grouped by a property when `key` asks (`geojson-by-and-left`: a zone or a
+     (`geojson-features`), grouped by a property when `key` asks (`geojson-by`: a zone or a
      shade each value); longitudes and latitudes in WGS 84, a projection's meters or another
      `crs` refused, said (`geojson-crs`).
    - In `one-map`: `read-shown` (the shades' classes, their shapes of one's own too),
      `read-zones`, `area-colours`, `read-towns` (cities, circles' cities, points, a shape's
-     Points), `read-lines-and-left`, `find-places` (regions, rivers, reliefs, waters).
+     Points), `read-lines`, `find-places` (regions, rivers, reliefs, waters).
 5. **Routes and flows** (`read-moving`: `read-routes`, `read-flows`; their colours
    `route-colours`). A sea route is the shortest way over the sea ways' graph (A\*) from port
    to port through the places asked; a canal only when it is named. A land route goes

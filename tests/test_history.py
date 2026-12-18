@@ -165,7 +165,7 @@ def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled(tmp_path):
     groups = '((legend: "E", empire: "France"), (legend: "A", empire: "Allemagne"))'
     expression = (
         f"read-groups({groups}, all: year-borders(1914, past-borders), year: 1914)"
-        ".map(g => g.countries.map(c => year-borders(1914, past-borders).at(c).n))"
+        ".at(0).map(g => g.countries.map(c => year-borders(1914, past-borders).at(c).n))"
     )
     french, german = ({name for names in group for name in names} for group in _atlas_value(tmp_path, expression))
     assert {"France", "French West Africa", "Algeria", "French protectorate in Morocco"} <= french
@@ -392,7 +392,7 @@ def test_a_dominion_leaves_its_empire(tmp_path, year, land):
     assert _atlas_value(tmp_path, expression) == british
     group = (
         f"{{ let all = year-borders({year}, past-borders); "
-        f'read-groups(((legend: "E", empire: "Royaume-Uni"),), all: all, year: {year}).at(0).countries'
+        f'read-groups(((legend: "E", empire: "Royaume-Uni"),), all: all, year: {year}).at(0).at(0).countries'
         f'.contains(find-country("{land}", all: all, year: {year})) }}'
     )
     assert _atlas_value(tmp_path, group) == british

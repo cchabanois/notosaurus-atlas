@@ -52,6 +52,14 @@
   (item, left)
 }
 
+// A name the atlas lacks, refused: "no <what> called "<name>" in the atlas" (`where`: for which
+// countries), then what what-is says the name is when it knows it (a river asked as a city),
+// else `otherwise()` (said only then: its nearest names sought only when needed)
+#let not-found(name, what, otherwise, where: "", history: none) = {
+  let said = what-is(name, what, history: history)
+  refusal("no " + what + " called \"" + name + "\" in the atlas" + where + if said != none { ": " + said } else { otherwise() })
+}
+
 // The cities of a name, the likeliest first: in the country said after a comma; among those
 // of the countries shown first, else a place of history lessons (h: Cordoue, Spain's, not
 // Argentina's), else the most populated of that name
@@ -86,9 +94,7 @@
     }
   }
   if i == none {
-    let said = what-is(name, "city", history: history)
-    if said != none { return refusal("no city called \"" + name + "\" in the atlas: " + said) }
-    return refusal("no city called \"" + name + "\" in the atlas (Natural Earth's populated places, the places of history lessons): leave it out")
+    return not-found(name, "city", () => " (Natural Earth's populated places, the places of history lessons): leave it out", history: history)
   }
   atlas.cities.at(i)
 }
@@ -99,12 +105,12 @@
   let key = fold(name)
   let found = items.filter(i => key in i.k)
   if found.len() == 0 {
-    let said = what-is(name, what, history: history)
-    if said != none { return refusal("no " + what + " called \"" + name + "\" in the atlas: " + said) }
-    let close = nearest-names(items, key)
-    if close.len() == 0 { return refusal("no " + what + " called \"" + name + "\" in the atlas: leave it out") }
-    return refusal("no " + what + " called \"" + name + "\" in the atlas; it has " + close.map(n => "\"" + n + "\"").join(", ")
-      + ": one of them when it is that place written otherwise, else leave it out")
+    return not-found(name, what, () => {
+      let close = nearest-names(items, key)
+      if close.len() == 0 { ": leave it out" } else {
+        "; it has " + close.map(n => "\"" + n + "\"").join(", ") + ": one of them when it is that place written otherwise, else leave it out"
+      }
+    }, history: history)
   }
   let theirs = if near == none { () } else { found.filter(i => touches(i.b, near)) }
   // (the largest; of places at a point, a peak's, the highest: Guadeloupe's Soufrière, not
@@ -147,13 +153,12 @@
     return refusal("no state called \"" + name + "\" in " + str(year) + " in the atlas" + hint)
   }
   if code == none {
-    let said = what-is(name, "country", history: history)
-    if said != none { return refusal("no country called \"" + name + "\" in the atlas: " + said) }
-    let close = nearest-names(all.values(), fold(name))
-    if close.len() > 0 {
-      return refusal("no country called \"" + name + "\" in the atlas; it has " + close.map(n => "\"" + n + "\"").join(", ") + ": one of them when it is that place written otherwise, else its usual name or its three-letter code (\"ESP\")")
-    }
-    return refusal("no country called \"" + name + "\" in the atlas: its usual name, or its three-letter code (\"ESP\")")
+    return not-found(name, "country", () => {
+      let close = nearest-names(all.values(), fold(name))
+      if close.len() == 0 { ": its usual name, or its three-letter code (\"ESP\")" } else {
+        "; it has " + close.map(n => "\"" + n + "\"").join(", ") + ": one of them when it is that place written otherwise, else its usual name or its three-letter code (\"ESP\")"
+      }
+    }, history: history)
   }
   code
 }
@@ -181,9 +186,7 @@
   let found = region-of(name, shown)
   if found != none { return found }
   if shown.len() == 0 { return refusal("a region (\"" + name + "\") is shown with its country: put it in countries") }
-  let said = what-is(name, "region", history: history)
-  if said != none { return refusal("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": " + said) }
-  refusal("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": leave it out")
+  not-found(name, "region", () => ": leave it out", where: " for " + shown.join(", "), history: history)
 }
 
 // A place a route or a flow passes, by any of its names: a city (those of the countries
@@ -191,7 +194,7 @@
 // continent, an island, a peninsula, a coast); none when the atlas has none. With a country
 // after a comma, a city, cape or part of the world in it, else that country (the place the
 // atlas lacks there: refused, its country offered instead, never guessed; place-found says it,
-// find-place stops on it). A city's `others`:
+// place-lookup refuses it). A city's `others`:
 // the other cities of its name
 #let city-place(i, name, ways, others) = {
   let c = atlas.cities.at(i)
