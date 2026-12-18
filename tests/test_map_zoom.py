@@ -9,7 +9,7 @@ import re
 
 import pytest
 from atlas_typst import Refused, compile_svg
-from map_helpers import _apart, _labels, _letters, _marks, _placed
+from map_helpers import _apart, _labels, _letters, _marks, _placed, _point
 
 ITALY = (
     '#set text(lang: "fr")\n#map(countries: ("Italie",), reliefs: ("Vésuve", "Etna"),'
@@ -260,3 +260,17 @@ def test_places_too_close_even_at_the_most_an_inset_enlarges_are_one_agglomerati
 def test_a_zoom_asked_wrong_said(asked, said):
     with pytest.raises(Refused, match=said):
         compile_svg(f'#map(countries: "France", cities: ("Paris", "Lyon"), {asked})')
+
+
+def test_a_zoom_inset_on_a_curved_plane_keeps_the_places_proportions():
+    """A zoom inset on a conic's plane (Europe's, Albers) draws its places as an equirectangular
+    map does, its longitudes shortened at their own latitude: Versailles from Paris across as
+    many times its distance up as the atlas's points give it (some 2.4). Its shortening taken
+    from the plane's, 1, the inset was stretched east-west half again (3.7)."""
+    svg = compile_svg('#map(countries: "Europe", cities: ("Paris", "Versailles", "Saint-Denis"))')
+    dots = [tuple(map(float, t.split())) for t in re.findall(r'<path fill="#d62f2f"[^>]*translate\(([^)]*)\)', svg)]
+    # (the inset's two marks, after the map's: Paris with Saint-Denis, one agglomeration, and Versailles)
+    (ax, ay), (bx, by) = dots[-2:]
+    (px, py), (vx, vy) = _point("Paris"), _point("Versailles")
+    expected = abs(px - vx) * math.cos(math.radians((py + vy) / 2)) / abs(py - vy)
+    assert abs(ax - bx) / abs(ay - by) == pytest.approx(expected, rel=0.05)

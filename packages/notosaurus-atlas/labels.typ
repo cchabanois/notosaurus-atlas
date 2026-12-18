@@ -159,7 +159,10 @@
   // `pair`, its two nearest by their reach
   let fitted(g) = {
     let q = g.map(i => marks.at(i))
-    let k = m.k
+    // (on a conic's, Lambert's or Equal Earth's plane, whose `k` is 1, the shortening at the
+    // group's own latitude, as an equirectangular map's: an inset of Paris on Europe's conic was
+    // stretched east–west half again, Versailles far west of Paris)
+    let k = if m.plane { calc.cos(q.map(p => p.xy.at(1)).sum() / q.len() / m.s * 1deg) } else { m.k }
     let flat = q.map(p => (p.xy.at(0) * k, p.xy.at(1)))
     let (x0, x1) = (calc.min(..flat.map(p => p.at(0))), calc.max(..flat.map(p => p.at(0))))
     let (y0, y1) = (calc.min(..flat.map(p => p.at(1))), calc.max(..flat.map(p => p.at(1))))
