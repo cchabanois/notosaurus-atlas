@@ -109,7 +109,7 @@ that hold the rest, each importing only those before it:
 | `find.typ` | places by their names: `find-city`, `find-country`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
 | `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by-and-left`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-circles`, `read-shades`, `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines-and-left`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
-| `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
+| `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `pick-projection`, `plane-of`, `fit-polar`, `fit-conic`, `fit-earth`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
 | `labels.typ` | the names: the marks' sizes, `haloed`, `zoom-areas`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
 | `draw.typ` | the shapes: `hatched` (black-and-white patterns), `map-styles`, `draw-land` … `draw-marks` |
 | `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-grid`, `add-scale`, `add-legend` |
@@ -177,19 +177,23 @@ that hold the rest, each importing only those before it:
    its part beyond drawn at the other edge (`wrapped`), the oval's edge drawn, white beyond
    (`draw-world-edge`). Many points are projected in one loop (`flats`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
-   page `map-page`, the countries' outlines `map-outlines`). `map-projection` says which
-   (`projection`) and how the others draw with it (`plane`): equirectangular, a point's
+   page `map-page`, the countries' outlines `map-outlines`). `pick-projection` says which
+   (`projection`, pure: what is shown's boxes and what is asked, no data read) and its family,
+   what the others draw by (`family`: `equirectangular`, `polar`, `curved`; `plane` when not
+   equirectangular); `plane-of` its formulas, `fit-polar`, `fit-conic` and `fit-earth` its frame;
+   what one projection asks of the rest is a field, not its name tested (`world-edge`,
+   `stretched`, `antipode`): equirectangular, a point's
    longitude shortened by `k`, the world drawn a turn east or west too where routes cross it
    (`spans`); a projection of its own (`plane`), each point put on its plane by `flat`, a long
-   side cut every degree first (`curved`: a parallel, a border along one, drawn as the curve it
+   side cut every degree first (`densified`: a parallel, a border along one, drawn as the curve it
    is there), the outlines cut to the frame on that plane, never copied round the world. What
    is the pole's own (its distance, its circles, `sign`) asks `pole`. The spans the rule weighs
    are what is shown's, across the 180th meridian the short way round (`spread`); what reaches a
-   pole (`POLAR`, Antarctica) is on no plane by itself: on `projection: auto`, centred on that
+   pole (`POLAR`, Antarctica) is on no plane by itself (a frame's latitudes stop at `LAT-MOST`): on `projection: auto`, centred on that
    pole (`map-projection` sets `pole`, `one-map` takes it back); a small frame asked on a plane
    (`SMALL-PLANE`) keeps frame-extent's room. Equal Earth's `frame` is its page's, its edges
    back on the atlas (`unflat`). A route across the meridian opposite a plane's middle
-   (`middle-x`) is cut there, each piece on its side (`draw-routes`); the grid's meridians stop
+   (`middle-x`) is cut there, each piece on its side (`seam-pieces`, pure); the grid's meridians stop
    at 80° but every 30° or so, a pole sought on the middle meridian; the scale bar is true along
    the middle parallel (Equal Earth's stretch there).
 8. **The shapes, from the back to the front**: the sea; the land around in grey; the

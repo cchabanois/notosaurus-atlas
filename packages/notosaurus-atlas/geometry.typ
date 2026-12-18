@@ -297,6 +297,40 @@
   if length == 0 { (1, 0, 0) } else { (dx / 1pt / length, dy / 1pt / length, length) }
 }
 
+// The latitudes a map's frame reaches at most, north or south (a projection's spans, the
+// locator's frame): not POLAR, from which what is shown reaches a pole
+#let LAT-MOST = 85
+
+// A way on a plane cut at the meridian opposite its middle (`c`, the plane's middle meridian in
+// atlas units; `full`, the world's width): each piece on its own side, the next from the other
+// edge (Magellan's across the Pacific on Equal Earth's world: it ran off the page, the rest of the
+// voyage with it)
+#let seam-pieces(way, c, full) = {
+  let half = full / 2
+  let near(x) = c + x - c - full * calc.floor((x - c + half) / full)
+  let out = ()
+  let piece = ()
+  for (i, (x, y)) in way.enumerate() {
+    let b = (near(x), y)
+    if i > 0 {
+      let a = piece.last()
+      if calc.abs(b.at(0) - a.at(0)) > half {
+        // (its crossing: on the edge it leaves, then on the other)
+        let (edge, other) = if b.at(0) > a.at(0) { (c - half, c + half) } else { (c + half, c - half) }
+        let bx = b.at(0) + (if b.at(0) > a.at(0) { -full } else { full })
+        let f = (edge - a.at(0)) / (bx - a.at(0))
+        let at = a.at(1) + (b.at(1) - a.at(1)) * f
+        piece.push((edge, at))
+        out.push(piece)
+        piece = ((other, at),)
+      }
+    }
+    piece.push(b)
+  }
+  out.push(piece)
+  out.filter(p => p.len() >= 2)
+}
+
 // An arrowhead: its tip at `tip`, pointing along (ux, uy)
 #let head(tip, ux, uy, size, colour) = {
   let (x, y) = tip

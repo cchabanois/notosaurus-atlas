@@ -186,10 +186,10 @@
 // The shades' shapes of one's own: each feature in its class's shade, outlined thin (a
 // choropleth of one's own areas: cantons, catchments), each polygon its holes left empty
 #let draw-shaded-shapes(m) = {
-  let (sets, groups-n, shape-page, curved, tint, ..) = m
+  let (sets, groups-n, shape-page, densified, tint, ..) = m
   for i in range(groups-n, sets.len()) {
     for polygon in sets.at(i).at("shapes", default: ()) {
-      let rings = polygon.map(r => shape-page(curved(r)))
+      let rings = polygon.map(r => shape-page(densified(r)))
       place(curve(fill: tint(i), fill-rule: "even-odd", stroke: 0.4pt + luma(110),
         ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
     }
@@ -199,7 +199,7 @@
 // Zones: tinted, their outline dashed (the borders between their parts left out: one
 // area); one spanning cities rounded around them
 #let draw-zones(m) = {
-  let (zone-sets, zone-areas, zone-towns, drawn-of, regions-of, ring, shape-page, page, curved, zone-ink, zone-tint, ..) = m
+  let (zone-sets, zone-areas, zone-towns, drawn-of, regions-of, ring, shape-page, page, densified, zone-ink, zone-tint, ..) = m
   for (i, (z, (zas, zts))) in zone-sets.zip(zone-areas.zip(zone-towns)).enumerate() {
     let colour = zone-ink(i)
     let line = (paint: colour, thickness: 1.3pt, dash: "dashed", join: "round")
@@ -231,10 +231,10 @@
       let outline = rounded-hull(zts.map(c => page((c.x, c.y))), 9pt)
       place(polygon(fill: zone-tint(i), stroke: line, ..outline))
     }
-    if z.around.len() >= 3 { place(polygon(fill: zone-tint(i), stroke: line, ..shape-page(curved(z.around)))) }
+    if z.around.len() >= 3 { place(polygon(fill: zone-tint(i), stroke: line, ..shape-page(densified(z.around)))) }
     // (its shape: each polygon with its holes, one path, the holes left out)
     for polygon in z.shape {
-      let rings = polygon.map(r => shape-page(curved(r)))
+      let rings = polygon.map(r => shape-page(densified(r)))
       place(curve(fill: zone-tint(i), fill-rule: "even-odd", stroke: line,
         ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
     }
@@ -288,7 +288,8 @@
   }
   // Centred on a pole: its polar circle, dashed
   if pole != none {
-    let circle-points = thinned(range(181).map(i => (i * 2 * s - 180 * s, sign * 66.56 * s)).map(flat))
+    let circle = PARALLELS.find(p => p.at > 60).at
+    let circle-points = thinned(range(181).map(i => (i * 2 * s - 180 * s, sign * circle * s)).map(flat))
     polyline(circle-points, (paint: rgb("#1f5a8f"), thickness: 0.6pt, dash: "dashed"))
   }
 }
@@ -296,8 +297,8 @@
 // On Equal Earth, the world's edge: the 180th meridian round it, a thin line, what lies beyond
 // it white (the page's corners never a sea)
 #let draw-world-edge(m) = {
-  let (projection, flat, px, py, bw, bh, s, ..) = m
-  if projection != "equal-earth" { return }
+  let (world-edge, flat, px, py, bw, bh, s, ..) = m
+  if not world-edge { return }
   let around = (range(-90, 91, step: 2).map(y => (180 * s, y * s)) + range(-90, 91, step: 2).rev().map(y => (-180 * s, y * s)))
     .map(q => { let (u, v) = flat(q); (px(u), py(v)) })
   let path(points) = (curve.move(points.first()), ..points.slice(1).map(curve.line), curve.close())
@@ -373,9 +374,7 @@
   for l in lines {
     // (a past map: its course through the reservoirs not filled yet too)
     let courses = l.item.l + if past { l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ()) } else { () }
-    let all-runs = if plane { courses.map(p => runs((m.flats)(p))).join(default: ()) } else {
-      spans.map(d => courses.map(p => runs(moved(p, d)))).join().join(default: ())
-    }
+    let all-runs = (m.line-runs)(courses)
     for run in all-runs {
       let kept = thinned(run)
       if kept.len() >= 2 {
@@ -396,7 +395,7 @@
   if grid == none { return }
   let stroke = 0.4pt + luma(130)
   // (on a conic: each line as drawn, an arc, a line to the apex)
-  if grid.at("curved", default: false) {
+  if grid.at("arcs", default: false) {
     for p in grid.lats.filter(p => not (parallels and p.at == 0)) + grid.lons {
       polyline(p.line, stroke)
     }
@@ -420,7 +419,7 @@
 // nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
 // named below the pole, else above, left, right), none where all would
 #let draw-parallels(m) = {
-  let (placed, marks, bw, bh, s, lang, pole, sign, cy, h, unit, px, py, projection, flat, frame, ..) = m
+  let (placed, marks, bw, bh, s, lang, pole, sign, cy, h, unit, px, py, family, flat, frame, ..) = m
   // (and a polar grid's labels)
   let taken = (placed + m.grid-labels).map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
     ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
@@ -432,7 +431,7 @@
     let m = measure(name)
     let line-style = (paint: luma(80), thickness: if par.at == 0 { 0.8pt } else { 0.6pt }, dash: (3pt, 2pt))
     // (on a conic: its arc across the frame's longitudes, named where it meets an edge)
-    if projection in ("albers", "equal-earth", "lambert") {
+    if family == "curved" {
       if y < frame.at(1) or y > frame.at(3) { continue }
       let arc = range(calc.floor(frame.at(0) / s) - 1, calc.ceil(frame.at(2) / s) + 2).map(x => {
         let (u, v) = flat((x * s, y)); (px(u), py(v))
@@ -482,41 +481,17 @@
 // Routes: each its way in its colour (a land route dashed), an arrowhead at its end and
 // one halfway, seen a turn east or west too
 #let draw-routes(m) = {
-  let (trips, ink, plane, pole, full, curved, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
+  let (trips, ink, plane, pole, full, densified, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
   // (on a plane, a way across the meridian opposite its middle (Magellan's across the Pacific on
-  // Equal Earth's world) cut there, each piece on its own side, the next from the other edge: it
-  // ran off the page, the rest of the voyage with it; none centred on a pole, every way whole)
-  let pieces(way) = if not plane or pole != none or way.len() < 2 { (way,) } else {
-    let (c, half) = (m.middle-x, full / 2)
-    let near(x) = c + x - c - full * calc.floor((x - c + half) / full)
-    let out = ()
-    let piece = ()
-    for (i, (x, y)) in way.enumerate() {
-      let b = (near(x), y)
-      if i > 0 {
-        let a = piece.last()
-        if calc.abs(b.at(0) - a.at(0)) > half {
-          // (its crossing: on the edge it leaves, then on the other)
-          let (edge, other) = if b.at(0) > a.at(0) { (c - half, c + half) } else { (c + half, c - half) }
-          let bx = b.at(0) + (if b.at(0) > a.at(0) { -full } else { full })
-          let f = (edge - a.at(0)) / (bx - a.at(0))
-          let at = a.at(1) + (b.at(1) - a.at(1)) * f
-          piece.push((edge, at))
-          out.push(piece)
-          piece = ((other, at),)
-        }
-      }
-      piece.push(b)
-    }
-    out.push(piece)
-    out.filter(p => p.len() >= 2)
-  }
+  // Equal Earth's world) cut there, each piece on its own side: seam-pieces; none centred on a
+  // pole, every way whole)
+  let pieces(way) = if not plane or pole != none or way.len() < 2 { (way,) } else { seam-pieces(way, m.middle-x, full) }
   for (i, t) in trips.enumerate() {
     let colour = ink(i)
     let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })
     for d in if plane { (0,) } else { range(-2, 3).map(j => j * full) } {
       // (centred on a pole, the way as drawn: the clip of the page cuts it)
-      let parts = if plane { pieces(t.way).map(p => (m.flats)(curved(p, closed: false))) } else { (moved(t.way, d),) }
+      let parts = if plane { pieces(t.way).map(p => (m.flats)(densified(p, closed: false))) } else { (moved(t.way, d),) }
       // (its middle's arrowhead on its longest piece, its end's on its last)
       let longest = range(parts.len()).sorted(key: j => -parts.at(j).len()).first()
       for (j, way) in parts.enumerate() {
