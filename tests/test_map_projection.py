@@ -354,3 +354,60 @@ def test_equal_earth_s_scale_bar_true_at_its_middle():
     half = float(re.findall(r'<path fill="#000000"[^>]*d="M 0 0v 3h ([\d.]+)v', svg)[0])
     km = min((f * 10**n for n in range(1, 5) for f in (1, 2, 5)), key=lambda k: abs(math.log(2 * half / k / per_km)))
     assert abs(2 * half / km / per_km - 1) < 0.1
+
+
+def _picked(*boxes: tuple[float, float, float, float], asked: str = "auto", moving: bool = False, zoomed: bool = False):
+    """pick-projection on boxes (degrees: west, south, east, north), framed as frame-extent would
+    frame them, a tenth around: (projection, family, pole). Pure: no atlas data read."""
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    asked = "auto" if asked == "auto" else f'"{asked}"'
+    typst_boxes = "(" + "".join(f"({a} * s, {b} * s, {c} * s, {d} * s)," for a, b, c, d in boxes) + ")"
+    return tuple(
+        internals(
+            "#let s = atlas-scale\n"
+            f"#let k = calc.cos(({y0} + {y1}) / 2 * 1deg)\n"
+            f"#let p = pick-projection({typst_boxes}, none, {asked}, {str(moving).lower()},"
+            f" {'(0, 0, 1, 1)' if zoomed else 'none'}, s, k, ({x0} + {x1}) / 2 * s * k, ({y0} + {y1}) / 2 * s,"
+            f" ({x1} - {x0}) * s * k * 1.2, ({y1} - {y0}) * s * 1.2)\n"
+            "#metadata((p.projection, p.family, p.pole)) <found>"
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ("boxes", "options", "expected"),
+    [
+        # (a country: equirectangular)
+        (((-5, 42, 8, 51),), {}, ("equirectangular", "equirectangular", None)),
+        # (a large frame of the middle latitudes: Albers)
+        (((-125, 25, -67, 49),), {}, ("albers", "curved", None)),
+        # (a continent off them: Lambert)
+        (((-18, -35, 52, 37),), {}, ("lambert", "curved", None)),
+        # (the world: Equal Earth)
+        (((-170, -50, 170, 75),), {}, ("equal-earth", "curved", None)),
+        # (what reaches a pole: centred on it)
+        (((-180, -90, 180, -60),), {}, ("azimuthal", "polar", "south")),
+        # (with routes or flows, never centred on a pole by itself)
+        (((-180, -90, 180, -60),), {"moving": True}, ("equirectangular", "equirectangular", None)),
+        # (a zoom inset's own frame: never on a plane)
+        (((-125, 25, -67, 49),), {"zoomed": True}, ("equirectangular", "equirectangular", None)),
+        # (asked: Lambert on a country)
+        (((-5, 42, 8, 51),), {"asked": "lambert"}, ("lambert", "curved", None)),
+    ],
+)
+def test_projection_picked_from_what_is_shown(boxes, options, expected):
+    """pick-projection, pure: each projection's own frame, what is asked, a pole, a zoom inset."""
+    assert _picked(*boxes, **options) == expected
+
+
+def test_a_way_cut_at_the_seam_each_piece_on_its_side():
+    """seam-pieces, pure: a way across the meridian opposite its middle (Greenwich's: 180°) cut
+    there, the first piece ending on the east edge, the next starting on the west one, at the
+    same latitude; a way that doesn't cross it whole."""
+    across, whole = internals(
+        "#metadata((seam-pieces(((170, 10), (190, 20), (200, 30)), 0, 360),"
+        " seam-pieces(((10, 10), (20, 20)), 0, 360))) <found>"
+    )
+    assert across == [[[170, 10], [180, 15]], [[-180, 15], [-170, 20], [-160, 30]]]
+    assert whole == [[[10, 10], [20, 20]]]

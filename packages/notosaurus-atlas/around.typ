@@ -61,7 +61,7 @@
     let k = calc.cos(cy / s * 1deg)
     let w = calc.max((x1 - x0) * 6, 40 * s)
     let h = calc.max((y1 - y0) * 6, w * k * 0.7)
-    let (b, t) = (calc.max(cy - h / 2, -85 * s), calc.min(cy + h / 2, 85 * s))
+    let (b, t) = (calc.max(cy - h / 2, -LAT-MOST * s), calc.min(cy + h / 2, LAT-MOST * s))
     (cx - w / 2, b, cx + w / 2, t, k)
   }
   let unit = width / ((r - l) * k)
@@ -225,7 +225,7 @@
   if grid == none { return drawn }
   let (l, t) = (room.left, room.top)
   // (each label: its edge, its place along it, its line's degrees and step)
-  let marks = if grid.at("curved", default: false) {
+  let marks = if grid.at("arcs", default: false) {
     // (on a conic: each line's label where it crosses the edge, none where it doesn't)
     (grid.lats.map(p => (("left", p.y, p.at, "lat"), ("right", p.y2, p.at, "lat"))).join(default: ())
       + grid.lons.map(p => (("bottom", p.x, p.at, "lon"), ("top", p.x2, p.at, "lon"))).join(default: ())).filter(k => k.at(1) != none)
@@ -298,7 +298,7 @@
   let bar = if scale {
     // (on Equal Earth, its scale along the parallel at the map's middle: a degree of longitude
     // there as long on the plane as on the globe, not as at the equator; Europe's bar 11 % off)
-    let stretch = if m.projection != "equal-earth" { 1 } else {
+    let stretch = if not m.stretched { 1 } else {
       let (cx, cy, flat, unflat, ..) = m
       let (x, y) = unflat((cx, cy))
       let ((u0, _), (u1, _)) = (flat((x - s / 2, y)), flat((x + s / 2, y)))

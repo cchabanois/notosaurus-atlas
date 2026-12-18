@@ -675,7 +675,7 @@
 // to if any, its size; traced-at: the lines by their points on the page)
 #let place-names(m, labels) = {
   let (wanted, marks, drawable, traced, curves, rings-at, circles-at, peaks-at, moving, bw, bh, unit, cx, cy, w, h, k,
-    spans, shape-page, curved, unflat, full, ..) = m
+    spans, shape-page, densified, unflat, family, full, ..) = m
   // (a peak's ▲ kept clear of the names as a small water's ring, as large)
   let rings-at = rings-at + peaks-at.map(p => p.at)
   let placed = ()
@@ -691,7 +691,7 @@
     strokes += ((x - 1pt, y - 1pt, w + 2pt, 2pt), (x - 1pt, y + h - 1pt, w + 2pt, 2pt),
       (x - 1pt, y - 1pt, 2pt, h + 2pt), (x + w - 1pt, y - 1pt, 2pt, h + 2pt))
   }
-  let traced-at = traced.map(l => shape-page(curved(l.at, closed: false)))
+  let traced-at = traced.map(l => shape-page(densified(l.at, closed: false)))
   for (l, pts) in traced.zip(traced-at) {
     let r = line-styles.at(l.style).thickness / 2 + 1pt
     for (a, b) in pts.windows(2) {
@@ -807,13 +807,13 @@
             // (a country's name on its land: its corners and its sides' middles within it)
             and (want.at("land", default: none) == none or {
               // (on a conic, the plane's point back on the atlas)
-              let back((qx, qy)) = if unflat == none { (((qx / unit) + cx - w / 2) / k, cy + h / 2 - qy / unit) } else {
+              let back((qx, qy)) = if family != "curved" { (((qx / unit) + cx - w / 2) / k, cy + h / 2 - qy / unit) } else {
                 unflat(((qx / unit) + cx - w / 2, cy + h / 2 - qy / unit))
               }
               let probes = ((ax, ay), (ax + lw / 2, ay), (ax + lw, ay), (ax, ay + lh), (ax + lw / 2, ay + lh), (ax + lw, ay + lh))
               // (on a frame across the 180th meridian, the land seen a turn east or west)
               // (on a conic, the land a turn east or west too: Alaska's beside Chukotka)
-              let turns = if unflat == none { spans } else { (0, full, -full) }
+              let turns = if family != "curved" { spans } else { (0, full, -full) }
               probes.map(back).all(((qx, qy)) => turns.any(d => want.land.any(r => on-land(r, (qx - d, qy)))))
             })
         )
