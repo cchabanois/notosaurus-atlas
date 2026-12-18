@@ -22,7 +22,7 @@
 #let colour-names = ("orange", "blue", "green", "pink", "red", "yellow", "sky blue", "brown", "purple", "gray")
 
 // A colour asked by its name (any case): its place in the palette; none when none asked;
-// another refused (colour-lookup), said (colour-of)
+// another refused, said (colour-lookup)
 #let colour-lookup(c, what) = {
   if c == none { return none }
   let name = if type(c) == str { lower(c.trim()).replace("grey", "gray") } else { none }
@@ -32,8 +32,6 @@
   }
   i
 }
-
-#let colour-of(c, what) = sure(colour-lookup(c, what))
 
 // (lenient: a colour refused left out, the atlas choosing one: (colour, left))
 #let colour-or-left(c, what, lenient) = {
@@ -71,7 +69,7 @@
 // (nine classes told apart by both hue and lightness, not lightness alone); diverging, the same
 // pale at the centre, red under it and blue over it (ColorBrewer's RdBu), each darker further
 // from it
-#let along(stops, t) = {
+#let ramp-at(stops, t) = {
   let at = calc.min(1, calc.max(0, t)) * (stops.len() - 1)
   let i = calc.min(calc.floor(at), stops.len() - 2)
   rgb(color.mix((stops.at(i), (1 - (at - i)) * 100%), (stops.at(i + 1), (at - i) * 100%), space: oklab))
@@ -79,39 +77,6 @@
 #let shade-ramp = (rgb("#fff3c4"), rgb("#f9b552"), rgb("#e0582a"), rgb("#a51f22"), rgb("#4a0d12"))
 #let shade-under = (rgb("#f7f7f7"), rgb("#fddbc7"), rgb("#f4a582"), rgb("#d6604d"), rgb("#b2182b"), rgb("#67001f"))
 #let shade-over = (rgb("#f7f7f7"), rgb("#d1e5f0"), rgb("#92c5de"), rgb("#4393c3"), rgb("#2166ac"), rgb("#053061"))
-
-// In black and white (`print: "bw"`, a page printed in grey): each group's or zone's pattern in
-// place of its colour, black on its background: lines at their own angle, a grid, crosses, dots
-#let hatched(i, background: white) = {
-  let s = 5pt
-  let ink = (paint: black, thickness: 0.45pt)
-  let marks = (
-    () => place(line(start: (0pt, s), end: (s, 0pt), stroke: ink)),
-    () => place(line(start: (0pt, s / 2), end: (s, s / 2), stroke: ink)),
-    () => place(line(start: (s / 2, 0pt), end: (s / 2, s), stroke: ink)),
-    () => place(line(start: (0pt, 0pt), end: (s, s), stroke: ink)),
-    () => {
-      place(line(start: (0pt, s / 2), end: (s, s / 2), stroke: ink))
-      place(line(start: (s / 2, 0pt), end: (s / 2, s), stroke: ink))
-    },
-    () => place(dx: s / 2 - 0.7pt, dy: s / 2 - 0.7pt, circle(radius: 0.7pt, fill: black)),
-    () => {
-      place(line(start: (0pt, s), end: (s, 0pt), stroke: ink))
-      place(line(start: (0pt, 0pt), end: (s, s), stroke: ink))
-    },
-    () => place(dx: s / 2 - 1pt, dy: s / 2 - 1pt, rect(width: 2pt, height: 2pt, fill: black)),
-    // (the purple's: lines across and a dot; the gray's: rings, no other pattern's)
-    () => {
-      place(line(start: (0pt, s), end: (s, 0pt), stroke: ink))
-      place(dx: s * 0.75 - 0.6pt, dy: s * 0.75 - 0.6pt, circle(radius: 0.6pt, fill: black))
-    },
-    () => place(dx: s / 2 - 1.2pt, dy: s / 2 - 1.2pt, circle(radius: 1.2pt, stroke: ink)),
-  )
-  tiling(size: (s, s), {
-    if background != none { place(rect(width: s, height: s, fill: background)) }
-    marks.at(i)()
-  })
-}
 
 // Groups as asked, checked: (name: its legend, countries: their codes, names: as written,
 // regions: their names, colour: its place in the palette when asked); a past
@@ -438,13 +403,6 @@
   line: (paint: rgb("#1d4ed8"), thickness: 1.4pt, join: "round"),
 )
 
-// The way from a point of the page to another: (x, y) a unit long, and its length in points
-#let unit-of(a, b) = {
-  let (dx, dy) = (b.at(0) - a.at(0), b.at(1) - a.at(1))
-  let length = calc.sqrt(calc.pow(dx / 1pt, 2) + calc.pow(dy / 1pt, 2))
-  if length == 0 { (1, 0, 0) } else { (dx / 1pt / length, dy / 1pt / length, length) }
-}
-
 // A shape of one's own (a range, a site, a zone of the lesson), as GeoJSON gives it (the
 // document reads its file: json("range.geojson")): a FeatureCollection, a Feature or a
 // geometry, its parts of the kinds `kinds` asked ("Polygon"…): (kind, coordinates) each
@@ -527,17 +485,19 @@
   geo((lat, lon), what)
 }
 
+// Parts' geometries, each kind's Multi… flattened: a polygon each (its rings), a line each, a
+// position each
+#let flat-parts(parts) = parts.map(((kind, c)) => if kind.starts-with("Multi") { c } else { (c,) }).join(default: ())
+
 // Parts' polygons: each its rings, the outer first then its holes, the atlas's points
-#let polygons-of(parts, what) = parts.map(((kind, c)) =>
-  if kind == "Polygon" { (c,) } else { c }).join(default: ()).map(polygon => polygon.map(ring =>
+#let polygons-of(parts, what) = flat-parts(parts).map(polygon => polygon.map(ring =>
     unwrapped(ring.map(q => geojson-point(q, what))))).filter(polygon => polygon.len() > 0 and polygon.first().len() >= 3)
 
 // A shape's polygons
 #let geojson-polygons(g, what) = { geojson-crs(g, what); polygons-of(geojson-parts(g, what, ("Polygon", "MultiPolygon")), what) }
 
 // A shape's lines: each its points
-#let geojson-lines(g, what) = { geojson-crs(g, what); geojson-parts(g, what, ("LineString", "MultiLineString")).map(((kind, c)) =>
-  if kind == "LineString" { (c,) } else { c }).join(default: ()).map(line =>
+#let geojson-lines(g, what) = { geojson-crs(g, what); flat-parts(geojson-parts(g, what, ("LineString", "MultiLineString"))).map(line =>
     unwrapped(line.map(q => geojson-point(q, what)))).filter(line => line.len() >= 2) }
 
 // A feature's property, as the map writes it (a name, a legend): text, a number written
@@ -571,8 +531,6 @@
   }
   (found, left)
 }
-
-#let geojson-by(g, what, kinds, key) = geojson-by-and-left(g, what, kinds, key).at(0)
 
 // The countries shown (a part of the world: its countries), the regions asked that are countries
 // of the atlas, the groups: (countries-kept: the names found, shown-by: each one's codes, shown,
@@ -656,7 +614,7 @@
     let c = shades.centre
     let shade-of(j) = if c == none {
       let t = j / calc.max(1, k - 1)
-      if hatch { grey(t) } else { along(shade-ramp, t) }
+      if hatch { grey(t) } else { ramp-at(shade-ramp, t) }
     } else {
       // Diverging: a class wholly under the centre, wholly over it, or holding it (the pale
       // between); each side as many steps as the longer has, so that one step is as dark on both
@@ -667,7 +625,7 @@
       let grey-step(d) = grey((d - 1) / calc.max(1, steps - 1))
       if j < under {
         let d = under - j
-        if hatch { grey-step(d) } else { along(shade-under, d / steps) }
+        if hatch { grey-step(d) } else { ramp-at(shade-under, d / steps) }
       } else if j >= k - over {
         let d = j - (k - over) + 1
         let t = (d - 1) / calc.max(1, steps - 1)
@@ -678,7 +636,7 @@
             place(rect(width: s, height: s, fill: grey-step(d)))
             place(line(start: (0pt, s), end: (s, 0pt), stroke: 0.5pt + if t > 0.5 { white } else { black }))
           })
-        } else { along(shade-over, d / steps) }
+        } else { ramp-at(shade-over, d / steps) }
       } else if hatch { white } else { shade-under.first() }
     }
     sets += members.enumerate().map(((j, m)) => (name: label(j), countries: m.countries, names: m.names,
@@ -687,6 +645,120 @@
   let grouped = sets.map(g => g.countries).join(default: ())
   (countries-kept: kept, shown-by: shown-by, shown: shown, as-country: as-country, regions: regions, sets: sets, grouped: grouped,
     groups-n: groups-n, left-out: m.left-out + left)
+}
+
+// Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)
+#let read-circles(circles) = {
+  let circle-form = "circles is (values: (\"Tokyo\": 37.4, \"Delhi\": 32.9), unit: \"million people\"): each city's value, or population(\"Tokyo\", \"Delhi\"), and its unit as the legend writes it"
+  if circles == none { return ((:), none) }
+  {
+    if type(circles) != dictionary or "values" not in circles or "unit" not in circles { panic(circle-form) }
+    let _ = known-keys(circles, ("values", "unit"), "circles holds values and a unit", false)
+    if type(circles.values) != dictionary { panic(circle-form + "; values not " + repr(circles.values)) }
+    (circles.values, circles.unit)
+  }
+}
+
+// Shades (a choropleth): each country's or region's value, their unit as the legend writes
+// it, in classes: `breaks` their bounds (the lesson's: 50, 100, 200), else `classes` (4 by
+// default) of about as many places each, their bounds rounded to two figures; `centre`, a
+// value the classes diverge from (an average, zero, a threshold): those under it in one
+// colour, those over it in another, each darker the further it lies; with `classes`, a bound
+// itself, the classes shared between its two sides by how many places each has. Nine
+// classes at most, six in black and white (greys further apart than that are not told apart)
+#let read-shades(shades, print, lenient) = {
+  let most = if print == "bw" { 6 } else { 9 }
+  let shade-form = ("shades is (values: (\"France\": 120, \"Spain\": 94), unit: \"inhabitants per km²\"): each country's or region's value, and their unit as the legend writes it; classes: 2 to "
+    + str(most) + " (4 by default" + if print == "bw" { "; 6 at most in black and white: grays further apart are not told apart" } else { "" }
+    + "), or breaks: (50, 100, 200), the classes' bounds; center: a value the classes diverge from (an average, 0); or a GeoJSON's features, shape: json(\"….geojson\"), their values by their name or value: \"density\", the property holding them")
+  if shades == none { return none }
+  {
+    if type(shades) != dictionary or "unit" not in shades or ("values" not in shades and "value" not in shades) { panic(shade-form) }
+    let _ = known-keys(shades, ("values", "unit", "classes", "breaks", "centre", "shape", "key", "value"),
+      "shades holds values, a unit, classes or breaks, a center, and a shape, its key and its value", false)
+    let vals = shades.at("values", default: none)
+    // (a shape of one's own: its features shaded, each its parts; its value by its name in
+    // `values`, the property `key`'s ("name" by default), or its own, the property `value` names)
+    let shapes = none
+    let key = none
+    // (its features a lenient map left out, read-shown listing them: a name, or a value, lacking)
+    let skipped = ()
+    if "shape" in shades {
+      let what = "the shades' shape"
+      if "value" in shades and "values" in shades { panic(what + ": values (each feature's, by its name) or value (the property holding them), not both") }
+      if type(vals) == str { panic(what + ": values are each feature's, by its name, (\"Lot\": 25); the property holding them is value: " + repr(vals)) }
+      key = shades.at("key", default: if "value" in shades { none } else { "name" })
+      if key != none and type(key) != str { panic(what + ": key is the name of the property naming its features, not " + repr(key)) }
+      // (a feature with no polygon draws nothing: left out before its name is asked)
+      let features = if key == none {
+        geojson-features(shades.shape, what, ("Polygon", "MultiPolygon")).enumerate().map(((i, f)) => (value: str(i + 1)) + f)
+          .filter(f => f.parts.len() > 0)
+      } else {
+        let (found, l) = geojson-by-and-left(shades.shape, what, ("Polygon", "MultiPolygon"), key, lenient: lenient)
+        skipped += l
+        found
+      }
+      if features.len() == 0 and skipped.len() == 0 { geojson-none(shades.shape, what, ("Polygon", "MultiPolygon")) }
+      if "value" in shades {
+        // (a feature without that property, or none a number, left out: no value, no shade;
+        // lenient, said. A number written as text, "12.5", as a file made from a table gives it, taken)
+        let property = shades.value
+        if type(property) != str { panic(what + ": value is the name of the property holding each feature's value, not " + repr(property)) }
+        let number(v) = if type(v) in (int, float) { v } else if type(v) == str and v.trim().match(regex("^-?[0-9]+(\.[0-9]+)?$")) != none {
+          float(v.trim())
+        } else { none }
+        let valued = features.filter(f => number(f.properties.at(property, default: none)) != none)
+        skipped += features.filter(f => number(f.properties.at(property, default: none)) == none).map(f => left-out("feature", f.value,
+          what + ": its feature " + repr(f.value) + " has no number as its property " + repr(property) + ", " + repr(f.properties.at(property, default: none))))
+        features = valued
+        if features.len() == 0 { panic(what + ": no feature has a number as its property " + repr(property)) }
+        vals = features.map(f => (f.value, number(f.properties.at(property)))).to-dict()
+      }
+      // (each feature's parts by its name: a name in values no feature has said, or left out, as the map reads them)
+      shapes = features.map(f => (f.value, f.parts)).to-dict()
+    } else if "key" in shades or "value" in shades {
+      panic("shades' key and value name properties of its shape's features: shape: json(\"….geojson\"), value: \"density\"")
+    }
+    if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
+      panic(shade-form + "; values not " + repr(vals))
+    }
+    if type(shades.unit) not in (str, content) { panic(shade-form + "; unit not " + repr(shades.unit)) }
+    let centre = shades.at("centre", default: none)
+    if centre != none and type(centre) not in (int, float) { panic(shade-form + "; center not " + repr(centre)) }
+    let breaks = shades.at("breaks", default: none)
+    if breaks == none {
+      let k = shades.at("classes", default: 4)
+      if type(k) != int or k < 2 or k > most { panic(shade-form + "; classes not " + repr(k)) }
+      // (a bound rounded to two figures: 1234 → 1200, 0.0456 → 0.046)
+      let nice(x) = if x == 0 { 0 } else {
+        let d = calc.floor(calc.log(calc.abs(x)))
+        calc.round(x / calc.pow(10.0, d - 1)) * calc.pow(10.0, d - 1)
+      }
+      // (the bounds of `k` classes of about as many of `sorted` each)
+      let quantiles(sorted, k) = range(1, k).map(j => nice(sorted.at(calc.min(sorted.len() - 1, calc.floor(j * sorted.len() / k)))))
+      let sorted = vals.values().sorted()
+      let n = sorted.len()
+      let under = sorted.filter(v => centre != none and v < centre)
+      breaks = if under.len() == 0 or under.len() == n {
+        quantiles(sorted, k)
+      } else {
+        // (each side its share of the classes, one at least: its bounds among its own places)
+        let k-under = calc.max(1, calc.min(k - 1, int(calc.round(k * under.len() / n))))
+        let over = sorted.slice(under.len())
+        (quantiles(under, k-under).filter(x => x < centre) + (centre,)
+          + quantiles(over, k - k-under).filter(x => x > centre))
+      }
+      // (the lowest class never empty, a bound never twice)
+      breaks = breaks.dedup().filter(x => x > sorted.first())
+    } else {
+      if "classes" in shades { panic("shades takes classes or breaks, not both") }
+      if (type(breaks) != array or breaks.len() < 1 or breaks.len() > most - 1 or breaks.any(x => type(x) not in (int, float))
+        or range(1, breaks.len()).any(j => breaks.at(j) <= breaks.at(j - 1))) {
+        panic(shade-form + "; breaks (one to " + str(most - 1) + " numbers, rising) not " + repr(breaks))
+      }
+    }
+    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes, key: key, skipped: skipped)
+  }
 }
 
 // Zones: an area that is no country nor region of the atlas (a country's emptiest part, a
@@ -849,7 +921,7 @@
         l.push(left-out("feature", str(i + 1), said))
         continue
       }
-      for q in f.parts.map(((kind, c)) => if kind == "Point" { (c,) } else { c }).join(default: ()) {
+      for q in flat-parts(f.parts) {
         let _ = geojson-point(q, what)
         points-asked.push((at: (q.at(1), q.at(0))) + own + if name != none { (name: name) } else { (:) })
         drawn += 1
@@ -864,19 +936,18 @@
     left += l
     let icon = p.at("icon", default: none)
     let legend = p.at("legend", default: none)
+    // (a country, a name no city has: its icon where the atlas writes its name, a flag on it)
+    let country = if type(p.at) == str and city-index(p.at, about) == none { country-code(p.at) } else { none }
     // (lenient: an icon the map's own lack left out, the point its dot; one only its icon shows, a
     // country's or one by its coordinates unnamed, left out with it)
     if lenient and own-icons and type(icon) == str and refused(icon-lookup(icon)) {
       left.push(left-out("icon", icon, icon-lookup(icon).refused))
       (icon, legend) = (none, none)
-      let country = if type(p.at) == str and city-index(p.at, about) == none { country-code(p.at) } else { none }
       if (country != none and "at" in atlas.countries.at(country)) or (type(p.at) != str and "name" not in p) { continue }
     }
     if legend != none and icon == none { panic("a point's legend says what its icon stands for: (at: …, icon: \"harbor\", legend: \"" + str(legend) + "\")") }
     if icon != none and draw-icon == none { panic("icon-set: none draws no icon: icon-set: auto (the map's own) or a function drawing them") }
     let spec = if icon == none { none } else { (word: icon, label: legend) }
-    // (a country, a name no city has: its icon where the atlas writes its name, a flag on it)
-    let country = if type(p.at) == str and city-index(p.at, about) == none { country-code(p.at) } else { none }
     if country != none and "at" in atlas.countries.at(country) {
       if "name" in p or icon == none {
         panic("a point at a country (\"" + p.at + "\") is its icon where the map names it: (at: \"" + p.at + "\", icon: \"…\"), no name")
@@ -938,8 +1009,6 @@
   }
   (traced, left)
 }
-
-#let read-lines(asked-lines) = read-lines-and-left(asked-lines).at(0)
 
 // Routes and flows: the places they pass, a sea route's way over the sea, the cities they pass
 // among the towns: (moving: any of them, trips: the routes, arrows: the flows, towns, left-out:

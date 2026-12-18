@@ -77,8 +77,7 @@
   if i != none and among != none and among.len() > 0 and qualified(name).at(1) == none {
     let c = atlas.cities.at(i)
     let fs = among.map(((_, f)) => f)
-    let (x0, y0) = (calc.min(..fs.map(f => f.at(0))), calc.min(..fs.map(f => f.at(1))))
-    let (x1, y1) = (calc.max(..fs.map(f => f.at(2))), calc.max(..fs.map(f => f.at(3))))
+    let (x0, y0, x1, y1) = union(fs)
     let (dx, dy) = ((x1 - x0) / 2 + atlas.scale, (y1 - y0) / 2 + atlas.scale)
     let near = c.x >= x0 - dx and c.x <= x1 + dx and c.y >= y0 - dy and c.y <= y1 + dy
     if not near and among.all(((code, _)) => code != c.c) {
@@ -116,27 +115,15 @@
   joined(items, all, all.find(i => items.at(i) == top)).item
 }
 
-#let find-in(items, name, what, near, history: none) = sure(in-lookup(items, name, what, near, history: history))
-
-// Whether a point is within rings (an even number of their sides crossed on its left: out)
-#let within-rings((x, y), rings) = rings.any(r => {
-  let crossed = false
-  for (i, (bx, by)) in r.enumerate() {
-    let (ax, ay) = r.at(i - 1)
-    if (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay) { crossed = not crossed }
-  }
-  crossed
-})
-
 // A year's states on a country of today's land, the most of it first (Poland in 1942: the
 // Reich's): its frame's points within it, each in the state it is in
 #let states-on(code, all) = {
   let today = atlas.countries.at(code)
   let (x0, y0, x1, y1) = today.f
   let points = range(1, 8).map(i => range(1, 8).map(j => (x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * j / 8))).join()
-    .filter(q => within-rings(q, today.r))
+    .filter(q => today.r.any(r => on-land(r, q)))
   let near = all.pairs().filter(((_, c)) => c.n.len() > 0 and touches(c.b, today.f))
-  let counts = near.map(((k, c)) => (c.n.first(), points.filter(q => within-rings(q, c.r)).len())).filter(((_, n)) => n > 0)
+  let counts = near.map(((k, c)) => (c.n.first(), points.filter(q => c.r.any(r => on-land(r, q))).len())).filter(((_, n)) => n > 0)
   counts.sorted(key: ((_, n)) => -n).map(((name, _)) => name)
 }
 
@@ -198,8 +185,6 @@
   if said != none { return refusal("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": " + said) }
   refusal("no region called \"" + name + "\" in the atlas for " + shown.join(", ") + ": leave it out")
 }
-
-#let find-region(name, shown, history: none) = sure(region-lookup(name, shown, history: history))
 
 // A place a route or a flow passes, by any of its names: a city (those of the countries
 // shown first), a cape, a canal, a sea or strait, a country, a part of the world (a
@@ -285,9 +270,6 @@
   none
 }
 
-#let find-place(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = sure(
-  place-found(name, shown, ways, waters-all, reliefs-all, all: all, history: history))
-
 #let place-lookup(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   if type(name) != str { panic("a place is its name, a string: \"" + repr(name) + "\" is not") }
   let place = place-found(name, shown, ways, waters-all, reliefs-all, all: all, history: history)
@@ -299,14 +281,11 @@
   place
 }
 
-#let place-or-said(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = sure(
-  place-lookup(name, shown, ways, waters-all, reliefs-all, all: all, history: history))
-
 // Every place of routes or flows the atlas lacks, said at once (the AI's next try fixes them
 // all, not one a try)
 #let all-said(names, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   let missing = names.filter(n => type(n) == str and not n.contains(",")).dedup()
-    .filter(n => (all != none or area-codes(n) == none) and find-place(n, shown, ways, waters-all, reliefs-all, all: all, history: history) == none)
+    .filter(n => (all != none or area-codes(n) == none) and place-found(n, shown, ways, waters-all, reliefs-all, all: all, history: history) == none)
   if missing.len() > 1 {
     panic("no places called " + missing.map(n => "\"" + n + "\"").join(", ") + " in the atlas (a city, a cape, a canal, a sea or strait, a country, a continent or a part of one): name others the routes or flows pass, or leave them out")
   }
@@ -343,11 +322,7 @@
     zone-towns.push(kept.map(((_, c)) => c))
     left += l
   }
-  let near = if about.len() == 0 { none } else {
-    let bs = about.map(code => all.at(code).b)
-    (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
-     calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
-  }
+  let near = if about.len() == 0 { none } else { union(about.map(code => all.at(code).b)) }
   // (each kind's file read only when one of it is asked)
   let found(names, file, what) = if names.len() == 0 { ((), ()) } else {
     let all = places-file(file)

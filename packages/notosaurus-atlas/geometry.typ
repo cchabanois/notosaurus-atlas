@@ -28,6 +28,10 @@
 #let FINE-SPAN = 9
 #let TOLERANCE-UNITS = 3
 
+// Boxes joined (x0, y0, x1, y1 each): the box around them all
+#let union(bs) = (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
+  calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
+
 #let touches(b, c) = b.at(2) >= c.at(0) and b.at(0) <= c.at(2) and b.at(3) >= c.at(1) and b.at(1) <= c.at(3)
 
 // A shape's sides along the 180th meridian, in all its rings: their latitudes (lowest first)
@@ -77,8 +81,7 @@
   let bs = parts.map(i => items.at(i).b)
   (item: items.at(top) + (
     r: parts.map(i => items.at(i).r).join(), at: parts.map(i => items.at(i).at).join(), index: parts,
-    b: (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
-        calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3)))),
+    b: union(bs),
   ), parts: parts)
 }
 
@@ -255,13 +258,9 @@
   (lo * atlas-scale, la * atlas-scale)
 }
 
-// A region asked, as find-region found it (`a.at`: its country's code, its level, its index):
+// A region asked, as region-lookup found it (`a.at`: its country's code, its level, its index):
 // its outline and box
 #let region(a) = regions-file(a.at.code).at(a.at.level).at(a.at.index)
-
-// Boxes joined (x0, y0, x1, y1 each): the box around them all
-#let union(bs) = (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
-  calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
 
 // On one axis: the part of (b0, b1) within d of (r0, r1), or its d nearest them
 #let nearest(b0, b1, r0, r1, d) = if b1 < r0 - d { (calc.max(b0, b1 - d), b1) } else if b0 > r1 + d {
@@ -291,6 +290,13 @@
   })
 }
 
+// The way from a point of the page to another: (x, y) a unit long, and its length in points
+#let unit-of(a, b) = {
+  let (dx, dy) = (b.at(0) - a.at(0), b.at(1) - a.at(1))
+  let length = calc.sqrt(calc.pow(dx / 1pt, 2) + calc.pow(dy / 1pt, 2))
+  if length == 0 { (1, 0, 0) } else { (dx / 1pt / length, dy / 1pt / length, length) }
+}
+
 // An arrowhead: its tip at `tip`, pointing along (ux, uy)
 #let head(tip, ux, uy, size, colour) = {
   let (x, y) = tip
@@ -300,6 +306,9 @@
 
 // A line of the page (its points) where it crosses x = at (axis 0) or y = at (axis 1): the
 // other coordinate, none when it doesn't
+// A line through points on the page, in a stroke
+#let polyline(points, stroke) = place(curve(stroke: stroke, curve.move(points.first()), ..points.slice(1).map(curve.line)))
+
 #let crossing(points, axis, at) = {
   for (a, b) in points.windows(2) {
     let (va, vb) = (a.at(axis), b.at(axis))
