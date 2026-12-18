@@ -6,7 +6,7 @@ import re
 
 import pytest
 from atlas_typst import Refused, compile_svg
-from map_helpers import _colours, _dashed_length, _fills
+from map_helpers import _colours, _dashed_length, _dashed_path_length, _fills, _left_out
 
 
 def test_a_region_too_small_to_see_is_circled():
@@ -348,16 +348,6 @@ def _geojson(value: dict) -> str:
     return "json(bytes(" + json.dumps(json.dumps(value)) + "))"
 
 
-def _dashed_path_length(svg: str) -> float:
-    """How long every dashed path is (a zone's outline, its legend's sample: 34pt), whatever
-    its segments (h, v, l)."""
-    total = 0.0
-    for d in re.findall(r'<path[^>]*stroke-dasharray="[^"]*"[^>]*\sd="([^"]+)"', svg):
-        for kind, a, b in re.findall(r"([hvl]) ([-\d.]+)(?: ([-\d.]+))?", d):
-            total += abs(float(a)) if kind in "hv" else (float(a) ** 2 + float(b) ** 2) ** 0.5
-    return total
-
-
 TEXT_POINT = {"type": "Polygon", "coordinates": [[["a", 1], [2, 2], [3, 3]]]}
 
 
@@ -497,8 +487,6 @@ def test_zones_by_a_property_wrongly_asked_said(zone, said):
 def test_a_lenient_map_leaves_out_an_unknown_key_of_zones_by_a_key():
     """lenient: an unknown key of zones by a key (fill:) left out, said, as any zone's is; a
     legend or a color still refused, each zone's its own."""
-    from test_map_lenient import _left_out
-
     zones = f'shape: {_geojson(CANTONS)}, key: "nom"'
     lenient = f'#map(countries: "France", zones: (({zones}, fill: "red"),), lenient: true)'
     assert compile_svg(lenient) == compile_svg(f'#map(countries: "France", zones: (({zones}),), lenient: true)')
@@ -573,8 +561,6 @@ def test_shades_of_ones_own_shapes_wrongly_asked_said(shades, said):
 def test_a_lenient_map_leaves_out_a_shades_name_no_feature_has():
     """lenient: a name in shades' values that no feature of its shape has is left out, said in
     the map's metadata as a feature, the rest drawn, as a country's name the atlas lacks is."""
-    from test_map_lenient import _left_out
-
     shades = f'shape: {_geojson(CANTONS)}, key: "nom", unit: "u", breaks: (40,)'
     lenient = f'#map(shades: ({shades}, values: ("A": 10, "B": 50, "Z": 2)), lenient: true)'
     assert compile_svg(lenient) == compile_svg(f'#map(shades: ({shades}, values: ("A": 10, "B": 50)), lenient: true)')
@@ -805,8 +791,6 @@ def test_a_feature_without_geometry_draws_nothing_and_is_never_asked_its_key():
 def test_a_feature_without_its_key_left_out_by_a_lenient_map_said():
     """A feature drawn but without its key: refused, said; lenient, left out (a "feature"),
     the rest drawn, said in the map's metadata: a zone by key, points by key, shades by key."""
-    from test_map_lenient import _left_out
-
     shape = _geojson(_collection(_square(2, 45, {"nom": "A"}), _square(3, 45, {"x": 1})))
     for asked in (
         f'zones: ((shape: {shape}, key: "nom"),)',
@@ -858,8 +842,6 @@ def test_shades_take_a_number_written_as_text_and_say_a_value_lacking():
     """shades by value: a number written as text ("12.5", as a file made from a table gives
     it) taken, the same map as the number; a feature without one not drawn as ever, and,
     lenient, said in the map's metadata (a "feature"): it was dropped without a word."""
-    from test_map_lenient import _left_out
-
     shades = lambda d: compile_svg(  # noqa: E731
         '#map(countries: "France", shades: (shape: '
         + _geojson(_collection(_square(2, 45, {"nom": "A", "d": d}), _square(3, 45, {"nom": "B", "d": 30})))

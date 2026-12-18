@@ -2,31 +2,9 @@
 color, a key, an icon word) instead of stopping, draws the rest, and says each in its metadata
 <notosaurus-atlas-left-out> (atlas_typst: how a map is drawn here)."""
 
-import json
-import tempfile
-from pathlib import Path
-
 import pytest
-import typst
-from atlas_typst import FONTS, PACKAGE_CACHE, PAST, PRESENT, Refused, compile_svg, packages, preamble
-
-
-def _left_out(body: str, past: bool = False) -> list[list[dict]]:
-    """What `typst query` finds of the document's <notosaurus-atlas-left-out>: each map's list."""
-    with tempfile.TemporaryDirectory(prefix="notosaurus-atlas-lenient-") as tmp:
-        path = Path(tmp) / "map.typ"
-        path.write_text(preamble(PAST if past else PRESENT) + body.strip() + "\n", encoding="utf-8")
-        found = typst.query(
-            path,
-            "<notosaurus-atlas-left-out>",
-            field="value",
-            root=tmp,
-            package_path=str(packages()),
-            package_cache_path=str(PACKAGE_CACHE),
-            font_paths=[str(FONTS)],
-            ignore_system_fonts=True,
-        )
-    return json.loads(found)
+from atlas_typst import Refused, compile_svg
+from map_helpers import _left_out
 
 
 def _lenient(body: str) -> str:

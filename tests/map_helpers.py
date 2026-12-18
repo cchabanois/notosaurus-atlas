@@ -5,7 +5,7 @@ dashed lengths)."""
 import itertools
 import re
 
-from atlas_typst import VERSION, atlas_folder, internals, read_data
+from atlas_typst import VERSION, atlas_folder, internals, query, read_data
 
 
 def _fills(svg: str) -> list[str]:
@@ -39,6 +39,36 @@ def _colours(svg: str) -> set[str]:
     return set(re.findall(r'(?:fill|stroke)="(#[0-9a-f]{6})"', svg))
 
 
+def _labels(svg: str) -> list[tuple[float, float, float, float]]:
+    """The names' boxes on the map: x, y, width, height."""
+    found = re.findall(
+        r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffff00"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg
+    )
+    return [(float(x), float(y), float(w), float(h)) for x, y, h, w in found]
+
+
+def _atlas_value(expression: str, past: bool = False):
+    """What the atlas's map function computes, read back (a Typst value, as JSON); with the
+    history's internals too when `past`."""
+    return internals(f"#metadata({expression}) <found>", past=past)
+
+
+def _left_out(body: str, past: bool = False) -> list[list[dict]]:
+    """What a lenient map left out, its metadata <notosaurus-atlas-left-out>: each map's list."""
+    return query(body, "<notosaurus-atlas-left-out>", past)
+
+
+def _size(svg: str) -> tuple[float, float]:
+    """An SVG's width and height in points, as Typst wrote them."""
+    found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
+    assert found, svg[:200]
+    return float(found.group(1)), float(found.group(2))
+
+
+def _width(svg: str) -> float:
+    return _size(svg)[0]
+
+
 def _point(name: str) -> tuple[float, float]:
     """A city's point in the atlas, in degrees (the first of that name)."""
     folder, _ = _atlas_folder()
@@ -48,17 +78,18 @@ def _point(name: str) -> tuple[float, float]:
     raise KeyError(name)
 
 
-def _labels(svg: str) -> list[tuple[float, float, float, float]]:
-    """The names' boxes on the map: x, y, width, height."""
-    found = re.findall(
-        r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)"><path fill="#ffffff00"[^>]*d="M 0 0v ([\d.]+)h ([\d.]+)v', svg
-    )
-    return [(float(x), float(y), float(w), float(h)) for x, y, h, w in found]
+def _height(svg: str) -> float:
+    return _size(svg)[1]
 
 
-def _atlas_value(tmp_path, expression: str):
-    """What the atlas's map function computes, read back (a Typst value, as JSON)."""
-    return internals(f"#metadata({expression}) <found>")
+def _dashed_path_length(svg: str) -> float:
+    """How long every dashed path is (a zone's outline, its legend's sample: 34pt), whatever
+    its segments (h, v, l)."""
+    total = 0.0
+    for d in re.findall(r'<path[^>]*stroke-dasharray="[^"]*"[^>]*\sd="([^"]+)"', svg):
+        for kind, a, b in re.findall(r"([hvl]) ([-\d.]+)(?: ([-\d.]+))?", d):
+            total += abs(float(a)) if kind in "hv" else (float(a) ** 2 + float(b) ** 2) ** 0.5
+    return total
 
 
 def _rings(svg: str) -> int:
@@ -130,16 +161,6 @@ def _marks(svg: str) -> list[tuple[float, float, float]]:
         else:
             x, y = (float(v) for v in re.match(r"M 0 0m ([-\d.]+) ([-\d.]+)h", d).groups())
             found.append((e + x + 4, f + y - 3.2, 4.0))
-    return found
-
-
-def _name_boxes(svg: str) -> list[tuple[float, float, float, float]]:
-    """The names' boxes on the page (`_labels`' in each inset's place too): x, y, width, height."""
-    found = []
-    for element, (_, _, _, _, e, f) in _placed(svg):
-        if element.tag.endswith("path") and element.get("fill") == "#ffffff00":
-            h, w = (float(v) for v in re.match(r"M 0 0v ([\d.]+)h ([\d.]+)v", element.get("d", "")).groups())
-            found.append((e, f, w, h))
     return found
 
 

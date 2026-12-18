@@ -41,7 +41,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 ```
 
 `--present-only` builds notosaurus-atlas alone, without the past's states (each year's, the
-build's longest steps) nor the history package: a minute, not twelve. To try a change of today's
+build's longest steps) nor the history package: some 4 minutes from an empty cache, not 25. To try a change of today's
 data; a release builds both.
 
 The sources are Natural Earth 5.1.2 (its world rivers and its European, North American and Australian ones), Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
@@ -73,8 +73,9 @@ parameters and what the steps it reads made (each result's sha256, kept beside i
 `<key>.sha256`), not by their keys: a step whose code changed but whose result did not (a helper
 rewritten, a refactoring) is made again alone, the steps after it kept. A cache kept before these
 records reads its results back once, recorded then; the steps reading another step are made again
-once, their keys new. A whole build takes some 12 minutes;
-a `lib.typ` alone changed, a few seconds. Wikidata is asked only for what `tools/atlas-*.json`
+once, their keys new. A whole build takes some 25 minutes from an empty cache (on 8 cores; the
+past's years most of it, then the sea ways); nothing changed, or a `lib.typ` alone, some 10
+seconds. Wikidata is asked only for what `tools/atlas-*.json`
 lacks (a region, a river, a state, a place added), all of it again with `--refresh-history`.
 
 ## Tests

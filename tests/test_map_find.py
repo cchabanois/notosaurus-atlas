@@ -276,10 +276,10 @@ def test_the_places_of_history_kept_as_listed():
     import sys
 
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
+    import atlas_download
 
-    kept = json.loads(atlas.HISTORY_FILE.read_text(encoding="utf-8"))
-    assert [p["title"] for p in kept] == [title for title, _ in atlas.HISTORY]
+    kept = json.loads(atlas_download.HISTORY_FILE.read_text(encoding="utf-8"))
+    assert [p["title"] for p in kept] == [title for title, _ in atlas_download.HISTORY]
     assert all(p["n"] and len(p["xy"]) == 2 for p in kept)
 
 

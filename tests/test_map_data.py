@@ -41,9 +41,9 @@ def test_every_countrys_capitals_are_kept():
     import sys
 
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
+    import atlas_world
 
-    kept = json.loads(atlas.CAPITALS_FILE.read_text(encoding="utf-8"))
+    kept = json.loads(atlas_world.CAPITALS_FILE.read_text(encoding="utf-8"))
     assert len(kept) >= 240
     assert all(isinstance(c, list) and all(len(x) in (2, 4) for x in c) for c in kept.values())
 
@@ -63,9 +63,9 @@ def _atlas_tools():
     import sys
 
     sys.path.insert(0, str(ROOT / "tools"))
-    import atlas
+    import atlas_shapes
 
-    return atlas
+    return atlas_shapes
 
 
 def test_coarse_outlines_keep_neighbours_joined_and_leave_specks_out():

@@ -9,7 +9,7 @@ import re
 
 import pytest
 from atlas_typst import Refused, compile_svg
-from map_helpers import _apart, _labels, _letters, _marks, _placed, _point
+from map_helpers import _apart, _height, _labels, _letters, _marks, _placed, _point
 
 ITALY = (
     '#set text(lang: "fr")\n#map(countries: ("Italie",), reliefs: ("Vésuve", "Etna"),'
@@ -53,10 +53,6 @@ def _frames(svg: str) -> list[tuple[float, float, float, float]]:
             h, w = (float(v) for v in re.match(r"M 0 0v ([\d.]+)h ([\d.]+)v", element.get("d")).groups())
             found.append((e, f, w, h))
     return found
-
-
-def _height(svg: str) -> float:
-    return float(re.search(r'height="([\d.]+)pt"', svg).group(1))
 
 
 def _seen(marks: list[tuple[float, float, float]]) -> bool:

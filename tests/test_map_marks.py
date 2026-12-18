@@ -7,7 +7,7 @@ import re
 
 import pytest
 from atlas_typst import Refused, atlas_folder, compile_svg, internals, read_data, to_png
-from map_helpers import _atlas_folder, _dashed_length, _labels
+from map_helpers import _atlas_folder, _dashed_length, _labels, _size
 
 
 def _bubbles(svg: str) -> list[float]:
@@ -215,13 +215,6 @@ def test_a_locator_shows_where_the_map_lies_in_the_corner_it_hides_least():
     assert _locator_corner('#map(pole: "north", countries: ("Greenland",), labels: false, locator: true)') is None
     with pytest.raises(Refused, match="locator is true"):
         compile_svg('#map(countries: ("Kenya",), locator: "yes")')
-
-
-def _size(svg):
-    """An SVG's width and height in points, as Typst wrote them."""
-    found = re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg)
-    assert found, svg[:200]
-    return float(found.group(1)), float(found.group(2))
 
 
 def test_a_scale_bar_under_the_map_but_on_a_map_of_the_world():

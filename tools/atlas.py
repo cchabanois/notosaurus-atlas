@@ -36,12 +36,13 @@ A land Natural Earth draws its holder's that the United Nations recognise anothe
 given to that country, its towns and regions too (recognised_*).
 
 Each step's result is kept (tools/atlas_cache.py) in ~/.cache/notosaurus-atlas (--cache=<dir>
-another), by what it reads (the sources' bytes, the steps' results before it, the lists kept
+another), by what it reads (the sources' bytes, the keys of the steps before it, the lists kept
 in tools/) and its code (its function's, every helper's of tools/atlas*.py it reaches, the values of
 the constants they read): a build redoes only the steps whose code or data changed, and writes
-the archive a whole build would, byte for byte. A whole build takes some 12 minutes (a past
-year's states nearly a minute each); lib.typ alone changed, 5 seconds; a list of names, the
-steps reading it (RIVER_NAMES: 7 seconds). --no-cache: every step made, nothing kept. The
+the archive a whole build would, byte for byte. A whole build takes some 25 minutes from an
+empty cache (the past's 20 years, four at once, some 20 minutes; the sea ways some 2.5), 4 with
+--present-only; nothing changed, 10 seconds; lib.typ alone changed, the same; a list of names,
+the steps reading it. --no-cache: every step made, nothing kept. The
 folder can be deleted at any time; it grows with each version of a step (some 20 MB a build).
 
 The regions' names in the page's languages from Wikidata (CC0), by their ISO 3166-2 codes, kept
@@ -98,23 +99,13 @@ from atlas_archives import (
     PRESENT,
     ROOT,
     TARGET,
-    _data,
-    _outlines,
     arced_regions,
     check_packages,
-    encoded,
-    shared_rings,
-    shipped,
-    with_ways,
+    past_files,
+    present_files,
     write_archives,
 )
 from atlas_cache import Cache, Node, Step
-
-# (`X as X`: given as atlas's too, tests/test_map.py reads them so)
-from atlas_download import HISTORY as HISTORY
-from atlas_download import HISTORY_FILE as HISTORY_FILE
-from atlas_download import PASSAGES as PASSAGES
-from atlas_download import PASSAGES_FILE as PASSAGES_FILE
 from atlas_download import SOURCE, Sources, fetch, history, passages, sources_for, usual_names
 from atlas_nature import (
     _named_rivers,
@@ -149,10 +140,7 @@ from atlas_past import (
     wikidata_items,
 )
 from atlas_seaways import CAPES, seaways
-from atlas_seaways import SEA_ISLAND as SEA_ISLAND
 from atlas_shapes import FINE_TOLERANCE, coarsen
-from atlas_shapes import SCALE as SCALE
-from atlas_world import CAPITALS_FILE as CAPITALS_FILE
 from atlas_world import (
     DISPUTED,
     areas,
@@ -220,6 +208,16 @@ def _territories(admin1: dict, world: dict, usual: dict, relief: dict) -> dict:
 
 def _small_lands(admin1: dict, countries: dict, world: dict, usual: dict) -> dict:
     return small_lands(admin1, countries, world["countries"], usual)
+
+
+def _coarse(world: dict) -> dict:
+    """coarsen of a world's or a layer's countries."""
+    return coarsen(world["countries"])
+
+
+def _arced(regions_found: dict) -> dict:
+    """arced_regions of every country's regions, by code."""
+    return {code: arced_regions(data) for code, data in sorted(regions_found.items())}
 
 
 def _fine_outlines(fine: dict, whole: dict) -> dict:
@@ -496,69 +494,20 @@ def build(
         "waters.cbor": all_waters,
         "ways.cbor": cache.step(seaways, whole, all_waters, all_reliefs, capes, *states.values()),
     }
-    # (the past states' nodes off their coasts: the history package's, each in its layer)
-    past_ways = made["ways.cbor"].get().pop("past", {})
-    world_data = whole.get()
+    # (coarse outlines and regions' arcs as steps of their own: a warm build reads them back)
+    coarse = cache.step(_coarse, whole, name="coarse")
+    past_coarse = {year: cache.step(_coarse, state, name=f"coarse {year}") for year, state in states.items()}
+    arcs = cache.step(_arced, all_regions)
     names = cache.step(_names, all_regions, whole, *states.values()).get()
-    present = shipped(PRESENT)
-    # (every outline stored by delta: encoded; ways.cbor's nodes are no line, names.cbor none)
-    # (each country's name point, ways.cbor's, in atlas.cbor too: a map naming its countries reads
-    # no ways.cbor, three times larger, unless it has routes or flows)
-    points = {code: c["at"] for code, c in made["ways.cbor"].get()["countries"].items()}
-    countries = {
-        code: c | ({"at": points[code]} if code in points else {}) for code, c in world_data["countries"].items()
-    }
-    # (each country's finer outline and regions, for a regional map: fine/<code>.cbor, atlas.cbor
-    # listing those it has)
-    lands, divisions = fine_lands.get(), fine_divisions.get()
-    fine = {}
-    for code in sorted(set(lands) | set(divisions)):
-        found = {"r": lands[code]} if code in lands else {}
-        if code in divisions:
-            d = divisions[code]
-            found |= {"u": [{"r": r} for r in d["u"]], "g": [{"r": r} for r in d["g"]], "o": {"r": d["o"]}}
-            found |= {"h": {"r": d["h"]}} if d.get("h") else {}
-        fine[f"fine/{code}.cbor"] = _outlines(found)
-
-    # (the lakes', rivers', reliefs' and waters' lines and rings for a regional map: fine/<kind>.cbor,
-    # each place's in its file's order, empty when it keeps no more points so; taken out of theirs)
-    def without_fine(items: list) -> list:
-        return [{k: v for k, v in item.items() if k != "_fine"} for item in items]
-
-    def fine_of(items: list) -> list:
-        return [item.get("_fine", {}) for item in items]
-
-    present |= {
-        "atlas.cbor": _outlines(
-            {k: v for k, v in world_data.items() if k != "years"}
-            | {"countries": countries, "lakes": without_fine(world_data["lakes"])}
-            | {"fine": sorted(n.removeprefix("fine/").removesuffix(".cbor") for n in fine)}
-        ),
-        "fine/lakes.cbor": _outlines(fine_of(world_data["lakes"])),
-    }
-    present |= fine
-    present |= {
-        name: _data({k: v for k, v in step.get().items() if k != "past"})
-        if name == "ways.cbor"
-        else _outlines(without_fine(step.get()))
-        for name, step in made.items()
-        if name != "atlas.cbor"
-    }
-    present |= {
-        f"fine/{name}": _outlines(fine_of(step.get()))
-        for name, step in made.items()
-        if name not in ("atlas.cbor", "ways.cbor")
-    }
-    present |= {f"regions/{code}.cbor": _data(arced_regions(data)) for code, data in sorted(all_regions.get().items())}
-    # Each country's outline for a wide frame (a world map drawn as fast as a country's)
-    present["coarse.cbor"] = _outlines(coarsen(world_data["countries"]), outlines=True)
-    present["names.cbor"] = _data({"regions": names["regions"]})
-    past = shipped(PAST)
-    past["history.cbor"] = _data({"years": world_data["years"], "states": names["states"]})
-    # (each layer's rings in its period's table, a ring the same from one year to the next once)
-    fine = {year: encoded(with_ways(step.get(), past_ways.get(str(year), {}))) for year, step in states.items()}
-    coarse = {year: encoded(coarsen(step.get()["countries"]), outlines=True) for year, step in states.items()}
-    past |= {name: _data(data) for name, data in (shared_rings(fine) | shared_rings(coarse, "-coarse")).items()}
+    ways = made["ways.cbor"].get()  # (read once: some 2.5 MB unpickled)
+    world_data = whole.get()
+    kinds = {name: step.get() for name, step in made.items() if name not in ("atlas.cbor", "ways.cbor")}
+    present = present_files(
+        world_data, ways, kinds, fine_lands.get(), fine_divisions.get(), arcs.get(), coarse.get(), names
+    )
+    states_data = {year: step.get() for year, step in states.items()}
+    past_coarse_data = {year: step.get() for year, step in past_coarse.items()}
+    past = past_files(world_data, names, states_data, past_coarse_data, ways.get("past", {}))
     write_archives(((PRESENT, present), (PAST, past))[: 1 if present_only else 2])
     # (each step made with its own time: where a build's time goes)
     made = ", ".join(f"{name} {cache.seconds.get(name, 0):.0f} s" for name in cache.made)

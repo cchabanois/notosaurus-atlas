@@ -7,7 +7,7 @@ import re
 
 import pytest
 from atlas_typst import VERSION, atlas_folder, compile_svg, internals, read_data, to_png
-from map_helpers import _atlas_folder, _dashed_length, _labels
+from map_helpers import _atlas_folder, _dashed_length, _height, _labels, _width
 
 
 def test_a_map_frames_what_it_is_asked_and_names_it():
@@ -98,10 +98,6 @@ def test_a_countrys_far_part_is_a_place_of_its_own(part, country):
     then as a relief, and the drawing fell back to SVG."""
     alone = compile_svg(f'#map(countries: ("{part}",), labels: false)')
     assert alone != compile_svg(f'#map(countries: ("{country}",), labels: false)')
-
-
-def _height(svg: str) -> float:
-    return float(re.search(r'height="([\d.]+)pt"', svg).group(1))
 
 
 def test_a_country_with_its_far_parts_draws_them_in_insets():
@@ -250,10 +246,6 @@ def test_a_frame_on_a_region_of_the_maps_countries_before_a_country_elsewhere():
     )
     assert compile_svg(body.format("Georgia")) == compile_svg(body.format("US-GA"))
     assert compile_svg('#map(countries: ("Armenia",), frame: "Georgia", labels: false)').startswith("<svg")
-
-
-def _width(svg: str) -> float:
-    return float(re.search(r'width="([\d.]+)pt"', svg).group(1))
 
 
 def test_coordinates_across_the_180th_meridian_framed_the_short_way():

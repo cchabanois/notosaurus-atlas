@@ -283,6 +283,69 @@ def arced_regions(data: dict) -> dict:
     }
 
 
+def without_fine(items: list) -> list:
+    """Places without the lines and rings kept for a regional map ("_fine": fine/<kind>.cbor's)."""
+    return [{k: v for k, v in item.items() if k != "_fine"} for item in items]
+
+
+def fine_of(items: list) -> list:
+    """Each place's lines and rings for a regional map, in its file's order (empty: none finer)."""
+    return [item.get("_fine", {}) for item in items]
+
+
+def present_files(
+    world: dict, ways: dict, kinds: dict, lands: dict, divisions: dict, arcs: dict, coarse: dict, names: dict
+) -> dict[str, str | bytes]:
+    """notosaurus-atlas's files: its own (shipped), atlas.cbor (`world`'s countries with their name
+    points, ways.cbor's), rivers.cbor, reliefs.cbor and waters.cbor (`kinds`), ways.cbor, the
+    regions (`arcs`, arced_regions'), coarse.cbor, names.cbor, and fine/: each country's finer
+    outline and regions (`lands`, `divisions`), each kind's lines and rings (fine/<kind>.cbor),
+    atlas.cbor listing the countries that have one."""
+    present = shipped(PRESENT)
+    # (every outline stored by delta: encoded; ways.cbor's nodes are no line, names.cbor none)
+    # (each country's name point, ways.cbor's, in atlas.cbor too: a map naming its countries reads
+    # no ways.cbor, three times larger, unless it has routes or flows)
+    points = {code: c["at"] for code, c in ways["countries"].items()}
+    countries = {code: c | ({"at": points[code]} if code in points else {}) for code, c in world["countries"].items()}
+    fine = {}
+    for code in sorted(set(lands) | set(divisions)):
+        found = {"r": lands[code]} if code in lands else {}
+        if code in divisions:
+            d = divisions[code]
+            found |= {"u": [{"r": r} for r in d["u"]], "g": [{"r": r} for r in d["g"]], "o": {"r": d["o"]}}
+            found |= {"h": {"r": d["h"]}} if d.get("h") else {}
+        fine[f"fine/{code}.cbor"] = _outlines(found)
+    present |= {
+        "atlas.cbor": _outlines(
+            {k: v for k, v in world.items() if k != "years"}
+            | {"countries": countries, "lakes": without_fine(world["lakes"])}
+            | {"fine": sorted(n.removeprefix("fine/").removesuffix(".cbor") for n in fine)}
+        ),
+        "fine/lakes.cbor": _outlines(fine_of(world["lakes"])),
+    }
+    present |= fine
+    present |= {name: _outlines(without_fine(items)) for name, items in kinds.items()}
+    present["ways.cbor"] = _data({k: v for k, v in ways.items() if k != "past"})
+    present |= {f"fine/{name}": _outlines(fine_of(items)) for name, items in kinds.items()}
+    present |= {f"regions/{code}.cbor": _data(data) for code, data in arcs.items()}
+    # Each country's outline for a wide frame (a world map drawn as fast as a country's)
+    present["coarse.cbor"] = _outlines(coarse, outlines=True)
+    present["names.cbor"] = _data({"regions": names["regions"]})
+    return present
+
+
+def past_files(world: dict, names: dict, states: dict, coarse: dict, ways: dict) -> dict[str, str | bytes]:
+    """notosaurus-atlas-history's files: its own, history.cbor, and each layer's states (with
+    their nodes off their coasts, `ways`) and coarse outlines, their rings in their period's
+    table (a ring the same from one year to the next once)."""
+    past = shipped(PAST)
+    past["history.cbor"] = _data({"years": world["years"], "states": names["states"]})
+    fine = {year: encoded(with_ways(state, ways.get(str(year), {}))) for year, state in states.items()}
+    coarse_layers = {year: encoded(coarse[year], outlines=True) for year in states}
+    past |= {name: _data(data) for name, data in (shared_rings(fine) | shared_rings(coarse_layers, "-coarse")).items()}
+    return past
+
+
 def write_archives(packages: tuple) -> None:
     """Each package's archive (its name, its files' contents) written in TARGET, an older
     version's taken out, its size and its files' printed."""

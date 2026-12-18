@@ -213,13 +213,19 @@ def finer_enclaves(originals: list, simplified: list, grid: float = 1 / SCALE) -
         (n, shapely.Polygon(p.exterior)) for n, g in enumerate(originals) for p in parts(g) if p.geom_type == "Polygon"
     ]
     tree = shapely.STRtree([f for _, f in filled])
+    grown: dict[int, object] = {}  # (each filled ring grown once, when a part is tried against it)
+
+    def around(j: int):
+        if j not in grown:
+            grown[j] = filled[j][1].buffer(1e-7)
+        return grown[j]
+
     out = []
     for n, (original, simple) in enumerate(zip(originals, simplified, strict=True)):
         enclaves = [
             p
             for p in parts(original)
-            if p.geom_type == "Polygon"
-            and any(filled[j][0] != n and filled[j][1].buffer(1e-7).covers(p) for j in tree.query(p))
+            if p.geom_type == "Polygon" and any(filled[j][0] != n and around(j).covers(p) for j in tree.query(p))
         ]
         if not enclaves:
             out.append(simple)
