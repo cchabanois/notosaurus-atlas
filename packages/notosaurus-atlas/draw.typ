@@ -26,6 +26,39 @@
     es: "Círculo polar antártico", it: "Circolo polare antartico", pt: "Círculo Polar Antártico")),
 )
 
+// In black and white (`print: "bw"`, a page printed in grey): each group's or zone's pattern in
+// place of its colour, black on its background: lines at their own angle, a grid, crosses, dots
+#let hatched(i, background: white) = {
+  let s = 5pt
+  let ink = (paint: black, thickness: 0.45pt)
+  let marks = (
+    () => place(line(start: (0pt, s), end: (s, 0pt), stroke: ink)),
+    () => place(line(start: (0pt, s / 2), end: (s, s / 2), stroke: ink)),
+    () => place(line(start: (s / 2, 0pt), end: (s / 2, s), stroke: ink)),
+    () => place(line(start: (0pt, 0pt), end: (s, s), stroke: ink)),
+    () => {
+      place(line(start: (0pt, s / 2), end: (s, s / 2), stroke: ink))
+      place(line(start: (s / 2, 0pt), end: (s / 2, s), stroke: ink))
+    },
+    () => place(dx: s / 2 - 0.7pt, dy: s / 2 - 0.7pt, circle(radius: 0.7pt, fill: black)),
+    () => {
+      place(line(start: (0pt, s), end: (s, 0pt), stroke: ink))
+      place(line(start: (0pt, 0pt), end: (s, s), stroke: ink))
+    },
+    () => place(dx: s / 2 - 1pt, dy: s / 2 - 1pt, rect(width: 2pt, height: 2pt, fill: black)),
+    // (the purple's: lines across and a dot; the gray's: rings, no other pattern's)
+    () => {
+      place(line(start: (0pt, s), end: (s, 0pt), stroke: ink))
+      place(dx: s * 0.75 - 0.6pt, dy: s * 0.75 - 0.6pt, circle(radius: 0.6pt, fill: black))
+    },
+    () => place(dx: s / 2 - 1.2pt, dy: s / 2 - 1.2pt, circle(radius: 1.2pt, stroke: ink)),
+  )
+  tiling(size: (s, s), {
+    if background != none { place(rect(width: s, height: s, fill: background)) }
+    marks.at(i)()
+  })
+}
+
 // The tints and colours drawn: (tints: the reliefs', water, tint: a group's, zone-ink and
 // zone-tint: a zone's)
 #let map-styles(m, hatch) = {
@@ -188,11 +221,11 @@
           if run.len() == 0 { run.push(on-page.at(j)) }
           run.push(on-page.at(j + 1))
         } else if run.len() > 0 {
-          if run.len() >= 2 { place(curve(stroke: line, curve.move(run.first()), ..run.slice(1).map(curve.line))) }
+          if run.len() >= 2 { polyline(run, line) }
           run = ()
         }
       }
-      if run.len() >= 2 { place(curve(stroke: line, curve.move(run.first()), ..run.slice(1).map(curve.line))) }
+      if run.len() >= 2 { polyline(run, line) }
     }
     if zts.len() > 0 {
       let outline = rounded-hull(zts.map(c => page((c.x, c.y))), 9pt)
@@ -225,8 +258,7 @@
     for run in lines.map(runs).join(default: ()) {
       let kept = thinned(run)
       if kept.len() >= 2 {
-        place(curve(stroke: (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round"),
-          curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
+        polyline(kept, (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round"))
       }
     }
   }
@@ -240,7 +272,7 @@
   let all = (m.states)()
   // Lines by their points, in their style
   for (l, pts) in traced.zip(traced-at) {
-    if pts.len() >= 2 { place(curve(stroke: line-styles.at(l.style), curve.move(pts.first()), ..pts.slice(1).map(curve.line))) }
+    if pts.len() >= 2 { polyline(pts, line-styles.at(l.style)) }
   }
   // The regions flows leave from or go to, in their flow's colour
   for z in zones {
@@ -257,8 +289,7 @@
   // Centred on a pole: its polar circle, dashed
   if pole != none {
     let circle-points = thinned(range(181).map(i => (i * 2 * s - 180 * s, sign * 66.56 * s)).map(flat))
-    place(curve(stroke: (paint: rgb("#1f5a8f"), thickness: 0.6pt, dash: "dashed"),
-      curve.move(circle-points.first()), ..circle-points.slice(1).map(curve.line)))
+    polyline(circle-points, (paint: rgb("#1f5a8f"), thickness: 0.6pt, dash: "dashed"))
   }
 }
 
@@ -309,7 +340,7 @@
 
 // The reliefs, the lakes and the rivers
 #let draw-waters(m) = {
-  let (lands, lines, seas, past, year, tints, water, ring, near-frame, plane, flat, runs, spans, moved, thinned,
+  let (lands, lines, seas, past, year, tints, water, ring, near-frame, plane, runs, spans, moved, thinned,
     fine, ..) = m
   let atlas = atlas-of()
   for l in lands {
@@ -349,9 +380,7 @@
       let kept = thinned(run)
       if kept.len() >= 2 {
         // (a river that runs only in the rains, Australia's Cooper Creek: dashed)
-        place(curve(stroke: (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round",
-            dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }),
-          curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
+        polyline(kept, (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round", dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }))
       }
     }
   }
@@ -369,7 +398,7 @@
   // (on a conic: each line as drawn, an arc, a line to the apex)
   if grid.at("curved", default: false) {
     for p in grid.lats.filter(p => not (parallels and p.at == 0)) + grid.lons {
-      place(curve(stroke: stroke, curve.move(p.line.first()), ..p.line.slice(1).map(curve.line)))
+      polyline(p.line, stroke)
     }
     return
   }
@@ -408,7 +437,7 @@
       let arc = range(calc.floor(frame.at(0) / s) - 1, calc.ceil(frame.at(2) / s) + 2).map(x => {
         let (u, v) = flat((x * s, y)); (px(u), py(v))
       })
-      place(curve(stroke: line-style, curve.move(arc.first()), ..arc.slice(1).map(curve.line)))
+      polyline(arc, line-style)
       // (where it meets the right edge, the left, else the top or the bottom: its name beside)
       let (yr, yl, xt, xb) = (crossing(arc, 0, bw), crossing(arc, 0, 0pt), crossing(arc, 1, 0pt), crossing(arc, 1, bh))
       let spots = ((bw - m.width - 3pt, yr), (3pt, yl)).filter(q => q.at(1) != none).map(((x, y)) => (x, y - m.height - 2pt))
@@ -453,7 +482,7 @@
 // Routes: each its way in its colour (a land route dashed), an arrowhead at its end and
 // one halfway, seen a turn east or west too
 #let draw-routes(m) = {
-  let (trips, ink, plane, pole, full, curved, flat, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
+  let (trips, ink, plane, pole, full, curved, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
   // (on a plane, a way across the meridian opposite its middle (Magellan's across the Pacific on
   // Equal Earth's world) cut there, each piece on its own side, the next from the other edge: it
   // ran off the page, the rest of the voyage with it; none centred on a pole, every way whole)
@@ -497,18 +526,18 @@
         let last = (px(way.last().at(0)), py(way.last().at(1)))
         if kept.last() != last { kept.push(last) }
         if kept.len() < 2 { continue }
+        // Its end short of the place's dot, the arrowhead there, pointing the way it comes from
+        // 8pt back (not the last few steps of a port's mouth): on its last piece
+        let end = none
         if j == parts.len() - 1 {
-          // Its end short of the place's dot, the arrowhead there, pointing the way it comes
-          // from 8pt back (not the last few steps of a port's mouth)
           let back = range(kept.len() - 1).rev().find(j => unit-of(kept.at(j), kept.last()).at(2) >= 8)
           let (ux, uy, _) = unit-of(kept.at(if back == none { 0 } else { back }), kept.last())
           let tip = (kept.last().at(0) - ux * (dot + 0.8pt), kept.last().at(1) - uy * (dot + 0.8pt))
           kept.last() = (tip.at(0) - ux * 4pt, tip.at(1) - uy * 4pt)
-          place(curve(stroke: line, curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
-          head(tip, ux, uy, 6pt, colour)
-        } else {
-          place(curve(stroke: line, curve.move(kept.first()), ..kept.slice(1).map(curve.line)))
+          end = (tip, ux, uy)
         }
+        polyline(kept, line)
+        if end != none { head(end.at(0), end.at(1), end.at(2), 6pt, colour) }
         if j != longest { continue }
         // Halfway along it, its direction
         let lengths = range(1, kept.len()).map(j => unit-of(kept.at(j - 1), kept.at(j)).at(2))

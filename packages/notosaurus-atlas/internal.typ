@@ -58,7 +58,7 @@
   let all = year-borders(year, borders)
   // (the values' unit, `value-unit`: the map's own `unit` is the length of an atlas unit; the map's
   // own icons, unless a function of the document's draws them)
-  let m = (lang: lang, quiet: quiet, number-of: number-of, numbered: numbered, shades: shades, year: year, pole: pole,
+  let m = (lang: lang, zoomed: zoomed, quiet: quiet, number-of: number-of, numbered: numbered, shades: shades, year: year, pole: pole,
     projection-asked: projection, past: year != none and year < today-from, s: atlas-scale,
     states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
     draw-icon: if icon == auto { atlas-icon } else { icon }, own-icons: icon == auto, lenient: lenient, left-out: ())
@@ -272,115 +272,8 @@
   if type(zoom) in (str, array) and projection in ("albers", "equal-earth", "lambert") {
     panic("a zoom asked by its places is drawn on an equirectangular map: projection: auto or \"equirectangular\", or zoom: auto")
   }
-  // Proportional circles: (values: a city's name and its value each, unit: as the legend writes it)
-  let circle-form = "circles is (values: (\"Tokyo\": 37.4, \"Delhi\": 32.9), unit: \"million people\"): each city's value, or population(\"Tokyo\", \"Delhi\"), and its unit as the legend writes it"
-  let (values, unit) = if circles == none { ((:), none) } else {
-    if type(circles) != dictionary or "values" not in circles or "unit" not in circles { panic(circle-form) }
-    for key in circles.keys() {
-      if key not in ("values", "unit") { panic("circles holds values and a unit, not \"" + key + "\"") }
-    }
-    if type(circles.values) != dictionary { panic(circle-form + "; values not " + repr(circles.values)) }
-    (circles.values, circles.unit)
-  }
-  // Shades (a choropleth): each country's or region's value, their unit as the legend writes
-  // it, in classes: `breaks` their bounds (the lesson's: 50, 100, 200), else `classes` (4 by
-  // default) of about as many places each, their bounds rounded to two figures; `centre`, a
-  // value the classes diverge from (an average, zero, a threshold): those under it in one
-  // colour, those over it in another, each darker the further it lies; with `classes`, a bound
-  // itself, the classes shared between its two sides by how many places each has. Nine
-  // classes at most, six in black and white (greys further apart than that are not told apart)
-  let most = if print == "bw" { 6 } else { 9 }
-  let shade-form = ("shades is (values: (\"France\": 120, \"Spain\": 94), unit: \"inhabitants per km²\"): each country's or region's value, and their unit as the legend writes it; classes: 2 to "
-    + str(most) + " (4 by default" + if print == "bw" { "; 6 at most in black and white: grays further apart are not told apart" } else { "" }
-    + "), or breaks: (50, 100, 200), the classes' bounds; center: a value the classes diverge from (an average, 0); or a GeoJSON's features, shape: json(\"….geojson\"), their values by their name or value: \"density\", the property holding them")
-  let shades = if shades == none { none } else {
-    if type(shades) != dictionary or "unit" not in shades or ("values" not in shades and "value" not in shades) { panic(shade-form) }
-    for key in shades.keys() {
-      if key not in ("values", "unit", "classes", "breaks", "centre", "shape", "key", "value") { panic("shades holds values, a unit, classes or breaks, a center, and a shape, its key and its value, not \"" + key + "\"") }
-    }
-    let vals = shades.at("values", default: none)
-    // (a shape of one's own: its features shaded, each its parts; its value by its name in
-    // `values`, the property `key`'s ("name" by default), or its own, the property `value` names)
-    let shapes = none
-    let key = none
-    // (its features a lenient map left out, read-shown listing them: a name, or a value, lacking)
-    let skipped = ()
-    if "shape" in shades {
-      let what = "the shades' shape"
-      if "value" in shades and "values" in shades { panic(what + ": values (each feature's, by its name) or value (the property holding them), not both") }
-      if type(vals) == str { panic(what + ": values are each feature's, by its name, (\"Lot\": 25); the property holding them is value: " + repr(vals)) }
-      key = shades.at("key", default: if "value" in shades { none } else { "name" })
-      if key != none and type(key) != str { panic(what + ": key is the name of the property naming its features, not " + repr(key)) }
-      // (a feature with no polygon draws nothing: left out before its name is asked)
-      let features = if key == none {
-        geojson-features(shades.shape, what, ("Polygon", "MultiPolygon")).enumerate().map(((i, f)) => (value: str(i + 1)) + f)
-          .filter(f => f.parts.len() > 0)
-      } else {
-        let (found, l) = geojson-by-and-left(shades.shape, what, ("Polygon", "MultiPolygon"), key, lenient: lenient)
-        skipped += l
-        found
-      }
-      if features.len() == 0 and skipped.len() == 0 { geojson-none(shades.shape, what, ("Polygon", "MultiPolygon")) }
-      if "value" in shades {
-        // (a feature without that property, or none a number, left out: no value, no shade;
-        // lenient, said. A number written as text, "12.5", as a file made from a table gives it, taken)
-        let property = shades.value
-        if type(property) != str { panic(what + ": value is the name of the property holding each feature's value, not " + repr(property)) }
-        let number(v) = if type(v) in (int, float) { v } else if type(v) == str and v.trim().match(regex("^-?[0-9]+(\.[0-9]+)?$")) != none {
-          float(v.trim())
-        } else { none }
-        let valued = features.filter(f => number(f.properties.at(property, default: none)) != none)
-        skipped += features.filter(f => number(f.properties.at(property, default: none)) == none).map(f => left-out("feature", f.value,
-          what + ": its feature " + repr(f.value) + " has no number as its property " + repr(property) + ", " + repr(f.properties.at(property, default: none))))
-        features = valued
-        if features.len() == 0 { panic(what + ": no feature has a number as its property " + repr(property)) }
-        vals = features.map(f => (f.value, number(f.properties.at(property)))).to-dict()
-      }
-      // (each feature's parts by its name: a name in values no feature has said, or left out, as the map reads them)
-      shapes = features.map(f => (f.value, f.parts)).to-dict()
-    } else if "key" in shades or "value" in shades {
-      panic("shades' key and value name properties of its shape's features: shape: json(\"….geojson\"), value: \"density\"")
-    }
-    if type(vals) != dictionary or vals.len() == 0 or vals.values().any(v => type(v) not in (int, float)) {
-      panic(shade-form + "; values not " + repr(vals))
-    }
-    if type(shades.unit) not in (str, content) { panic(shade-form + "; unit not " + repr(shades.unit)) }
-    let centre = shades.at("centre", default: none)
-    if centre != none and type(centre) not in (int, float) { panic(shade-form + "; center not " + repr(centre)) }
-    let breaks = shades.at("breaks", default: none)
-    if breaks == none {
-      let k = shades.at("classes", default: 4)
-      if type(k) != int or k < 2 or k > most { panic(shade-form + "; classes not " + repr(k)) }
-      // (a bound rounded to two figures: 1234 → 1200, 0.0456 → 0.046)
-      let nice(x) = if x == 0 { 0 } else {
-        let d = calc.floor(calc.log(calc.abs(x)))
-        calc.round(x / calc.pow(10.0, d - 1)) * calc.pow(10.0, d - 1)
-      }
-      // (the bounds of `k` classes of about as many of `sorted` each)
-      let quantiles(sorted, k) = range(1, k).map(j => nice(sorted.at(calc.min(sorted.len() - 1, calc.floor(j * sorted.len() / k)))))
-      let sorted = vals.values().sorted()
-      let n = sorted.len()
-      let under = sorted.filter(v => centre != none and v < centre)
-      breaks = if under.len() == 0 or under.len() == n {
-        quantiles(sorted, k)
-      } else {
-        // (each side its share of the classes, one at least: its bounds among its own places)
-        let k-under = calc.max(1, calc.min(k - 1, int(calc.round(k * under.len() / n))))
-        let over = sorted.slice(under.len())
-        (quantiles(under, k-under).filter(x => x < centre) + (centre,)
-          + quantiles(over, k - k-under).filter(x => x > centre))
-      }
-      // (the lowest class never empty, a bound never twice)
-      breaks = breaks.dedup().filter(x => x > sorted.first())
-    } else {
-      if "classes" in shades { panic("shades takes classes or breaks, not both") }
-      if (type(breaks) != array or breaks.len() < 1 or breaks.len() > most - 1 or breaks.any(x => type(x) not in (int, float))
-        or range(1, breaks.len()).any(j => breaks.at(j) <= breaks.at(j - 1))) {
-        panic(shade-form + "; breaks (one to " + str(most - 1) + " numbers, rising) not " + repr(breaks))
-      }
-    }
-    (values: vals, unit: shades.unit, breaks: breaks, centre: centre, shapes: shapes, key: key, skipped: skipped)
-  }
+  let (values, unit) = read-circles(circles)
+  let shades = read-shades(shades, print, lenient)
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
   let countries = if type(countries) in (str, dictionary) { (countries,) } else { countries }
   let regions = if type(regions) in (str, dictionary) { (regions,) } else { regions }
@@ -465,9 +358,7 @@
   // Each river, relief or water in the inset whose land holds it (its box within the land's, a
   // degree around: the Yukon in Alaska's), else the main map's: an inset given the main map's
   // (the Mississippi) was framed on them, its land a speck
-  let held-boxes = held.map(code => atlas.countries.at(code).b)
-  let near = (calc.min(..held-boxes.map(b => b.at(0))), calc.min(..held-boxes.map(b => b.at(1))),
-    calc.max(..held-boxes.map(b => b.at(2))), calc.max(..held-boxes.map(b => b.at(3))))
+  let near = union(held.map(code => atlas.countries.at(code).b))
   let place-homes(names, file, what) = {
     if names.len() == 0 { return () }
     let all = places-file(file)
