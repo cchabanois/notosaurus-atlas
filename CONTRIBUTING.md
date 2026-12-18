@@ -68,7 +68,12 @@ assets back to compare their sha256, and only then publishes it (the tag made th
 `--rc <n>` makes a pre-release, `--dry-run` says what it would tell GitHub.
 Each step's result is kept in `$XDG_CACHE_HOME/notosaurus-atlas` (else `~/.cache/notosaurus-atlas`;
 `--cache=<dir>` another, `--no-cache` none), so a build redoes only what changed
-and writes the archives a whole build would, byte for byte. A whole build takes some 12 minutes;
+and writes the archives a whole build would, byte for byte. A step is keyed by its code, its
+parameters and what the steps it reads made (each result's sha256, kept beside it as
+`<key>.sha256`), not by their keys: a step whose code changed but whose result did not (a helper
+rewritten, a refactoring) is made again alone, the steps after it kept. A cache kept before these
+records reads its results back once, recorded then; the steps reading another step are made again
+once, their keys new. A whole build takes some 12 minutes;
 a `lib.typ` alone changed, a few seconds. Wikidata is asked only for what `tools/atlas-*.json`
 lacks (a region, a river, a state, a place added), all of it again with `--refresh-history`.
 

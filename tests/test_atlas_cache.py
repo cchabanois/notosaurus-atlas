@@ -422,3 +422,72 @@ def test_the_same_step_written_by_two_threads_at_once(tmp_path, monkeypatch):
     assert len(refused) == 1 and failed == []  # refused once, tried again
     assert file.read_bytes() == b"made"
     assert [p.name for p in tmp_path.iterdir()] == ["step.pickle"]
+
+
+def _chain(cache_dir: Path, module, data: list) -> tuple[list, list]:
+    """A step (`double`), and one reading it (`again`, `scaled`, its code never changed here): the
+    second's result, the steps made."""
+    cache = atlas_cache.Cache(cache_dir, salt="test")
+    first = cache.step(module.double, cache.value("data", data))
+    second = cache.step(module.scaled, first, name="again")
+    return second.get(), cache.made
+
+
+def test_a_step_changed_whose_result_is_not_keeps_the_steps_after_it(tmp_path):
+    """A step is keyed by what the steps it reads made, not by their keys: one whose code changed
+    but whose result did not (a helper rewritten the same) is made again, the one reading it
+    kept (the build's later steps, seaways', remade for nothing: minutes)."""
+    assert _chain(tmp_path / "cache", steps(tmp_path), [1]) == ([9], ["double", "again"])
+    rewritten = steps(tmp_path, name="rewritten", **{"return x * LIMIT": "return LIMIT * x"})
+    assert _chain(tmp_path / "cache", rewritten, [1]) == ([9], ["double"])
+
+
+def test_a_step_changed_whose_result_is_too_makes_the_steps_after_it_again(tmp_path):
+    assert _chain(tmp_path / "cache", steps(tmp_path), [1]) == ([9], ["double", "again"])
+    tripled = steps(tmp_path, name="tripled", **{"LIMIT = 2": "LIMIT = 3"})
+    assert _chain(tmp_path / "cache", tripled, [1]) == ([12], ["double", "again"])
+
+
+def test_a_result_pickled_otherwise_each_time_is_made_again_never_mistaken(tmp_path):
+    """A result whose pickle differs each time it is made (a set of strings' order, a draw): the
+    steps reading it made again from it, never read back as made from the other."""
+    draws = steps(tmp_path, name="draws", **{"return x * LIMIT": "import random; return random.randrange(10**9)"})
+    first, made = _chain(tmp_path / "cache", draws, [1])
+    assert made == ["double", "again"]
+    changed = steps(
+        tmp_path, name="changed", **{"return x * LIMIT": "import random; return random.randrange(10**9) + 0"}
+    )
+    second, made = _chain(tmp_path / "cache", changed, [1])
+    assert made == ["double", "again"] and second != first
+
+
+def test_a_cache_kept_before_records_is_read_back_and_recorded(tmp_path):
+    """Results kept by a build before records (no `<key>.sha256`): a step reading one reads it
+    back, records what it holds, and keys by it as ever after."""
+    module = steps(tmp_path)
+    assert _chain(tmp_path / "cache", module, [1]) == ([9], ["double", "again"])
+    for record in (tmp_path / "cache").glob("*.sha256"):
+        record.unlink()
+    assert _chain(tmp_path / "cache", module, [1]) == ([9], [])
+    assert len(list((tmp_path / "cache").glob("*.sha256"))) == 2
+
+
+def test_steps_made_side_by_side_keep_the_steps_after_a_result_unchanged(tmp_path, monkeypatch):
+    """Side by side (the past's years), as alone: a year's first step rewritten the same made
+    again, its second kept."""
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+
+    def years(module) -> list:
+        cache = atlas_cache.Cache(tmp_path / "cache", salt="test")
+        made = []
+        for data in ([1], [2, 3], [4]):
+            first = cache.step(module.double, cache.value("data", data), name=f"double {data}")
+            made += [first, cache.step(module.scaled, first, name=f"scaled {data}")]
+        cache.make_all(made, workers=2)
+        return [step.get() for step in made], sorted(cache.made)
+
+    before, made = years(steps(tmp_path, name="year_steps"))
+    assert len(made) == 6
+    after, made = years(steps(tmp_path, name="year_steps_rewritten", **{"return x * LIMIT": "return LIMIT * x"}))
+    assert after == before and made == ["double [1]", "double [2, 3]", "double [4]"]
