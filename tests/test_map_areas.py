@@ -426,6 +426,14 @@ def test_a_line_of_ones_own_shape_is_the_line_through_its_points():
             f'lines: ((name: "L", shape: {_geojson({"type": "Polygon", "coordinates": [SQUARE]})}),)',
             r"holds no LineString nor MultiLineString; it holds .Polygon. only",
         ),
+        (
+            f'lines: ((name: "L", shape: {_geojson({"type": "LineString", "coordinates": [[2, 48]]})}),)',
+            r"its shape's lines are empty or go through one point each: a line goes through two at least",
+        ),
+        (
+            f'zones: ((legend: "Z", shape: {_geojson({"type": "Polygon", "coordinates": [[[2, 48], [3, 48]]]})}),)',
+            r"its shape's polygons are empty or their outer rings go round fewer than three points",
+        ),
         ('lines: ((name: "L", through: ((1, 2), (3, 4)), shape: "x"),)', r"its points or has a shape, not both"),
         (
             f'zones: ((legend: "Z", shape: {_geojson(TEXT_POINT)}),)',

@@ -69,7 +69,7 @@
   m += read-towns(m, cities, values, points)
   // (a zoom inset: the towns the map gave it, found there)
   if zoomed != none { m += (towns: zoomed.towns, town-icons: zoomed.town-icons) }
-  let (traced, left) = read-lines-and-left(lines, lenient: lenient)
+  let (traced, left) = read-lines(lines, lenient: lenient)
   m += (traced: traced, left-out: m.left-out + left)
   m += read-moving(m, routes, flows)
   m += route-colours(m)
@@ -235,65 +235,27 @@
   labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false, projection: auto) = {
   let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
-  let print = if print == "color" { "colour" } else { print }
-  // (the least distance between two points of an outline on the page: finer, heavier)
-  if type(detail) != length or detail.em != 0 or detail.abs <= 0pt {
-    panic("detail is a length on the page, the least between two points of an outline: 1pt by default, 2pt lighter (coasts a little smoother), not " + repr(detail))
-  }
-  if print not in ("colour", "bw") {
-    panic("print is \"color\" (or \"colour\") or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))
-  }
-  if type(lenient) != bool {
-    panic("lenient is true (a name or a small option the atlas lacks left out, the rest drawn, each said in the map's metadata <notosaurus-atlas-left-out>) or false (refused, said), not " + repr(lenient))
-  }
-  // (a grid: its step in degrees, or true, chosen for the map)
-  if type(grid) != bool and (type(grid) not in (int, float) or grid <= 0 or grid > 90) {
-    panic("grid is true (meridians and parallels at a step chosen for the map, each labelled in degrees on its edges), a step in degrees, more than 0 and 90 at most (grid: 10), or false, not " + repr(grid))
-  }
-  // (the projection: auto, the map's choice, an Albers conic on a large frame of the middle
-  // latitudes, Lambert's azimuthal equal-area on another continent, Equal Earth on the world;
-  // "equirectangular", as every map was before; "albers", "lambert" or "equal-earth" asked on
-  // any frame)
-  if projection not in (auto, "equirectangular", "albers", "equal-earth", "lambert") {
-    panic("projection is auto (the map's choice: an Albers conic on a large frame of the middle latitudes, Lambert's azimuthal equal-area on another continent, Equal Earth on the world, else equirectangular), \"equirectangular\", \"albers\", \"lambert\" or \"equal-earth\", not " + repr(projection))
-  }
-  if projection in ("albers", "equal-earth", "lambert") and pole != none { panic("a map centered on a pole is azimuthal: projection: auto") }
-  // (a zoom asked: an equirectangular map, its insets' rectangles drawn on it)
-  let projection = if projection == auto and type(zoom) in (str, array) { "equirectangular" } else { projection }
-  if type(insets) != bool { panic("insets is true (far lands each in an inset under the map) or false (where they lie), not " + repr(insets)) }
-  // (a zoom: auto, the map's choice; false, none; a place's name or several, one asked)
-  if zoom != auto and zoom != false and type(zoom) != str and not (type(zoom) == array and zoom.len() > 0 and zoom.all(z => type(z) == str)) {
-    panic("zoom is auto (marks too close to be told apart enlarged in an inset under the map), false (none) or the places of one, by their names: zoom: (\"Paris\", \"La Défense\"); not " + repr(zoom))
-  }
-  if type(zoom) in (str, array) and (routes.len() + flows.len() > 0 or circles != none or pole != none) {
-    panic("a zoom inset enlarges a map's cities, points and peaks: none on a map with routes, flows or circles, nor centered on a pole (zoom: auto or false)")
-  }
-  // (a zoom asked on a projection asked: refused, said, as with a pole, never left out unsaid)
-  if type(zoom) in (str, array) and projection in ("albers", "equal-earth", "lambert") {
-    panic("a zoom asked by its places is drawn on an equirectangular map: projection: auto or \"equirectangular\", or zoom: auto")
-  }
+  let (print, projection) = read-options(print, detail, lenient, grid, projection, pole, insets, zoom, routes, flows, circles)
   let (values, unit) = read-circles(circles)
   let shades = read-shades(shades, print, lenient)
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
-  let countries = if type(countries) in (str, dictionary) { (countries,) } else { countries }
-  let regions = if type(regions) in (str, dictionary) { (regions,) } else { regions }
+  let (countries, regions) = (named-items(countries), named-items(regions))
   // (the largest cities asked: (largest: 5) alone or among the cities named, those of the
   // countries shown, grouped or in a zone; today's countries': a past year's map names its own)
   let largest(item) = type(item) == dictionary and "largest" in item
-  let cities = if type(cities) in (str, dictionary) { (cities,) } else { cities }
+  let cities = named-items(cities)
   if cities.any(largest) {
     if year != none and year < today-from {
       panic("the largest cities are today's countries': on a map of " + str(year) + ", name the cities")
     }
-    let listed(v) = if type(v) in (str, dictionary) { (v,) } else { v }
-    let of-each(v) = (if type(v) == dictionary { (v,) } else { v }).map(g => listed(g.at("countries", default: ()))).join(default: ())
+    let of-each(v) = items(v).map(g => named-items(g.at("countries", default: ()))).join(default: ())
     let named = countries + of-each(groups) + of-each(zones)
     let codes = named.map(n => if type(n) == dictionary { n.at("name", default: none) } else { n }).filter(n => type(n) == str)
       .map(n => { let c = country-code(n); if c != none { (c,) } else { area-codes(n) } }).filter(c => c != none).join(default: ()).dedup()
     cities = cities.map(c => if largest(c) { largest-cities(c, codes) } else { (c,) }).join(default: ())
   }
   // (one river, relief or water by its name alone, as one country: rivers: "Loire")
-  let (rivers, reliefs, waters) = (rivers, reliefs, waters).map(v => if type(v) in (str, dictionary) { (v,) } else { v })
+  let (rivers, reliefs, waters) = (rivers, reliefs, waters).map(named-items)
   let read = read-labels(labels, (countries: countries, cities: cities, regions: regions, rivers: rivers,
     reliefs: reliefs, waters: waters))
   let (countries, cities, regions, rivers, reliefs, waters) = label-kinds.map(kind => read.names.at(kind))

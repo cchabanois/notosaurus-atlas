@@ -26,7 +26,7 @@ def _query(function: str, items: tuple[str, ...], what: str) -> list:
         f"#let found = {function}(("
         + "".join(r + "," for r in items)
         + f'), (), cbor("{data}ways.cbor"), cbor("{data}waters.cbor"), cbor("{data}reliefs.cbor"))\n'
-        f"#metadata(found.map(r => {what})) <found>\n"
+        f"#metadata(found.at(0).map(r => {what})) <found>\n"
     )
 
 
