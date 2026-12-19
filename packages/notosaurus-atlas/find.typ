@@ -1,8 +1,8 @@
 // Places found by their names: cities, countries (today's or a past year's), regions, rivers,
 // reliefs and waters, a route's or a flow's places, a country's largest cities; one the atlas
-// lacks refused, said. Each looked up first (…-lookup: what it finds, or its refusal, never a
-// panic), then found (find-…: the refusal stopping the map), the lenient map leaving out what the
-// lookup refuses, the strict one stopping on it: one acceptance for both.
+// lacks refused, said. Each looked up (…-lookup: what it finds, or its refusal, never a panic),
+// the lenient map leaving out what the lookup refuses (sifted, left-if-refused), the strict one
+// stopping on it (sure): one acceptance for both.
 
 #import "data.typ": *
 #import "geometry.typ": *
@@ -87,7 +87,7 @@
     let fs = among.map(((_, f)) => f)
     let (x0, y0, x1, y1) = union(fs)
     let (dx, dy) = ((x1 - x0) / 2 + atlas.scale, (y1 - y0) / 2 + atlas.scale)
-    let near = c.x >= x0 - dx and c.x <= x1 + dx and c.y >= y0 - dy and c.y <= y1 + dy
+    let near = within((c.x, c.y), (x0, y0, x1, y1), dx: dx, dy: dy)
     if not near and among.all(((code, _)) => code != c.c) {
       let there = atlas.countries.at(c.c, default: (n: (c.c,))).n.first()
       return refusal("no city called \"" + name + "\" in the map's countries (" + among.map(((code, _)) => code).join(", ") + ") in the atlas; it has one in " + there + ": \"" + qualified(name).at(0) + ", " + short-code(c.c) + "\" if that one is meant, else leave it out")
@@ -99,8 +99,11 @@
   atlas.cities.at(i)
 }
 
+// (a city found, or the document stopped: population's)
 #let find-city(name, shown, history: none, among: none) = sure(city-lookup(name, shown, history: history, among: among))
 
+// A river, relief or water: of that name, those on the countries shown first (`near`, their
+// box), the largest of them
 #let in-lookup(items, name, what, near, history: none) = {
   let key = fold(name)
   let found = items.filter(i => key in i.k)
@@ -163,6 +166,7 @@
   code
 }
 
+// (a country found, or the map stopped: the tests')
 #let find-country(name, all: atlas.countries, year: none, history: none) = sure(country-lookup(name, all: all, year: year, history: history))
 
 // A region of a country shown: its first-level divisions (a state, a département) or their
@@ -189,13 +193,7 @@
   not-found(name, "region", () => ": leave it out", where: " for " + shown.join(", "), history: history)
 }
 
-// A place a route or a flow passes, by any of its names: a city (those of the countries
-// shown first), a cape, a canal, a sea or strait, a country, a part of the world (a
-// continent, an island, a peninsula, a coast); none when the atlas has none. With a country
-// after a comma, a city, cape or part of the world in it, else that country (the place the
-// atlas lacks there: refused, its country offered instead, never guessed; place-found says it,
-// place-lookup refuses it). A city's `others`:
-// the other cities of its name
+// A city as a place passed: its `others`, the other cities of its name
 #let city-place(i, name, ways, others) = {
   let c = atlas.cities.at(i)
   (kind: "city", name: name, xy: (c.x, c.y), port: ways.cities.at(i), nodes: (), city: c, index: i, others: others, item: c)
@@ -230,6 +228,12 @@
   (kind: "relief", name: name, xy: r.at.first(), port: none, nodes: ways.reliefs.at(i), rings: r.r, spots: r.at, item: r)
 }
 
+// A place a route or a flow passes, by any of its names: a city (those of the countries
+// shown first), a cape, a canal, a sea or strait, a country, a part of the world (a
+// continent, an island, a peninsula, a coast); none when the atlas has none. With a country
+// after a comma, a city, cape or part of the world in it, else that country (the place the
+// atlas lacks there: refused, its country offered instead, never guessed; place-found says it,
+// place-lookup refuses it)
 #let place-found(name, shown, ways, waters-all, reliefs-all, all: none, history: none) = {
   let (bare, code) = qualified(name)
   let cities = city-indices(name, shown)
@@ -238,9 +242,8 @@
   if code != none {
     // In the country said: a cape or a part of the world on it
     let b = atlas.countries.at(code).b
-    let within((x, y)) = x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3)
     for c in ways.capes {
-      if key in c.k and within((c.x, c.y)) { return (kind: "cape", name: bare, xy: (c.x, c.y), port: c.s, nodes: (), item: c) }
+      if key in c.k and within((c.x, c.y), b) { return (kind: "cape", name: bare, xy: (c.x, c.y), port: c.s, nodes: (), item: c) }
     }
     let found = reliefs-all.enumerate().filter(((_, r)) => key in r.k and touches(r.b, b))
     if found.len() > 0 { return relief-place(found.sorted(key: ((_, r)) => -size(r.b)).first().at(0), bare, ways, reliefs-all) }
@@ -342,12 +345,6 @@
     lands: lands, seas: seas, left-out: m.left-out + left)
 }
 
-// A country with its far parts or lands (its overseas departments, its archipelagos across
-// the sea, Greenland beside Denmark): the country's map, each far one in an inset under it,
-// named, at its own scale (an island seen, half a degree around it at least), its cities in it;
-// a far part like its main land (Alaska, Hawaii: "w") whenever the country is shown. `insets:
-// false` draws them where they are (the world). Else, and with routes, flows, groups, zones, values, a frame, a year or a pole, one map.
-// `borders`: the past's, given by notosaurus-atlas-history's map (a past year drawn only with them)
 // The largest cities of the map's countries, asked among its cities ((largest: 5), or
 // (largest: 3, each: true) each country's): the atlas's most populated (Natural Earth's
 // POP_MAX), by their names with their country ("Lyon, FR": never a homonym), in their order

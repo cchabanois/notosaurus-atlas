@@ -345,7 +345,7 @@
   let icon-keys = ()
   // (a town's in a zoom inset too: the inset has no legend of its own)
   let specs = town-icons.enumerate().filter(((i, _)) => drawable.at(i, default: false)).map(((_, spec)) => spec)
-  specs += m.at("zoom-icons", default: ())
+  specs += m.zoom-icons
   for spec in specs {
     if spec != none and spec.label != none and icon-keys.all(k => k.label != spec.label) {
       icon-keys.push((label: spec.label, glyph: draw-icon(spec.word, size: 10pt)))

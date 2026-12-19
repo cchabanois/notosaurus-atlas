@@ -543,7 +543,7 @@
 
 // The countries' names wanted: on their land, else beside it with a line
 #let country-labels(m, to-name) = {
-  let (wanted, past, pole, plane, page, bw, bh, left, right, cy, h, k, unit, outline, quiet, number-of, numbered, lang, frame,
+  let (wanted, past, pole, plane, page, bw, bh, k, unit, outline, quiet, number-of, numbered, lang, frame,
     ..) = m
   let all = (m.states)()
   if to-name.len() > 0 {
@@ -568,7 +568,7 @@
       if ax < 0pt or ax > bw or ay < 0pt or ay > bh {
         if pole != none { continue }
         // (on a conic, the frame's latitudes and longitudes; its middle there on the page too)
-        let (fl, fb, fr, ft) = if plane { frame } else { (left, cy - h / 2, right, cy + h / 2) }
+        let (fl, fb, fr, ft) = frame
         let (x0, y0) = (calc.max(c.f.at(0), fl), calc.max(c.f.at(1), fb))
         let (x1, y1) = (calc.min(c.f.at(2), fr), calc.min(c.f.at(3), ft))
         if x0 >= x1 or y0 >= y1 { continue }
@@ -581,9 +581,7 @@
       }
       // (its main part's box on the page: on a conic, around its corners and sides as drawn)
       let (tl, br) = if not plane { (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1)))) } else {
-        let (x0, y0, x1, y1) = c.f
-        let around = range(5).map(i => i / 4).map(t => ((x0 + (x1 - x0) * t, y0), (x0 + (x1 - x0) * t, y1), (x0, y0 + (y1 - y0) * t),
-          (x1, y0 + (y1 - y0) * t))).join().map(page)
+        let around = edge-points(c.f, 4).map(page)
         let (xs, ys) = (around.map(q => q.at(0)), around.map(q => q.at(1)))
         ((calc.min(..xs), calc.min(..ys)), (calc.max(..xs), calc.max(..ys)))
       }
@@ -687,7 +685,7 @@
   }
   // (a zoom inset's area on the map: no name across its rectangle's sides; its main place's
   // name beside its dot within it as ever)
-  for (x, y, w, h) in m.at("zoom-frames", default: ()) {
+  for (x, y, w, h) in m.zoom-frames {
     strokes += ((x - 1pt, y - 1pt, w + 2pt, 2pt), (x - 1pt, y + h - 1pt, w + 2pt, 2pt),
       (x - 1pt, y - 1pt, 2pt, h + 2pt), (x + w - 1pt, y - 1pt, 2pt, h + 2pt))
   }

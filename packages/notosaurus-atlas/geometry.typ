@@ -6,7 +6,7 @@
 
 #let size(b) = (b.at(2) - b.at(0)) * (b.at(3) - b.at(1))
 
-// The box around rings of points (x0, y0, x1, y1); none for no point
+// The box around rings of points (x0, y0, x1, y1); (0, 0, 0, 0) for no point
 #let bounds(rings) = {
   let pts = rings.join(default: ())
   if pts.len() == 0 { return (0, 0, 0, 0) }
@@ -32,7 +32,14 @@
 #let union(bs) = (calc.min(..bs.map(b => b.at(0))), calc.min(..bs.map(b => b.at(1))),
   calc.max(..bs.map(b => b.at(2))), calc.max(..bs.map(b => b.at(3))))
 
+// Two boxes meeting (their edges too)
 #let touches(b, c) = b.at(2) >= c.at(0) and b.at(0) <= c.at(2) and b.at(3) >= c.at(1) and b.at(1) <= c.at(3)
+
+// A point within a box grown by `dx` each side, `dy` above and below (`dx` too by default)
+#let within((x, y), b, dx: 0, dy: none) = {
+  let dy = if dy == none { dx } else { dy }
+  touches((b.at(0) - dx, b.at(1) - dy, b.at(2) + dx, b.at(3) + dy), (x, y, x, y))
+}
 
 // A shape's sides along the 180th meridian, in all its rings: their latitudes (lowest first)
 #let on-meridian(x) = calc.abs(calc.abs(x) - 180 * atlas.scale) <= 0.01 * atlas.scale
@@ -54,16 +61,16 @@
 }
 
 // A ring's side that is a seam: where Natural Earth cuts a shape along the 180th meridian, a
-// side on it beside another of the same shape's (`cut`: its meridian-sides), the other half
+// side on it beside another of the same shape's (`sides`: its meridian-sides), the other half
 // of the land (Chukotka's, Wrangel Island's) or the ring's own other edge (Antarctica's); or,
 // on a map centred on a pole (`sign` its side), on the pole. Its outline drawn without them: a
 // line down Chukotka at the meridian, from Antarctica's coast to the pole. A coast on the
 // meridian with no land beyond it (Taveuni's, its east half too small for the atlas) is a
 // coast; a side beyond the meridian (Chukotka's east, moved by 360° to Russia's side) too
-#let seam-side(a, b, cut, sign: none) = {
+#let seam-side(a, b, sides, sign: none) = {
   let side = (calc.min(a.at(1), b.at(1)), calc.max(a.at(1), b.at(1)))
   (on-meridian(a.at(0)) and on-meridian(b.at(0)) and side.at(0) < side.at(1)
-    and cut.filter(((lo, hi)) => lo < side.at(1) and side.at(0) < hi).len() >= 2) or (
+    and sides.filter(((lo, hi)) => lo < side.at(1) and side.at(0) < hi).len() >= 2) or (
     sign != none and sign * a.at(1) >= 89.9 * atlas.scale and sign * b.at(1) >= 89.9 * atlas.scale)
 }
 
@@ -71,8 +78,6 @@
 // box `b` meets the frame: the others left out before any of its points is worked out
 #let copies(b, spans, frame) = spans.filter(d => b == none or touches((b.at(0) + d, b.at(1), b.at(2) + d, b.at(3)), frame))
 
-// A river, relief or water: of that name, those on the countries shown first (`near`, their
-// box), the largest of them
 // A water with the others of its name it touches (an ocean's north and south parts): one
 // water, all its parts drawn; `parts` their indices
 #let joined(items, found, top) = {
@@ -307,7 +312,7 @@
 // voyage with it)
 #let seam-pieces(way, c, full) = {
   let half = full / 2
-  let near(x) = c + x - c - full * calc.floor((x - c + half) / full)
+  let near(x) = x - full * calc.floor((x - c + half) / full)
   let out = ()
   let piece = ()
   for (i, (x, y)) in way.enumerate() {
@@ -331,6 +336,11 @@
   out.filter(p => p.len() >= 2)
 }
 
+// (a box's edges, each cut in n: its southern and northern sides, its western and eastern)
+#let edge-points(b, n) = range(n + 1).map(i => i / n).map(f => ((b.at(0) + (b.at(2) - b.at(0)) * f, b.at(1)),
+  (b.at(0) + (b.at(2) - b.at(0)) * f, b.at(3)), (b.at(0), b.at(1) + (b.at(3) - b.at(1)) * f),
+  (b.at(2), b.at(1) + (b.at(3) - b.at(1)) * f))).join()
+
 // An arrowhead: its tip at `tip`, pointing along (ux, uy)
 #let head(tip, ux, uy, size, colour) = {
   let (x, y) = tip
@@ -338,11 +348,11 @@
   place(polygon(fill: colour, (x, y), (bx + uy * size * 0.45, by - ux * size * 0.45), (bx - uy * size * 0.45, by + ux * size * 0.45)))
 }
 
-// A line of the page (its points) where it crosses x = at (axis 0) or y = at (axis 1): the
-// other coordinate, none when it doesn't
 // A line through points on the page, in a stroke
 #let polyline(points, stroke) = place(curve(stroke: stroke, curve.move(points.first()), ..points.slice(1).map(curve.line)))
 
+// A line of the page (its points) where it crosses x = at (axis 0) or y = at (axis 1): the
+// other coordinate, none when it doesn't
 #let crossing(points, axis, at) = {
   for (a, b) in points.windows(2) {
     let (va, vb) = (a.at(axis), b.at(axis))

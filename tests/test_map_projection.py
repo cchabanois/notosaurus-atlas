@@ -20,7 +20,7 @@ def _projected(box: tuple[float, float, float, float], *points: tuple[float, flo
         f"#let m = (boxes: (({x0} * s, {y0} * s, {x1} * s, {y1} * s),), pole: none, s: s, k: k,"
         f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: ({x1} - {x0}) * s * k * 1.2,"
         f" h: ({y1} - {y0}) * s * 1.2, moving: false, projection-asked: {asked}, states: () => atlas.countries,"
-        " borders: () => none, shown: (), grouped: (), year: none)\n"
+        " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none)\n"
         "#let p = map-projection(m, 300pt, 250pt)\n"
         "#let on(q) = (p.flat)((q.at(0) * s, q.at(1) * s))\n"
         "#metadata((p.projection, ("
@@ -249,7 +249,7 @@ def _plane(*boxes: tuple[float, float, float, float], asked: str = "auto", width
         f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: calc.max(({x1} - {x0}) * 1.2, 4.8) * s * k,"
         f" h: calc.max(({y1} - {y0}) * 1.2, 4.8) * s, moving: false, projection-asked: {asked},"
         " states: () => atlas.countries,"
-        " borders: () => none, shown: (), grouped: (), year: none)\n"
+        " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none)\n"
         f"#let p = map-projection(m, {width}, {height})\n"
         "#metadata((p.projection, p.frame.map(v => v / s), p.w / s, p.h / s)) <found>"
     )

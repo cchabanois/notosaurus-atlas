@@ -104,12 +104,12 @@ that hold the rest, each importing only those before it:
 | File | What it holds |
 |---|---|
 | `data.typ` | the archive's files read back (`atlas`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
-| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `thin`, `geo`, `region`, `union`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
+| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `thin`, `geo`, `region`, `union`, `within`, `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
 | `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
-| `find.typ` | places by their names: `not-found`, `find-city`, `find-country`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
+| `find.typ` | places by their names: `not-found`, `city-lookup`, `country-lookup`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
 | `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-circles`, `read-shades`, `read-options`, `named-items`, `items`, `item-read` (each reader returning what it found and what a lenient map left out), `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
-| `frame.typ` | the frame and the projection: `asked-frame`, `frame-boxes`, `frame-extent`, `names-room`, `pick-projection`, `plane-of`, `fit-polar`, `fit-conic`, `fit-earth`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
+| `frame.typ` | the frame and the projection: `asked-frame-lookup`, `frame-boxes`, `frame-extent`, `names-room`, `pick-projection`, `plane-of`, `fit-polar`, `fit-conic`, `fit-earth`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
 | `labels.typ` | the names: the marks' sizes, `haloed`, `zoom-areas`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
 | `draw.typ` | the shapes: `hatched` (black-and-white patterns), `map-styles`, `draw-land` … `draw-marks` |
 | `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-grid`, `add-scale`, `add-legend` |
@@ -121,10 +121,10 @@ that hold the rest, each importing only those before it:
    `fine/rivers.cbor` for its rivers (`fine-places`: the places found keep their names, boxes
    and places, their lines and rings the fine ones, read one by one).
 2. **`map` puts its parameters in shape.** A single place becomes a list (`countries:
-   "France"`); places asked as `(name: …, label: false)` are read (`read-labels`); `labels`,
-   `circles`, `print` and `insets` are checked. It decides on insets: a country asked with
-   far lands (France with Guadeloupe; the United States, whose Alaska and Hawaii are states
-   like the others, always) is one map for the country and a small one for each far land, each
+   "France"`); places asked as `(name: …, label: false)` are read (`read-labels`); its options
+   are checked (`read-options`, `read-circles`, `read-shades`). It decides on insets: a country
+   asked with far lands (France with Guadeloupe; the United States, whose Alaska and Hawaii are
+   states like the others, always) is one map for the country and a small one for each far land, each
    drawn by `one-map`. `one-map` is a short list of stages, each a function of its
    own that takes what the ones before found (a dictionary, `m`) and adds what it finds; the
    function of each stage below is named in brackets.
@@ -133,8 +133,8 @@ that hold the rest, each importing only those before it:
 4. **Each name found in the atlas, never guessed**
    - A country by any of its names in the six languages or its ISO code, three letters or two,
      a code never another country's name (`"RU"` Russia, not « RU », the United Kingdom in
-     Spanish) (`find-country`).
-   - A city among the map's countries first (`city-indices`, `find-city`); a homonym far from
+     Spanish) (`country-lookup`).
+   - A city among the map's countries first (`city-indices`, `city-lookup`); a homonym far from
      them is refused ("Brest" on a map of France is Brittany's).
    - A region among the countries shown (`region-of`).
    - Rivers, reliefs and waters by their names, the nearest the countries shown first; a lake
@@ -157,7 +157,7 @@ that hold the rest, each importing only those before it:
 6. **The frame.** The boxes of everything asked are joined, a margin added (a tenth; points
    and lines alone a few degrees at least, areas grown the less the more they span), the frame
    never a thin strip; `frame:` imposes its own; with routes, the
-   frame grows until the names of the places they pass fit (`frame-boxes`, `asked-frame`,
+   frame grows until the names of the places they pass fit (`frame-boxes`, `asked-frame-lookup`,
    `frame-extent`, `names-room`).
 7. **The projection.** Equirectangular around the frame's middle latitude (longitudes
    shortened by its cosine: true enough for a country); with `pole:`, azimuthal equidistant

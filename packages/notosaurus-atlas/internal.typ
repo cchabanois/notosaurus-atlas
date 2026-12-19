@@ -10,8 +10,8 @@
 // The files, each reading only those before it: data.typ (the atlas's files read back),
 // geometry.typ, names.typ, find.typ (places by their names), ways.typ (sea routes), read.typ
 // (the map's parameters), frame.typ, labels.typ, draw.typ, around.typ (locator, scale,
-// legend); here one map's stages in their order, and map. Each imported whole: lib.typ and the
-// tests read everything from here.
+// legend); here one map's stages in their order, and map. Each imported whole: lib.typ takes
+// what a document uses from here, the tests everything.
 
 #import "data.typ": *
 #import "geometry.typ": *
@@ -225,7 +225,14 @@
 // or "land"), each its way in its colour with arrows; flows: (from, to, kind, value, label),
 // a curved arrow each, its kind's colour, as wide as its value; routes and flows in the
 // legend, framed; each named when labels; grid: meridians and parallels at a step, labelled in
-// degrees around the map; width, height: the most the map takes
+// degrees around the map; width, height: the most the map takes. A country with its far parts
+// or lands (its overseas departments, its archipelagos across the sea, Greenland beside
+// Denmark): the country's map, each far one in an inset under it, named, at its own scale (an
+// island seen, half a degree around it at least), its cities in it; a far part like its main
+// land (Alaska, Hawaii: "w") whenever the country is shown. `insets: false` draws them where
+// they are (the world). Else, and with routes, flows, groups, zones, values, a frame, a year or
+// a pole, one map. `borders`: the past's, given by notosaurus-atlas-history's map (a past year
+// drawn only with them)
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
@@ -297,10 +304,7 @@
   }
   // (and a far part a city asked is in, a degree around it: Cayenne's French Guiana beside
   // France, never the main map stretched across the ocean to it)
-  let within-of(c, code) = {
-    let b = atlas.countries.at(code).b
-    c.x >= b.at(0) - atlas.scale and c.x <= b.at(2) + atlas.scale and c.y >= b.at(1) - atlas.scale and c.y <= b.at(3) + atlas.scale
-  }
+  let within-of(c, code) = within((c.x, c.y), atlas.countries.at(code).b, dx: atlas.scale)
   let parts = if held.len() == 0 or cities.len() == 0 { () } else { atlas.countries.keys().filter(far-from) }
   for name in cities.filter(n => type(n) == str) {
     let i = city-index(name, held)
