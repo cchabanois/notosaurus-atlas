@@ -183,16 +183,38 @@
   // (with the elevation, a country around its fill now, its border later (over the tints),
   // veiled then when some are shown, an enclave shown left out of its holder's veil: Lesotho)
   let veiled = raised and shown.len() > 0
-  let boxes = shown.map(code => (code, all.at(code).b))
-  let enclaves-of(b) = boxes.filter(((_, c)) => c.at(0) >= b.at(0) and c.at(2) <= b.at(2) and c.at(1) >= b.at(1) and c.at(3) <= b.at(3))
-    .map(((c, _)) => drawn-of(c)).join(default: ())
+  // (an enclave: a shown country's ring lying within one of a country's rings, some 24 of its
+  // points, spread along it, all inside it; a ring merely within its box is none, France's box,
+  // its far lands', holding Switzerland, Spain and Italy beside its own. A neighbour's ring
+  // touches it along their border: its points elsewhere are outside). A shown ring among a
+  // country's around is the same land, never veiled: a far land's inset, French Guiana, has
+  // France around, its rings French Guiana's too
+  let shown-rings = if veiled {
+    shown.map(code => drawn-of(code).filter(points => points.len() >= 3).map(points => {
+      let step = calc.max(1, calc.div-euclid(points.len(), 24))
+      (points, bounds((points,)), range(0, points.len(), step: step).map(i => points.at(i)))
+    })).join(default: ())
+  } else { () }
+  let within-box(c, b) = c.at(0) >= b.at(0) and c.at(2) <= b.at(2) and c.at(1) >= b.at(1) and c.at(3) <= b.at(3)
+  let enclaves-in(points, near) = {
+    let b = bounds((points,))
+    near.filter(((_, c, some)) => within-box(c, b) and some.all(q => on-land(points, q))).map(((ring, ..)) => ring)
+  }
   let filled = ()
   for code in others {
     let rings = drawn-of(code)
     let sides = meridian-sides(rings)
     let b = all.at(code).b
-    let later = if raised { if veiled { let e = enclaves-of(b); if e.len() > 0 { (veil: none, enclaves: e) } else { (veil: ELEVATION-VEIL) } } else { (veil: none) } }
-    for points in rings { filled.push((points, luma(228), around, b, sides, UNSEEN, later)) }
+    let near = shown-rings.filter(((_, c, _)) => within-box(c, b))
+    for points in rings {
+      let later = if raised {
+        if shown-rings.any(((q, ..)) => q == points) { (veil: none) } else {
+          let e = if near.len() > 0 { enclaves-in(points, near) } else { () }
+          if e.len() > 0 { (veil: none, enclaves: e) } else { (veil: if veiled { ELEVATION-VEIL }) }
+        }
+      }
+      filled.push((points, luma(228), around, b, sides, UNSEEN, later))
+    }
   }
   for code in shown {
     let rings = drawn-of(code)

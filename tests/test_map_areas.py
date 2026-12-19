@@ -6,7 +6,7 @@ import re
 
 import pytest
 from atlas_typst import Refused, compile_svg
-from map_helpers import _colours, _dashed_length, _dashed_path_length, _fills, _left_out
+from map_helpers import _colours, _dashed_length, _dashed_path_length, _fills, _left_out, _under_dots
 
 
 def test_a_region_too_small_to_see_is_circled():
@@ -728,31 +728,6 @@ def test_ten_colours_purple_and_gray_after_okabe_and_itos():
     )
     assert asked("purple") != asked("pink")
     assert asked("grey") == asked("gray") != asked("purple")
-
-
-def _under_dots(svg: str) -> list[tuple[int, tuple[int, int, int]]]:
-    """Each red dot's height on the page and the colour just under it (its land's), in pixels:
-    the map drawn with no names."""
-    import io
-
-    from atlas_typst import to_png
-    from PIL import Image
-
-    image = Image.open(io.BytesIO(to_png(svg))).convert("RGB")
-    red = {(x, y) for x in range(image.width) for y in range(image.height) if image.getpixel((x, y)) == (214, 47, 47)}
-    dots = []
-    while red:  # (each dot: its red pixels, joined)
-        todo, dot = [red.pop()], []
-        while todo:
-            x, y = todo.pop()
-            dot.append((x, y))
-            near = [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (x + dx, y + dy) in red]
-            red -= set(near)
-            todo += near
-        x = sum(p[0] for p in dot) // len(dot)
-        bottom = max(p[1] for p in dot)
-        dots.append((bottom, image.getpixel((x, bottom + 10))))  # (clear of its white ring)
-    return sorted(dots)
 
 
 @pytest.mark.parametrize(

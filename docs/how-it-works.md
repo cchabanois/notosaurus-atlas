@@ -220,7 +220,9 @@ that hold the rest, each importing only those before it:
    the middle parallel (Equal Earth's stretch there).
 8. **The shapes, from the back to the front**: the sea; the land around in grey; the
    countries asked in white (with `elevation: true`, all of it in the lowest class's tint, each
-   class over it, then the countries around veiled (`ELEVATION-VEIL`), their borders over
+   class over it, then the countries around veiled (`ELEVATION-VEIL`; a shown country's ring lying
+   in one of theirs, Lesotho in South Africa, left out of its veil, filled even-odd: its points
+   inside that ring, not merely within the country's box), their borders over
    the tints: `draw-elevation`, its level by the map's scale, `elevation-level`; a country's
    fill and border from one pass through the projection, `ring-parts`; a class's polygons
    with their holes, `shape-paths`, thinned on the atlas's grid before the projection); groups, regions, the shades' shapes of one's own and zones in colour; lakes; reliefs tinted;
