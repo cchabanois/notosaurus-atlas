@@ -6,7 +6,7 @@
 #import "names.typ": *
 #import "find.typ": *
 #import "read.typ": *
-#import "draw.typ": elevation-tints, elevation-level, ice-seen, ICE
+#import "draw.typ": elevation-tints, elevation-file, ice-seen, ICE
 
 // An icon of the map's own, by a word naming it (any case; hyphens as spaces): one colour on a
 // white halo (seen on any map's colours), `size` square; a word naming none refused, said
@@ -392,7 +392,7 @@
     if m.elevation {
       let words = ELEVATION-WORDS.at(if lang == none { "en" } else { lang })
       let tints = elevation-tints(hatch)
-      let bounds = cbor("elevation/" + elevation-level(m) + ".cbor").t
+      let bounds = elevation-file(m).t
       keys.push(box(text(8pt, words.title + words.colon)))
       keys += elevation-classes(bounds, words).enumerate().map(((i, c)) => key(box(width: sw, height: sh, fill: tints.at(i), stroke: 0.5pt + luma(110)), c))
       if ice-seen(m) { keys.push(key(box(width: sw, height: sh, fill: ICE, stroke: 0.5pt + luma(110)), words.ice)) }

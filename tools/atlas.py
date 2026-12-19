@@ -16,7 +16,8 @@ straits, lakes: their short names too), regions/<country code>.cbor
 (the sea ways a map's routes go by, made from the countries' outlines: seaways; with the
 ports, the capes and the canals routes and flows pass), elevation/<level>.cbor (the land's
 altitude in classes, from NOAA's ETOPO 2022, CC0: tools/atlas_elevation.py, a map's
-`elevation: true`).
+`elevation: true`; a regional map's in tiles, elevation/fine/<tile>.cbor, listed in
+elevation/fine.cbor).
 
   python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache] [--present-only]
 
@@ -122,6 +123,9 @@ from atlas_elevation import (
     LEVELS,
     checked_etopo,
     elevation_level,
+    fine_band,
+    fine_bands,
+    fine_ice,
 )
 from atlas_nature import (
     _named_rivers,
@@ -261,6 +265,17 @@ def _elevation(dem, land: list, glaciers: dict, shelves: dict, level: str, gdal:
     """elevation/<level>.cbor (tools/atlas_elevation.py); `gdal`, the versions reading the
     model (rasterio's, GDAL's): a step made again when they change."""
     return elevation_level(dem, land, glaciers, shelves, level)
+
+
+def _fine_ice(glaciers: dict, shelves: dict) -> object:
+    """The fine level's ice (tools/atlas_elevation.py's fine_ice), made once for its bands."""
+    return fine_ice(glaciers, shelves)
+
+
+def _elevation_fine(dem, land: list, ice, band: int, gdal: str) -> dict:
+    """A band of the fine level's tiles (elevation/fine/<tile>.cbor: fine_band's); `gdal` as
+    _elevation's."""
+    return fine_band(dem, land, ice, band)
 
 
 def _asked_states(ever: dict) -> dict[int, str]:
@@ -566,6 +581,7 @@ def build(
     lands = {
         "coarse": cache.step(_land_rings, whole, coarse, name="coarse land"),
         "normal": cache.step(_land_rings, whole, name="land"),
+        "fine": cache.step(_land_rings, whole, fine_lands, name="fine land"),
     }
     elevation = {
         level: cache.step(
@@ -574,7 +590,15 @@ def build(
         )
         for level in LEVELS
     }  # fmt: skip
-    cache.make_all(list(elevation.values()), workers=min(len(LEVELS), os.process_cpu_count() or 1))
+    # (and a regional map's, the fine level: its tiles made a band at a time, within the land drawn
+    # with the countries' fine outlines)
+    ice = cache.step(_fine_ice, glaciers, shelves, name="fine ice")
+    fine = [
+        cache.step(_elevation_fine, dem, lands["fine"], ice, band=band, gdal=gdal, name=f"elevation fine {band}")
+        for band in range(fine_bands())
+    ]
+    steps = [*elevation.values(), *fine]
+    cache.make_all(steps, workers=min(len(steps), os.process_cpu_count() or 1))
     names = cache.step(_names, all_regions, whole, *states.values()).get()
     ways = by_file["ways.cbor"].get()  # (read once: some 2.5 MB unpickled)
     world_data = whole.get()
@@ -588,7 +612,7 @@ def build(
         arcs.get(),
         coarse.get(),
         names,
-        {level: step.get() for level, step in elevation.items()},
+        {level: step.get() for level, step in elevation.items()} | {"fine": [step.get() for step in fine]},
     )
     states_data = {year: step.get() for year, step in states.items()}
     past_coarse_data = {year: step.get() for year, step in past_coarse.items()}

@@ -38,7 +38,8 @@ What the map draws:
   regions, **circles** (cities sized by a number, proportional circles).
 - **Elevation** (`elevation: true`): the land in tints of its altitude, from the lowlands' green
   to the high mountains' browns, the glaciers and ice sheets white, a relief map as a school atlas
-  draws it, its legend in the page's language.
+  draws it, its legend in the page's language; at every scale, from the world's to a region's
+  (Brittany's moors, the Alps' valleys).
 - **Sea and land routes** that find their way by sea (round Africa, or through Suez when it is
   named), **flows** as arrows as wide as their value.
 - **Borders of a past year**, from 1815 to 1991 (the Congress of Vienna, the colonial empires,

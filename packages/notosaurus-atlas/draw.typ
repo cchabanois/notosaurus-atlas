@@ -106,17 +106,35 @@
 #let elevation-tints(hatch) = if hatch { ELEVATION-GREYS } else { ELEVATION-COLOURS }
 
 // The level a map draws (the same as its outlines' coast, the tints never past it): a wide
-// frame's (the countries' coarse outlines), else a continent's (a degree this long on the page
-// or less: a tolerance of 0.06° under half a point), else a country's
+// frame's (the countries' coarse outlines), else a regional map's (m.fine: the countries' fine
+// outlines, map-outlines'), else a continent's (a degree this long on the page or less: a
+// tolerance of 0.06° under half a point), else a country's
 #let MEDIUM-FROM = 7pt
-#let elevation-level(m) = if m.coarse { "coarse" } else if m.unit * m.s <= MEDIUM-FROM { "medium" } else { "normal" }
+#let elevation-level(m) = if m.coarse { "coarse" } else if m.at("fine", default: false) { "fine" } else if m.unit * m.s <= MEDIUM-FROM { "medium" } else { "normal" }
+
+// A level's file: its classes' lower bounds ("t"), and its polygons ("l", a list a class from
+// the second up; "i", the ice's), or, the fine level, its tiles ("c": each its box and its
+// file's name, elevation/fine/<name>.cbor, those holding something)
+#let elevation-file(m) = cbor("elevation/" + elevation-level(m) + ".cbor")
+
+// The fine level's tiles the frame meets (their names): those a regional map reads, a few,
+// not the world's
+#let elevation-tiles(m, file) = file.c.filter(t => (m.near-frame)(t.b)).map(t => t.f)
+
+// The level's polygons the map reads: its file's, or, the fine level, its tiles' (elevation-tiles)
+#let elevation-parts(m) = {
+  let file = elevation-file(m)
+  if "c" not in file { return file }
+  let tiles = elevation-tiles(m, file).map(f => cbor("elevation/fine/" + f + ".cbor"))
+  (t: file.t, l: range(file.t.len()).map(i => tiles.map(t => t.l.at(i)).join(default: ())), i: tiles.map(t => t.i).join(default: ()))
+}
 
 // The tints: each class over the one below (the lowest the land's own fill: draw-land's), the
 // polygons the frame meets, each with its holes; then the ice, white. A level's file cut in
 // cells: each polygon edged in its own tint, thin, no seam seen between two cells
 #let draw-elevation(m) = {
   let (shape-paths, near-frame, hatch, ..) = m
-  let file = cbor("elevation/" + elevation-level(m) + ".cbor")
+  let file = elevation-parts(m)
   let tints = elevation-tints(hatch)
   for (i, layer) in (..file.l, file.i).enumerate() {
     let fill = if i < file.l.len() { tints.at(i + 1) } else { ICE }
@@ -131,7 +149,7 @@
 }
 
 // Whether the map draws some ice (the legend's key then): a polygon of it within the frame
-#let ice-seen(m) = cbor("elevation/" + elevation-level(m) + ".cbor").i.any(p => (m.near-frame)(p.b))
+#let ice-seen(m) = elevation-parts(m).i.any(p => (m.near-frame)(p.b))
 
 // The shapes from the back: the seas, a past year's land, the countries around grey, those
 // shown white, each group's in its colour. With the elevation, every land in its lowest class's

@@ -96,10 +96,21 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      to the atlas's own land of that level (a wide frame's coarse outlines, else the countries'
      own: a tint never past the coast drawn); a polygon its box and rings by delta, the medium
      and normal levels cut in cells of 10° (a map unpacks only the polygons near its frame).
+     The fine level (`FINE`, a regional map's) is ETOPO's own grid (1′), smoothed lightly (half
+     a cell), tripled (bilinear), each class traced, its corners cut, simplified and its corners
+     cut again, within the land a regional map draws (each country's fine outline): made tile by
+     tile (`fine_tile`, 5° by 5°, from the grid read 0.25° around it; a build step a band of six
+     tiles, `fine_band`), each tile a file of its own (`elevation/fine/<tile>.cbor`: `e5n45`, its
+     south-west corner) and `elevation/fine.cbor` their list (each tile's box and name: those
+     holding something, a tile of lowlands alone left out). Two tiles meet without a step: a
+     class's edge crossing from one into the other is simplified piece by piece between its
+     crossings of the tiles' edges, those kept (`anchored`), and put on the atlas's grid before it
+     is cut to the tile, the same in either.
 4. **The archive's files**: `atlas.cbor` (countries, cities, lakes, parts of the world),
    `regions/<code>.cbor`, `rivers.cbor`, `reliefs.cbor`, `waters.cbor`, `ways.cbor`,
    `coarse.cbor`, `fine/<code>.cbor`, `names.cbor` (which country a region's name belongs to),
-   `elevation/coarse.cbor`, `elevation/medium.cbor`, `elevation/normal.cbor`, `icons.json`. The
+   `elevation/coarse.cbor`, `elevation/medium.cbor`, `elevation/normal.cbor`, `elevation/fine.cbor`
+   and `elevation/fine/<tile>.cbor`, `icons.json`. The
    history's archive adds `history.cbor`, `borders/<year>.cbor`, `borders/<year>-coarse.cbor`
    and their periods' tables of rings, `borders/rings-<first year>.cbor` and
    `borders/rings-<first year>-coarse.cbor`. Each is CBOR (`_data`), which Typst reads
@@ -122,7 +133,7 @@ that hold the rest, each importing only those before it:
 | `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-circles`, `read-shades`, `read-options`, `named-items`, `items`, `item-read` (each reader returning what it found and what a lenient map left out), `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
 | `frame.typ` | the frame and the projection: `asked-frame-lookup`, `frame-boxes`, `frame-extent`, `names-room`, `pick-projection`, `plane-of`, `fit-polar`, `fit-conic`, `fit-earth`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
 | `labels.typ` | the names: the marks' sizes, `haloed`, `zoom-areas`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
-| `draw.typ` | the shapes: `hatched` (black-and-white patterns), `map-styles`, `draw-land` (with the elevation's `draw-elevation`, `elevation-level`) … `draw-marks` |
+| `draw.typ` | the shapes: `hatched` (black-and-white patterns), `map-styles`, `draw-land` (with the elevation's `draw-elevation`, `elevation-level`, `elevation-tiles`) … `draw-marks` |
 | `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-grid`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
