@@ -623,7 +623,9 @@
     if inner.len() > 0 { inner = cut(inner, 0, edge, false) }
     (inner, moved(cut(points, 0, edge, true), -2 * edge), moved(cut(points, 0, -edge, false), 2 * edge)).filter(p => p.len() >= 3)
   }
-  let one-ring(points, fill, stroke, b: none, sides: none, least: 0pt) = {
+  // (`later`, a fill or none: its fill now, its outline later, over what is drawn between (the
+  // elevation's tints), in that fill: (now, later), from one pass through the projection)
+  let one-ring(points, fill, stroke, b: none, sides: none, least: 0pt, later: auto) = {
     let sides = if sides == none { meridian-sides((points,)) } else { sides }
     let seam(a, b) = seam-side(a, b, sides, sign: if pole == none { none } else { sign })
     // (a side on the meridian, or any on a map centred on a pole, asked whether a seam: the
@@ -645,6 +647,7 @@
     let on-plane(points, d) = if plane { line-runs((points,), densify: true) } else { runs(moved(points, d)) }
     // (a copy moved round the world drawn only where it meets the frame: on a world map
     // crossed by routes, each ring is worked out once, not three times)
+    let drawn = ()
     for d in if plane { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
       let kept = thinned(clipped(if plane { flats(densified(before(points))) } else { moved(points, d) }))
       // (its size on the page, across: a ring smaller than `least` left out)
@@ -652,18 +655,94 @@
         let (xs, ys) = (kept.map(p => p.at(0)).sorted(), kept.map(p => p.at(1)).sorted())
         xs.last() - xs.first() >= least or ys.last() - ys.first() >= least
       }
-      if kept.len() >= 3 and seen {
+      if kept.len() >= 3 and seen { drawn.push((d, kept)) }
+    }
+    if later == auto {
+      for (d, kept) in drawn {
         place(polygon(fill: fill, stroke: if seamed { none } else { stroke }, ..kept))
         if cover != none { for side in seams { stroked(on-plane(side, d), cover) } }
         if seamed { for piece in unseamed(points, seam) { stroked(on-plane(piece, d), stroke) } }
       }
+    } else {
+      let now = for (d, kept) in drawn {
+        place(polygon(fill: fill, stroke: none, ..kept))
+        if cover != none { for side in seams { stroked(on-plane(side, d), cover) } }
+      }
+      let after = for (d, kept) in drawn {
+        place(polygon(fill: later, stroke: if seamed { none } else { stroke }, ..kept))
+        if seamed { for piece in unseamed(points, seam) { stroked(on-plane(piece, d), stroke) } }
+      }
+      (now, after)
     }
   }
   let ring(points, fill, stroke, b: none, sides: none, least: 0pt) = for part in wrapped(points) {
     one-ring(part, fill, stroke, b: b, sides: sides, least: least)
   }
+  // (a ring's fill now, its outline later: one-ring's `later`)
+  let ring-parts(points, fill, stroke, later: none, b: none, sides: none, least: 0pt) = {
+    let parts = wrapped(points).map(part => one-ring(part, fill, stroke, b: b, sides: sides, least: least, later: later))
+    (parts.map(p => p.at(0)).join(default: none), parts.map(p => p.at(1)).join(default: none))
+  }
+  // A polygon with its holes (its rings, the outer one first: an elevation class's, a veil with
+  // an enclave left out) as a path's pieces on the page, each ring as `ring` draws it (cut to
+  // the frame, thinned, a turn east or west, Equal Earth's edge), for one curve filled
+  // even-odd: each copy of it seen its own pieces, none when nothing of it is. Its points first
+  // thinned on the atlas's grid by a cell of the page (as `before`, on any projection: a fill's
+  // edge needs no finer, a continent's tints a fraction of their points put through the rest),
+  // then cut to the frame only when it crosses it
+  let fill-cell = 2 * before-cell
+  let gridded(points) = {
+    let kept = ()
+    let cell = none
+    for (x, y) in points {
+      let here = (calc.floor(x / fill-cell), calc.floor(y / fill-cell))
+      if here != cell { kept.push((x, y)); cell = here }
+    }
+    kept
+  }
+  // (a ring stored by delta, `packed`: read back and thinned in one pass, unring's and gridded's)
+  let unpacked(flat) = {
+    let kept = ()
+    let cell = none
+    let (x, y) = (0, 0)
+    for p in flat.chunks(2) {
+      x += p.at(0)
+      y += p.at(1)
+      let here = (calc.floor(x / fill-cell), calc.floor(y / fill-cell))
+      if here != cell { kept.push((x, y)); cell = here }
+    }
+    kept
+  }
+  let shape-paths(rings, b: none, packed: false) = {
+    let rings = rings.map(if packed { unpacked } else { gridded })
+    let (x0, x1) = if b != none { (b.at(0), b.at(2)) } else { let xs = rings.first().map(q => q.at(0)); (calc.min(..xs), calc.max(..xs)) }
+    // (on Equal Earth, a polygon beyond the 180th meridian cut there, its part beyond moved round)
+    let sides = if not m.world-edge or (x0 >= -edge and x1 <= edge) { (none,) } else { ("in", "west", "east") }
+    let side(points, which) = if which == none { points } else if which == "in" {
+      let inner = cut(points, 0, -edge, true)
+      if inner.len() > 0 { cut(inner, 0, edge, false) } else { inner }
+    } else if which == "west" { moved(cut(points, 0, edge, true), -2 * edge) } else { moved(cut(points, 0, -edge, false), 2 * edge) }
+    let out = ()
+    for which in sides {
+      for d in if plane { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
+        let pieces = ()
+        for (i, points) in rings.enumerate() {
+          let points = side(points, which)
+          let kept = if points.len() < 3 { () } else if plane {
+            thinned(clipped(flats(densified(if antipode != none { before(points) } else { points }))))
+          } else {
+            let inside = b != none and which == none and b.at(0) + d >= fx0 and b.at(2) + d <= fx1 and b.at(1) >= fy0 and b.at(3) <= fy1
+            thinned(if inside { moved(points, d) } else { clipped(moved(points, d)) })
+          }
+          if kept.len() >= 3 { pieces += (curve.move(kept.first()), ..kept.slice(1).map(curve.line), curve.close()) } else if i == 0 { break }
+        }
+        if pieces.len() > 0 { out.push(pieces) }
+      }
+    }
+    out
+  }
   (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, thinned: thinned, stroked: stroked, runs: runs, line-runs: line-runs, full: full,
-    spans: spans, moved: moved, ring: ring)
+    spans: spans, moved: moved, ring: ring, ring-parts: ring-parts, shape-paths: shape-paths)
 }
 
 // The atlas's points on the page: (near-frame, seen-x, page, shape-page, place-of, river-place)

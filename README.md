@@ -36,6 +36,9 @@ What the map draws:
   word for lake too: `"lac Tchad"`, `"lago di Garda"`).
 - **Groups** colored with a legend (alliances, blocs, a union's members), **zones** made of
   regions, **circles** (cities sized by a number, proportional circles).
+- **Elevation** (`elevation: true`): the land in tints of its altitude, from the lowlands' green
+  to the high mountains' browns, the glaciers and ice sheets white, a relief map as a school atlas
+  draws it, its legend in the page's language.
 - **Sea and land routes** that find their way by sea (round Africa, or through Suez when it is
   named), **flows** as arrows as wide as their value.
 - **Borders of a past year**, from 1815 to 1991 (the Congress of Vienna, the colonial empires,
@@ -121,6 +124,10 @@ released: [CONTRIBUTING.md](CONTRIBUTING.md).
     Unicode License v3 ([LICENSE-CLDR](packages/notosaurus-atlas/LICENSE-CLDR)).
   - [Maki](https://github.com/mapbox/maki) 8.0.1 by Mapbox (the map's icons, in notosaurus-atlas,
     `tools/icons.py`): CC0 1.0 ([LICENSE-Maki](packages/notosaurus-atlas/LICENSE-Maki)).
+  - [ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) (the elevation's
+    tints, in notosaurus-atlas, `tools/atlas_elevation.py`): CC0 1.0. NOAA National Centers for
+    Environmental Information, 2022: ETOPO 2022 15 Arc-Second Global Relief Model.
+    [doi:10.25921/fd45-gt74](https://doi.org/10.25921/fd45-gt74) (its 60 arc-second grid).
   - [Wikidata](https://www.wikidata.org/) (places of history, straits, peaks, volcanoes and
     landforms, names, rivers' names): CC0.
   - [OpenHistoricalMap](https://www.openhistoricalmap.org/) (past borders, in

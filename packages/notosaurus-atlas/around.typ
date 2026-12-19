@@ -6,6 +6,7 @@
 #import "names.typ": *
 #import "find.typ": *
 #import "read.typ": *
+#import "draw.typ": elevation-tints, elevation-level, ice-seen, ICE
 
 // An icon of the map's own, by a word naming it (any case; hyphens as spaces): one colour on a
 // white halo (seen on any map's colours), `size` square; a word naming none refused, said
@@ -329,6 +330,25 @@
   stack(spacing: 3pt, drawn, block(width: room.left + bw + room.right, row))
 }
 
+// The elevation's legend words in the page's languages (English for another): its title, the
+// ice's name, and how a number of metres is written (the thousands apart as CLDR writes them:
+// French a narrow space, English a comma, German, Italian and Portuguese a dot, Spanish none
+// under 10,000); a class "< 200 m", "200–500 m", "> 3 000 m"
+#let ELEVATION-WORDS = (
+  fr: (title: "Altitude", ice: "Glaciers", thousands: "\u{202F}", colon: "\u{202F}:"),
+  en: (title: "Elevation", ice: "Glaciers", thousands: ",", colon: ":"),
+  de: (title: "Höhe", ice: "Gletscher", thousands: ".", colon: ":"),
+  es: (title: "Altitud", ice: "Glaciares", thousands: "", colon: ":"),
+  it: (title: "Altitudine", ice: "Ghiacciai", thousands: ".", colon: ":"),
+  pt: (title: "Altitude", ice: "Geleiras", thousands: ".", colon: ":"),
+)
+#let elevation-classes(bounds, words) = {
+  let number(v) = { let t = str(v); if t.len() > 3 { t.slice(0, -3) + words.thousands + t.slice(-3) } else { t } }
+  let m = sym.space.nobreak + "m"
+  ("<" + sym.space.nobreak + number(bounds.first()) + m,) + range(bounds.len() - 1).map(i =>
+    number(bounds.at(i)) + "–" + number(bounds.at(i + 1)) + m) + (">" + sym.space.nobreak + number(bounds.last()) + m,)
+}
+
 // The legend under the map, when it has anything to say (add-legend's keys); the map alone else
 #let add-legend(drawn, m) = {
   let (kinds, town-icons, drawable, draw-icon, traced, sets, zone-sets, trips, values, value-unit, most-valued,
@@ -352,7 +372,7 @@
     }
   }
   let named-lines = traced.filter(l => l.name != none)
-  let any-key = sets.len() + zone-sets.len() + trips.len() + named-kinds.len() + values.len() + icon-keys.len()
+  let any-key = (if m.elevation { 1 } else { 0 }) + sets.len() + zone-sets.len() + trips.len() + named-kinds.len() + values.len() + icon-keys.len()
   if any-key + named-lines.len() == 0 and not approximate-drawn { drawn } else {
     // The legend under the map: each group's colour and its name, each route's line, each
     // kind of flow's arrow, in their order
@@ -367,6 +387,15 @@
     // (each its own key: a long legend goes on to the next line)
     let keys = if shades == none { () } else {
       (box(text(8pt, shades.unit + ":")),) + range(groups-n, sets.len()).map(i => key(box(width: sw, height: sh, fill: tint(i), stroke: 0.5pt + luma(110)), sets.at(i).name))
+    }
+    // (the elevation's, the map's ground: its title, each class low to high, the ice when seen)
+    if m.elevation {
+      let words = ELEVATION-WORDS.at(if lang == none { "en" } else { lang })
+      let tints = elevation-tints(hatch)
+      let bounds = cbor("elevation/" + elevation-level(m) + ".cbor").t
+      keys.push(box(text(8pt, words.title + words.colon)))
+      keys += elevation-classes(bounds, words).enumerate().map(((i, c)) => key(box(width: sw, height: sh, fill: tints.at(i), stroke: 0.5pt + luma(110)), c))
+      if ice-seen(m) { keys.push(key(box(width: sw, height: sh, fill: ICE, stroke: 0.5pt + luma(110)), words.ice)) }
     }
     keys += sets.slice(0, groups-n).enumerate().map(((i, g)) => key(box(width: sw, height: sh, fill: tint(i), stroke: 0.5pt + luma(110)), g.name))
     keys += trips.enumerate().map(((i, t)) => key(arrow(ink(i), 1.5pt, if t.by == "land" { "dashed" } else { none }), t.name))

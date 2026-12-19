@@ -15,6 +15,13 @@ notosaurus-atlas: which file is under what.
     peaks and landforms Natural Earth lacks, which peaks are volcanoes and the peaks' names
     (reliefs.cbor), the regions', nations' and rivers' names in each language (regions/, names.cbor, rivers.cbor),
     the years the reservoirs were filled (rivers.cbor).
+  - from NOAA's ETOPO 2022 global relief model (https://www.ncei.noaa.gov/products/etopo-global-relief-model),
+    CC0 1.0: the land's altitude in classes (elevation/*.cbor, tools/atlas_elevation.py), from
+    its 60 arc-second surface grid, smoothed, traced and simplified; with Natural Earth's
+    glaciated areas and Antarctic ice shelves (public domain), the ice. Cited as NOAA asks:
+    NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global
+    Relief Model. NOAA National Centers for Environmental Information.
+    https://doi.org/10.25921/fd45-gt74
 
 - icons.json (the map's own icons, `icon-set: auto`): Maki 8.0.1 by Mapbox
   (https://github.com/mapbox/maki), CC0 1.0 Universal (its text in LICENSE-Maki, beside this

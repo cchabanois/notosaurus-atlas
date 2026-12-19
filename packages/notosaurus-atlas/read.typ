@@ -83,7 +83,7 @@
 // "colour" or "bw", projection: as asked, "equirectangular" when a zoom is asked by its places)
 #let read-options(year: none, pole: none, north: false, locator: false, scale: false, parallels: false,
   print: "color", detail: 1pt, lenient: false, grid: false, projection: auto, insets: true, zoom: auto, routes: (),
-  flows: (), circles: none) = {
+  flows: (), circles: none, elevation: false, groups: (), shades: none) = {
   if year != none and type(year) != int {
     panic("year is a whole number, year: 1914, not " + repr(year))
   }
@@ -131,6 +131,17 @@
   // (a zoom asked on a projection asked: refused, said, as with a pole, never left out unsaid)
   if type(zoom) in (str, array) and projection in ("albers", "equal-earth", "lambert") {
     panic("a zoom asked by its places is drawn on an equirectangular map: projection: auto or \"equirectangular\", or zoom: auto")
+  }
+  // (the elevation: the land in tints of its altitude; what colours the land by its own meaning,
+  // groups and shades, refused beside it, said: a tint read as one or the other)
+  if type(elevation) != bool {
+    panic("elevation is true (the land in tints of its altitude, a legend of them under the map) or false, not " + repr(elevation))
+  }
+  if elevation and groups.len() > 0 {
+    panic("elevation colours the land by its altitude, groups by group: a tint would read as either; one or the other (a zone's dashed line, or a region's outline, beside the elevation)")
+  }
+  if elevation and shades != none {
+    panic("elevation colours the land by its altitude, shades by their values: a tint would read as either; one or the other (circles, proportional, beside the elevation)")
   }
   (print, projection)
 }

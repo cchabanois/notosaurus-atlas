@@ -1,6 +1,6 @@
 """The sources tools/atlas.py reads, kept on GitHub: the release `sources` of the repository, one
 archive per source and pin (Natural Earth 5.1.2's files, CLDR 46.0.0's, OpenHistoricalMap's
-answers on OHM_DATE, Maki 8.0.1's icons), and index.json,
+answers on OHM_DATE, Maki 8.0.1's icons, ETOPO 2022's relief model), and index.json,
 each file's archive and sha256 by its key (its folder in the machine's sources folder: what
 pins it). A build finds a source there before asking its server (tools/atlas.py, Sources): the
 same atlas made again any day, on any machine, the CI's too, without OpenHistoricalMap's
@@ -42,6 +42,7 @@ FAMILIES = (
     (re.compile(r"https://cdn\.jsdelivr\.net/npm/cldr-localenames-full@([\d.]+)/"), "cldr"),
     (re.compile(r"https://overpass-api\.openhistoricalmap\.org/api/interpreter .*\[date:\"(\d{4}-\d\d-\d\d)"), "ohm"),
     (re.compile(r"https://raw\.githubusercontent\.com/mapbox/maki/v([\d.]+)/"), "maki"),
+    (re.compile(r"https://www\.ngdc\.noaa\.gov/mgg/global/relief/ETOPO(\d{4})/"), "etopo"),
 )
 
 
