@@ -1,5 +1,5 @@
 // Icons of your own: icon-set drawing cathedrals and castles with a font's symbols
-#import "@preview/notosaurus-atlas:0.26.1": map
+#import "@preview/notosaurus-atlas:0.30.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #let symbols(word, size: 10pt) = {

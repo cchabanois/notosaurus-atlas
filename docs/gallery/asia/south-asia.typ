@@ -1,5 +1,5 @@
 // South Asia: the Indus, the Ganges and the Brahmaputra
-#import "@preview/notosaurus-atlas:0.26.1": map
+#import "@preview/notosaurus-atlas:0.30.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(

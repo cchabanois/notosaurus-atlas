@@ -1,5 +1,5 @@
 // The world's relief: the land in tints of its altitude, the ice sheets white, its great ranges named
-#import "@preview/notosaurus-atlas:0.26.1": map
+#import "@preview/notosaurus-atlas:0.30.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
