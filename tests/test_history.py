@@ -339,6 +339,11 @@ def test_a_past_map_framed_alone_names_its_states_with_a_capital():
         ('#map(countries: ("Basse-Saxe",))', r"Basse-Saxe.* is a region of Allemagne"),
         ('#map(countries: ("France",), regions: ("Bavière",))', r"Bavière.* is a region of Allemagne"),
         ('#map(countries: ("Prusse",))', r"Prusse.* is a state of the past.*1815"),
+        # (a state of the map's own year where a state is not taken: said so, not "a year of its time")
+        (
+            '#map(year: 1914, points: ((at: "Autriche-Hongrie"),))',
+            r"Autriche-Hongrie.* is one of the states of 1914, the map's year: in countries",
+        ),
         ('#map(year: 1942, countries: ("Pologne",))', r"no state called .Pologne. in 1942.*Reich allemand"),
         ('#map(countries: ("France",), reliefs: ("Guadeloupe",))', r"Guadeloupe.* is a part of France .*in countries"),
         ('#map(cities: ("Groenland",))', r"Groenland.* is a country: in countries"),
@@ -346,7 +351,7 @@ def test_a_past_map_framed_alone_names_its_states_with_a_capital():
 )
 def test_a_refusal_says_what_the_atlas_has_instead(body, said):
     """A name the atlas has as something else: the refusal says what (a region and its
-    country, a state of a past year, the year's states on a country's land, a country's far
+    country, a state of a past year or of the map's own, the year's states on a country's land, a country's far
     part), for the next try to be right, never "leave it out" when it can tell."""
     with pytest.raises(Refused, match=said):
         compile_svg(body, past=True)

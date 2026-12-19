@@ -205,6 +205,8 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
     table = readme.split("\n## Parameters\n", 1)[1].split("\n## ", 1)[0]
     assert len([row for row in found["rows"] if "package" not in row]) == table.count("\n| `") > 15
     assert found["intro"].startswith("Every parameter is optional")
+    # (its whole paragraph, on one line: never a sentence cut where the README wraps it)
+    assert "\n" not in found["intro"] and found["intro"].endswith('`countries: "France"`.')
     # (the package's code: internal.typ and the files it imports)
     code = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "packages" / PRESENT).glob("*.typ")))
     signature = code.split("#let map(", 1)[1].split(") = {", 1)[0]
@@ -232,6 +234,36 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
         [node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_the_live_demo_offers_every_key_the_map_takes():
+    """Every key a parameter's dictionaries take (read.typ's item-read and known-keys: a zone's
+    key, a shades' shape, a point's key, a group's empire) is among those the editor offers and
+    helps with (help.js's keysOf, on params.json): a key the README names in a form after the
+    first, or notosaurus-atlas-history's (offered on a past map), never forgotten."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no Node.js for help.js")
+    code = (ROOT / "packages" / PRESENT / "read.typ").read_text(encoding="utf-8")
+    # (each dictionary's name in read.typ: its parameter's; the British spellings as the README's)
+    params = {"g": "groups", "r": "routes", "f": "flows", "z": "zones", "p": "points", "l": "lines"}
+    british = {"colour": "color", "centre": "center"}
+    taken: dict[str, set[str]] = {}
+    for item, keys in re.findall(r"(?:item-read|known-keys)\((\w+), \(([^)]*)\)", code):
+        param = params.get(item, item)
+        taken.setdefault(param, set()).update(british.get(k, k) for k in re.findall(r'"([a-z]+)"', keys))
+    assert {"groups", "zones", "shades", "points", "circles"} <= taken.keys()
+    rows = json.dumps(docs.demo_parameters()["rows"], ensure_ascii=False)
+    script = (
+        'import("./tools/demo/help.js").then(m => { const rows = JSON.parse(process.argv[1]);'
+        " console.log(JSON.stringify(Object.fromEntries("
+        " rows.flatMap(r => r.names.map(n => [n, m.keysOf(r, false, true)]))))) })"
+    )
+    run = subprocess.run([node, "-e", script, rows], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr
+    offered = json.loads(run.stdout)
+    missing = {param: sorted(keys - set(offered[param])) for param, keys in taken.items() if keys - set(offered[param])}
+    assert not missing, missing
 
 
 # A literal value as the README's table writes one in backticks: a keyword, a string, a number

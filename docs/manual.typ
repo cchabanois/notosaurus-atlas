@@ -983,8 +983,8 @@ Any other mark within the inset's frame is drawn there too, never twice.
   them);
 - `false`: none; the marks stay where they are, a dot over a ▲ or an icon (the larger marks are
   drawn under the smaller);
-- the names of places the map marks (its cities, its points by a place's name, its peaks, as
-  they are asked), `zoom: "Paris"` or `zoom: ("Versailles", "Chartres")`: one inset of them and
+- the names of places the map marks (its cities, its points by a place's name or by their
+  `name`, its peaks, as they are asked), `zoom: "Paris"` or `zoom: ("Versailles", "Chartres")`: one inset of them and
   the marks crowding them, whatever their distance.
 
 A map with routes, flows or circles, or centered on a pole, has no zoom inset: its places are

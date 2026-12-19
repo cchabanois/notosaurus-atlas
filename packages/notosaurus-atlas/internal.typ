@@ -53,11 +53,13 @@
   // map), else today's countries; handed to each stage by a function, as the past's borders are
   // (an argument is hashed at each call, a function's captures once: never the whole atlas)
   let all = year-borders(year, borders)
+  // (the past's borders with the map's year: a refusal tells a state of then from one of another)
+  let history = if borders == none { none } else { borders + (year: year) }
   // (the values' unit, `value-unit`: the map's own `unit` is the length of an atlas unit; the map's
   // own icons, unless a function of the document's draws them)
   let m = (lang: lang, zoomed: zoomed, quiet: quiet, number-of: number-of, numbered: numbered, shades: shades, year: year, pole: pole,
     projection-asked: projection, past: year != none and year < today-from, s: atlas-scale,
-    states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
+    states: () => all, borders: () => history, values: values, value-unit: unit, hatch: hatch,
     draw-icon: if icon == auto { atlas-icon } else { icon }, own-icons: icon == auto, lenient: lenient, left-out: (),
     elevation: elevation)
   // Each name found in the atlas, never guessed

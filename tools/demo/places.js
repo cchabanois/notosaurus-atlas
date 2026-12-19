@@ -132,8 +132,9 @@ export function shownCountries(text, index, where) {
   return [...shown];
 }
 
-// What a parameter (or a key of one) takes: the kinds of places offered there, in their order
-export function kindsAt(at) {
+// What a parameter (or a key of one) takes: the kinds of places offered there, in their order;
+// `past`: on a map of a past year
+export function kindsAt(at, past = false) {
   const { param, holder: key } = at;
   if (key === "countries" || (param === "countries" && !key)) return ["countries", "areas"];
   if (key === "empire") return ["countries"];
@@ -144,27 +145,33 @@ export function kindsAt(at) {
   if (param === "routes" && key === "places") return ["cities", "capes", "canals", "seas", "countries"];
   if (param === "flows" && (key === "from" || key === "to" || key === "places")) return ["cities", "countries", "areas"];
   if (param === "zones" && (key === "places" || key === "around")) return ["cities", "reliefs", "waters", "rivers"];
-  // (a point at a country: its icon where the map names it)
-  if (param === "points" && key === "at") return ["cities", "countries"];
+  // (a point at a country: its icon where the map names it, today's country, never a past state:
+  // a past map's point at a town)
+  if (param === "points" && key === "at") return past ? ["cities"] : ["cities", "countries"];
   // (a zoom asked by its places: those the map marks)
   if (param === "zoom" && !key) return ["marked"];
-  if (param === "frame") return ["areas", "countries", "regions", "seas"];
+  // (a continent, a part of the world: a frame on a past map too, its countries' alone today's)
+  if (param === "frame") return ["parts", "countries", "regions", "seas"];
   return [];
 }
 
 // The places the map marks as written so far, as it writes them, those a zoom may name: its
-// cities, its points at a town (one at a country is its icon, nameless), its peaks and volcanoes
-// (a relief of no outline, its ▲). `where`: help.js's
-export function markedPlaces(text, index, where) {
+// cities, its points at a town (one at a country is its icon, nameless; a past map's state, no
+// point's) or by coordinates and their name, its peaks and volcanoes (a relief of no outline,
+// its ▲); `pos`: of the map( it is in alone (a document's other maps' none). `where`: help.js's
+export function markedPlaces(text, index, where, pos = null) {
   const marked = new Set();
+  const own = pos === null ? null : where(text, pos)?.map;
+  const layer = layerOf(text, index);
   const town = name => { const key = fold(name.replace(/,\s*[A-Za-z]{2,3}$/, "")); return index.cities.some(c => c.k.includes(key)); };
   const peak = name => { const key = fold(name); return index.reliefs.some(r => (r.c === "peak" || r.c === "volcano") && r.k.includes(key)); };
   for (const m of text.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
     const at = where(text, m.index + 1);
-    if (!at || !m[1]) continue;
+    if (!at || !m[1] || (pos !== null && at.map !== own)) continue;
     const named = !at.holder || at.holder === "name";
-    if ((at.param === "cities" && named) || (at.param === "points" && at.holder === "at" && (town(m[1]) || !countryOf(index, m[1])))
-      || (at.param === "reliefs" && named && peak(m[1]))) marked.add(m[1]);
+    const country = name => countryOf(index, name) || (layer && countryOf(index, name, layer));
+    if ((at.param === "cities" && named) || (at.param === "points" && at.holder === "at" && (town(m[1]) || !country(m[1])))
+      || (at.param === "points" && at.holder === "name") || (at.param === "reliefs" && named && peak(m[1]))) marked.add(m[1]);
   }
   return [...marked];
 }
@@ -190,7 +197,9 @@ function placesOf(kind, index, shown, lang, typed, layer) {
         .map(([code, item]) => ({ item, detail: layer ? `in ${layer}` : shortCode(index, code) }))
         .sort((a, b) => nameIn(a.item, lang).localeCompare(nameIn(b.item, lang), lang));
     case "areas":
-      return layer ? [] : index.areas.map(item => ({ item, detail: "part of the world" }));
+      return layer ? [] : placesOf("parts", index, shown, lang, typed, layer);
+    case "parts":
+      return index.areas.map(item => ({ item, detail: "part of the world" }));
     case "cities": {
       // (a past map's states hold today's towns by where they lie)
       const within = c => boxes.some(b => c.x >= b[0] && c.x <= b[2] && c.y >= b[1] && c.y <= b[3]);
@@ -227,18 +236,18 @@ const people = p => (p >= 1e6 ? (p / 1e6).toFixed(1).replace(/\.0$/, "") + " M" 
 // options: [{ label, apply, detail, type }] } (filtered here: a name typed in any of the six
 // languages finds the place, its name in the map's language written), or none
 export function placesAt(text, pos, at, index, where) {
-  let kinds = kindsAt(at);
+  const layer = layerOf(text, index);
+  let kinds = kindsAt(at, Boolean(layer));
   if (!kinds.length || !at.string) return null;
   let from = pos;
   while (from > 0 && text[from - 1] !== '"') from--;
   const typed = fold(text.slice(from, pos));
   const lang = languageOf(text);
-  const layer = layerOf(text, index);
   const shown = shownCountries(text, index, where);
   // (no country on the map: the world's cities after the rest, not thousands before a canal)
   if (!shown.length && kinds.length > 1) kinds = [...kinds.filter(k => k !== "cities"), ...kinds.filter(k => k === "cities")];
   // (the places the map marks, nameless in other languages: as written)
-  const marked = kinds.includes("marked") ? markedPlaces(text, index, where).map(name => ({ item: { n: [name], k: [fold(name)] }, detail: "on the map" })) : [];
+  const marked = kinds.includes("marked") ? markedPlaces(text, index, where, pos).map(name => ({ item: { n: [name], k: [fold(name)] }, detail: "on the map" })) : [];
   const seen = new Set();
   const found = [];
   for (const kind of kinds) {
