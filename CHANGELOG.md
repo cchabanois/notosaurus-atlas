@@ -5,6 +5,47 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Updated
 each release: a release's notes on GitHub are its section here (`tools/changelog_section.py`).
 Versions up to 0.21.0: their release notes on GitHub.
 
+## [0.30.0]
+
+### Added
+
+- `projection`: `auto` (the default: see Changed), `"equirectangular"`, `"albers"`, `"lambert"` or `"equal-earth"`; a polar map's projection stays azimuthal (`"albers"`, `"lambert"` and `"equal-earth"` refused with `pole`).
+- `elevation: true`: the land in tints of its altitude (under 200 m, 200–500, 500–1,000, 1,000–2,000, 2,000–3,000, over 3,000 m; glaciers and ice sheets white), from NOAA's ETOPO 2022 (CC0) at the map's scale, as finely as its coasts on a regional map; its legend in the page's language, grays with `print: "bw"`. Regions asked are outlined, zones keep their dashed line and reliefs their name; refused with groups or shades.
+- `grid: true` or a step in degrees (`grid: 10`): meridians and parallels labelled in degrees on the map's edges, the hemisphere's letter in the map's language (`5° O` in French, `5° W` in English); `true` picks a step drawing ten lines or fewer.
+- `zoom`: places too close to be told apart (cities' dots, icons, peaks) enlarged in an inset titled by their region ("Île-de-France", "Campanie"), its regions' borders and rivers drawn, in a free corner of the map or under it; `auto` by default (two insets at most), `false` none, or the places named (`zoom: "Paris"`, `("Versailles", "Chartres")`).
+- GeoJSON of one's own beyond a single zone or line: its Points as points (`points: ((shape: json("sites.geojson"), key: "name", icon: …),)`), a zone for each value of a property (`zones: ((shape: …, key: "climate"),)`), and a choropleth of its features (`shades: (shape: …, values: ("A": 10, …))` by their name, or `value: "density"`, the property holding each one's value).
+- A GeoJSON in another coordinate system than WGS 84 (Lambert-93, Web Mercator) refused with how to export it in EPSG:4326 (QGIS, ogr2ogr).
+- Peaks and volcanoes in `reliefs` (Natural Earth's, and some Wikidata adds: Vesuvius, Ventoux, puy de Dôme…), with or without the word for mountain ("Etna", "mont Etna", "Kilimandjaro"): a brown ▲, a volcano's red with its top cut; the higher of two sharing a name ("La Soufrière": Guadeloupe's).
+- Landforms with no outline in `reliefs`, their name at their point: the Armorican Massif, the Paris Basin, the Po Valley, Camargue, the Black Forest, the Scottish Highlands… (17); "Amazonie", "Grand Rift" and "mer d'Aral" found.
+- 26 sites lessons name that are no towns, drawn as the places of history: Lascaux, Chauvet, Carnac, Stonehenge, Knossos, Machu Picchu, Mont-Saint-Michel, Lepanto ("Lépante"), Gorée, Pearl Harbor, Omaha Beach, Chernobyl, Roissy, Fos-sur-Mer, La Défense, Kourou, Silicon Valley…
+
+### Changed
+
+- **Large maps on equal-area projections** (`projection: auto`), their areas true for `shades` and `circles`: the world on Equal Earth (an oval centered on Greenwich); a large frame of the middle latitudes on an Albers conic (Russia, Canada, the United States, Europe, China); another continent on Lambert's azimuthal equal-area (Africa, South America, Asia whole, Australia); what reaches a pole (Antarctica) centered on it. A country, a region, a world of routes across the Pacific stay equirectangular. Every such map changes: `projection: "equirectangular"` draws it as earlier versions did. A zoom asked by its places needs an equirectangular map (refused with another projection asked; `auto` takes equirectangular then).
+- Regional maps (a frame of 9° or less: a region, an island, a small country) drawn on finer outlines (0.01°, not 0.03°): their coasts, borders, rivers, seas and reliefs (Brittany's coast, Corsica, the Peloponnese, the Loire's meanders); a country's far lands (Alaska, Svalbard, Kaliningrad) on their own map or in an inset too. A country's whole map is drawn as before.
+- World maps, polar maps and frames of 120° or more drawn on outlines simplified at 0.15° (0.4° before): a polar map of Norway and Iceland, Asia on a page no longer angular.
+- A map whose places are too close to be told apart (cities' dots, icons, peaks) gets zoom insets without asking (`zoom: auto`, the default; two at most, none enlarging less than 2×): `zoom: false` draws it as before.
+- Areas framed close: a small country's or a region's areas (Belgium, Austria, Brittany's) fill their map, no longer a square of 4° at least; a city or points alone keep their region around them.
+- A lenient map lists in its metadata a group or a zone it left with nothing (kind `"group"` or `"zone"`), as it did a route or a flow.
+- notosaurus-atlas much heavier, its elevation and fine outlines: some 8.4 MB compressed (3.2 MB in 0.26.1), 16 MB unpacked.
+
+### Fixed
+
+- A country lying in another drawn over it, whatever the groups' order: Lesotho in South Africa, West Berlin in East Germany, Brussels in Flanders; on the past maps, Berlin's sectors in the Soviet zone and the small German states in Prussia now show.
+- No dot hides an icon's or a peak's mark (icons drawn first, then rings and peaks, then dots); names kept apart by their letters, descenders included (Kilimandjaro's j no longer over Grand Rift).
+- An enclave's outline kept fine: West Berlin drawn as it was, not a trapezoid of six points.
+- A GeoJSON mixing kinds (an export's Polygons and Points) keeps those a zone or a line takes, no longer refused whole; a line of one point or a polygon of fewer than three points refused with its own message.
+- A year written as text, or a pole other than "north" or "south", refused with its own message whatever else the map asks (it gave "cannot compare string and integer").
+- Groups, zones, routes, flows, points, lines, cities, and an item's countries, regions or places given as something other than a list or one item refused with their form, no longer a raw Typst error.
+- A flow whose legend is content (`legend: [Oil]`) drawn, as a route's already was.
+
+## [0.26.1]
+
+### Added
+
+- Every populated place of Natural Earth: 7,414 cities (4,556 before), Versailles, Calais, Troyes, Inverness, Dover found; a name of two (`"Londonderry/Derry"`) found by each part.
+- `lenient: true`: what the map would refuse (an unknown country, city, region, river, a route's or a flow's place, the frame, a color not in the palette, an unknown key or icon) left out, the rest drawn; each listed in the map's metadata (`typst query doc.typ "<notosaurus-atlas-left-out>"`) with the message the map would stop with.
+
 ## [0.26.0]
 
 ### Added
