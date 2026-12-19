@@ -333,3 +333,80 @@ def test_natural_earth_credited_as_its_terms_suggest():
     style = (ROOT / "docs" / "manual-style.typ").read_text(encoding="utf-8")
     assert credit in style and "natural-earth-logo(" in style.split("outline(")[0].split("page(numbering")[1]
     assert all("#natural-earth-credit" in text for text in MANUALS.values())
+
+
+def _call_end(text: str) -> int | None:
+    """Where the Typst call text starts with ends (`#name(…)[…]`, `#{…}`): after its last
+    bracket, raw text and strings in it passed whole; None when it starts with no call."""
+    head = re.match(r"#(?:[A-Za-z][\w.-]*)?(?=[(\[{])", text)
+    if head is None:
+        return None
+    closing = {"(": ")", "[": "]", "{": "}"}
+    i = head.end()
+    while i < len(text) and text[i] in closing:
+        stack, i = [text[i]], i + 1
+        while stack and i < len(text):
+            c = text[i]
+            if c in '`"':
+                quote = "`" * (len(text[i:]) - len(text[i:].lstrip("`"))) if c == "`" else '"'
+                end = text.find(quote, i + len(quote))
+                i = (end if end >= 0 else len(text)) + len(quote)
+                continue
+            if c in closing:
+                stack.append(c)
+            elif c == closing[stack[-1]]:
+                stack.pop()
+            i += 1
+    return i
+
+
+def prose_paragraphs(text: str) -> list[str]:
+    """A manual's prose paragraphs: its blocks between blank lines, but the Typst calls that are a
+    block alone (an example, a refusal, a table, a grid: blank lines in them too), the raw blocks
+    (code), the rules (`#set`, `#let`…), and the headings, lists and comments (a block stops where
+    one starts); a paragraph starting with a call and going on (`#parameter(…) takes…`) is
+    prose."""
+    kept, at = [], 0
+    for start in re.finditer(r"(?:\A|\n[ \t]*\n)\s*(#)", text):
+        if start.start(1) < at:
+            continue
+        end = _call_end(text[start.start(1) :])
+        if end is not None and not text[start.start(1) + end :].split("\n", 1)[0].strip():
+            kept.append(text[at : start.start(1)])
+            at = start.start(1) + end
+    text = re.sub(r"```.*?```", "", "".join(kept) + text[at:], flags=re.S)
+    found = []
+    for block in re.split(r"\n[ \t]*\n", text):
+        lines = []
+        for line in block.strip().splitlines():
+            if re.match(r"\s*(=|- |\+ |//)", line):
+                break
+            lines.append(line)
+        paragraph = "\n".join(lines).strip()
+        if paragraph and not re.match(r"#(let|set|show|import|include)\b", paragraph):
+            found.append(paragraph)
+    return found
+
+
+def test_prose_paragraphs_are_told_from_the_rest():
+    text = (
+        '= Heading\n\n#parameter("zoom") takes:\n\n- `auto`: one\n- `false`: none\n\n'
+        '#example(```typ\n#map(countries: "France")\n\nmore\n```, beside: false)\n\n'
+        '#refusal(`#map(rivers: "X")`, `no river (here)`)\n\n#table(\n  columns: 2,\n\n  [a], [b],\n)\n\n'
+        '#set text(lang: "fr")\n\nA sentence, #link("https://x")[a link]; then more.\n// a comment\n\n'
+        'It draws the maps of\n#link("https://x")[notosaurus-atlas]\nwith past borders.'
+    )
+    assert prose_paragraphs(text) == [
+        '#parameter("zoom") takes:',
+        'A sentence, #link("https://x")[a link]; then more.',
+        'It draws the maps of\n#link("https://x")[notosaurus-atlas]\nwith past borders.',
+    ]
+
+
+@pytest.mark.parametrize("package", [PRESENT, PAST])
+def test_a_manuals_paragraphs_are_short(package):
+    """No prose paragraph of a manual is over 120 words: one idea each, read at a glance (the
+    zoom insets' was 579, the projections' 425). A longer one is split by topic, or made a list;
+    what tells how the map works and not what one sees or writes goes to docs/how-it-works.md."""
+    long = [p for p in prose_paragraphs(MANUALS[package]) if len(p.split()) > 120]
+    assert not long, [f"{len(p.split())} words: {' '.join(p.split()[:12])}…" for p in long]

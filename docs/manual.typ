@@ -171,12 +171,15 @@ country, they are drawn in insets under its map (@insets).
 == Cities <cities>
 
 #parameter("cities") puts a red dot on each city, its name beside it; a capital's name is in bold.
+
 The atlas has some 7,400 cities: every one of Natural Earth's populated places, the capitals
 (The Hague, Kyoto), the first-level divisions' capitals (a French région's, a US state's, a
 province's: Rennes, Sacramento), the largest cities and the towns a lesson names however small
-(Versailles, Calais, Inverness). It also has some 130 places of
-history lessons that Natural Earth lacks or names otherwise, from Wikidata: Troy, Carthage, Aix-la-Chapelle, Verdun, Austerlitz, Wittenberg,
-Ðiện Biên Phủ… A city is found by its name in any of the six languages (`"Seville"`, `"Séville"`,
+(Versailles, Calais, Inverness). It also has some 130 places of history lessons that Natural
+Earth lacks or names otherwise, from Wikidata: Troy, Carthage, Aix-la-Chapelle, Verdun,
+Austerlitz, Wittenberg, Ðiện Biên Phủ…
+
+A city is found by its name in any of the six languages (`"Seville"`, `"Séville"`,
 `"Sevilla"`), and by a former name (`"Leningrad"`, `"Stalingrad"`, `"Peking"`). A former town
 that is a place of its own keeps its own dot: `"Constantinople"`, `"Lutèce"`.
 
@@ -244,21 +247,28 @@ a region of that country (@performance).
 
 #parameter("rivers") draws rivers as blue lines, named along them. #parameter("reliefs") tints
 mountains, deserts, plains, peninsulas and islands; #parameter("waters") tints oceans, seas,
-gulfs, bays, straits, canals and lakes. A lake is found bare or with its word for lake, as a
-lesson writes it: `"Tchad"`, `"lac Tchad"`, `"Lake Chad"`; `"lac de Garde"`, `"lago di Garda"`.
-A relief or a water too small to see is ringed instead.
-When a name is shared, the one on the countries shown is taken, the largest first. A water in
-several parts (an ocean's north and south) is drawn whole. Each takes one name alone as
-`countries` does: `rivers: "Loire"`. Natural Earth's world rivers, Europe's smaller ones, North America's of 200 km or
-more and Australia's; a river that runs only in the rains (Australia's Cooper Creek) is dashed. A river is found by its names in the six languages (Wikidata's for the
-rivers Natural Earth names in English alone: "Irtych", "Douro", "Dniestr") and written in the
-page's. Every map draws the lakes and reservoirs (Natural Earth's 1:50m lakes, and its
-1:10m ones of 100 km² or more: the Volga's, the Tagus's); a river runs into them and out of
-them, its line never broken where it crosses one the map doesn't draw. A lake a river drawn
-crosses is drawn as its water, outlined in its blue: a thin reservoir reads as the river's course. A map of a past
-year draws a reservoir only from the year it was filled (Natural Earth's, else Wikidata's: the
-Volga's, the Dnieper's, Lake Nasser), the river's course before; a lake a dam only raised, or a
-reservoir of no known year, is drawn on every map.
+gulfs, bays, straits, canals and lakes. Each takes one name alone as `countries` does:
+`rivers: "Loire"`.
+
+When a name is shared, the one on the countries shown is taken, the largest first. A river is
+found by its names in the six languages (Wikidata's for the rivers Natural Earth names in English
+alone: "Irtych", "Douro", "Dniestr") and written in the page's. A lake is found bare or with its
+word for lake, as a lesson writes it: `"Tchad"`, `"lac Tchad"`, `"Lake Chad"`; `"lac de Garde"`,
+`"lago di Garda"`.
+
+The rivers are Natural Earth's world rivers, Europe's smaller ones, North America's of 200 km or
+more and Australia's; a river that runs only in the rains (Australia's Cooper Creek) is dashed. A
+relief or a water too small to see is ringed instead. A water in several parts (an ocean's north
+and south) is drawn whole.
+
+Every map draws the lakes and reservoirs (Natural Earth's 1:50m lakes, and its 1:10m ones of
+100 km² or more: the Volga's, the Tagus's). A river runs into them and out of them, its line
+never broken where it crosses one the map doesn't draw. A lake a river drawn crosses is drawn as
+its water, outlined in its blue: a thin reservoir reads as the river's course.
+
+A map of a past year draws a reservoir only from the year it was filled (Natural Earth's, else
+Wikidata's: the Volga's, the Dnieper's, Lake Nasser), the river's course before. A lake a dam
+only raised, or a reservoir of no known year, is drawn on every map.
 
 #example(```typ
 #map(
@@ -270,12 +280,14 @@ reservoir of no known year, is drawn on every map.
 )
 ```)
 
-A peak is a relief at a point: a ▲ in the reliefs' brown, its name beside it, a volcano's red with
-its top cut (its crater, told apart in black and white too). Natural Earth's peaks (some 630:
-Mont Blanc, Everest, Kilimanjaro, Fuji) and those a lesson names that it lacks (Stromboli, Mount
-St. Helens, the puy de Dôme), each found with its word for mountain or without (`"Etna"`,
-`"mont Etna"`, `"Mount Etna"`, `"Everest"`, `"mont Everest"`); whether it is a volcano,
-Wikidata's (a volcano or a volcanic landform: Vesuvius, Krakatoa's caldera). A landform Natural
+A peak is a relief at a point: a ▲ in the reliefs' brown, its name beside it. A volcano's is red
+with its top cut (its crater, told apart in black and white too). The peaks are Natural Earth's
+(some 630: Mont Blanc, Everest, Kilimanjaro, Fuji) and those a lesson names that it lacks
+(Stromboli, Mount St. Helens, the puy de Dôme), each found with its word for mountain or without
+(`"Etna"`, `"mont Etna"`, `"Mount Etna"`, `"Everest"`, `"mont Everest"`). Whether a peak is a
+volcano is Wikidata's say (a volcano or a volcanic landform: Vesuvius, Krakatoa's caldera).
+
+A landform Natural
 Earth draws no outline for (the Paris and Aquitaine basins, the Armorican Massif, the Po Valley,
 the Camargue, the Cotentin, the Sologne, the Morvan, the Black Forest…) is its name alone, at its
 place as Wikidata gives it: never an outline guessed. A peak's or a landform's name is always
@@ -322,7 +334,9 @@ groups. A country belongs to one group at most.
 ```)
 
 The colors are Okabe and Ito's, told apart by readers who see colors differently, then a
-purple and a gray. There are ten: a map takes at most ten groups and zones together. Each group
+purple and a gray. There are ten: a map takes at most ten groups and zones together.
+
+Each group
 takes the next one left, in their order, unless its #parameter("color") names one: `"orange"`,
 `"blue"`, `"green"`, `"pink"`, `"red"`, `"yellow"`, `"sky blue"`, `"brown"`, `"purple"` or
 `"gray"` (`"grey"` too; any case), the lesson's own colors. A zone, a route and a kind of flow
@@ -383,12 +397,14 @@ them), or of its own outline (`around`: three points or more, each `(latitude, l
 
 A zone can also be a shape of your own, from a GeoJSON file (a range, a site, an area of the
 lesson, drawn in a GIS or found as open data): `shape: json("area.geojson")`, the document
-reading its file. It takes a FeatureCollection, a Feature or a geometry, its Polygons and
-MultiPolygons, their holes left empty; longitudes then latitudes in degrees (WGS 84, EPSG:4326),
-as GeoJSON writes them. A file in a projection's meters (Lambert-93, Web Mercator, as a GIS may
-export it), or whose `crs` says another system, is refused, said: export it in WGS 84 (QGIS:
-Export, CRS EPSG:4326; `ogr2ogr -t_srs EPSG:4326`). The map is framed on it as on any zone. A
-file of many thousand points draws slowly: simplify it first (a school map needs a few hundred).
+reading its file. The map is framed on it as on any zone. A file of many thousand points draws
+slowly: simplify it first (a school map needs a few hundred).
+
+The file is a FeatureCollection, a Feature or a geometry; its Polygons and MultiPolygons are
+read, their holes left empty. Its coordinates are longitudes then latitudes in degrees (WGS 84,
+EPSG:4326), as GeoJSON writes them. A file in a projection's meters (Lambert-93, Web Mercator,
+as a GIS may export it), or whose `crs` says another system, is refused, said: export it in
+WGS 84 (QGIS: Export, CRS EPSG:4326; `ogr2ogr -t_srs EPSG:4326`).
 
 #example(```typ
 #map(
@@ -405,7 +421,9 @@ each with `key`, one of its features' properties: `(shape: json("areas.geojson")
 is a zone for each value of `name`, in the order the file first gives them, its legend that
 value; the features sharing a value are one zone. Each zone's color is the map's choice: a zone by
 `key` takes no `legend` nor `color` of its own. A feature without that property is refused, said
-with the properties it has. Below, the hearts of metropolitan France's eight national parks, as
+with the properties it has.
+
+Below, the hearts of metropolitan France's eight national parks, as
 Parcs nationaux de France publishes their outlines (`docs/national-parks.geojson`, made by
 `tools/docs_geojson.py`; Licence Ouverte 2.0).
 
@@ -440,18 +458,22 @@ to a tenth of a million:
 ```)
 
 The atlas has a population for each of its cities, and #parameter("population") gives them by
-name, as a dictionary for `circles`' `values`: `population("Tokyo", "Delhi")`. They are each city's urban
-area in millions, rounded to a tenth, from Natural Earth's populated places (5.1.2, `POP_MAX`),
-and they date from *circa 2010*. For the 500 or so largest urban areas they are the UN's
-_World Urbanization Prospects_ (2007 revision) estimates, taken by Natural Earth in 2010; for
-the others they are derived from LandScan. A name cities of several countries share (Hyderabad, Valencia, London) is refused by
+name, as a dictionary for `circles`' `values`: `population("Tokyo", "Delhi")`. They are each
+city's urban area in millions, rounded to a tenth, from Natural Earth's populated places (5.1.2,
+`POP_MAX`), and they date from *circa 2010*. For the 500 or so largest urban areas they are the
+UN's _World Urbanization Prospects_ (2007 revision) estimates, taken by Natural Earth in 2010;
+for the others they are derived from LandScan. Write a newer source's numbers when the map needs
+today's.
+
+A name cities of several countries share (Hyderabad, Valencia, London) is refused by
 `population()`, which knows no map's countries: write the one meant with its country,
-`population("Hyderabad, PK")`, and the map draws that very city. Write a newer source's numbers when the map needs
-today's. In every language that writes a decimal comma (`#set text(lang: …)`: French, German, Spanish,
+`population("Hyderabad, PK")`, and the map draws that very city. A value under another name of a
+city in `cities` ("Séville" for "Seville") is that city's: one dot, one circle.
+
+In every language that writes a decimal comma (`#set text(lang: …)`: French, German, Spanish,
 Italian, Portuguese, Dutch, Polish, Russian, the Nordic languages and some forty more), the
 legend writes one; a point otherwise. The language decides, not the region: Mexico's Spanish
-gets a comma too. A value under another name of a city in `cities` ("Séville" for "Seville")
-is that city's: one dot, one circle.
+gets a comma too.
 
 #example(```typ
 #set text(lang: "fr")
@@ -471,22 +493,30 @@ is that city's: one dot, one circle.
 
 #parameter("shades") colors each country or region by its value, in classes from light to dark:
 a choropleth (density, wealth, a share). It is `(values: (…), unit: "…")`, each country's or
-region's value (a region of a country shown), the unit as the legend writes it. The classes are
-four by default, of about as many places each, their bounds rounded to two figures;
-`classes: 2` to `9` sets how many, and `breaks: (50, 100, 200)` the bounds themselves, the
-lesson's own. The shades turn from pale yellow to orange, red and dark brown, so that nine
-classes differ in hue as well as in lightness. The legend gives the unit and each class's bounds;
-a place without a value stays white. In black and white (`print: "bw"`) the classes are grays,
-six at most: grays further apart than that are not told apart. A country is in a group or has a
-shade, not both.
+region's value (a region of a country shown), the unit as the legend writes it. A country is in a
+group or has a shade, not both.
+
+The classes are four by default, of about as many places each, their bounds rounded to two
+figures. `classes: 2` to `9` sets how many, and `breaks: (50, 100, 200)` the bounds themselves,
+the lesson's own.
+
+The shades turn from pale yellow to orange, red and dark brown, so that nine classes differ in
+hue as well as in lightness. The legend gives the unit and each class's bounds; a place without a
+value stays white. In black and white (`print: "bw"`) the classes are grays, six at most: grays
+further apart than that are not told apart.
 
 The places shaded can be areas of your own, from a GeoJSON file (intercommunalities, cantons,
-catchments, constituencies): `shape: json("cantons.geojson")`, its polygons read as a
-zone's are (@zones). Each feature's value is either the lesson's, by its name, `values:
-("Lot": …, "Tarn": …)`, the name being its property `key` (`"name"` by default), or its own, `value:
-"density"`, the property that holds it (`values` is always a dictionary, as for countries). A feature without a value is not drawn; a name in
-`values` that no feature has is refused, said with the names the features have. Each feature is
-drawn in its class's shade, outlined thin, and the map is framed on them. Below, Brittany's
+catchments, constituencies): `shape: json("cantons.geojson")`, its polygons read as a zone's are
+(@zones). Each feature is drawn in its class's shade, outlined thin, and the map is framed on
+them.
+
+Each feature's value is either the lesson's or its own. The lesson's is given by the feature's
+name, `values: ("Lot": …, "Tarn": …)`, the name being its property `key` (`"name"` by default).
+Its own is a property of it, `value: "density"` naming the property that holds it (`values` is
+always a dictionary, as for countries). A feature without a value is not drawn; a name in
+`values` that no feature has is refused, said with the names the features have.
+
+Below, Brittany's
 intercommunalities (EPCI), their outlines Etalab's of 2024 (IGN's ADMIN EXPRESS), their density
 their municipal population (INSEE) over their area, as geo.api.gouv.fr served them on 14 December
 2026 (`docs/brittany-intercommunalities.geojson`, made by `tools/docs_geojson.py`; Licence Ouverte 2.0).
@@ -537,8 +567,10 @@ white, the classes under the center are grays and those over it are lined grays.
 does: under 200 m green, then 200 to 500 m, 500 to 1,000 m, 1,000 to 2,000 m, 2,000 to 3,000 m
 and over 3,000 m from pale yellow to dark brown, the glaciers and ice sheets white. The legend
 gives each class in the page's language (« Altitude : < 200 m … > 3 000 m »), and the glaciers
-when the map shows some. The countries shown are in their tints, outlined black; the countries
-around them in the same tints, veiled lighter. In black and white (`print: "bw"`) the classes are
+when the map shows some.
+
+The countries shown are in their tints, outlined black; the countries around them in the same
+tints, veiled lighter. In black and white (`print: "bw"`) the classes are
 grays from light to dark.
 
 #example(```typ
@@ -554,13 +586,14 @@ grays from light to dark.
 ```, beside: false)
 
 The tints come from NOAA's ETOPO 2022 relief model (its grid of an arc minute, some 1.8 km),
-smoothed then traced, and the ice from Natural Earth's glaciated areas; each is cut to the
-atlas's own coasts, so that a tint never runs into the sea. A map draws them at its own scale: a
-world map or a pole's lightly (its coasts are the countries' coarse outlines), a continent's more
-finely, a country's more finely still; a region's map, an island's or a small country's (one
-drawn on the countries' fine outlines) at the finest, on the model's own grid, its valleys and
-heights as its coasts are drawn: the Monts d'Arrée over 200 m in Brittany, the Rhône's valley
-among the Alps.
+smoothed then traced, and the ice from Natural Earth's glaciated areas. Each is cut to the
+atlas's own coasts, so that a tint never runs into the sea.
+
+A map draws the tints at its own scale. A world map or a pole's draws them lightly (its coasts
+are the countries' coarse outlines), a continent's more finely, a country's more finely still. A
+region's map, an island's or a small country's (one drawn on the countries' fine outlines) draws
+them at the finest, on the model's own grid, its valleys and heights as its coasts are drawn: the
+Monts d'Arrée over 200 m in Brittany, the Rhône's valley among the Alps.
 
 #example(```typ
 #set text(lang: "fr")
@@ -603,9 +636,11 @@ By sea, the map works out the way over the water from each place to the next: th
 along the atlas's sea ways (nodes off the coasts and over the open sea, each joined to those it
 sees). It never crosses land, and keeps out of the polar ice unless a place of the route is
 there. A sea route goes round Africa unless the Suez Canal is one of its places; likewise for
-the Panama Canal. A country is a place of a sea route when its own land reaches the sea, however
-short its coast (Monaco, Slovenia); one with no coast is refused, however near the sea (Austria),
-and so is one whose only shore is the Caspian's, a lake to the sea ways (Kazakhstan).
+the Panama Canal.
+
+A country is a place of a sea route when its own land reaches the sea, however short its coast
+(Monaco, Slovenia). One with no coast is refused, however near the sea (Austria), and so is one
+whose only shore is the Caspian's, a lake to the sea ways (Kazakhstan).
 
 #example(```typ
 #map(routes: (
@@ -781,33 +816,54 @@ frame the map on them all.
 
 == Projections <projection>
 
-A map of a country or a region is equirectangular: its longitudes shortened by the cosine of its
-middle latitude, true enough at that size. A large frame of the middle latitudes (20° of latitude
-and 30° of longitude at least, what is shown; its middle between 20° and 75° north or south, its
-edges 10° off the equator: Russia, Canada, the United States, Europe) is an Albers equal-area
-conic, as a school atlas draws them: each area as large as it is (a land of the north never
-swollen beside one of the south, shades and circles compared true), its parallels arcs, its
-meridians converging, its standard parallels a sixth of its latitudes in from its edges. Its
-grid and its parallels are drawn as such, labelled where they meet the frame. Another continent
-(30° of latitude and of longitude at least, what is shown, less than the world, the conic not
-taking it: Africa, South America, Asia whole, Australia, South Asia) is drawn on Lambert's
-azimuthal equal-area, centred on its frame, the projection atlases and statistics draw a
-continent on (Europe's, EPSG:3035): each area as large as it is too, every direction from its
-middle true, its meridians and parallels curving away from it. The world (what is
-shown 200° of longitude wide at least) is drawn on Equal Earth (Šavrič, Patterson and Jenny,
-2018), as today's atlases draw it: equal-area too, its parallels straight, its meridians curving
-to the poles, the world an oval centered on Greenwich, white beyond it; a world crossed by routes
-or flows framed across the Pacific stays equirectangular. #parameter("projection") asks one:
-`"equirectangular"` draws a map as earlier versions did, `"albers"` a conic, `"lambert"`
-Lambert's azimuthal equal-area and `"equal-earth"` Equal Earth on any frame but one centered on a
-pole; a small frame asked on one (a city, a small country) keeps the room the equirectangular map
-gives it. What reaches a pole (Antarctica) is on none of them by itself: it is centered on its pole,
-azimuthal, as `pole` draws it (below); `projection: "equirectangular"` draws it as a strip, as
-earlier versions did. A map with a zoom asked by its places stays equirectangular
-(refused with a projection asked); a map's zoom found by itself (`zoom: auto`) is drawn on its
-projection, its insets equirectangular. A route across the Pacific on Equal Earth's world is cut
-at the oval's edge and goes on from the other. The scale bar is true at the map's middle; the
-regional maps' finer outlines are drawn on the equirectangular map only.
+The map takes its projection from what it shows:
+
+- A map of a country or a region is equirectangular: its longitudes shortened by the cosine of
+  its middle latitude, true enough at that size.
+- A large frame of the middle latitudes (Russia, Canada, the United States, Europe) is an Albers
+  equal-area conic, as a school atlas draws them.
+- Another continent (Africa, South America, Asia whole, Australia, South Asia) is drawn on
+  Lambert's azimuthal equal-area, centred on its frame.
+- The world is drawn on Equal Earth (Šavrič, Patterson and Jenny, 2018), as today's atlases draw
+  it.
+- What reaches a pole (Antarctica) is on none of them by itself: it is centered on its pole,
+  azimuthal, as `pole` draws it (@pole).
+
+The conic takes a frame of 20° of latitude and 30° of longitude at least (what is shown), its
+middle between 20° and 75° north or south, its edges 10° off the equator. Each area is as large
+as it is: a land of the north is never swollen beside one of the south, and shades and circles
+are compared true. Its parallels are arcs, its meridians converge, and its standard parallels lie
+a sixth of its latitudes in from its edges. Its grid and its parallels are drawn as such,
+labelled where they meet the frame.
+
+Lambert's azimuthal equal-area takes another continent: 30° of latitude and of longitude at
+least (what is shown), less than the world, the conic not taking it. It is the projection
+atlases and statistics draw a continent on (Europe's, EPSG:3035). Each area is as large as it is
+too, and every direction from its middle is true; its meridians and parallels curve away from it.
+
+Equal Earth takes the world: what is shown 200° of longitude wide at least. It is equal-area
+too, its parallels straight, its meridians curving to the poles, the world an oval centered on
+Greenwich, white beyond it.
+
+#parameter("projection") asks one, on any frame but one centered on a pole:
+
+- `"equirectangular"` draws a map as earlier versions did; what reaches a pole, it draws as a
+  strip, as earlier versions did;
+- `"albers"` a conic;
+- `"lambert"` Lambert's azimuthal equal-area;
+- `"equal-earth"` Equal Earth.
+
+A small frame (a city, a small country) asked on one of them keeps the room the equirectangular
+map gives it.
+
+A few maps keep to the equirectangular. A world crossed by routes or flows framed across the
+Pacific stays equirectangular. So does a map with a zoom asked by its places (refused with a
+projection asked); a map's zoom found by itself (`zoom: auto`) is drawn on its projection, its
+insets equirectangular. A route across the Pacific on Equal Earth's world is cut at the oval's
+edge and goes on from the other.
+
+The scale bar is true at the map's middle. The regional maps' finer outlines are drawn on the
+equirectangular map only.
 
 #example(```typ
 #map(
@@ -849,13 +905,16 @@ The polar circle is dashed.
 
 A country asked with its far parts or lands (its overseas départements, its archipelagos across
 the sea) gets its map, with each far one in an inset under it, named, at its own scale, its
-cities, rivers, reliefs and waters in it. A city asked in a far part of a country shown (Cayenne with France) brings that
-part's inset too. A far part like the country's main land, a state among its states (Alaska and
-Hawaii), is in its inset whenever the country is shown, asked or not; a part the country's map
-nearly reaches (Kaliningrad beside Russia) is drawn on it, in no inset. Each inset is half the
-map's width at most. #parameter("insets") is `true` (the default); `insets: false` draws them where they
-lie, on one map. A map with routes, flows, groups, zones, circles, shades, points, lines, a frame,
-a year or a pole is always one map.
+cities, rivers, reliefs and waters in it. Each inset is half the map's width at most.
+
+A city asked in a far part of a country shown (Cayenne with France) brings that part's inset too.
+A far part like the country's main land, a state among its states (Alaska and Hawaii), is in its
+inset whenever the country is shown, asked or not. A part the country's map nearly reaches
+(Kaliningrad beside Russia) is drawn on it, in no inset.
+
+#parameter("insets") is `true` (the default); `insets: false` draws them where they lie, on one
+map. A map with routes, flows, groups, zones, circles, shades, points, lines, a frame, a year or
+a pole is always one map.
 
 #example(```typ
 #map(
@@ -868,49 +927,64 @@ a year or a pole is always one map.
 == Zoom insets <zoom>
 
 Places whose marks would cover one another at the map's scale (Paris, La Défense and Rungis on a
-map of France; Naples, Pompeii and Vesuvius on Italy's) are enlarged in an inset. Its area is a
-rectangle on the map, the inset's very extent in its proportions (one too small to see grown
-whole, 6 pt across its narrower side at least), drawn in the inset's frame's own stroke, a letter
-beside it, A, then B, placed as a name. The main place (its most populated town, else its first
-peak) keeps its dot and its name on the map, in the rectangle: Paris never leaves a map of France
-(unless it would crowd a mark the map keeps); the other places are drawn in the inset alone,
-each named there, where they are apart. The inset lies in a corner of the map when one hides
-nothing it is about (no name, no mark, no region or group asked, none of the countries shown's
-land: the sea, the land around), two thin lines then leading from the rectangle's corners to
-its own, else under the map, beside the far lands' insets. Its title says what it shows, after
-its letter, as a far land's: « A · Île-de-France », the smallest region holding all its places,
-in the map's language, one whose name is none of theirs (the province of Naples is « Naples »:
-Campania), else the region grouping them; when no region holds them all (Brazzaville and
-Kinshasa, two countries), its most populated town's name. In its other corner, how much it
-enlarges, « ×11 »: a sign every language reads, where a word would be one language's; with
-`scale: true`, a scale bar under it too, in its own kilometres. It is drawn in the map's own
-projection, enlarged. Its ground orients a
-reader at its scale, thin and light, under its places: the borders of its countries' regions,
-the atlas's rivers that cross it (the Seine and the Marne at Paris), the coasts. Two marks are too close when their centers are nearer
-than their sizes and the gap a name keeps from its dot. The inset enlarges them four times or
-more, each mark there four times that distance from the nearest, as far as its frame holds them
-all (twice at least: an inset no larger than the map is not made), ×20 at most and never finer than
-1:2,000,000: the atlas's data is Natural Earth's at 1:10,000,000, its coasts and rivers angular and
-wrong read closer. Towns too close to be told apart even so (Valparaíso and Viña del Mar on a map
-of Chile) are one agglomeration on the map, never an inset: the most populated one's dot, their
-names after it, « Valparaíso – Viña del Mar » (on two lines where one is too long), each name
-written, no dot over another; a zoom asked of them is refused, saying so (lenient: left out); a group too wide for its two
-nearest to be told apart there leaves its farthest marks on the map, uncrowded once the others
-are in the inset (Santiago beside Valparaíso and Viña del Mar's inset); any other mark within its
-frame is drawn there too, never twice. What else the map
-draws (its countries, regions, groups, zones, shades, lines, rivers, reliefs and waters) is drawn
-in it as on the map, its names written on the map only; the legend is the map's.
+map of France; Naples, Pompeii and Vesuvius on Italy's) are enlarged in an inset. Two marks are
+too close when their centers are nearer than their sizes. The inset's area is a rectangle on the
+map, the inset's very extent in its proportions (one too small to see grown whole), drawn in the
+inset's frame's own stroke. A letter beside it, A, then B, is placed as a name.
 
-#parameter("zoom") is `auto` (the default): the map makes the insets it needs, two at most, the
-most crowded first, each of 10 places at most (a map of a hundred cities of the world is not an
-inset of half of them). `zoom: false` makes none: the marks stay where they are, a dot over a ▲
-or an icon (the larger marks are drawn under the smaller). The names of places the map marks
-(its cities, its points by a place's name, its peaks, as they are asked) make one inset of them
-and the marks crowding them, `zoom: "Paris"` or `zoom: ("Versailles", "Chartres")`, whatever
-their distance. A map with routes, flows or circles, or centered on a pole, has none:
-its places are where its ways go and its circles overlap by design. Zoom insets under the map
-sit beside the far lands' (@insets), in the same row. An inset is half the map's width at most,
-its height three quarters of that and two fifths of the map's at most.
+The inset lies in a corner of the map when one hides nothing it is about: no name, no mark, no
+region or group asked, none of the countries shown's land (the sea, the land around). Two thin
+lines then lead from the rectangle's corners to its own. Else it lies under the map, beside the
+far lands' insets, in the same row (@insets). An inset is half the map's width at most, its
+height three quarters of that and two fifths of the map's at most.
+
+Its title says what it shows, after its letter, as a far land's does: « A · Île-de-France ». It
+is the smallest region holding all its places, in the map's language, one whose name is none of
+theirs (the province of Naples is « Naples »: Campania), else the region grouping them. When no
+region holds them all (Brazzaville and Kinshasa, two countries), it is its most populated town's
+name. In its other corner is how much it enlarges, « ×11 »: a sign every language reads, where a
+word would be one language's. With `scale: true`, a scale bar is under it too, in its own
+kilometres.
+
+The inset enlarges its marks four times or more, each mark there four times that distance from
+the nearest, as far as its frame holds them all. It enlarges twice at least: an inset no larger
+than the map is not made. It enlarges ×20 at most and never finer than 1:2,000,000: the atlas's
+data is Natural Earth's at 1:10,000,000, its coasts and rivers angular and wrong read closer. It
+is drawn equirectangular whatever the map's projection, true enough at that size.
+
+Its ground orients a reader at its scale, thin and light, under its places: the borders of its
+countries' regions, the atlas's rivers that cross it (the Seine and the Marne at Paris), the
+coasts. What else the map draws (its countries, regions, groups, zones, shades, lines, rivers,
+reliefs and waters) is drawn in it as on the map, its names written on the map only; the legend
+is the map's.
+
+Towns too close to be told apart even so (Valparaíso and Viña del Mar on a map of Chile) are one
+agglomeration on the map, never an inset. The most populated one's dot stands for them, their
+names after it, « Valparaíso – Viña del Mar » (on two lines where one is too long): each name
+written, no dot over another. A zoom asked of them is refused, saying so (lenient: left out).
+
+#refusal(`#map(countries: "Chile", cities: ("Valparaíso", "Viña del Mar"), zoom: "Valparaíso")`, `the places zoom names are too close to be told apart at ×20, the most an inset enlarges a map: leave zoom out to draw them as one agglomeration`)
+
+The main place (its most populated town, else its first peak) keeps its dot and its name on the
+map, in the rectangle: Paris never leaves a map of France (unless it would crowd a mark the map
+keeps). The other places are drawn in the inset alone, each named there, where they are apart. A
+group too wide for its two nearest to be told apart there leaves its farthest marks on the map,
+uncrowded once the others are in the inset (Santiago beside Valparaíso and Viña del Mar's inset).
+Any other mark within the inset's frame is drawn there too, never twice.
+
+#parameter("zoom") takes:
+
+- `auto` (the default): the map makes the insets it needs, two at most, the most crowded first,
+  each of 10 places at most (a map of a hundred cities of the world is not an inset of half of
+  them);
+- `false`: none; the marks stay where they are, a dot over a ▲ or an icon (the larger marks are
+  drawn under the smaller);
+- the names of places the map marks (its cities, its points by a place's name, its peaks, as
+  they are asked), `zoom: "Paris"` or `zoom: ("Versailles", "Chartres")`: one inset of them and
+  the marks crowding them, whatever their distance.
+
+A map with routes, flows or circles, or centered on a pole, has no zoom inset: its places are
+where its ways go and its circles overlap by design.
 
 #example(```typ
 #map(
@@ -921,24 +995,29 @@ its height three quarters of that and two fifths of the map's at most.
 )
 ```, beside: false)
 
-#refusal(`#map(countries: "Chile", cities: ("Valparaíso", "Viña del Mar"), zoom: "Valparaíso")`, `the places zoom names are too close to be told apart at ×20, the most an inset enlarges a map: leave zoom out to draw them as one agglomeration`)
-
 #refusal(`#map(countries: "France", cities: ("Paris", "Lyon"), zoom: "Lille")`, `zoom names places the map marks (its cities, points and peaks, as they are asked): "Lille" is none of "Paris" or "Lyon"; or zoom: auto, false`)
 
 == Names and labels <names>
 
-#parameter("labels") says which names are written on the map, each kind's `auto` (the map's
+#parameter("labels") says which names are written on the map. Each kind takes `auto` (the map's
 choice, the default), `true` or `false`: `labels: (countries: true, reliefs: false)`; or every
-kind's at once, `labels: false`. The countries' names, `countries`: with `auto`, the
-countries asked are named when there are two or more: each one listed by itself always, on its
-land, else beside it with a line; each one of a part of the world (`"Europe"`, `"Africa"`) only
-when its name fits on its land at the map's scale. A name fits when, on one line or two, it lies
-within the country's main part's box and its corners and the middles of its sides fall on its
-land as drawn; a country too small for its name at that scale is left unnamed (on a world map,
-Niue, the Vatican, Luxembourg: the largest countries alone are named). `true` names every
-country, and the countries of the groups and zones too, as if listed by itself; with no country
-asked, grouped or in a zone (a map framed on a part of the world, a past year's map), it names the countries or states
-within the frame, each where its name fits, as a part of the world's; `false` names none.
+kind's at once, `labels: false`.
+
+The countries' names, `countries`:
+
+- With `auto`, the countries asked are named when there are two or more. Each one listed by
+  itself is always named, on its land, else beside it with a line; each one of a part of the world
+  (`"Europe"`, `"Africa"`) only when its name fits on its land at the map's scale.
+- `true` names every country, and the countries of the groups and zones too, as if listed by
+  itself. With no country asked, grouped or in a zone (a map framed on a part of the world, a
+  past year's map), it names the countries or states within the frame, each where its name fits,
+  as a part of the world's.
+- `false` names none.
+
+A name fits when, on one line or two, it lies within the country's main part's box and its
+corners and the middles of its sides fall on its land as drawn. A country too small for its name
+at that scale is left unnamed (on a world map, Niue, the Vatican, Luxembourg: the largest
+countries alone are named).
 
 A map of more than 60 places to name (cities, regions, waters, countries) is crowded: there, a
 name that would need a line to its place is left out, the others kept readable.
@@ -985,10 +1064,11 @@ A place can be marked by a number or a letter instead of its name: an exercise's
 river 2?". `labels: "numbers"` numbers every place asked, `labels: (rivers: "numbers")` a
 kind's: each the next number, in the kinds' order (countries, cities, regions, rivers, reliefs,
 waters) then the places'. One place's mark is asked as `(name: "Po", label: "B")`, a number or a
-letter or two; a number asked is kept and the others skip it. A mark is in its kind's ink (a
-river's blue, a relief's brown), so that it is never taken for its neighbour's, and it is never
-left out: where no room is clear near its place, it goes further, a thin line leading to it.
-The answer's map is the same map without them.
+letter or two; a number asked is kept and the others skip it.
+
+A mark is in its kind's ink (a river's blue, a relief's brown), so that it is never taken for its
+neighbour's. It is never left out: where no room is clear near its place, it goes further, a thin
+line leading to it. The answer's map is the same map without them.
 
 #example(```typ
 #map(
@@ -1002,15 +1082,15 @@ The answer's map is the same map without them.
 
 == Locator, scale, north, parallels and grid <extras>
 
-#parameter("locator") `true` draws a small map of where the map lies in a corner: the world or its
-part around, the map's frame on it in red (a dot when too small to see), in the corner it hides
-least (the fewest names and dots, then the least of what is asked). #parameter("scale") `true`
-puts a bar in kilometres under the map, a round number, true at the map's middle latitude (none
-on a map of the world: no one scale holds there). #parameter("north") `true` puts a north arrow
-under the map, on its right (refused on a map centered on a pole: its north lies toward the pole,
-a different way at each place). #parameter("parallels") `true` draws the
-equator, the tropics and the polar circles the map crosses, dashed, each named in the document's
-language where its name hides nothing.
+- #parameter("locator") `true` draws a small map of where the map lies in a corner: the world or
+  its part around, the map's frame on it in red (a dot when too small to see), in the corner it
+  hides least (the fewest names and dots, then the least of what is asked).
+- #parameter("scale") `true` puts a bar in kilometres under the map, a round number, true at the
+  map's middle latitude (none on a map of the world: no one scale holds there).
+- #parameter("north") `true` puts a north arrow under the map, on its right (refused on a map
+  centered on a pole: its north lies toward the pole, a different way at each place).
+- #parameter("parallels") `true` draws the equator, the tropics and the polar circles the map
+  crosses, dashed, each named in the document's language where its name hides nothing.
 
 #example(```typ
 #map(
@@ -1025,17 +1105,19 @@ language where its name hides nothing.
 ```)
 
 #parameter("grid") draws meridians and parallels at a step, each labelled in degrees on the map's
-edges, to read a place's latitude and longitude: `true` takes the step of 1, 2, 5, 10, 15, 20 or
+edges, to read a place's latitude and longitude. `true` takes the step of 1, 2, 5, 10, 15, 20 or
 30° that puts 10 lines or fewer across the map (France's every 2°, the world's every 30°); a
-number is the step in degrees (`grid: 10`). The lines are thin and grey, under the names; the
-labels stand outside a thin frame, the map within the rest of `width` and `height`, so that
-none hides a name nor is cut. Each is written with its hemisphere's letter in the document's
-language (5° west `5° O` in French, `5° W` in English; 5° east `5° O` in German, `5° L` in
-Portuguese),
-`0°` without one; when lines are too close for every label, one in two (or three…) is
-labelled. Centered on a pole, its parallels are circles round it, labelled along the meridian
-where they hide least, its meridians rays from it, every 30° with `true`. An inset's far land
-has none. A step drawing more than 100 lines across the map is refused.
+number is the step in degrees (`grid: 10`). A step drawing more than 100 lines across the map is
+refused.
+
+The lines are thin and grey, under the names. The labels stand outside a thin frame, the map
+within the rest of `width` and `height`, so that none hides a name nor is cut. Each is written
+with its hemisphere's letter in the document's language (5° west `5° O` in French, `5° W` in
+English; 5° east `5° O` in German, `5° L` in Portuguese), `0°` without one. When lines are too
+close for every label, one in two (or three…) is labelled.
+
+Centered on a pole, its parallels are circles round it, labelled along the meridian where they
+hide least, its meridians rays from it, every 30° with `true`. An inset's far land has none.
 
 #example(```typ
 #map(
@@ -1058,18 +1140,22 @@ Canada, its thousands of islands and lakes, under 200 KB in SVG (Notosaurus's fi
 Lakes and lands around smaller than a point across are left out whatever it is: they would not
 be seen.
 
-The outlines themselves are chosen by the map's scale, as an atlas's are: a world map draws
-lighter ones (`coarse.cbor`), a country's the atlas's own (a hundredth of a degree's grid, about
-3 km of detail), and a map whose scale shows more than these keep, of a frame no larger than 9°
-(a region, an island, a small country: Brittany, Corsica, Greece on a few centimetres), each
-country's fine ones (`fine/<code>.cbor`, about 1 km of detail; a far land's, Svalbard's or
-Alaska's, its country's), its regions' too, and the rivers, lakes, seas and reliefs it draws
-(`fine/rivers.cbor`, `fine/lakes.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor`): the Gulf of
-Morbihan, the Peloponnese's fingers, the Loire's meanders as one knows them. A country's whole
-(France, the United Kingdom) keeps its own outline on any page, however large. The lakes are
-Natural Earth's at 1:50m, a little finer only (Lake Geneva some twenty points). A map drawn on a
-projection asked (`projection: "albers"` on a region) has no fine level. A border two countries
-share stays one line at every scale. `detail` then thins what is drawn, as ever.
+The outlines themselves are chosen by the map's scale, as an atlas's are:
+
+- a world map draws lighter ones (`coarse.cbor`);
+- a country's map draws the atlas's own (a hundredth of a degree's grid, about 3 km of detail);
+- a map whose scale shows more than these keep, of a frame no larger than 9° (a region, an
+  island, a small country: Brittany, Corsica, Greece on a few centimetres), draws each country's
+  fine ones (`fine/<code>.cbor`, about 1 km of detail; a far land's, Svalbard's or Alaska's, its
+  country's), its regions' too, and the rivers, lakes, seas and reliefs it draws
+  (`fine/rivers.cbor`, `fine/lakes.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor`): the Gulf of
+  Morbihan, the Peloponnese's fingers, the Loire's meanders as one knows them.
+
+A country's whole (France, the United Kingdom) keeps its own outline on any page, however large.
+A map drawn on a projection asked (`projection: "albers"` on a region) has no fine level. The
+lakes are Natural Earth's at 1:50m, a little finer only (Lake Geneva some twenty points). A
+border two countries share stays one line at every scale. `detail` then thins what is drawn, as
+ever.
 
 France at the default `1pt` and at `4pt`: 56 KB and 23 KB in SVG, its coasts as one sees them at
 this size.
@@ -1193,18 +1279,26 @@ A parameter given wrong:
 The places a route or a flow passes are all checked before it is drawn: every one the atlas lacks
 is said at once.
 
-#parameter("lenient") `true` draws the map anyway: what would stop it for a name the atlas lacks (a
-country, a city, a region, a river, a relief, a water, a place of a group, a zone, a route or a
-flow, a point's, the frame), for a color not among the ten, for a key a group, a zone, a route, a
-flow, a point or a line does not hold, for an icon word the map's own lack, or for a place `zoom`
-names that the map does not mark, is left out, and the rest is drawn. A route left with fewer than two places is left out, a flow without one of its ends
-too; a point keeps its dot when its icon is left out; a map whose frame is left out is framed as
-without it. What was left out is said in the map's metadata, labelled
-`<notosaurus-atlas-left-out>`: a list of `(kind: "city", name: "Carnac", said: "no city called …")`,
-each with the message the map would have stopped with, empty when nothing was left out, read by
-`typst query doc.typ "<notosaurus-atlas-left-out>" --field value`. Anything else given wrong (a
-wrong type, a route of one place, too many groups) still stops the map; `false`, the default, stops
-it on every refusal above.
+#parameter("lenient") `true` draws the map anyway: it leaves out what would stop it, and draws the
+rest. It does so for:
+
+- a name the atlas lacks (a country, a city, a region, a river, a relief, a water, a place of a
+  group, a zone, a route or a flow, a point's, the frame);
+- a color not among the ten;
+- a key a group, a zone, a route, a flow, a point or a line does not hold;
+- an icon word the map's own lack;
+- a place `zoom` names that the map does not mark.
+
+A route left with fewer than two places is left out, a flow without one of its ends too; a point
+keeps its dot when its icon is left out; a map whose frame is left out is framed as without it.
+
+What was left out is said in the map's metadata, labelled `<notosaurus-atlas-left-out>`: a list
+of `(kind: "city", name: "Carnac", said: "no city called …")`, each with the message the map
+would have stopped with, empty when nothing was left out. It is read by
+`typst query doc.typ "<notosaurus-atlas-left-out>" --field value`.
+
+Anything else given wrong (a wrong type, a route of one place, too many groups) still stops the
+map; `false`, the default, stops it on every refusal above.
 
 = Performance <performance>
 
