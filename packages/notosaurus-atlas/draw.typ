@@ -339,10 +339,11 @@
 // A zoom inset's ground (zoomed, zoom-areas'): what orients a reader at its scale, light, under
 // its places: its countries' first-level divisions' borders, thin and grey, and the atlas's
 // rivers crossing it, thin and pale (those asked drawn over them, as on the map); the coasts are
-// the countries' own outlines
+// the countries' own outlines. A past year's: no divisions (its states have none: regions are
+// today's countries')
 #let draw-context(m) = {
-  let (zoomed, near-frame, ring, runs, regions-of, fine, ..) = m
-  for code in zoomed.homes {
+  let (zoomed, near-frame, ring, runs, regions-of, fine, past, ..) = m
+  for code in if past { () } else { zoomed.homes } {
     for r in regions-of(code).units.filter(r => near-frame(r.b)) {
       for points in r.r { ring(points, none, 0.4pt + luma(170), b: r.b) }
     }
