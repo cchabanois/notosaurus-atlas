@@ -1,5 +1,5 @@
 // Across the 180th meridian: Fiji, a line and a zone the short way
-#import "@preview/notosaurus-atlas:0.26.1": map
+#import "@preview/notosaurus-atlas:0.30.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
