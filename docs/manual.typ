@@ -950,7 +950,7 @@ The inset enlarges its marks four times or more, each mark there four times that
 the nearest, as far as its frame holds them all. It enlarges twice at least: an inset no larger
 than the map is not made. It enlarges ×20 at most and never finer than 1:2,000,000: the atlas's
 data is Natural Earth's at 1:10,000,000, its coasts and rivers angular and wrong read closer. It
-is drawn in the map's own projection, enlarged.
+is drawn equirectangular whatever the map's projection, true enough at that size.
 
 Its ground orients a reader at its scale, thin and light, under its places: the borders of its
 countries' regions, the atlas's rivers that cross it (the Seine and the Marne at Paris), the
