@@ -78,9 +78,23 @@
 #let shade-under = (rgb("#f7f7f7"), rgb("#fddbc7"), rgb("#f4a582"), rgb("#d6604d"), rgb("#b2182b"), rgb("#67001f"))
 #let shade-over = (rgb("#f7f7f7"), rgb("#d1e5f0"), rgb("#92c5de"), rgb("#4393c3"), rgb("#2166ac"), rgb("#053061"))
 
-// The map's options checked, each refused with its form, in the order a map reads them: (print:
+// The map's options checked, each refused with its form, in the order a map reads them (the
+// year and the pole first: what reads the others compares them), by name, map's: (print:
 // "colour" or "bw", projection: as asked, "equirectangular" when a zoom is asked by its places)
-#let read-options(print, detail, lenient, grid, projection, pole, insets, zoom, routes, flows, circles) = {
+#let read-options(year: none, pole: none, north: false, locator: false, scale: false, parallels: false,
+  print: "color", detail: 1pt, lenient: false, grid: false, projection: auto, insets: true, zoom: auto, routes: (),
+  flows: (), circles: none) = {
+  if year != none and type(year) != int {
+    panic("year is a whole number, year: 1914, not " + repr(year))
+  }
+  if pole not in (none, "north", "south") { panic("pole is \"north\" or \"south\" (a map centered on it), not " + repr(pole)) }
+  if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
+  if north and pole != none {
+    panic("a map centered on a pole has no one north (it lies toward the pole, or away from it): north: false")
+  }
+  if type(locator) != bool { panic("locator is true (a small map of where the map lies, in a corner) or false, not " + repr(locator)) }
+  if type(scale) != bool { panic("scale is true (a scale bar in kilometres under the map) or false, not " + repr(scale)) }
+  if type(parallels) != bool { panic("parallels is true (the equator, the tropics and the polar circles the map crosses) or false, not " + repr(parallels)) }
   let print = if print == "color" { "colour" } else { print }
   // (the least distance between two points of an outline on the page: finer, heavier)
   if type(detail) != length or detail.em != 0 or detail.abs <= 0pt {
@@ -122,12 +136,17 @@
 }
 
 // Names asked (countries, regions, cities, rivers…): a list, one given alone (its name, or its
-// dictionary: countries: (name: "France", label: 1)) without its comma
-#let named-items(x) = if type(x) in (str, dictionary) { (x,) } else { x }
+// dictionary: countries: (name: "France", label: 1)) without its comma; else refused, said
+// (`kind`, the names')
+#let named-items(x, kind) = if type(x) in (str, dictionary) { (x,) } else if type(x) == array { x } else {
+  panic(kind + " is a name, a list of them, or (name: \"…\", label: false), not " + repr(x))
+}
 
 // A list asked (groups, routes, flows, zones, lines, points), or one item of it given without
-// its comma
-#let items(x) = if type(x) == dictionary { (x,) } else { x }
+// its comma; else refused with `form`, the item's
+#let items(x, form) = if type(x) == dictionary { (x,) } else if type(x) == array { x } else {
+  panic(form + "; or a list of them, not " + repr(x))
+}
 
 // An item of a list asked: a dictionary holding every key of `required` and one of `any-of` at
 // least, else refused with its form; its keys none but `allowed`, a lenient map leaving out the
@@ -140,15 +159,27 @@
 }
 
 // An item's names under `key` (countries, regions, places): a list, one given alone without its
-// comma, none when not asked
-#let listed-in(item, key) = { let v = item.at(key, default: ()); if type(v) == str { (v,) } else { v } }
+// comma, none when not asked; else refused with `form`, the item's
+#let listed-in(item, key, form) = {
+  let v = item.at(key, default: ())
+  if type(v) == str { (v,) } else if type(v) == array { v } else { panic(form + "; " + key + " not " + repr(v)) }
+}
+
+// The forms of the items of a list asked, said when one is refused (the map reads each list
+// first, the largest cities the groups' and zones' countries)
+#let group-form = "a group is (legend: \"…\", countries: (…), regions: (…), color: \"…\"): what the legend says of it, what it holds, its color if the lesson says one"
+#let route-form = "a route is (legend: \"…\", places: (…), by: \"sea\" or \"land\", color: \"…\"): what the legend says of it, the places it passes in their order, its color if the lesson says one"
+#let flow-form = "a flow is (from: …, to: …, legend: \"…\", value: …, label: \"…\", color: \"…\"): where it leaves and where it goes, a place or several, what the legend says of its kind (one color each), its size, what is written on it, its kind's color if the lesson says one"
+#let line-form = "a line is (name: \"…\", through: ((latitude, longitude), …), style: \"wall\"): its name, its points in their order, its style; or its shape, json(\"….geojson\"), in place of through"
+#let point-form = "a point is (at: \"Rouen\" or (latitude, longitude), name: \"…\", icon: \"harbor\", legend: \"…\"): where (a place of the atlas, or coordinates and the name written), its icon, what the legend says of it; or (shape: json(\"….geojson\"), key: \"name\", icon: …, legend: …): a point each of its Points, named by its features' property"
+#let zone-form = "a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), color: \"…\"): what the legend says of it, what it covers, its color if the lesson says one; or (shape: json(\"….geojson\"), key: \"name\"): a zone each value of its features' property"
 
 // Groups as asked, checked: (name: its legend, countries: their codes, names: as written,
 // regions: their names, colour: its place in the palette when asked); a past
 // year's `empire`: a state and every land it ruled then (its colonies, protectorates); with
 // what a lenient map left out of them, (groups, left)
 #let read-groups(groups, all: atlas.countries, year: none, history: none, lenient: false) = {
-  let groups = items(groups)
+  let groups = items(groups, group-form)
   if groups.len() > palette.len() {
     panic("at most " + str(palette.len()) + " groups on a map, one color each: join some")
   }
@@ -156,13 +187,13 @@
   let out = ()
   let left = ()  // (what a lenient map leaves out)
   for g in groups {
-    let (g, l) = item-read(g, "a group is (legend: \"…\", countries: (…), regions: (…), color: \"…\"): what the legend says of it, what it holds, its color if the lesson says one",
+    let (g, l) = item-read(g, group-form,
       ("legend", "countries", "regions", "empire", "colour"), "a group holds a legend, countries, regions and a color", lenient,
       required: ("legend",))
     left += l
     let before = left.len()
     let g = g + (name: g.legend)
-    let listed(key) = listed-in(g, key)
+    let listed(key) = listed-in(g, key, group-form)
     // (a part of the world: its countries, today's; each once)
     let wanted = ()
     for n in listed("countries") {
@@ -214,8 +245,8 @@
 // points), and what a lenient map left out of them (its places the atlas lacks, a route left
 // fewer than two: (routes, left))
 #let read-routes(routes, shown, ways, waters-all, reliefs-all, all: none, history: none, lenient: false) = {
-  let routes = items(routes)
-  let names = routes.filter(r => type(r) == dictionary).map(r => r.at("places", default: ())).map(p => if type(p) == str { (p,) } else { p })
+  let routes = items(routes, route-form)
+  let names = routes.filter(r => type(r) == dictionary).map(r => listed-in(r, "places", route-form))
   if not lenient { all-said(names.join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history) }
   // (a route's way: by land, from place to place; by sea, over the sea)
   let way-of(r, colour, by, stops) = {
@@ -338,7 +369,7 @@
   let left = ()
   let trips = ()
   for r in routes {
-    let (r, l) = item-read(r, "a route is (legend: \"…\", places: (…), by: \"sea\" or \"land\", color: \"…\"): what the legend says of it, the places it passes in their order, its color if the lesson says one",
+    let (r, l) = item-read(r, route-form,
       ("legend", "places", "by", "colour"), "a route holds a legend, places, by and a color", lenient, required: ("legend", "places"))
     left += l
     let r = r + (name: r.legend)
@@ -346,7 +377,7 @@
     left += l
     let by = r.at("by", default: "sea")
     if by not in ("sea", "land") { panic("a route goes by \"sea\" or by \"land\", not \"" + str(by) + "\"") }
-    let names = listed-in(r, "places")
+    let names = listed-in(r, "places", route-form)
     if names.len() < 2 {
       panic("the route \"" + r.name + "\" passes fewer than two places: its start and its end at least, in their order")
     }
@@ -365,14 +396,15 @@
 // A flow's end as asked: a place, several, or several and the region they make, (places: (…),
 // name: "…"): (names, name)
 #let flow-end(end) = {
+  let form = "a flow's end is a place, several, or (places: (…), name: \"…\"): the region they make, written on the map"
   if type(end) == str { return ((end,), none) }
   if type(end) == dictionary {
     for key in end.keys() {
-      if key not in ("places", "name") { panic("a flow's end is a place, several, or (places: (…), name: \"…\"): the region they make, written on the map; not \"" + key + "\"") }
+      if key not in ("places", "name") { panic(form + "; not \"" + key + "\"") }
     }
-    let places = end.at("places", default: ())
-    return (if type(places) == str { (places,) } else { places }, end.at("name", default: none))
+    return (listed-in(end, "places", form), end.at("name", default: none))
   }
+  if type(end) != array { panic(form + "; not " + repr(end)) }
   (end, none)
 }
 
@@ -381,7 +413,7 @@
 // and what a lenient map left out of them (its places the atlas lacks, a flow left without an
 // end: (flows, left))
 #let read-flows(flows, shown, ways, waters-all, reliefs-all, all: none, history: none, lenient: false) = {
-  let flows = items(flows)
+  let flows = items(flows, flow-form)
   let ends = flows.filter(f => type(f) == dictionary).map(f => (f.at("from", default: ()), f.at("to", default: ())))
   if not lenient {
     all-said(ends.join(default: ()).map(e => flow-end(e).at(0)).join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
@@ -389,7 +421,7 @@
   let left = ()
   let arrows = ()
   for f in flows {
-    let (f, l) = item-read(f, "a flow is (from: …, to: …, legend: \"…\", value: …, label: \"…\", color: \"…\"): where it leaves and where it goes, a place or several, what the legend says of its kind (one color each), its size, what is written on it, its kind's color if the lesson says one",
+    let (f, l) = item-read(f, flow-form,
       ("from", "to", "legend", "value", "label", "colour"), "a flow holds from, to, legend, value, label and a color", lenient, required: ("from", "to"))
     left += l
     let value = f.at("value", default: none)
@@ -437,7 +469,7 @@
     let from-at = nearest(from, to.xy)
     let to-at = nearest(to, from-at)
     let from-at = nearest(from, to-at)
-    let (colour, l) = colour-or-left(f.at("colour", default: none), "a flow of \"" + str(f.at("legend", default: "no legend")) + "\"", lenient)
+    let (colour, l) = colour-or-left(f.at("colour", default: none), "a flow of \"" + f.at("legend", default: "no legend") + "\"", lenient)
     left += l
     arrows.push((from: from + (at: from-at), to: to + (at: to-at),
      kind: f.at("legend", default: none), value: value, label: f.at("label", default: none), colour: colour))
@@ -819,7 +851,7 @@
 #let read-zones(m, zones) = {
   let (past, year, lenient, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
-  let zones = items(zones)
+  let zones = items(zones, zone-form)
   // (a shape by `key`, one of its features' properties: a zone each value, its legend)
   // (an unknown key left out by a lenient map, said; a legend or a color refused: each zone's own)
   let (by-key, left) = ((), ())
@@ -842,12 +874,12 @@
   let zones = by-key
   let zone-sets = ()
   for z in zones {
-    let (z, l) = item-read(z, "a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), color: \"…\"): what the legend says of it, what it covers, its color if the lesson says one; or (shape: json(\"….geojson\"), key: \"name\"): a zone each value of its features' property",
+    let (z, l) = item-read(z, zone-form,
       ("legend", "countries", "regions", "places", "around", "shape", "colour"), "a zone holds a legend, countries, regions, places, around, a shape and a color", lenient,
       required: ("legend",))
     left += l
     let z = z + (name: z.legend)
-    let listed(key) = listed-in(z, key)
+    let listed(key) = listed-in(z, key, zone-form)
     // (around: its outline, by points of latitude and longitude, when no region nor city makes it)
     let around = z.at("around", default: ())
     if type(around) != array or (around.len() > 0 and around.len() < 3) {
@@ -949,8 +981,7 @@
   // a camp, a town the atlas lacks: a dot and its name); with an icon instead of the dot, the
   // legend saying what it stands for. Each town's icon, if any: (word, label: its legend)
   let town-icons = towns.map(_ => none)
-  let asked-points = if type(asked-points) == dictionary { (asked-points,) } else { asked-points }
-  let point-form = "a point is (at: \"Rouen\" or (latitude, longitude), name: \"…\", icon: \"harbor\", legend: \"…\"): where (a place of the atlas, or coordinates and the name written), its icon, what the legend says of it; or (shape: json(\"….geojson\"), key: \"name\", icon: …, legend: …): a point each of its Points, named by its features' property"
+  let asked-points = items(asked-points, point-form)
   // (a shape: a point by its coordinates each of its Points, named by `key`, its features'
   // property ("name" by default; none, unnamed: their icon alone), their icon and legend the same)
   let points-asked = ()
@@ -1035,11 +1066,11 @@
 // Lines as asked, checked: (name, style, at: their points); with what a lenient map left out of
 // them (their keys unknown), (lines, left)
 #let read-lines(asked-lines, lenient: false) = {
-  let asked-lines = items(asked-lines)
+  let asked-lines = items(asked-lines, line-form)
   let left = ()
   let traced = ()
   for l in asked-lines {
-    let (l, unknown) = item-read(l, "a line is (name: \"…\", through: ((latitude, longitude), …), style: \"wall\"): its name, its points in their order, its style; or its shape, json(\"….geojson\"), in place of through",
+    let (l, unknown) = item-read(l, line-form,
       ("name", "through", "shape", "style"), "a line holds a name, through or a shape, and a style", lenient, any-of: ("through", "shape"))
     left += unknown
     if "through" in l and "shape" in l { panic("a line goes through its points or has a shape, not both") }

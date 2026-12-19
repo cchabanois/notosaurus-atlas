@@ -93,30 +93,34 @@
   })
 }
 
+// The atlas's points on the page as drawn: on a curved projection, through its plane (`page`);
+// and a box of the atlas's on the page, around its corners as drawn. The locator's corner and
+// the zoom insets' both by these: what they keep clear is where the map draws it
+#let page-point(m) = if m.plane { m.page } else { ((x, y)) => ((m.px)(x), (m.py)(y)) }
+#let page-box(paged, b) = {
+  let corners = ((b.at(0), b.at(1)), (b.at(0), b.at(3)), (b.at(2), b.at(1)), (b.at(2), b.at(3))).map(paged)
+  let (xs, ys) = (corners.map(q => q.at(0)), corners.map(q => q.at(1)))
+  (calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys))
+}
+
 // The locator in the corner the map needs least: the one covering the fewest names and dots,
 // then the least of the regions and groups asked, then the least of the countries shown's
 // land (top right, bottom right, top left, bottom left on a tie); none centred on a pole
 #let add-locator(drawn, m) = {
-  let (frame, bw, bh, px, py, areas, group-areas, sets, shown, year, placed, marks, plane, page, ..) = m
+  let (frame, bw, bh, areas, group-areas, sets, shown, year, placed, marks, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
+  let paged = page-point(m)
   let small = locator-map(frame, calc.min(bw, bh) * 0.3)
   let m = measure(small)
   let (lw, lh) = (m.width, m.height)
   let pad = 4pt
   let corners = ((bw - lw - pad, pad), (bw - lw - pad, bh - lh - pad), (pad, pad), (pad, bh - lh - pad))
   let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
-  // (a box on the page: on a conic, around its corners as drawn)
-  let on-page(b) = {
-    let corners = if plane { ((b.at(0), b.at(1)), (b.at(0), b.at(3)), (b.at(2), b.at(1)), (b.at(2), b.at(3))).map(page) } else {
-      ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
-    }
-    let (xs, ys) = (corners.map(q => q.at(0)), corners.map(q => q.at(1)))
-    (calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys))
-  }
+  let on-page(b) = page-box(paged, b)
   let picked = (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
   // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
   let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
-    .map(ring => if plane { ring.map(page) } else { ring.map(((x, y)) => (px(x), py(y))) })
+    .map(ring => ring.map(paged))
   let on-land((x, y)) = lands.any(ring => {
     let inside = false
     for (i, (bx, by)) in ring.enumerate() {
@@ -142,32 +146,32 @@
 // (top right, bottom right, top left, bottom left), each its own corner; none when one finds no
 // corner (all under the map)
 #let zoom-corners(m, sizes) = {
-  let (bw, bh, px, py, areas, group-areas, sets, shown, year, placed, marks, zoom-frames, ..) = m
+  let (bw, bh, areas, group-areas, sets, shown, year, placed, marks, zoom-frames, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
   let pad = 4pt
   let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
-  let on-page(b) = {
-    let ((ax, ay), (zx, zy)) = ((px(b.at(0)), py(b.at(3))), (px(b.at(2)), py(b.at(1))))
-    (calc.min(ax, zx), calc.min(ay, zy), calc.max(ax, zx), calc.max(ay, zy))
-  }
+  let paged = page-point(m)
+  let on-page(b) = page-box(paged, b)
+  // (a point of the atlas on the page, in points)
+  let in-points(q) = paged(q).map(v => v / 1pt)
   let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h))
   taken += marks.map(((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
   taken += zoom-frames.map(((x, y, w, h)) => (x, y, x + w, y + h))
   taken += (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
   let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
-    .map(ring => ring.map(((x, y)) => (px(x) / 1pt, py(y) / 1pt)))
+    .map(ring => ring.map(in-points))
   // What the map was asked to show besides its land, never hidden under an inset: its zones
   // (their outlines, by shape, around, countries or regions, and the cities they span: a point
   // of theirs in a corner, or the corner on them), its lines and rivers (a point of theirs, or
   // of a side, in it), its waters and reliefs (more than half of them under it). An inset hid a
   // zone of one's own whole, its legend left naming nothing seen
-  let to-page(ring) = ring.map(((x, y)) => (px(x) / 1pt, py(y) / 1pt))
+  let to-page(ring) = ring.map(in-points)
   let (zone-sets, zone-areas, zone-towns) = (m.at("zone-sets", default: ()), m.at("zone-areas", default: ()), m.at("zone-towns", default: ()))
   let zones = zone-sets.zip(zone-areas).map(((z, zas)) => (z.shape.map(polygon => polygon.first())
     + (if z.around.len() >= 3 { (z.around,) } else { () })
     + z.countries.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
     + zas.map(a => region(a).r).join(default: ())).map(to-page)).join(default: ())
-  zones += zone-towns.join(default: ()).map(c => ((px(c.x) / 1pt, py(c.y) / 1pt),))
+  zones += zone-towns.join(default: ()).map(c => (in-points((c.x, c.y)),))
   // (a side's points every few points along it: a long one crossing a corner, its ends outside)
   let along(line) = line.windows(2).map(((a, b)) => range(4).map(t => (a.at(0) + (b.at(0) - a.at(0)) * t / 4,
     a.at(1) + (b.at(1) - a.at(1)) * t / 4))).join(default: ()) + line.slice(-1)

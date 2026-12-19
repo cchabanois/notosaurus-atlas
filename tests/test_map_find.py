@@ -456,6 +456,10 @@ def test_a_parameter_of_one_name_and_a_year_written_wrong():
     )
     with pytest.raises(Refused, match=r'year is a whole number, year: 1914, not "1914"'):
         compile_svg('#map(countries: "France", year: "1914")')
+    # (checked before the largest cities compare it with today's: "cannot compare string and
+    # integer" there before)
+    with pytest.raises(Refused, match=r'year is a whole number, year: 1914, not "1914"'):
+        compile_svg('#map(countries: "France", year: "1914", cities: ((largest: 3),))')
 
 
 def test_a_peak_two_share_the_name_of_is_the_higher():

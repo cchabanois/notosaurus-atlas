@@ -168,6 +168,8 @@ def test_maps_drawn_on_their_projection():
         ),
         ('pole: "north", projection: "albers"', r"a map centered on a pole is azimuthal: projection: auto"),
         ('pole: "north", projection: "lambert"', r"a map centered on a pole is azimuthal: projection: auto"),
+        # (the pole checked first: "a map centered on a pole is azimuthal" before, of no pole)
+        ('pole: "east", projection: "albers"', r'pole is "north" or "south" \(a map centered on it\), not "east"'),
     ],
 )
 def test_a_projection_wrongly_asked_said(asked, said):

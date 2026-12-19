@@ -37,10 +37,6 @@
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
   lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, grid: false, hatch: false,
   shades: none, detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true, projection: auto) = context {
-  if type(north) != bool { panic("north is true (a north arrow under the map) or false, not " + repr(north)) }
-  if north and pole != none {
-    panic("a map centered on a pole has no one north (it lies toward the pole, or away from it): north: false")
-  }
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
   // (a place asked marked: its number or letter in a white box, in place of its name, always
@@ -51,7 +47,7 @@
     reliefs: rgb("#6b4a1f"), waters: rgb("#1f5a8f"))
   let numbered(n, kind) = box(fill: white, stroke: 0.6pt + mark-inks.at(kind), radius: 2.5pt, inset: (x: 1.6pt, y: 1.2pt),
     text(7pt, weight: "bold", fill: mark-inks.at(kind), str(n)))
-  let lang = map-language(lang, locator, scale, parallels, pole)
+  let lang = map-language(lang)
   // The states drawn: a past year's (the past's borders, given by notosaurus-atlas-history's
   // map), else today's countries; handed to each stage by a function, as the past's borders are
   // (an argument is hashed at each call, a function's captures once: never the whole atlas)
@@ -235,33 +231,36 @@
   labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false, projection: auto) = {
   let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
-  let (print, projection) = read-options(print, detail, lenient, grid, projection, pole, insets, zoom, routes, flows, circles)
+  // (each list a list, one item given alone without its comma; another value refused with its
+  // item's form, before any reads it)
+  let (groups, zones, routes, flows, points, lines) = ((groups, group-form), (zones, zone-form), (routes, route-form),
+    (flows, flow-form), (points, point-form), (lines, line-form)).map(((x, form)) => items(x, form))
+  let (print, projection) = read-options(year: year, pole: pole, north: north, locator: locator, scale: scale,
+    parallels: parallels, print: print, detail: detail, lenient: lenient, grid: grid, projection: projection, insets: insets,
+    zoom: zoom, routes: routes, flows: flows, circles: circles)
   let (values, unit) = read-circles(circles)
   let shades = read-shades(shades, print, lenient)
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
-  let (countries, regions) = (named-items(countries), named-items(regions))
+  let (countries, regions) = (named-items(countries, "countries"), named-items(regions, "regions"))
   // (the largest cities asked: (largest: 5) alone or among the cities named, those of the
   // countries shown, grouped or in a zone; today's countries': a past year's map names its own)
   let largest(item) = type(item) == dictionary and "largest" in item
-  let cities = named-items(cities)
+  let cities = named-items(cities, "cities")
   if cities.any(largest) {
     if year != none and year < today-from {
       panic("the largest cities are today's countries': on a map of " + str(year) + ", name the cities")
     }
-    let of-each(v) = items(v).map(g => named-items(g.at("countries", default: ()))).join(default: ())
-    let named = countries + of-each(groups) + of-each(zones)
+    let of-each(v, form) = v.map(g => if type(g) == dictionary { listed-in(g, "countries", form) } else { panic(form) }).join(default: ())
+    let named = countries + of-each(groups, group-form) + of-each(zones, zone-form)
     let codes = named.map(n => if type(n) == dictionary { n.at("name", default: none) } else { n }).filter(n => type(n) == str)
       .map(n => { let c = country-code(n); if c != none { (c,) } else { area-codes(n) } }).filter(c => c != none).join(default: ()).dedup()
     cities = cities.map(c => if largest(c) { largest-cities(c, codes) } else { (c,) }).join(default: ())
   }
   // (one river, relief or water by its name alone, as one country: rivers: "Loire")
-  let (rivers, reliefs, waters) = (rivers, reliefs, waters).map(named-items)
+  let (rivers, reliefs, waters) = ("rivers", "reliefs", "waters").zip((rivers, reliefs, waters)).map(((kind, x)) => named-items(x, kind))
   let read = read-labels(labels, (countries: countries, cities: cities, regions: regions, rivers: rivers,
     reliefs: reliefs, waters: waters))
   let (countries, cities, regions, rivers, reliefs, waters) = label-kinds.map(kind => read.names.at(kind))
-  if year != none and type(year) != int {
-    panic("year is a whole number, year: 1914, not " + repr(year))
-  }
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades,

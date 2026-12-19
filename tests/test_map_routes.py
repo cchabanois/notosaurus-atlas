@@ -166,6 +166,16 @@ def test_routes_and_flows_drawn_in_their_colours_with_a_legend():
     assert height(both) > height(plain)
 
 
+def test_a_legend_written_as_content_drawn_as_its_text():
+    """A route's or a flow's legend written as content ([Phosphates]) draws as its text does; a
+    flow's crashed ("expected … string, found content")."""
+    for body in (
+        '#map(flows: ((from: "Maroc", to: "France", legend: {}),))',
+        '#map(routes: ((legend: {}, places: ("Lisbonne", "Calicut")),))',
+    ):
+        assert compile_svg(body.format("[Phosphates]")) == compile_svg(body.format('"Phosphates"'))
+
+
 def test_routes_and_flows_framed():
     """The frame holds every route's way and every flow's ends: the map of a voyage round
     Africa shows its south, a flow from Mexico to France both."""
@@ -194,6 +204,12 @@ def test_routes_and_flows_framed():
         ('routes: ((legend: "A", places: ("Lisbonne", "Calicut"), fill: red),)', r"not .fill."),
         ('routes: (("Lisbonne", "Calicut"),)', r"a route is \(legend"),
         ('flows: ((from: "Maroc"),)', r"a flow is \(from"),
+        # (anything but a list where one is asked, or a name alone: refused with its form)
+        ("routes: 3", r"a route is \(legend.*; or a list of them, not 3"),
+        ('routes: ((legend: "A", places: 3),)', r"a route is \(legend.*; places not 3"),
+        ("flows: 3", r"a flow is \(from.*; or a list of them, not 3"),
+        ('flows: ((from: 3, to: "France"),)', r"a flow's end is a place, several, .*; not 3"),
+        ('flows: ((from: (places: 3, name: "Maghreb"), to: "France"),)', r"a flow's end is a place, .*; places not 3"),
         ('flows: ((from: "Maroc", to: "France", value: "beaucoup"),)', r"value is a number"),
         ('flows: ((from: ("Maroc", "Algérie"), to: "France"),)', r"several places .*from: \(places: \(…\), name: "),
         ("routes: (" + '(legend: "A", places: ("Lisbonne", "Calicut")),' * 11 + ")", r"at most 10 routes"),
