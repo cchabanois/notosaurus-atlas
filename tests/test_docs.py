@@ -2,6 +2,7 @@
 as its reader writes it, drawn, its image the one tools/docs.py makes of it."""
 
 import io
+import json
 import re
 import shutil
 import subprocess
@@ -164,7 +165,6 @@ def test_the_live_demo_fetches_nothing_from_a_server_of_anothers():
     other code one day): its script bundled from packages at exact versions (package-lock.json
     their hashes), typst.ts's WebAssembly and its fonts the site's own, each font checked by its
     sha256."""
-    import json
 
     demo = ROOT / "tools" / "demo"
     script = (demo / "demo.js").read_text(encoding="utf-8")
@@ -203,7 +203,7 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
     found = docs.demo_parameters()
     readme = (ROOT / "packages" / "notosaurus-atlas" / "README.md").read_text(encoding="utf-8")
     table = readme.split("\n## Parameters\n", 1)[1].split("\n## ", 1)[0]
-    assert len(found["rows"]) == table.count("\n| `") > 15
+    assert len([row for row in found["rows"] if "package" not in row]) == table.count("\n| `") > 15
     assert found["intro"].startswith("Every parameter is optional")
     # (the package's code: internal.typ and the files it imports)
     code = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "packages" / PRESENT).glob("*.typ")))
@@ -212,9 +212,12 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
     taken = set(re.findall(r"(?<![\w-])([a-z][a-z-]*):", signature))
     names = [n for row in found["rows"] for n in row["names"]]
     assert names and set(names) <= taken and all(row["takes"] and row["draws"] for row in found["rows"])
-    # (every parameter of map's in the table: one the table lacks has no help; but year and
-    # borders, notosaurus-atlas-history's)
-    assert taken - {"borders", "year"} == set(names), (taken - {"borders", "year"}) ^ set(names)
+    # (every parameter of map's in the table: one the table lacks has no help; but borders, and
+    # year, notosaurus-atlas-history's, from its README)
+    assert taken - {"borders"} == set(names), (taken - {"borders"}) ^ set(names)
+    (year,) = [row for row in found["rows"] if row.get("package")]
+    assert year["names"] == ["year"] and year["package"] == PAST and "1815" in year["takes"]
+    assert year["draws"].startswith("the states of that year")
     # (labels' keys, as the table gives them, the kinds the map takes)
     labels = next(row for row in found["rows"] if row["names"] == ["labels"])
     kinds = re.search(r"#let label-kinds = \(([^)]*)\)", code)
@@ -229,6 +232,50 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
         [node, "--test", "tools/demo/help.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stdout + run.stderr
+
+
+# A literal value as the README's table writes one in backticks: a keyword, a string, a number
+LITERAL = re.compile(r'(?:true|false|auto|none|"[^"]*"|\d+)')
+
+
+def listed_values(takes: str) -> list[str]:
+    """The values a row's "takes" lists, when it lists few: its literals outside parentheses (in
+    them, examples: `("Paris", "La Défense")`, a step in degrees (10)), when one is a keyword (`true`,
+    `auto`, …) or all are strings (`"north"` or `"south"`); else none (names, forms, lengths)."""
+    depth, codes = 0, []
+    for i, part in enumerate(takes.split("`")):
+        if i % 2 == 0:
+            depth += part.count("(") - part.count(")")
+        elif depth == 0:
+            codes.append(part)
+    found = [c for c in codes if LITERAL.fullmatch(c)]
+    keyword = any(c in ("true", "false", "auto", "none") for c in found)
+    return found if keyword or (codes and len(found) == len(codes) and all(c.startswith('"') for c in codes)) else []
+
+
+def test_the_live_demo_completes_every_value_the_readme_lists():
+    """Every value a parameter takes that the README's table lists, when it lists few (`true`,
+    `false`, `auto`, `"north"`), is among those the editor completes (help.js's VALUES): a
+    parameter added to the table with its values is completed, never forgotten."""
+    assert listed_values('`"north"` or `"south"`') == ['"north"', '"south"']
+    assert listed_values(
+        '`auto`, `false`, the names of places the map marks (`"Paris"`, `("Paris", "La Défense")`)'
+    ) == ["auto", "false"]
+    assert listed_values('ISO codes (`"ESP"`, `"ES"`) or names (`"Spain"`)') == []
+    assert listed_values('Wikidata items (`"Q8717"`), `"Name, CC"`; the largest `(largest: 5, each: true)`') == []
+    assert listed_values("lengths (`8cm`, `7cm`)") == []
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no Node.js for help.js")
+    script = 'import("./tools/demo/help.js").then(m => console.log(JSON.stringify(m.VALUES)))'
+    run = subprocess.run([node, "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr
+    values = json.loads(run.stdout)
+    rows = docs.demo_parameters()["rows"]
+    listed = {name: listed_values(row["takes"]) for row in rows for name in row["names"]}
+    assert listed["projection"] and listed["lenient"] and listed["pole"]
+    missing = {name: [v for v in found if v not in values.get(name, [])] for name, found in listed.items()}
+    assert not {name: m for name, m in missing.items() if m}, missing
 
 
 def test_the_live_demo_shows_no_link_that_runs_script():

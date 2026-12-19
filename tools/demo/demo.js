@@ -8,7 +8,7 @@ import { EditorState, Compartment } from "@codemirror/state";
 import { keymap, hoverTooltip } from "@codemirror/view";
 import { helpAt, completeAt, where } from "./help.js";
 import { dropUnsafeLinks } from "./links.js";
-import { untar, indexOf, placesAt } from "./places.js";
+import { untar, indexOf, placesAt, markedPlaces, yearsOf } from "./places.js";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { StreamLanguage, HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
@@ -100,6 +100,8 @@ const helpOf = ({ row, name, of, map }) => {
     return box;
   }
   head.append(code(of ? `\`${name}\` of \`${of}\`` : row.names.map(n => "`" + n + "`").join(", ")));
+  // (a parameter of notosaurus-atlas-history's map alone: year)
+  if (row.package && !of) head.append(" ", code(`of \`${row.package}\``));
   for (const [label, text] of [["Takes", row.takes], ["Draws", row.draws]]) {
     const p = box.appendChild(document.createElement("p"));
     p.append(Object.assign(document.createElement("b"), { textContent: label + " " }), code(text));
@@ -114,7 +116,9 @@ const hover = hoverTooltip((v, pos) => {
 let PLACES = null;
 const complete = context => {
   const text = context.state.doc.toString();
-  const found = completeAt(text, context.pos, PARAMS.rows, context.explicit, PLACES ? { icon: PLACES.icons } : {});
+  // (once the atlas is read: its icons, the history's layers, the places a zoom may name)
+  const known = PLACES ? [{ icon: PLACES.icons }, { year: yearsOf(PLACES), zoom: markedPlaces(text, PLACES, where).map(n => JSON.stringify(n)) }] : [];
+  const found = completeAt(text, context.pos, PARAMS.rows, context.explicit, ...known);
   if (!found) {
     // A place, in a string a parameter takes places in: filtered there (a name in any language)
     const at = PLACES && where(text, context.pos);
@@ -130,7 +134,7 @@ const complete = context => {
     from: found.from,
     to: found.to,
     validFor: /^"?[\w -]*$/,
-    options: found.options.map(o => ({ label: o.label, apply: o.apply, type: o.type, info: o.row && (() => helpOf({ ...o, name: o.label })) })),
+    options: found.options.map(o => ({ label: o.label, apply: o.apply, detail: o.detail, type: o.type, info: o.row && (() => helpOf({ ...o, name: o.label })) })),
   };
 };
 

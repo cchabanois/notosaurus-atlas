@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { fold, nameIn, untar, indexOf, languageOf, shownCountries, kindsAt, placesAt } from "./places.js";
+import { fold, nameIn, untar, indexOf, languageOf, shownCountries, kindsAt, placesAt, markedPlaces, yearsOf } from "./places.js";
 import { where } from "./help.js";
 import { encode } from "cborg";
 
@@ -196,8 +196,36 @@ test("the atlas's own archive", { skip: !process.env.ATLAS_ARCHIVE && "no ATLAS_
   assert.equal(labels(run('#map(countries: ("Egypt",), rivers: ("'))[0], "Nile");
   assert.equal(labels(run('#map(routes: ((legend: "R", places: ("suez'))[0], "Suez Canal");
   assert.ok(atlas.icons.includes("harbor") && atlas.icons.length >= 40);
+  assert.deepEqual(labels(run('#map(points: ((at: "allem')), ["Germany"]);
+  assert.deepEqual(markedPlaces('#map(cities: "Chamonix", reliefs: ("Alpes", "mont Blanc", "Etna"), points: ((at: "France", icon: "harbor"),))', atlas, where), ["Chamonix", "mont Blanc", "Etna"]);
   if (process.env.ATLAS_HISTORY_ARCHIVE) {
+    assert.deepEqual(yearsOf(atlas).slice(0, 2), [{ label: "1815", detail: "1815–1858" }, { label: "1866", detail: "1859–1870" }]);
+    assert.ok(yearsOf(atlas).some(y => y.label === "1938" && y.detail === "1938"));
     assert.ok(labels(run('#map(year: 1914, countries: ("austria')).some(l => /^Austria.Hungary$/.test(l)));
     assert.ok(labels(run('#map(year: 1914, countries: ("German Empire",), cities: ("')).includes("Berlin"));
   }
+});
+
+test("a point at a city or a country", () => {
+  assert.deepEqual(kindsAt({ param: "points", holder: "at" }), ["cities", "countries"]);
+  assert.deepEqual(labels(complete('#map(points: ((at: "allem', '", icon: "harbor"),))')), ["Germany"]);
+  assert.deepEqual(labels(complete('#map(countries: ("France",), points: ((at: "Ly', '"),))')), ["Lyon"]);
+});
+
+test("a zoom: the places the map marks (its cities, its points at a town, its peaks), as written", () => {
+  const atlas = indexOf(new Map([...files, ["reliefs.cbor", [
+    { n: ["Alpes", "Alps"], ln: [0, 1, 1, 1, 1, 1], k: ["alpes", "alps"], b: [8, 8, 12, 12], c: "mountain" },
+    { n: ["mont Blanc", "Mont Blanc"], ln: [0, 1, 1, 1, 1, 1], k: ["mont blanc"], b: [9, 9, 9, 9], c: "peak" },
+  ]]]));
+  const map = '#map(cities: ("Paris", (name: "Lyon", label: false)), points: ((at: "Marseille", icon: "harbor"), (at: "Spain", icon: "harbor"), (at: (1, 2), name: "Camp")), reliefs: ("Alpes", "mont Blanc"), zoom: ';
+  assert.deepEqual(markedPlaces(map, atlas, where), ["Paris", "Lyon", "Marseille", "mont Blanc"]);
+  assert.deepEqual(kindsAt({ param: "zoom", holder: null }), ["marked"]);
+  const run = (before, after) => { const text = before + after; return labels(placesAt(text, before.length, where(text, before.length), atlas, where)); };
+  assert.deepEqual(run(map + '("Paris", "', '"))'), ["Paris", "Lyon", "Marseille", "mont Blanc"]);
+  assert.deepEqual(run(map + '"mar', '")'), ["Marseille"]);
+});
+
+test("year's values: the history's layers, the years each stands for", () => {
+  assert.deepEqual(yearsOf(index), [{ label: "1914", detail: "1914–1918" }]);
+  assert.deepEqual(yearsOf(indexOf(files)), []);
 });

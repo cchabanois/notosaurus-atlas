@@ -2,8 +2,9 @@
 // and waters the atlas has, read from its own archive (the one the page mounts for Typst), those
 // a parameter takes offered, the map's own first: a city among the countries on the map, by
 // population; a river, relief or water touching them. A map of a past year (year: 1914) offers
-// that year's states, from notosaurus-atlas-history's archive. Typed in any of the atlas's six
-// languages, written in the map's. Pure functions but `untar`: places.test.mjs.
+// that year's states, from notosaurus-atlas-history's archive (its layers year's values). A zoom
+// offers the places the map marks. Typed in any of the atlas's six languages, written in the
+// map's. Pure functions but `untar`: places.test.mjs.
 import { decode } from "cborg";
 
 // The atlas's languages, in the order of a place's names ("ln": an index in its "n", -1 none)
@@ -143,10 +144,34 @@ export function kindsAt(at) {
   if (param === "routes" && key === "places") return ["cities", "capes", "canals", "seas", "countries"];
   if (param === "flows" && (key === "from" || key === "to" || key === "places")) return ["cities", "countries", "areas"];
   if (param === "zones" && (key === "places" || key === "around")) return ["cities", "reliefs", "waters", "rivers"];
-  if (param === "points" && key === "at") return ["cities"];
+  // (a point at a country: its icon where the map names it)
+  if (param === "points" && key === "at") return ["cities", "countries"];
+  // (a zoom asked by its places: those the map marks)
+  if (param === "zoom" && !key) return ["marked"];
   if (param === "frame") return ["areas", "countries", "regions", "seas"];
   return [];
 }
+
+// The places the map marks as written so far, as it writes them, those a zoom may name: its
+// cities, its points at a town (one at a country is its icon, nameless), its peaks and volcanoes
+// (a relief of no outline, its ▲). `where`: help.js's
+export function markedPlaces(text, index, where) {
+  const marked = new Set();
+  const town = name => { const key = fold(name.replace(/,\s*[A-Za-z]{2,3}$/, "")); return index.cities.some(c => c.k.includes(key)); };
+  const peak = name => { const key = fold(name); return index.reliefs.some(r => (r.c === "peak" || r.c === "volcano") && r.k.includes(key)); };
+  for (const m of text.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
+    const at = where(text, m.index + 1);
+    if (!at || !m[1]) continue;
+    const named = !at.holder || at.holder === "name";
+    if ((at.param === "cities" && named) || (at.param === "points" && at.holder === "at" && (town(m[1]) || !countryOf(index, m[1])))
+      || (at.param === "reliefs" && named && peak(m[1]))) marked.add(m[1]);
+  }
+  return [...marked];
+}
+
+// The layers of notosaurus-atlas-history a map's year may ask, each with the years it stands
+// for: year's values ({ label, detail }); none without its archive
+export const yearsOf = index => index.years.map(([layer, from, to]) => ({ label: String(layer), detail: from === to ? String(from) : `${from}–${to}` }));
 
 // Boxes overlap: [x0, y0, x1, y1]
 const touches = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
@@ -212,10 +237,12 @@ export function placesAt(text, pos, at, index, where) {
   const shown = shownCountries(text, index, where);
   // (no country on the map: the world's cities after the rest, not thousands before a canal)
   if (!shown.length && kinds.length > 1) kinds = [...kinds.filter(k => k !== "cities"), ...kinds.filter(k => k === "cities")];
+  // (the places the map marks, nameless in other languages: as written)
+  const marked = kinds.includes("marked") ? markedPlaces(text, index, where).map(name => ({ item: { n: [name], k: [fold(name)] }, detail: "on the map" })) : [];
   const seen = new Set();
   const found = [];
   for (const kind of kinds) {
-    for (const { item, detail, code } of placesOf(kind, index, shown, lang, typed, layer)) {
+    for (const { item, detail, code } of kind === "marked" ? marked : placesOf(kind, index, shown, lang, typed, layer)) {
       if (seen.has(item)) continue;
       seen.add(item);
       const keys = item.k || item.n.map(fold);
@@ -225,7 +252,7 @@ export function placesAt(text, pos, at, index, where) {
       const label = (!item.ln && typed && item.n.find(n => fold(n).startsWith(typed))) || nameIn(item, lang);
       // (a name typed in another language: that name beside it)
       const other = typed && !fold(label).startsWith(typed) && item.n.find(n => fold(n).startsWith(typed));
-      found.push({ label, code, detail: other ? `${other} · ${detail}` : detail, type: kind === "cities" ? "variable" : "type" });
+      found.push({ label, code, detail: other ? `${other} · ${detail}` : detail, type: kind === "cities" || kind === "marked" ? "variable" : "type" });
     }
   }
   // Two cities of a name on the map: each with its country after a comma
