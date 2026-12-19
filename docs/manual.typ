@@ -1302,7 +1302,7 @@ map; `false`, the default, stops it on every refusal above.
 
 = Performance <performance>
 
-The atlas is some 8 MB of data (16 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
+The atlas is some 8 MB of data (15 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
 outlines stored by delta (a ring's first point, then each point's difference to the one before: a
 third lighter, read back as its file is read), a border two regions share once. A map
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
@@ -1315,7 +1315,7 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
   looked for in: each country's regions are a file of their own;
 - `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude, a map centered on a
   pole, and the locator.
-- `fine/<code>.cbor` (a country's finer outline and regions, up to 350 kB) only for the countries
+- `fine/<code>.cbor` (a country's finer outline and regions, up to 120 kB) only for the countries
   a regional map draws near its frame, its regions only when they are drawn, those it meets.
 - `fine/rivers.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor` (0.1 to 0.35 MB) only for a regional
   map that draws a river, a water or a relief; `fine/lakes.cbor` (70 kB) for every regional map

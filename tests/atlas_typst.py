@@ -280,12 +280,18 @@ def with_rings(path: Path, data):
 
 
 def _read_arced(data: dict) -> dict:
-    """A file whose rings are in arcs ("arcs": a country's regions, a past layer as `with_rings`
-    gives it), its rings read back."""
+    """A file whose rings are in arcs ("arcs": a country's regions, its outlines for a regional
+    map, a past layer as `with_rings` gives it), its rings read back."""
     flat, data = data["arcs"], {k: v for k, v in data.items() if k != "arcs"}
     if "countries" in data:
         states = arced(flat, list(data["countries"].values()))
         return data | {"countries": dict(zip(data["countries"], states, strict=True))}
+    if "outline" not in data:
+        # (fine/<code>.cbor: its own rings "r", its units "u" and groups "g", "o" and "h" places)
+        places = {k: v if k in ("u", "g") else [{"r": v} if k == "r" else v] for k, v in data.items()}
+        read = iter(arced(flat, [p for v in places.values() for p in v]))
+        back = {k: [next(read) for _ in v] for k, v in places.items()}
+        return {k: v if k in ("u", "g") else v[0]["r"] if k == "r" else v[0] for k, v in back.items()}
     outline, *places = arced(flat, [data["outline"], *data["units"], *data["groups"]])
     count = len(data["units"])
     return data | {"units": places[:count], "groups": places[count:], "outline": outline}
