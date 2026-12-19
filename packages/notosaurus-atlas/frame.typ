@@ -449,14 +449,18 @@
       rings += (m.areas + m.group-areas).map(a => region(a).r).join(default: ())
       rings.join(default: ()).filter(((x, y)) => boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3)))
     }
-    // (an azimuthal continent asked as a frame, Asia, its countries none shown: those whose
-    // middle it holds, their coarse outlines' points within it, Siberia's north coast in its map,
-    // which its cross alone left out)
-    let lands = if projection != "lambert" or moving or lands.len() > 0 { lands } else {
+    // (a frame asked, on either plane, whatever else is shown (Europe, France in it), or an
+    // azimuthal continent's, its countries none shown: the countries whose middle it holds, their
+    // coarse outlines' points within it, and the cities asked within it: its middle parallel and
+    // meridian alone left out what the cone or the azimuth draws beyond them, Siberia's north
+    // coast, Portugal on Europe's conic (its western edge's meridian further west the further
+    // south), Lisbon asked dropped)
+    let lands = if moving or not (m.framed or (projection == "lambert" and lands.len() == 0)) { lands } else {
       let outlines = coarse-outlines(m.year, (m.borders)())
       let within((x, y)) = boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3))
-      all.pairs().filter(((_, c)) => "t" not in c and within(((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)))
-        .map(((code, c)) => outlines.at(code, default: c.r)).join(default: ()).join(default: ()).filter(within)
+      let held = all.pairs().filter(((_, c)) => "t" not in c and within(((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)))
+      let held = held.map(((code, c)) => outlines.at(code, default: c.r)).join(default: ()).join(default: ()).filter(within)
+      lands + held + (if m.framed { m.towns.map(t => (t.city.x, t.city.y)).filter(within) } else { () })
     }
     (cx, cy, w, h, geo-frame) = fit-conic(boxes, moving, geo-frame, lands, calc.max(along, up) < SMALL-PLANE, w0, h0, flats, unflat)
     k = 1
