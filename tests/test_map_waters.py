@@ -201,6 +201,21 @@ def test_a_river_has_no_hole_where_it_crosses_a_lake():
     assert cut <= SOURCE_GAPS, sorted(cut - SOURCE_GAPS)
 
 
+def test_no_river_is_a_sliver_or_a_misspelt_piece_of_another():
+    """Natural Earth's Lake Centerline of the Rhône through Lake Geneva is "Rhne": the bit of it
+    left beside the drawn lake was a river of its own, "Rhne", 1 km long, offered by the demo's
+    completion; Lake Ladoga's "Msta" 1 km too, two degrees from the Msta. Every river long
+    enough to be drawn (TOLERANCE, 0.03°, the coordinates' rounding aside); its pieces one
+    name, the one with all their letters (the Faxälven's centerlines "Faxa", the Kokemäenjoki's
+    River "Kokemaen")."""
+    rivers, lines, _ = _rivers_and_lakes()
+    short = sorted(rivers[i]["n"][0] for i, line in lines.items() if line.length < 0.02)
+    assert not short, short
+    names = {n for r in rivers for n in r["n"]}
+    assert not names & {"Rhne", "Ahtavan", "Faxa", "Kokemaen"}
+    assert len([r for r in rivers if "rhone" in r["k"]]) == 1
+
+
 @pytest.mark.parametrize(("key", "reservoirs"), [("volga", 9), ("tajo", 1), ("dnepr", 5), ("don", 1), ("kama", 4)])
 def test_a_rivers_reservoirs_drawn_its_line_never_over_them(key, reservoirs):
     """The Volga with its reservoirs drawn (Rybinsk, Kuybyshev, Volgograd…), the Tagus with

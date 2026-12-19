@@ -15,7 +15,18 @@ from atlas_archives import ROOT
 from atlas_download import WIKIDATA_SPARQL, asked, download, wikidata_places, written
 from atlas_names import CLDR_LANGUAGES, fold, in_languages, named, names, tagged
 from atlas_seaways import CANALS
-from atlas_shapes import SCALE, area_of, box, fine_tolerance, ints, land_of, one_side, parts, tolerance
+from atlas_shapes import (
+    SCALE,
+    TOLERANCE,
+    area_of,
+    box,
+    fine_tolerance,
+    ints,
+    land_of,
+    one_side,
+    parts,
+    tolerance,
+)
 from shapely.geometry import shape
 
 REGIONAL_LEAST = 200  # km
@@ -587,6 +598,66 @@ def reservoir_facts(items: list[str], refresh: bool = False) -> dict[str, dict]:
     return kept
 
 
+def _words(name: str) -> list[str]:
+    """A name's words, folded (fold's), their letters alone: "Rhône" ["rhone"], "Shelon`" ["shelon"]."""
+    return [w for w in (re.sub(r"[^a-z]", "", word) for word in fold(name).split()) if w]
+
+
+def _fuller(feature: dict, other: dict) -> bool:
+    """Whether the river feature `other`'s name is fuller than `feature`'s: as many words, each
+    with all the letters of `feature`'s, in their order, and more ("Rhône" than "Rhne", "Faxälven"
+    than "Faxa"), or the same letters spelt otherwise on a River than on a Lake Centerline
+    ("Shelon`" than "Shelon"). A word more is another river (the Crow's "North Fork Crow")."""
+    p, q = feature["properties"], other["properties"]
+    mine, theirs = _words(p["name"]), _words(q["name"])
+    if q["name"].strip() == p["name"].strip() or not mine or len(mine) != len(theirs):
+        return False
+
+    def within(short: str, long: str) -> bool:
+        rest = iter(long)
+        return all(c in rest for c in short)
+
+    if not all(within(a, b) for a, b in zip(mine, theirs, strict=True)):
+        return False
+    return mine != theirs or (q["featurecla"], p["featurecla"]) == ("River", "Lake Centerline")
+
+
+def mended_names(features: list) -> list:
+    """Natural Earth's river features whose name lost letters ("Rhne", the Rhône's Lake
+    Centerline through Lake Geneva; "Kokemaen", the River of the Kokemäenjoki's centerlines):
+    each named as the feature of its river (its rivernum) it touches whose name is fuller
+    (_fuller's), the fullest. A name with letters none other has kept (the Snake's centerline,
+    its River "Columbia")."""
+    by_river: dict = defaultdict(list)
+    for i, f in enumerate(features):
+        p = f["properties"]
+        kind, number = p.get("featurecla"), p.get("rivernum")
+        if (
+            (p.get("name") or "").strip()
+            and f["geometry"]
+            and kind in ("River", "Lake Centerline")
+            and number is not None
+        ):
+            by_river[number].append(i)
+    out = list(features)
+    for found in by_river.values():
+        for i in found:
+            p = features[i]["properties"]
+            line = shape(features[i]["geometry"])
+            better = [
+                features[j]
+                for j in found
+                if _fuller(features[i], features[j]) and shape(features[j]["geometry"]).distance(line) <= TOLERANCE
+            ]
+            if better:
+                q = max(better, key=lambda f: len("".join(_words(f["properties"]["name"]))))["properties"]
+                kept = {k: v for k, v in p.items() if not k.lower().startswith("name")}
+                out[i] = features[i] | {
+                    "properties": kept | {k: v for k, v in q.items() if k.lower().startswith("name")}
+                }
+    return out
+
+
 def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
     """The rivers, by name: Natural Earth's River lines, and its Lake Centerlines (a river
     through a lake) where no lake is drawn (`lakes`, drawn_lakes'): a reservoir the map draws
@@ -610,7 +681,7 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
         if lake.get("y") and lake.get("r")
     ]
     groups: dict = defaultdict(list)
-    for feature in river_parts(main_rivers["features"]) + europe["features"]:
+    for feature in mended_names(river_parts(main_rivers["features"])) + mended_names(europe["features"]):
         p = feature["properties"]
         own = (p.get("name") or "").strip()
         kind = p.get("featurecla")
@@ -646,7 +717,9 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
             line = whole.simplify(tolerance(whole) / 2)
             lines = one_side([list(g.coords) for g in parts(line) if len(g.coords) >= 2])
             lines = [ints(points) for points in lines]
-            if not lines:
+            # (none, or shorter than the least a drawing keeps: no map shows it, never a river
+            # of its own; a piece of a centerline a drawn lake left, Lake Ladoga's "Msta")
+            if not lines or line.length < TOLERANCE:
                 continue
             # (its course for a regional map, finer: fine/rivers.cbor's, atlas.py takes it out)
             fine_line = whole.simplify(fine_tolerance(whole) / 2)
