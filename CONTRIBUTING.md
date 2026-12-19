@@ -45,7 +45,10 @@ build's longest steps) nor the history package: some 4 minutes from an empty cac
 data; a release builds both.
 
 The sources are Natural Earth 5.1.2 (its world rivers and its European, North American and Australian ones), Unicode CLDR 46, OpenHistoricalMap (through Overpass: some
-150 MB a year of borders). Each is downloaded once per machine and kept in
+150 MB a year of borders), NOAA's ETOPO 2022 relief model (its 60″ surface GeoTIFF, some
+470 MB, pinned by its sha256 as well, `tools/atlas_elevation.py`: the elevation's tints, read with
+rasterio, whose wheels hold GDAL; its three levels made side by side, some two minutes and a
+gigabyte or two each). Each is downloaded once per machine and kept in
 `$XDG_CACHE_HOME/notosaurus-atlas-sources` (else `~/.cache/notosaurus-atlas-sources`), under a
 key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):
 a pin raised downloads it anew. A folder given keeps them instead, each by its name;

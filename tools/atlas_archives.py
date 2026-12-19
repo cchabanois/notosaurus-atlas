@@ -294,11 +294,20 @@ def fine_of(items: list) -> list:
 
 
 def present_files(
-    world: dict, ways: dict, kinds: dict, lands: dict, divisions: dict, arcs: dict, coarse: dict, names: dict
+    world: dict,
+    ways: dict,
+    kinds: dict,
+    lands: dict,
+    divisions: dict,
+    arcs: dict,
+    coarse: dict,
+    names: dict,
+    elevation: dict | None = None,
 ) -> dict[str, str | bytes]:
     """notosaurus-atlas's files: its own (shipped), atlas.cbor (`world`'s countries with their name
     points, ways.cbor's), rivers.cbor, reliefs.cbor and waters.cbor (`kinds`), ways.cbor, the
-    regions (`arcs`, arced_regions'), coarse.cbor, names.cbor, and fine/: each country's finer
+    regions (`arcs`, arced_regions'), coarse.cbor, names.cbor, elevation/<level>.cbor (`elevation`:
+    tools/atlas_elevation.py's levels), and fine/: each country's finer
     outline and regions (`lands`, `divisions`), each kind's lines and rings (fine/<kind>.cbor),
     atlas.cbor listing the countries that have one."""
     present = shipped(PRESENT)
@@ -331,6 +340,8 @@ def present_files(
     # Each country's outline for a wide frame (a world map drawn as fast as a country's)
     present["coarse.cbor"] = _outlines(coarse, outlines=True)
     present["names.cbor"] = _data({"regions": names["regions"]})
+    # The elevation's levels (tools/atlas_elevation.py: their rings by delta already)
+    present |= {f"elevation/{level}.cbor": _data(data) for level, data in (elevation or {}).items()}
     return present
 
 
@@ -356,7 +367,7 @@ def write_archives(packages: tuple) -> None:
         archive = TARGET / f"{name}-{VERSION}.tar.gz"
         write_archive(archive, contents)
         kb = lambda files: sum(len(c.encode() if isinstance(c, str) else c) for c in files) // 1024  # noqa: E731
-        folders = ("regions/", "fine/", "borders/")
+        folders = ("regions/", "fine/", "borders/", "elevation/")
         sizes = [f"{n} {kb([c])} KB" for n, c in contents.items() if not n.startswith(folders)]
         sizes += [f"{f} {kb(c for n, c in contents.items() if n.startswith(f))} KB" for f in folders]
         print(

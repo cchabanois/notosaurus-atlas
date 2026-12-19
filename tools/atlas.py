@@ -14,7 +14,9 @@ islands; peaks, volcanoes and landforms at a point), waters.cbor (oceans, seas, 
 straits, lakes: their short names too), regions/<country code>.cbor
 (its first-level divisions, and the groups Natural Earth gives them: France's régions), ways.cbor
 (the sea ways a map's routes go by, made from the countries' outlines: seaways; with the
-ports, the capes and the canals routes and flows pass).
+ports, the capes and the canals routes and flows pass), elevation/<level>.cbor (the land's
+altitude in classes, from NOAA's ETOPO 2022, CC0: tools/atlas_elevation.py, a map's
+`elevation: true`).
 
   python tools/atlas.py [folder] [--refresh-history] [--cache=<dir> | --no-cache] [--no-sources-cache] [--present-only]
 
@@ -75,13 +77,14 @@ all of it again with --refresh-history, which writes those files again.
 
 Needs shapely (requirements.txt): regions simplified together, their borders shared (and stored
 once, in arcs: arced); cbor2: the data files written in CBOR, which Typst reads (cbor), lighter
-than JSON.
+than JSON; rasterio: the elevation's relief model read and its classes traced.
 
 This file holds the steps and build(); the code they run is beside it, by concern:
 atlas_download.py (the sources: downloaded, kept, the places Wikidata gave), atlas_names.py
 (names folded, in the page's languages), atlas_shapes.py (simplified, on the grid, across the
 180th meridian, a wide frame's outlines), atlas_world.py (countries, cities, regions, far parts,
-small lands, the world's parts), atlas_nature.py (rivers, lakes, reliefs, waters), atlas_past.py
+small lands, the world's parts), atlas_nature.py (rivers, lakes, reliefs, waters),
+atlas_elevation.py (the elevation's tints), atlas_past.py
 (the past's states, OpenHistoricalMap's), atlas_seaways.py (ways.cbor), atlas_archives.py (the
 packages' files, the data encoded, the archives written).
 """
@@ -110,6 +113,16 @@ from atlas_archives import (
 )
 from atlas_cache import Cache, Node, Step
 from atlas_download import SOURCE, Sources, fetch, history, passages, sources_for, usual_names
+from atlas_elevation import (
+    ETOPO,
+    ETOPO_SHA256,
+    ETOPO_URL,
+    GLACIERS,
+    ICE_SHELVES,
+    LEVELS,
+    checked_etopo,
+    elevation_level,
+)
 from atlas_nature import (
     _named_rivers,
     drawn_lakes,
@@ -235,6 +248,19 @@ def _whole_world(world: dict, areas_found: list, found_territories: dict, small:
     world["countries"] |= found_territories | small
     refine_small(world["countries"], admin1)
     return world
+
+
+def _land_rings(world: dict, coarse: dict | None = None) -> list:
+    """The countries' rings a map draws its land with: each country's own (atlas.cbor's), or its
+    coarse outline (`coarse`, a wide frame's), a far part its own as ever."""
+    countries = world["countries"]
+    return [ring for code, c in countries.items() for ring in (coarse or {}).get(code, c.get("r", []))]
+
+
+def _elevation(dem, land: list, glaciers: dict, shelves: dict, level: str, gdal: str) -> dict:
+    """elevation/<level>.cbor (tools/atlas_elevation.py); `gdal`, the versions reading the
+    model (rasterio's, GDAL's): a step made again when they change."""
+    return elevation_level(dem, land, glaciers, shelves, level)
 
 
 def _asked_states(ever: dict) -> dict[int, str]:
@@ -427,11 +453,28 @@ def build(
         assert path is not None
         return cache.source(name, lambda: read(path.read_bytes()), cache.file_key(path))
 
+    def relief_model() -> Node:
+        """The elevation's relief model (ETOPO): kept by `sources` as any source, its value its
+        path there (some 470 MB, read by the steps a part at a time), its bytes when kept
+        nowhere; refused unless it is the one pinned, downloaded or kept."""
+        path = sources.path(ETOPO, ETOPO_URL)
+        if not (path and path.is_file()):
+            raw = sources.get(ETOPO, ETOPO_URL, lambda: checked_etopo(fetch("", None, ETOPO_URL)))
+            if not (path and path.is_file()):
+                checked_etopo(raw)
+                return cache.source(ETOPO, lambda: raw, ETOPO_SHA256)
+        assert path is not None
+        key = cache.file_key(path)
+        if key != ETOPO_SHA256:
+            raise ValueError(f"{path}: sha256 {key}, not the {ETOPO_SHA256} pinned (tools/atlas_elevation.py)")
+        return cache.source(ETOPO, lambda: str(path), key)
+
     files = (COUNTRIES, PLACES, RIVERS, RIVERS_EUROPE, RELIEFS, WATERS, LAKES, LAKES_10M, REGIONS, CAPES)
-    files += (RIVERS_NORTH_AMERICA, RIVERS_AUSTRALIA, COUNTRIES_10M, ELEVATIONS)
+    files += (RIVERS_NORTH_AMERICA, RIVERS_AUSTRALIA, COUNTRIES_10M, ELEVATIONS, GLACIERS, ICE_SHELVES)
     with ThreadPoolExecutor() as pool:  # all at once
         (countries_50m, places, main_rivers, europe, relief, marine, lakes_50m, lakes_10m, admin1, capes,
-         north_america, australia, countries_10m, elevations) = pool.map(source, files)  # fmt: skip
+         north_america, australia, countries_10m, elevations, glaciers, shelves) = pool.map(source, files)  # fmt: skip
+        dem = pool.submit(relief_model).result()
     # (the past's states OHM lacks made of Natural Earth's countries and divisions as it gives
     # them, FILLS_FILE's codes: never changed by RECOGNISED)
     held_countries = cache.step(finer_countries, countries_50m, countries_10m, name="held countries")
@@ -515,12 +558,37 @@ def build(
     coarse = cache.step(_coarse, whole, name="coarse")
     past_coarse = {year: cache.step(_coarse, state, name=f"coarse {year}") for year, state in states.items()}
     arcs = cache.step(_arced, all_regions)
+    # The elevation's levels (elevation/<level>.cbor), each within the land its maps draw: a wide
+    # frame's coarse outlines, else the countries' own; made side by side (a gigabyte or two each)
+    import rasterio
+
+    gdal = f"rasterio {rasterio.__version__} gdal {rasterio.__gdal_version__}"
+    lands = {
+        "coarse": cache.step(_land_rings, whole, coarse, name="coarse land"),
+        "normal": cache.step(_land_rings, whole, name="land"),
+    }
+    elevation = {
+        level: cache.step(
+            _elevation, dem, lands["coarse" if level == "coarse" else "normal"], glaciers, shelves,
+            level=level, gdal=gdal, name=f"elevation {level}",
+        )
+        for level in LEVELS
+    }  # fmt: skip
+    cache.make_all(list(elevation.values()), workers=min(len(LEVELS), os.process_cpu_count() or 1))
     names = cache.step(_names, all_regions, whole, *states.values()).get()
     ways = by_file["ways.cbor"].get()  # (read once: some 2.5 MB unpickled)
     world_data = whole.get()
     kinds = {name: step.get() for name, step in by_file.items() if name not in ("atlas.cbor", "ways.cbor")}
     present = present_files(
-        world_data, ways, kinds, fine_lands.get(), fine_divisions.get(), arcs.get(), coarse.get(), names
+        world_data,
+        ways,
+        kinds,
+        fine_lands.get(),
+        fine_divisions.get(),
+        arcs.get(),
+        coarse.get(),
+        names,
+        {level: step.get() for level, step in elevation.items()},
     )
     states_data = {year: step.get() for year, step in states.items()}
     past_coarse_data = {year: step.get() for year, step in past_coarse.items()}

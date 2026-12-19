@@ -40,9 +40,10 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
    reliefs, peaks, seas, capes, disputed areas), Wikidata (names in the six languages, reservoirs'
    years, straits and places of history, the peaks that are volcanoes, the peaks and landforms
    Natural Earth lacks, at a point; kept in `tools/atlas-*.json`), Unicode CLDR
-   (countries' usual names), OpenHistoricalMap (the past's borders); Maki's icons by
-   `tools/icons.py` (`icons.json`, committed). Natural Earth's, CLDR's, OpenHistoricalMap's and
-   Maki's files are pinned in the release `sources` (`tools/atlas_sources.py`), so that the
+   (countries' usual names), OpenHistoricalMap (the past's borders), NOAA's ETOPO 2022 (the
+   land's altitude, its 60″ grid, pinned by its sha256 too: `ETOPO_SHA256`); Maki's icons by
+   `tools/icons.py` (`icons.json`, committed). Natural Earth's, CLDR's, OpenHistoricalMap's,
+   ETOPO's and Maki's files are pinned in the release `sources` (`tools/atlas_sources.py`), so that the
    same atlas is built any day; the CI reads them there alone (`ATLAS_SOURCES_RELEASE_ONLY=1`).
    - Lands as the United Nations recognise them (`RECOGNISED`, Natural Earth's disputed
      areas): Crimea, Western Sahara, the Golan and East Jerusalem taken from their holder and
@@ -86,9 +87,19 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      place, in its own file's order, empty when it keeps no more points so; `fine_of`, a river's
      line at `fine_tolerance`).
    - A country's outline as its regions make it (each `regions/<code>.cbor`'s `outline`).
+   - The elevation's tints (`tools/atlas_elevation.py`, `elevation/<level>.cbor`): at each
+     level (`LEVELS`: `coarse` for a world map, `medium` for a continent, `normal` for a
+     country), ETOPO's grid averaged to the level's cell, smoothed (a gaussian), doubled
+     (bilinear), each class's area (the land at `THRESHOLDS[i]` or higher) traced, its corners
+     cut (Chaikin's) and simplified, its specks and pinholes left out, each class within the one
+     below, the ice (Natural Earth's glaciated areas and ice shelves) taken out of them, all cut
+     to the atlas's own land of that level (a wide frame's coarse outlines, else the countries'
+     own: a tint never past the coast drawn); a polygon its box and rings by delta, the medium
+     and normal levels cut in cells of 10° (a map unpacks only the polygons near its frame).
 4. **The archive's files**: `atlas.cbor` (countries, cities, lakes, parts of the world),
    `regions/<code>.cbor`, `rivers.cbor`, `reliefs.cbor`, `waters.cbor`, `ways.cbor`,
-   `coarse.cbor`, `fine/<code>.cbor`, `names.cbor` (which country a region's name belongs to), `icons.json`. The
+   `coarse.cbor`, `fine/<code>.cbor`, `names.cbor` (which country a region's name belongs to),
+   `elevation/coarse.cbor`, `elevation/medium.cbor`, `elevation/normal.cbor`, `icons.json`. The
    history's archive adds `history.cbor`, `borders/<year>.cbor`, `borders/<year>-coarse.cbor`
    and their periods' tables of rings, `borders/rings-<first year>.cbor` and
    `borders/rings-<first year>-coarse.cbor`. Each is CBOR (`_data`), which Typst reads
@@ -111,7 +122,7 @@ that hold the rest, each importing only those before it:
 | `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-circles`, `read-shades`, `read-options`, `named-items`, `items`, `item-read` (each reader returning what it found and what a lenient map left out), `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
 | `frame.typ` | the frame and the projection: `asked-frame-lookup`, `frame-boxes`, `frame-extent`, `names-room`, `pick-projection`, `plane-of`, `fit-polar`, `fit-conic`, `fit-earth`, `map-projection`, `map-clip`, `map-page`, `map-outlines`, `grid-room`, `map-grid` |
 | `labels.typ` | the names: the marks' sizes, `haloed`, `zoom-areas`, `town-labels`, `area-labels`, `flow-curves`, `flow-labels`, `passed-labels`, `country-labels`, `place-names`, `grid-labels` |
-| `draw.typ` | the shapes: `hatched` (black-and-white patterns), `map-styles`, `draw-land` … `draw-marks` |
+| `draw.typ` | the shapes: `hatched` (black-and-white patterns), `map-styles`, `draw-land` (with the elevation's `draw-elevation`, `elevation-level`) … `draw-marks` |
 | `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-grid`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
@@ -197,7 +208,11 @@ that hold the rest, each importing only those before it:
    at 80° but every 30° or so, a pole sought on the middle meridian; the scale bar is true along
    the middle parallel (Equal Earth's stretch there).
 8. **The shapes, from the back to the front**: the sea; the land around in grey; the
-   countries asked in white; groups, regions, the shades' shapes of one's own and zones in colour; lakes; reliefs tinted;
+   countries asked in white (with `elevation: true`, all of it in the lowest class's tint, each
+   class over it, then the countries around veiled (`ELEVATION-VEIL`), their borders over
+   the tints: `draw-elevation`, its level by the map's scale, `elevation-level`; a country's
+   fill and border from one pass through the projection, `ring-parts`; a class's polygons
+   with their holes, `shape-paths`, thinned on the atlas's grid before the projection); groups, regions, the shades' shapes of one's own and zones in colour; lakes; reliefs tinted;
    rivers; routes and flows; the zoom insets' rectangles, proportional circles; icons, peaks,
    points and cities, the larger under the smaller (`draw-land`,
    `draw-regions`, `draw-shaded-shapes`, `draw-zones`, `draw-outlines`, `draw-circles`, `draw-waters`,

@@ -36,7 +36,8 @@
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
   lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, grid: false, hatch: false,
-  shades: none, detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true, projection: auto) = context {
+  shades: none, detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true, projection: auto,
+  elevation: false) = context {
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
   // (a place asked marked: its number or letter in a white box, in place of its name, always
@@ -57,7 +58,8 @@
   let m = (lang: lang, zoomed: zoomed, quiet: quiet, number-of: number-of, numbered: numbered, shades: shades, year: year, pole: pole,
     projection-asked: projection, past: year != none and year < today-from, s: atlas-scale,
     states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
-    draw-icon: if icon == auto { atlas-icon } else { icon }, own-icons: icon == auto, lenient: lenient, left-out: ())
+    draw-icon: if icon == auto { atlas-icon } else { icon }, own-icons: icon == auto, lenient: lenient, left-out: (),
+    elevation: elevation)
   // Each name found in the atlas, never guessed
   m += read-shown(m, countries, regions, groups)
   m += read-zones(m, zones)
@@ -161,7 +163,7 @@
       silent: (countries: countries, cities: silent.at("cities", default: ()), regions: regions, rivers: rivers,
         reliefs: reliefs.filter(n => n not in z.peaks), waters: waters),
       numbers: numbers, hatch: hatch, shades: shades, detail: detail, lenient: lenient, tell: false, scale: scale,
-      zoomed: z, legend: false, width: zoom-sized.at(0), height: zoom-sized.at(1))
+      zoomed: z, legend: false, width: zoom-sized.at(0), height: zoom-sized.at(1), elevation: elevation)
     let title = text(7.5pt, weight: "bold", z.letter + if z.title != none { " · " + z.title })
     let times = text(7pt, fill: luma(90), "×" + str(z.times))
     // (its title on one line: the inset as wide as it, when its map is narrower)
@@ -232,11 +234,13 @@
 // land (Alaska, Hawaii: "w") whenever the country is shown. `insets: false` draws them where
 // they are (the world). Else, and with routes, flows, groups, zones, values, a frame, a year or
 // a pole, one map. `borders`: the past's, given by notosaurus-atlas-history's map (a past year
-// drawn only with them)
+// drawn only with them). `elevation`: the land in tints of its altitude (draw-elevation), its
+// legend under the map; groups and shades refused beside it
 #let map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   zones: (), routes: (), flows: (), circles: none, points: (), lines: (), frame: none, pole: none, year: none,
   labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
-  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false, projection: auto) = {
+  width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false, projection: auto,
+  elevation: false) = {
   let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
   // (each list a list, one item given alone without its comma; another value refused with its
   // item's form, before any reads it)
@@ -244,7 +248,7 @@
     (flows, flow-form), (points, point-form), (lines, line-form)).map(((x, form)) => items(x, form))
   let (print, projection) = read-options(year: year, pole: pole, north: north, locator: locator, scale: scale,
     parallels: parallels, print: print, detail: detail, lenient: lenient, grid: grid, projection: projection, insets: insets,
-    zoom: zoom, routes: routes, flows: flows, circles: circles)
+    zoom: zoom, routes: routes, flows: flows, circles: circles, elevation: elevation, groups: groups, shades: shades)
   let (values, unit) = read-circles(circles)
   let shades = read-shades(shades, print, lenient)
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
@@ -271,7 +275,7 @@
   let one = one-map.with(rivers: rivers, reliefs: reliefs, waters: waters, groups: groups, routes: routes,
     flows: flows, year: year, pole: pole, labels: read.on, unit: unit, names: read.countries, icon: icon-set, borders: borders,
     lang: lang, silent: read.silent, numbers: read.numbers, parallels: parallels, hatch: print == "bw", shades: shades,
-    detail: detail, lenient: lenient, projection: projection)
+    detail: detail, lenient: lenient, projection: projection, elevation: elevation)
   let whole() = one(countries: countries, cities: cities, regions: regions, values: values, zones: zones, frame: frame,
     points: points, lines: lines, width: width, height: height, locator: locator, scale: scale, north: north, grid: grid, zoom: zoom)
   if (not insets or year != none or pole != none or routes.len() + flows.len() + groups.len() + zones.len() + points.len() + lines.len() > 0

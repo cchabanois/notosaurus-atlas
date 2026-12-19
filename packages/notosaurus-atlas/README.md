@@ -229,7 +229,8 @@ place is that place alone: `countries: "France"`.
 | `north` | `true`, `false` | a north arrow under the map, on its right (refused on a map centered on a pole) |
 | `parallels` | `true`, `false` | the equator, the tropics and the polar circles the map crosses, dashed and named |
 | `grid` | `false`, `true`, a step in degrees (`10`) | meridians and parallels at that step (`true`: the first of 1, 2, 5, 10, 15, 20 and 30° drawing ten lines or fewer across the map's longer way, fewer on a frame of a few degrees), each labelled in degrees on the map's edges, its hemisphere's letter in the map's language (`45° N`, `5° O` in French, `5° W` in English): to read a place's latitude and longitude; centered on a pole, circles round it and rays from it |
-| `print` | `"color"`, `"bw"` | `"bw"`: groups and zones in black patterns, for a page printed in black and white |
+| `elevation` | `false`, `true` | the land in tints of its altitude (under 200 m, 200–500, 500–1,000, 1,000–2,000, 2,000–3,000, over 3,000 m; the ice white), its legend in the page's language, from NOAA's ETOPO 2022; grays in black and white; regions asked outlined, zones their dashed line, reliefs their name alone beside it; refused with groups or shades |
+| `print` | `"color"`, `"bw"` | `"bw"`: groups and zones in black patterns, the elevation in grays, for a page printed in black and white |
 | `icon-set` | `auto` (the map's own 45), `none`, or your function | what draws the points' icons |
 | `width`, `height` | lengths (`8cm`, `7cm`) | the most room the map takes |
 | `detail` | a length (`1pt`) | the least distance between two points of an outline on the page: `1pt` by default; `2pt` a map lighter, its coasts a little smoother (Notosaurus's figures) |
@@ -260,6 +261,11 @@ The package is under `MIT AND Unicode-3.0 AND CC0-1.0`:
   Unicode License v3 (`LICENSE-CLDR`).
 - The icons (`icons.json`) are [Maki](https://github.com/mapbox/maki)'s 8.0.1, by Mapbox, under
   CC0 1.0 (`LICENSE-Maki`).
+- The elevation's tints (`elevation/`) come from NOAA's
+  [ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) relief model, CC0 1.0
+  (NOAA National Centers for Environmental Information, 2022: ETOPO 2022 15 Arc-Second Global
+  Relief Model, [doi:10.25921/fd45-gt74](https://doi.org/10.25921/fd45-gt74)), the ice from
+  Natural Earth's glaciated areas.
 
 Made with Natural Earth. Free vector and raster map data @ [naturalearthdata.com](https://www.naturalearthdata.com/).
 

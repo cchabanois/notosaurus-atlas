@@ -2,3 +2,4 @@
 shapely>=2.2.0  # regions simplified together, their borders shared
 numpy  # shapely's (its version in the build cache's salt)
 cbor2  # the packages' data files written in CBOR (Typst's cbor reads them), read back by the tests
+rasterio  # tools/atlas_elevation.py: the relief model (ETOPO's GeoTIFF) read, its classes traced (GDAL in its wheels)

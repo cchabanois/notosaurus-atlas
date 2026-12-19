@@ -75,7 +75,8 @@
   // (an orange zone would read as a relief's tint): area-colours'
   let zone-colours = area-colours.slice(groups-n)
   let zone-ink(i) = if hatch { black } else { palette.at(zone-colours.at(i)).darken(20%) }
-  let zone-tint(i) = if hatch { hatched(zone-colours.at(i), background: none) } else {
+  // (with the elevation, none: the land's tints are its altitude's, a zone its dashed line)
+  let zone-tint(i) = if m.elevation { none } else if hatch { hatched(zone-colours.at(i), background: none) } else {
     palette.at(zone-colours.at(i)).transparentize(60%)
   }
   (tints: tints, water: water, tint: tint, zone-ink: zone-ink, zone-tint: zone-tint)
@@ -93,12 +94,55 @@
   -(calc.max(..xs) - calc.min(..xs)) * (calc.max(..ys) - calc.min(..ys))
 })
 
+// The land's elevation (`elevation: true`, tools/atlas_elevation.py's elevation/<level>.cbor):
+// its classes' lower bounds in metres (the file's "t"), each class's tint from the lowlands'
+// green to the high mountains' browns, the ice white; in black and white (`print: "bw"`) greys,
+// light to dark, as a relief printed in grey: a pattern a class would hide the map's lines
+#let ELEVATION-COLOURS = (rgb("#a8d38f"), rgb("#e4e7a2"), rgb("#f3d08c"), rgb("#dfa263"), rgb("#b97a4b"), rgb("#8c5639"))
+#let ELEVATION-GREYS = (luma(244), luma(224), luma(202), luma(176), luma(148), luma(118))
+#let ICE = white
+// (the countries around veiled by this, when some are shown: the map's subject in its own tints)
+#let ELEVATION-VEIL = rgb(255, 255, 255, 115)
+#let elevation-tints(hatch) = if hatch { ELEVATION-GREYS } else { ELEVATION-COLOURS }
+
+// The level a map draws (the same as its outlines' coast, the tints never past it): a wide
+// frame's (the countries' coarse outlines), else a continent's (a degree this long on the page
+// or less: a tolerance of 0.06° under half a point), else a country's
+#let MEDIUM-FROM = 7pt
+#let elevation-level(m) = if m.coarse { "coarse" } else if m.unit * m.s <= MEDIUM-FROM { "medium" } else { "normal" }
+
+// The tints: each class over the one below (the lowest the land's own fill: draw-land's), the
+// polygons the frame meets, each with its holes; then the ice, white. A level's file cut in
+// cells: each polygon edged in its own tint, thin, no seam seen between two cells
+#let draw-elevation(m) = {
+  let (shape-paths, near-frame, hatch, ..) = m
+  let file = cbor("elevation/" + elevation-level(m) + ".cbor")
+  let tints = elevation-tints(hatch)
+  for (i, layer) in (..file.l, file.i).enumerate() {
+    let fill = if i < file.l.len() { tints.at(i + 1) } else { ICE }
+    for p in layer {
+      if near-frame(p.b) {
+        for pieces in shape-paths(p.r, b: p.b, packed: true) {
+          place(curve(fill: fill, fill-rule: "even-odd", stroke: 0.25pt + fill, ..pieces))
+        }
+      }
+    }
+  }
+}
+
+// Whether the map draws some ice (the legend's key then): a polygon of it within the frame
+#let ice-seen(m) = cbor("elevation/" + elevation-level(m) + ".cbor").i.any(p => (m.near-frame)(p.b))
+
 // The shapes from the back: the seas, a past year's land, the countries around grey, those
-// shown white, each group's in its colour
+// shown white, each group's in its colour. With the elevation, every land in its lowest class's
+// tint, the classes over it, then the countries around veiled (an enclave shown left out of its
+// veil: Lesotho), their borders over it all
 #let draw-land(m) = {
   let (seas, past, coarse, others, shown, sets, ring, near-frame, drawn-of, holes, approximate, dashed, tint, water, ..) = m
   let atlas = atlas-of()
   let all = (m.states)()
+  let raised = m.elevation
+  let low = if raised { elevation-tints(m.hatch).first() }
   for w in seas {
     let sides = meridian-sides(w.item.r)
     for points in w.item.r { ring(points, rgb("#b5d2ec"), none, sides: sides) }
@@ -110,38 +154,63 @@
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
       let rings = today.at(code, default: c.r)
       let sides = meridian-sides(rings)
-      for points in rings { ring(points, luma(228), none, b: c.b, sides: sides, least: UNSEEN) }
+      for points in rings { ring(points, if raised { low } else { luma(228) }, none, b: c.b, sides: sides, least: UNSEEN) }
     }
   }
   // The countries around grey, those shown white, each group's in its colour, their borders seen:
   // every ring the largest first, whatever its kind or its group's place, so that one lying in
   // another (a country holds no holes: Lesotho in South Africa, West Berlin in East Germany) is
   // drawn over it, never hidden
+  let around = 0.4pt + luma(160)
+  // (with the elevation, a country around its fill now, its border later (over the tints),
+  // veiled then when some are shown, an enclave shown left out of its holder's veil: Lesotho)
+  let veiled = raised and shown.len() > 0
+  let boxes = shown.map(code => (code, all.at(code).b))
+  let enclaves-of(b) = boxes.filter(((_, c)) => c.at(0) >= b.at(0) and c.at(2) <= b.at(2) and c.at(1) >= b.at(1) and c.at(3) <= b.at(3))
+    .map(((c, _)) => drawn-of(c)).join(default: ())
   let filled = ()
   for code in others {
     let rings = drawn-of(code)
     let sides = meridian-sides(rings)
-    for points in rings { filled.push((points, luma(228), 0.4pt + luma(160), all.at(code).b, sides, UNSEEN)) }
+    let b = all.at(code).b
+    let later = if raised { if veiled { let e = enclaves-of(b); if e.len() > 0 { (veil: none, enclaves: e) } else { (veil: ELEVATION-VEIL) } } else { (veil: none) } }
+    for points in rings { filled.push((points, luma(228), around, b, sides, UNSEEN, later)) }
   }
   for code in shown {
     let rings = drawn-of(code)
     let sides = meridian-sides(rings)
-    for points in rings { filled.push((points, white, none, all.at(code).b, sides, 0pt)) }
+    for points in rings { filled.push((points, if raised { low } else { white }, none, all.at(code).b, sides, 0pt, none)) }
   }
   for (i, g) in sets.enumerate() {
     for code in g.countries {
       let rings = drawn-of(code)
       let sides = meridian-sides(rings)
-      for points in rings { filled.push((points, tint(i), none, all.at(code).b, sides, 0pt)) }
+      for points in rings { filled.push((points, tint(i), none, all.at(code).b, sides, 0pt, none)) }
     }
   }
   // (a regioned country's waters its regions surround, as water over its outline, the largest
   // first with the land: an island in one drawn over it)
   for code in (others + shown + sets.map(g => g.countries).join(default: ())).dedup() {
-    for points in holes(code) { filled.push((points, water, none, all.at(code).b, none, 0pt)) }
+    for points in holes(code) { filled.push((points, water, none, all.at(code).b, none, 0pt, none)) }
   }
-  for (points, fill, stroke, b, sides, least) in largest-first(filled) {
-    ring(points, fill, stroke, b: b, sides: sides, least: least)
+  let afters = ()
+  for (points, fill, stroke, b, sides, least, later) in largest-first(filled) {
+    if later == none { ring(points, fill, stroke, b: b, sides: sides, least: least) } else {
+      let (now, after) = (m.ring-parts)(points, low, stroke, later: later.veil, b: b, sides: sides, least: least)
+      now
+      let veil = if "enclaves" in later {
+        for pieces in (m.shape-paths)((points, ..later.enclaves), b: b) { place(curve(fill: ELEVATION-VEIL, fill-rule: "even-odd", ..pieces)) }
+      }
+      afters.push(veil + after)
+    }
+  }
+  if raised {
+    draw-elevation(m)
+    // (a regioned country's waters again, over the tints: they cover its whole outline)
+    for code in (others + shown).dedup() {
+      for points in holes(code) { ring(points, water, none, b: all.at(code).b) }
+    }
+    afters.join()
   }
   // (the groups' borders drawn last, seen over the smaller lands' around them, as before)
   for g in sets {
@@ -152,14 +221,15 @@
     }
   }
   // (an approximate border dashed over them all)
-  for code in others.filter(approximate) { dashed(code, luma(228), 0.4pt, luma(160)) }
+  for code in others.filter(approximate) { dashed(code, if raised { none } else { luma(228) }, 0.4pt, luma(160)) }
   for (i, g) in sets.enumerate() {
     for code in g.countries.filter(approximate) { dashed(code, tint(i), 0.4pt, luma(110)) }
   }
 }
 
 
-// The regions asked coloured, their level's others outlined (a région among the régions)
+// The regions asked coloured, their level's others outlined (a région among the régions); with
+// the elevation, outlined dark instead (the land's tints are its altitude's)
 #let draw-regions(m) = {
   let (areas, group-areas, near-frame, ring, tint, regions-of, ..) = m
   for (code, level) in (areas + group-areas).map(a => (a.at.code, a.at.level)).dedup() {
@@ -171,7 +241,7 @@
     let filled = ()
     for (i, r) in file.at(level).enumerate() {
       if near-frame(r.b) {
-        let fill = if i in picked { rgb("#fbd38d") } else {
+        let fill = if i in picked { if m.elevation { none } else { rgb("#fbd38d") } } else {
           let found = in-group.find(a => a.at.index == i)
           if found == none { none } else { tint(found.group) }
         }
@@ -180,6 +250,13 @@
       }
     }
     for (points, fill, b, sides) in largest-first(filled) { ring(points, fill, 0.4pt + luma(150), b: b, sides: sides) }
+    if m.elevation {
+      for i in picked {
+        let r = file.at(level).at(i)
+        let sides = meridian-sides(r.r)
+        if near-frame(r.b) { for points in r.r { ring(points, none, 1pt + luma(40), b: r.b, sides: sides) } }
+      }
+    }
   }
 }
 
@@ -204,7 +281,7 @@
     let colour = zone-ink(i)
     let line = (paint: colour, thickness: 1.3pt, dash: "dashed", join: "round")
     let rings = z.countries.map(drawn-of).join(default: ()) + zas.map(a => regions-of(a.at.code).at(a.at.level).at(a.at.index).r).join(default: ())
-    for points in rings { ring(points, zone-tint(i), none) }
+    if not m.elevation { for points in rings { ring(points, zone-tint(i), none) } }
     // (an edge two of its parts share is inside it)
     let key(a, b) = if (a.at(0), a.at(1)) < (b.at(0), b.at(1)) { repr((a, b)) } else { repr((b, a)) }
     let count = (:)
@@ -338,7 +415,8 @@
 #let draw-waters(m) = {
   let (lands, lines, seas, past, year, tints, water, ring, near-frame, fine, ..) = m
   let atlas = atlas-of()
-  for l in lands {
+  // (with the elevation, a relief's name alone: the land's tints show it)
+  for l in if m.elevation { () } else { lands } {
     let sides = meridian-sides(l.item.r)
     for points in l.item.r { ring(points, tints.at(l.item.c), none, sides: sides) }
   }

@@ -531,6 +531,51 @@ white, the classes under the center are grays and those over it are lined grays.
 ), width: 6cm)
 ```, beside: false)
 
+== Elevation <elevation>
+
+`elevation: true` colors the land by its altitude, as a school atlas's relief map
+does: under 200 m green, then 200 to 500 m, 500 to 1,000 m, 1,000 to 2,000 m, 2,000 to 3,000 m
+and over 3,000 m from pale yellow to dark brown, the glaciers and ice sheets white. The legend
+gives each class in the page's language (« Altitude : < 200 m … > 3 000 m »), and the glaciers
+when the map shows some. The countries shown are in their tints, outlined black; the countries
+around them in the same tints, veiled lighter. In black and white (`print: "bw"`) the classes are
+grays from light to dark.
+
+#example(```typ
+#set text(lang: "fr")
+#map(
+  countries: "France",
+  rivers: ("Seine", "Loire", "Garonne", "Rhône"),
+  reliefs: ("Alpes", "Pyrénées", "Massif central",
+    "Jura", "Vosges"),
+  elevation: true,
+  width: 7cm,
+)
+```, beside: false)
+
+The tints come from NOAA's ETOPO 2022 relief model (its grid of an arc minute, some 1.8 km),
+smoothed then traced, and the ice from Natural Earth's glaciated areas; each is cut to the
+atlas's own coasts, so that a tint never runs into the sea. A map draws them at its own scale: a
+world map or a pole's lightly (its coasts are the countries' coarse outlines), a continent's more
+finely, a country's at the finest; a region's map draws a country's tints (its fine level is to
+come).
+
+The elevation is the land's color, so what colors the land by a meaning of its own is drawn by
+its outline beside it: a region asked is outlined dark, not colored; a zone is its dashed line,
+not tinted; a relief (`reliefs: "Alpes"`) is its name alone, its own tint left out (the
+altitude shows it). Groups and shades, whose colors are what they say, are refused beside it:
+
+#refusal(`#map(groups: ((legend: "A", countries: ("France", "Spain")),), elevation: true)`, `elevation colours the land by its altitude, groups by group: a tint would read as either; one or the other (a zone's dashed line, or a region's outline, beside the elevation)`)
+
+#example(```typ
+#map(
+  frame: "Africa",
+  reliefs: ("Atlas", "Ethiopian Highlands"),
+  elevation: true,
+  width: 7cm,
+)
+```, beside: false)
+
 = Routes and flows
 
 == Routes <routes>
@@ -1167,6 +1212,10 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
 - `fine/rivers.cbor`, `fine/waters.cbor`, `fine/reliefs.cbor` (0.1 to 0.35 MB) only for a regional
   map that draws a river, a water or a relief; `fine/lakes.cbor` (70 kB) for every regional map
   (its lakes).
+- `elevation/coarse.cbor` (65 kB), `elevation/medium.cbor` (0.3 MB) or `elevation/normal.cbor`
+  (1 MB) only for a map with `elevation: true`, the one of its scale (a world map's, a
+  continent's, a country's), only its polygons near the frame unpacked. The tints add some
+  half a second to a country's map, one to a continent's or the world's.
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
 A document of many maps reads each file once.
@@ -1192,6 +1241,9 @@ leaves a kind's off.
   [places of history, straits, canals, the peaks and landforms Natural Earth lacks, which peaks
   are volcanoes, the names of regions, nations, rivers and peaks, reservoirs' years], [CC0],
   [#link("https://github.com/mapbox/maki")[Maki] 8.0.1 (Mapbox)], [the map's icons], [CC0 1.0],
+  [#link("https://www.ncei.noaa.gov/products/etopo-global-relief-model")[ETOPO 2022] (NOAA NCEI)],
+  [the elevation's tints (its 60″ surface grid), #link("https://doi.org/10.25921/fd45-gt74")[doi:10.25921/fd45-gt74]],
+  [CC0 1.0],
   [the package's `.typ` files, the build tool], [the code], [MIT],
 )
 
@@ -1219,6 +1271,7 @@ in #link(history-manual)[its manual].
   [`groups`], [`(legend, countries, regions, color)`], [@groups],
   [`zones`], [`(legend, countries, regions, places, around, shape, color)`; `(shape, key)`], [@zones],
   [`print`], [`"color"`, `"bw"`], [@groups],
+  [`elevation`], [`false`, `true`: the land in tints of its altitude], [@elevation],
   [`circles`], [`(values: (city: number), unit)`, yours or `population(…)`'s], [@circles],
   [`shades`], [`(values: (place: number), unit, classes or breaks, center)`; a shape's features: `shape`, `key`, `values` or `value`], [@shades],
   [`routes`], [`(legend, places, by: "sea" or "land", color)`], [@routes],
