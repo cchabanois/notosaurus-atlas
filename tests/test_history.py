@@ -754,3 +754,19 @@ def test_west_berlin_drawn_over_east_germany_whatever_the_groups_order():
     )
     seen = sum(1 for y in range(below, image.height) for x in range(image.width) if image.getpixel((x, y)) == west)
     assert seen > 5000  # (the legend's swatch alone some 1,400)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'map(year: 1989, countries: "West Germany", cities: ("Berlin", "Potsdam"), zoom: "Berlin")',
+        'map(year: 1989, countries: "West Germany", cities: ("Berlin", "Potsdam"), zoom: "Berlin", elevation: true)',
+        'map(year: 1914, countries: "France", cities: ("Paris", "Versailles", "Saint-Denis", "Lyon"), zoom: "Paris")',
+        'map(year: 1815, countries: "France", cities: ("Paris", "Versailles", "Saint-Denis", "Lyon"), zoom: auto)',
+    ],
+)
+def test_a_past_maps_zoom_inset_around_a_state_shown(body):
+    """A zoom inset's ground draws its countries' first-level divisions, today's countries' alone:
+    a past year's states have none (its map draws no regions), its inset none either, never a
+    regions file read for a past state."""
+    assert compile_svg("#" + body, past=True)
