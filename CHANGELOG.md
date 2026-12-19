@@ -7,8 +7,6 @@ Versions up to 0.21.0: their release notes on GitHub.
 
 ## [0.30.0]
 
-0.26.1 was published without its notes: its changes (every town of Natural Earth, `lenient`) are listed here too, marked "(0.26.1)".
-
 ### Added
 
 - `projection`: `auto` (the default: see Changed), `"equirectangular"`, `"albers"`, `"lambert"` or `"equal-earth"`; a polar map's projection stays azimuthal (`"albers"`, `"lambert"` and `"equal-earth"` refused with `pole`).
@@ -20,8 +18,6 @@ Versions up to 0.21.0: their release notes on GitHub.
 - Peaks and volcanoes in `reliefs` (Natural Earth's, and some Wikidata adds: Vesuvius, Ventoux, puy de Dôme…), with or without the word for mountain ("Etna", "mont Etna", "Kilimandjaro"): a brown ▲, a volcano's red with its top cut; the higher of two sharing a name ("La Soufrière": Guadeloupe's).
 - Landforms with no outline in `reliefs`, their name at their point: the Armorican Massif, the Paris Basin, the Po Valley, Camargue, the Black Forest, the Scottish Highlands… (17); "Amazonie", "Grand Rift" and "mer d'Aral" found.
 - 26 sites lessons name that are no towns, drawn as the places of history: Lascaux, Chauvet, Carnac, Stonehenge, Knossos, Machu Picchu, Mont-Saint-Michel, Lepanto ("Lépante"), Gorée, Pearl Harbor, Omaha Beach, Chernobyl, Roissy, Fos-sur-Mer, La Défense, Kourou, Silicon Valley…
-- (0.26.1) Every populated place of Natural Earth: 7,414 cities (4,556 before), Versailles, Calais, Troyes, Inverness, Dover found; a name of two (`"Londonderry/Derry"`) found by each part.
-- (0.26.1) `lenient: true`: what the map would refuse (an unknown country, city, region, river, a route's or a flow's place, the frame, a color not in the palette, an unknown key or icon) left out, the rest drawn; each listed in the map's metadata (`typst query doc.typ "<notosaurus-atlas-left-out>"`) with the message the map would stop with.
 
 ### Changed
 
@@ -42,6 +38,13 @@ Versions up to 0.21.0: their release notes on GitHub.
 - A year written as text, or a pole other than "north" or "south", refused with its own message whatever else the map asks (it gave "cannot compare string and integer").
 - Groups, zones, routes, flows, points, lines, cities, and an item's countries, regions or places given as something other than a list or one item refused with their form, no longer a raw Typst error.
 - A flow whose legend is content (`legend: [Oil]`) drawn, as a route's already was.
+
+## [0.26.1]
+
+### Added
+
+- Every populated place of Natural Earth: 7,414 cities (4,556 before), Versailles, Calais, Troyes, Inverness, Dover found; a name of two (`"Londonderry/Derry"`) found by each part.
+- `lenient: true`: what the map would refuse (an unknown country, city, region, river, a route's or a flow's place, the frame, a color not in the palette, an unknown key or icon) left out, the rest drawn; each listed in the map's metadata (`typst query doc.typ "<notosaurus-atlas-left-out>"`) with the message the map would stop with.
 
 ## [0.26.0]
 
