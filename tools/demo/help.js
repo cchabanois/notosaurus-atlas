@@ -8,16 +8,20 @@ export const VALUES = {
   pole: ['"north"', '"south"'],
   labels: ["auto", "true", "false", '"numbers"'],
   insets: ["true", "false"],
+  projection: ["auto", '"equirectangular"', '"albers"', '"lambert"', '"equal-earth"'],
   zoom: ["auto", "false"],
   locator: ["true", "false"],
   scale: ["true", "false"],
   north: ["true", "false"],
   parallels: ["true", "false"],
   grid: ["true", "false", "10"],
+  elevation: ["true", "false"],
   print: ['"color"', '"bw"'],
   "icon-set": ["auto", "none"],
   lang: ["auto", "none", '"en"', '"fr"', '"de"', '"es"', '"it"', '"pt"'],
+  lenient: ["true", "false"],
 };
+// (tests/test_docs.py checks every value the README's table lists is here)
 // The values a key of a parameter's dictionaries takes, when they are few, wherever it is: a
 // route's way, a group's, zone's, route's or flow's color (read.typ's colour-names), a
 // line's style (its line-styles); a point's icon: the atlas's (completeAt's `extra`)
@@ -138,9 +142,11 @@ export function helpAt(text, pos, params) {
   return row && keysAt(params, at).includes(name) ? { from, to, name, row, of: at.param } : null;
 }
 
-// What to complete at `pos`: { from, to?, options: [{ label, apply, row?, type }] }, or none;
-// `extra`: the values of keys known once the atlas is read ({ icon: […] }, its icons' names)
-export function completeAt(text, pos, params, explicit = false, extra = {}) {
+// What to complete at `pos`: { from, to?, options: [{ label, apply, detail?, row?, type }] },
+// or none; `extra`: the values of keys known once the atlas is read ({ icon: […] }, its icons'
+// names); `more`: a parameter's values known once the atlas is read and the map written, after
+// VALUES' (year: its layers, zoom: the places the map marks), each a value or { label, detail }
+export function completeAt(text, pos, params, explicit = false, extra = {}, more = {}) {
   const at = where(text, pos);
   if (!at || at.comment) return null;
   const before = text.slice(0, pos);
@@ -148,11 +154,13 @@ export function completeAt(text, pos, params, explicit = false, extra = {}) {
   const value = /([A-Za-z_][\w-]*)\s*:\s*("?[\w -]*)$/.exec(before);
   const keyed = { ...KEY_VALUES, ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, v.map(x => `"${x}"`)])) };
   // (labels' kinds take labels' values: labels: (reliefs: false))
-  const few = value && (at.depth === 0 ? VALUES[value[1]] : keyed[value[1]] || (at.param === "labels" && at.depth === 1 ? VALUES.labels : null));
+  const own = value && at.depth === 0 && [...(VALUES[value[1]] || []), ...(more[value[1]] || [])];
+  const few = value && (at.depth === 0 ? own.length && own : keyed[value[1]] || (at.param === "labels" && at.depth === 1 ? VALUES.labels : null));
   if (few) {
     // (the closing quote the editor has put after an opening one, replaced too)
     const to = value[2].startsWith('"') && text[pos] === '"' ? pos + 1 : pos;
-    return { from: pos - value[2].length, to, options: few.map(v => ({ label: v, apply: v, type: "constant" })) };
+    const option = v => (typeof v === "string" ? { label: v } : v);
+    return { from: pos - value[2].length, to, options: few.map(option).map(({ label, detail }) => ({ label, apply: label, detail, type: "constant" })) };
   }
   if (at.string) return null;
   // A parameter's or a key's name, where an argument starts

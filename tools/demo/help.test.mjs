@@ -124,3 +124,19 @@ test("where: an array's .map(…) is not the atlas's map", () => {
   assert.equal(completeAt(text, text.length, params, true), null);
   assert.equal(helpAt("#let xs = (1,).map(pole: 1)", 21, params), null);
 });
+
+test("completeAt: projection's, elevation's and lenient's values", () => {
+  const values = text => completeAt(text, text.length, params)?.options.map(o => o.label) ?? null;
+  assert.deepEqual(values("#map(projection: "), ["auto", '"equirectangular"', '"albers"', '"lambert"', '"equal-earth"']);
+  assert.deepEqual(values("#map(elevation: "), ["true", "false"]);
+  assert.deepEqual(values("#map(lenient: "), ["true", "false"]);
+});
+
+test("completeAt: a parameter's values known once the atlas is read (year's layers, zoom's places), after VALUES'", () => {
+  const more = { year: [{ label: "1914", detail: "1914–1918" }], zoom: ['"Paris"'] };
+  const options = text => completeAt(text, text.length, params, false, {}, more)?.options ?? null;
+  assert.deepEqual(options("#map(year: ").map(o => [o.label, o.apply, o.detail]), [["1914", "1914", "1914–1918"]]);
+  assert.deepEqual(options("#map(zoom: ").map(o => o.label), ["auto", "false", '"Paris"']);
+  // (none known: none offered)
+  assert.equal(completeAt("#map(year: ", 11, params), null);
+});

@@ -257,7 +257,7 @@ def demo_maps() -> list[dict]:
 def demo_parameters() -> dict:
     """map's parameters as notosaurus-atlas's README tables them, for the live demo's editor
     (params.json): the table's sentence (`intro`) and its rows (each its names, what it takes,
-    what it draws, their `code` kept)."""
+    what it draws, their `code` kept), notosaurus-atlas-history's `year` after them."""
     readme = (ROOT / "packages" / PRESENT / "README.md").read_text(encoding="utf-8")
     section = readme.split("\n## Parameters\n", 1)[1].split("\n## ", 1)[0]
     lines = [line.strip() for line in section.strip().splitlines()]
@@ -267,7 +267,15 @@ def demo_parameters() -> dict:
             continue
         names, takes, draws = (cell.strip() for cell in line.strip("|").split(" | "))
         rows.append({"names": re.findall(r"`([a-z][a-z-]*)`", names), "takes": takes, "draws": draws})
-    return {"intro": lines[0], "rows": rows}
+    return {"intro": lines[0], "rows": [*rows, past_year()]}
+
+
+def past_year() -> dict:
+    """notosaurus-atlas-history's `year`, a row of params.json as its README says it (what `year`
+    takes in "## The years", what it draws in its opening), its package named (`package`)."""
+    readme = " ".join((ROOT / "packages" / PAST / "README.md").read_text(encoding="utf-8").split())
+    said = lambda verb: re.search(rf"`year` {verb} (.+?)\.\s", readme)[1]  # noqa: E731
+    return {"names": ["year"], "takes": said("takes"), "draws": said("draws"), "package": PAST}
 
 
 def site(folder: Path) -> None:
