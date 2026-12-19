@@ -17,13 +17,13 @@ from atlas_typst import polygons as ring_polygons
 from map_helpers import _atlas_folder, _fills, _point, _under_dots
 
 sys.path.insert(0, str(ROOT / "tools"))
-from atlas_elevation import FINE, LEVELS, THRESHOLDS
+from atlas_elevation import FINE, LEVELS, LOWLANDS, THRESHOLDS, by_class
 
 # (draw.typ's: each class's tint, the lowest the land's own fill, and in black and white)
 TINTS = ("#a8d38f", "#e4e7a2", "#f3d08c", "#dfa263", "#b97a4b", "#8c5639")
 GREYS = ("#f4f4f4", "#e0e0e0", "#cacaca", "#b0b0b0", "#949494", "#767676")
 # (the size a level's file may grow to, in bytes: a map reads it whole, or its cells near the frame)
-MOST = {"coarse": 120_000, "medium": 450_000, "normal": 1_300_000}
+MOST = {"coarse": 120_000, "medium": 450_000, "normal": 950_000}
 
 
 def _level(level: str) -> dict:
@@ -398,12 +398,15 @@ def test_a_line_crossing_two_tiles_is_simplified_the_same_in_either():
 
 
 def test_the_fine_level_stays_light():
-    """The fine level within its budget: its tiles some 2.4 MB gzipped (the archive's growth),
-    a tile some 60 KB at most (the Karakoram's, its glaciers; a regional map reads a few)."""
+    """The fine level within its budget: its tiles some 1.7 MB gzipped, 3.2 MB unpacked (the
+    package under Typst Universe's 15 MiB, which counts its files unpacked: the lowlands' lines
+    looser, LOWLANDS), a tile some 60 KB at most (the Karakoram's, its glaciers; a regional map
+    reads a few)."""
     folder, _ = _atlas_folder()
     files = sorted((folder / "elevation" / "fine").glob("*.cbor"))
     raw = b"".join(f.read_bytes() for f in files)
-    assert len(gzip.compress(raw, 9)) <= 2_600_000
+    assert len(raw) <= 3_600_000
+    assert len(gzip.compress(raw, 9)) <= 1_900_000
     assert max(f.stat().st_size for f in files) <= 70_000
     assert (folder / "elevation" / "fine.cbor").stat().st_size <= 40_000
 
@@ -473,3 +476,52 @@ def test_a_regional_map_draws_the_fine_tints():
     )
     assert drawn > 4 * held, (drawn, held)
     assert TINTS[3] in _fills(svg)
+
+
+def test_the_lowlands_lines_are_looser_than_the_mountains():
+    """LOWLANDS: the 200 m and 500 m lines simplified more than the level's, smoothed as much
+    or more, their specks as large or larger left out, the mountains' classes the level's own
+    (normal and fine levels)."""
+    for level, (sigma, tolerance, least) in (("normal", LEVELS["normal"][1:4]), ("fine", FINE[1:4])):
+        classes = dict(zip(THRESHOLDS, by_class(level, sigma, tolerance, least), strict=True))
+        assert set(LOWLANDS[level]) == {200, 500}
+        for low in (200, 500):
+            own_sigma, own_tolerance, own_least = classes[low]
+            assert own_sigma >= sigma and own_tolerance > tolerance and own_least >= least, (level, low)
+        assert classes[200][1] > classes[500][1]
+        assert all(classes[t] == (sigma, tolerance, least) for t in THRESHOLDS if t >= 1000)
+
+
+def _side(polygons: list) -> float:
+    """A class's sides' mean length, in hundredths of a degree (its points the fewer, the longer)."""
+    length = points = 0.0
+    for p in polygons:
+        for r in p["r"]:
+            ring = shapely.LinearRing(_points(r))
+            length += ring.length
+            points += len(_points(r))
+    return length / points
+
+
+@pytest.mark.parametrize("tile", ["e5n45", "w10n40"])  # the Alps and the Po's plain; Iberia's west
+def test_a_mixed_tiles_lowland_line_holds_fewer_points_than_its_mountains(tile):
+    """In a tile of plains and mountains, the 200 m line drawn on sides some three times as long
+    as the 2,000 m line's (as long before LOWLANDS: some 1.5 times): the lowlands simplified
+    more, the mountains as accurate as the level's tolerance draws them."""
+    data = _fine_tile(tile)
+    assert _side(data["l"][0]) >= 2.5 * _side(data["l"][3]), (_side(data["l"][0]), _side(data["l"][3]))
+
+
+def test_a_tile_of_lowlands_alone_is_not_shipped_its_land_drawn_lowland():
+    """A tile whose land lies all under 200 m (Lithuania's and Latvia's west, 20° E, 55° N) has
+    no file and no entry: a regional map there reads no tile, and draws its land in the lowest
+    class's tint (draw-land's fill, the land itself): under Šiauliai, never blank."""
+    shapes, tree = _fine_land()
+    box = shapely.box(20, 55, 25, 60)
+    assert shapely.intersection(shapely.union_all([shapes[i] for i in tree.query(box)]), box).area > 5
+    assert "e20n55" not in [t["f"] for t in _fine_index()["c"]]
+    svg = compile_svg(
+        '#map(countries: "Lithuania", frame: "Šiauliai County", cities: "Šiauliai", labels: false, elevation: true)'
+    )
+    lowest = tuple(int(TINTS[0][i : i + 2], 16) for i in (1, 3, 5))
+    assert [c for _, c in _under_dots(svg)] == [lowest]

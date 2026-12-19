@@ -101,13 +101,19 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      to the atlas's own land of that level (a wide frame's coarse outlines, else the countries'
      own: a tint never past the coast drawn); a polygon its box and rings by delta, the medium
      and normal levels cut in cells of 10° (a map unpacks only the polygons near its frame).
-     The fine level (`FINE`, a regional map's) is ETOPO's own grid (1′), smoothed lightly (half
-     a cell), tripled (bilinear), each class traced, its corners cut, simplified and its corners
+     The lowlands' lines looser than the mountains' (`LOWLANDS`, the normal and fine levels):
+     the 200 m and 500 m classes simplified more, the fine level's their specks larger left out
+     and its 200 m class smoothed wider too (a regional map's 200 m line round every small
+     valley told nothing, and was most of the points); the classes from 1,000 m up as accurate
+     as the level draws them. The fine level (`FINE`, a regional map's) is ETOPO's own grid (1′,
+     the sea at 0 m), smoothed lightly (half a cell; the 200 m class's a cell), tripled
+     (bilinear), each class traced, its corners cut, simplified and its corners
      cut again, within the land a regional map draws (each country's fine outline): made tile by
      tile (`fine_tile`, 5° by 5°, from the grid read 0.25° around it; a build step a band of six
      tiles, `fine_band`), each tile a file of its own (`elevation/fine/<tile>.cbor`: `e5n45`, its
      south-west corner) and `elevation/fine.cbor` their list (each tile's box and name: those
-     holding something, a tile of lowlands alone left out). Two tiles meet without a step: a
+     holding something: a tile of lowlands alone left out, its land drawn in the lowest class's
+     tint as any land, draw-land's fill). Two tiles meet without a step: a
      class's edge crossing from one into the other is simplified piece by piece between its
      crossings of the tiles' edges, those kept (`anchored`), and put on the atlas's grid before it
      is cut to the tile, the same in either.
