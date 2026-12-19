@@ -48,7 +48,8 @@ The sources are Natural Earth 5.1.2 (its world rivers and its European, North Am
 150 MB a year of borders), NOAA's ETOPO 2022 relief model (its 60″ surface GeoTIFF, some
 470 MB, pinned by its sha256 as well, `tools/atlas_elevation.py`: the elevation's tints, read with
 rasterio, whose wheels hold GDAL; its three levels made side by side, some two minutes and a
-gigabyte or two each). Each is downloaded once per machine and kept in
+gigabyte or two each, and beside them the fine level's tiles, a band of 30° of longitude at a
+time, 13 bands of some 5 to 35 seconds and 250 MB each: some 45 seconds on 8 cores). Each is downloaded once per machine and kept in
 `$XDG_CACHE_HOME/notosaurus-atlas-sources` (else `~/.cache/notosaurus-atlas-sources`), under a
 key of what pins it (its URL at a fixed version or commit, the Overpass query at a fixed date):
 a pin raised downloads it anew. A folder given keeps them instead, each by its name;

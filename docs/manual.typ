@@ -557,8 +557,22 @@ The tints come from NOAA's ETOPO 2022 relief model (its grid of an arc minute, s
 smoothed then traced, and the ice from Natural Earth's glaciated areas; each is cut to the
 atlas's own coasts, so that a tint never runs into the sea. A map draws them at its own scale: a
 world map or a pole's lightly (its coasts are the countries' coarse outlines), a continent's more
-finely, a country's at the finest; a region's map draws a country's tints (its fine level is to
-come).
+finely, a country's more finely still; a region's map, an island's or a small country's (one
+drawn on the countries' fine outlines) at the finest, on the model's own grid, its valleys and
+heights as its coasts are drawn: the Monts d'Arrée over 200 m in Brittany, the Rhône's valley
+among the Alps.
+
+#example(```typ
+#set text(lang: "fr")
+#map(
+  countries: "France",
+  frame: "Corse",
+  cities: ("Ajaccio", "Bastia"),
+  elevation: true,
+  width: 5cm,
+  height: 6cm,
+)
+```, beside: false)
 
 The elevation is the land's color, so what colors the land by a meaning of its own is drawn by
 its outline beside it: a region asked is outlined dark, not colored; a zone is its dashed line,
@@ -1194,7 +1208,7 @@ it on every refusal above.
 
 = Performance <performance>
 
-The atlas is some 5 MB of data (10 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
+The atlas is some 8 MB of data (16 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
 outlines stored by delta (a ring's first point, then each point's difference to the one before: a
 third lighter, read back as its file is read), a border two regions share once. A map
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
@@ -1214,8 +1228,11 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
   (its lakes).
 - `elevation/coarse.cbor` (65 kB), `elevation/medium.cbor` (0.3 MB) or `elevation/normal.cbor`
   (1 MB) only for a map with `elevation: true`, the one of its scale (a world map's, a
-  continent's, a country's), only its polygons near the frame unpacked. The tints add some
-  half a second to a country's map, one to a continent's or the world's.
+  continent's, a country's), only its polygons near the frame unpacked; for a regional map,
+  `elevation/fine.cbor` (the list of its tiles, 30 kB) and the tiles its frame meets
+  (`elevation/fine/<tile>.cbor`, 5° by 5°, a few kB each, 60 kB at most: the Karakoram's). The
+  tints add some half a second to a country's map, one to a continent's or the world's, a tenth
+  to a quarter of a second to a regional map's.
 
 On a laptop, each example of the gallery compiles in a quarter to three quarters of a second.
 A document of many maps reads each file once.

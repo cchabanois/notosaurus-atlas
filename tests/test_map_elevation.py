@@ -1,18 +1,23 @@
 """notosaurus-atlas: the land's elevation (`elevation: true`): its levels' data
-(tools/atlas_elevation.py: classes nested, within the land, the ice apart, their sizes), the
-tints a map draws on every projection, in black and white, beside what else colours the land,
-and its legend in each language (atlas_typst: how a map is drawn here)."""
+(tools/atlas_elevation.py: classes nested, within the land, the ice apart, their sizes; the fine
+level's tiles too, their seams), the tints a map draws on every projection, in black and white,
+beside what else colours the land, and its legend in each language (atlas_typst: how a map is
+drawn here)."""
 
+import functools
+import gzip
+import re
 import sys
 
 import cbor2
 import pytest
 import shapely
 from atlas_typst import ROOT, Refused, _points, compile_svg, internals, land, read_data
+from atlas_typst import polygons as ring_polygons
 from map_helpers import _atlas_folder, _fills
 
 sys.path.insert(0, str(ROOT / "tools"))
-from atlas_elevation import LEVELS, THRESHOLDS
+from atlas_elevation import FINE, LEVELS, THRESHOLDS
 
 # (draw.typ's: each class's tint, the lowest the land's own fill, and in black and white)
 TINTS = ("#a8d38f", "#e4e7a2", "#f3d08c", "#dfa263", "#b97a4b", "#8c5639")
@@ -196,11 +201,243 @@ def test_the_legend_in_each_language(lang, classes, title):
 
 
 @pytest.mark.parametrize(
-    ("coarse", "degree", "found"),
-    [(True, 20, "coarse"), (False, 4.5, "medium"), (False, 7, "medium"), (False, 26, "normal")],
+    ("coarse", "fine", "degree", "found"),
+    [
+        (True, False, 20, "coarse"),
+        (False, False, 4.5, "medium"),
+        (False, False, 7, "medium"),
+        (False, False, 26, "normal"),
+        (False, True, 90, "fine"),
+    ],
 )
-def test_a_maps_level_by_its_scale(coarse, degree, found):
-    """A wide frame draws the coarse level (its coast the coarse outlines'), a continent the
-    medium one (a degree some 7 pt long or less on the page), a country the normal one."""
-    m = f"(coarse: {str(coarse).lower()}, unit: {degree / 100}pt, s: 100)"
+def test_a_maps_level_by_its_scale(coarse, fine, degree, found):
+    """A wide frame draws the coarse level (its coast the coarse outlines'), a regional map the
+    fine one (m.fine: its coast the fine outlines'), a continent the medium one (a degree some
+    7 pt long or less on the page), a country the normal one."""
+    m = f"(coarse: {str(coarse).lower()}, fine: {str(fine).lower()}, unit: {degree / 100}pt, s: 100)"
     assert internals(f"#metadata(elevation-level({m})) <found>") == found
+
+
+# The fine level (a regional map's): elevation/fine.cbor its tiles' list, each tile a file of its own
+
+
+@functools.cache
+def _fine_index() -> dict:
+    folder, _ = _atlas_folder()
+    return cbor2.loads((folder / "elevation" / "fine.cbor").read_bytes())
+
+
+@functools.cache
+def _fine_tile(name: str) -> dict:
+    folder, _ = _atlas_folder()
+    return cbor2.loads((folder / "elevation" / "fine" / f"{name}.cbor").read_bytes())
+
+
+def _fine_at(x: float, y: float) -> dict:
+    """The fine tile holding a point (in degrees)."""
+    (tile,) = [t for t in _fine_index()["c"] if t["b"][0] <= x * 100 < t["b"][2] and t["b"][1] <= y * 100 < t["b"][3]]
+    return _fine_tile(tile["f"])
+
+
+@functools.cache
+def _fine_land():
+    """The land a regional map draws: each country's fine outline (fine/<code>.cbor), its own else."""
+    folder, _ = _atlas_folder()
+    atlas = read_data(folder / "atlas.cbor")
+    rings = []
+    for code, c in atlas["countries"].items():
+        own = read_data(folder / "fine" / f"{code}.cbor").get("r") if code in atlas["fine"] else None
+        rings += own or c.get("r", [])
+    tree_shapes = ring_polygons(rings)
+    return tree_shapes, shapely.STRtree(tree_shapes)
+
+
+def test_the_fine_level_is_tiles_each_its_files():
+    """elevation/fine.cbor: the classes' bounds and the tiles, each its box (a cell of FINE's
+    degrees on their multiples) and its file's name, the file there; every tile holds something,
+    each polygon within its tile and its box."""
+    size = FINE[4] * 100
+    index = _fine_index()
+    folder, _ = _atlas_folder()
+    assert index["t"] == list(THRESHOLDS)
+    names = [t["f"] for t in index["c"]]
+    assert len(names) == len(set(names)) > 1000
+    assert sorted(p.stem for p in (folder / "elevation" / "fine").glob("*.cbor")) == sorted(names)
+    for t in index["c"]:
+        x0, y0, x1, y1 = t["b"]
+        assert (x0 % size, y0 % size, x1 - x0, y1 - y0) == (0, 0, size, size)
+        tile = _fine_tile(t["f"])
+        assert len(tile["l"]) == len(THRESHOLDS) and (any(tile["l"]) or tile["i"])
+        for p in [p for layer in tile["l"] for p in layer] + tile["i"]:
+            a0, b0, a1, b1 = p["b"]
+            assert x0 <= a0 and a1 <= x1 and y0 <= b0 and b1 <= y1, t["f"]
+            assert all(a0 <= x <= a1 and b0 <= y <= b1 for r in p["r"] for x, y in _points(r))
+
+
+@pytest.mark.parametrize("area", [(-10, 40, 15, 50), (5, -35, 35, -20), (75, 25, 95, 35), (-80, -25, -60, -10)])
+def test_the_fine_tiles_classes_are_nested_within_the_fine_land_the_ice_apart(area):
+    """Each tile's classes lie each within the one below, the second within the land a regional
+    map draws (each country's fine outline: the tints never past the coast drawn), the ice in none
+    of them: western Europe, southern Africa, the Himalaya, the Andes."""
+    shapes, tree = _fine_land()
+    slack = lambda shape: shape.length * 0.01 + 1e-6  # noqa: E731
+    x0, y0, x1, y1 = (v * 100 for v in area)
+    for t in [t for t in _fine_index()["c"] if x0 <= t["b"][0] < x1 and y0 <= t["b"][1] < y1]:
+        tile = _fine_tile(t["f"])
+        box = shapely.box(*(v / 100 for v in t["b"]))
+        below = shapely.intersection(shapely.union_all([shapes[i] for i in tree.query(box)]), box).buffer(0)
+        ice = _shape(tile["i"]) if tile["i"] else shapely.Polygon()
+        assert shapely.difference(ice, below).area <= slack(ice), t["f"]
+        for layer in tile["l"]:
+            if not layer:
+                below = shapely.Polygon()
+                continue
+            shape = _shape(layer)
+            assert shapely.difference(shape, below).area <= slack(shape), t["f"]
+            assert shapely.intersection(shape, ice).area <= slack(shape), t["f"]
+            below = shape
+
+
+def test_the_fine_tiles_cover_the_land_the_normal_level_tints():
+    """Wherever the normal level (a country's map) draws a class over the lowlands, in a tile's
+    cell, the fine level has that tile, and much the same area of it there: none left out, no
+    class lost or doubled by the finer grid."""
+    normal = _level("normal")
+    hills = _shape(normal["l"][0])
+    size = FINE[4]
+    found = {tuple(t["b"][:2]): t["f"] for t in _fine_index()["c"]}
+    checked = 0
+    for i in range(-180 // size, 180 // size):
+        for j in range(-60 // size, 80 // size):
+            box = shapely.box(i * size, j * size, (i + 1) * size, (j + 1) * size)
+            area = shapely.intersection(hills, box).area
+            if area < 1:
+                continue
+            name = found.get((i * size * 100, j * size * 100))
+            assert name is not None, (i * size, j * size)
+            fine = shapely.intersection(_shape(_fine_tile(name)["l"][0]), box).area
+            assert fine == pytest.approx(area, rel=0.2), (name, fine, area)
+            checked += 1
+    assert checked > 400
+
+
+def test_the_fine_tiles_meet_without_a_step():
+    """Two tiles side by side draw each class to their shared edge at the same places: along
+    the edges, what one covers and the other doesn't is under 1 % of what they cover (a class's
+    edge put on the grid along a tile's edge, a hundredth of a degree from it: its own, from one
+    side; a line crossing it simplified apart in either drew a step, tools/atlas_elevation.py's
+    anchored)."""
+    tiles = {tuple(t["b"][:2]): t["f"] for t in _fine_index()["c"]}
+    size = FINE[4] * 100
+    apart = covered = 0.0
+    for (x, y), name in tiles.items():
+        for other, edge in (
+            ((x + size, y), [(x + size, y), (x + size, y + size)]),
+            ((x, y + size), [(x, y + size), (x + size, y + size)]),
+        ):
+            if other not in tiles:
+                continue
+            line = shapely.LineString([(a / 100, b / 100) for a, b in edge])
+            a, b = _fine_tile(name), _fine_tile(tiles[other])
+            for one, two in [*zip(a["l"], b["l"], strict=True), (a["i"], b["i"])]:
+                seen = [shapely.intersection(_shape(p), line) if p else shapely.LineString() for p in (one, two)]
+                apart += shapely.symmetric_difference(*seen).length
+                covered += shapely.union(*seen).length
+    assert covered > 5000 and apart <= 0.01 * covered, (apart, covered)
+
+
+def test_a_line_crossing_two_tiles_is_simplified_the_same_in_either():
+    """anchored: a ring's piece between two crossings of the tiles' edges simplified apart, those
+    crossings kept, so that two windows reading the same line into a tile (each its own part of
+    the ring beyond) draw it the same there."""
+    import numpy as np
+    from atlas_elevation import anchored
+
+    xs = np.linspace(3, 7, 400)
+    y = 1 + 0.05 * np.sin(xs * 9)
+    # (two rings the same east of 4.5°, each its own west of it, starting elsewhere)
+    one = np.vstack([np.column_stack([xs, y]), [[7, 0.5], [4.8, 0.5], [3, 0.5]]])
+    wave = np.column_stack([xs, np.where(xs < 4.5, y + 0.2 * np.sin(xs * 4), y)])
+    other = np.roll(np.vstack([wave, [[7, 0.5], [4.8, 0.5], [4, 0.2], [3.2, 0.4]]]), 37, axis=0)
+    east = lambda ring: sorted(tuple(p) for p in anchored(ring, 0.01, 5) if p[0] >= 5)  # noqa: E731
+    found = east(one)
+    assert len(found) > 10 and found == east(other)
+    assert any(x == 5 for x, _ in found)
+
+
+def test_the_fine_level_stays_light():
+    """The fine level within its budget: its tiles some 2.4 MB gzipped (the archive's growth),
+    a tile some 60 KB at most (the Karakoram's, its glaciers; a regional map reads a few)."""
+    folder, _ = _atlas_folder()
+    files = sorted((folder / "elevation" / "fine").glob("*.cbor"))
+    raw = b"".join(f.read_bytes() for f in files)
+    assert len(gzip.compress(raw, 9)) <= 2_600_000
+    assert max(f.stat().st_size for f in files) <= 70_000
+    assert (folder / "elevation" / "fine.cbor").stat().st_size <= 40_000
+
+
+@pytest.mark.parametrize(
+    ("place", "point", "found"),
+    [
+        ("Rennes", (-1.68, 48.11), {0}),
+        ("the Monts d'Arrée", (-3.88, 48.42), {1}),  # their moors over 200 m, Brittany's highest
+        ("Interlaken", (7.86, 46.69), {2}),  # a valley floor among the Alps (566 m)
+        ("Martigny, the Rhône's valley", (7.07, 46.10), {1, 2}),  # some 470 m, the peaks around over 3,000
+        ("Bellinzona, the Ticino's valley", (9.02, 46.19), {1}),  # some 240 m
+        ("Saint-Moritz", (9.84, 46.50), {3}),  # the Engadin, some 1,800 m
+        ("the Dents du Midi", (6.92, 46.16), {4, 5}),  # 3,257 m
+        ("the Matterhorn's glaciers", (7.66, 45.98), {"ice"}),
+        ("Thabana Ntlenyana, Lesotho's highest", (29.27, -29.47), {5}),
+        ("Maseru", (27.48, -29.31), {3}),  # some 1,600 m
+        ("Grenoble", (5.72, 45.19), {1}),  # some 210 m, in the Isère's valley
+        ("Crolles, the Grésivaudan", (5.88, 45.28), {1}),  # its floor, between the Chartreuse and Belledonne
+    ],
+)
+def test_the_fine_tints_are_the_terrains(place, point, found):
+    """A place's class on the fine level (the last whose area holds it, 0 the land itself), or
+    the ice: a regional map's valleys and heights, as a school atlas's."""
+    tile = _fine_at(*point)
+    at = shapely.Point(point)
+    if _shape(tile["i"]).contains(at):
+        assert "ice" in found, place
+        return
+    held = [i + 1 for i, layer in enumerate(tile["l"]) if _shape(layer).contains(at)]
+    assert (held[-1] if held else 0) in found, place
+
+
+def test_a_regional_map_reads_its_tiles_near_the_frame_only():
+    """The fine level's tiles a map reads: those its frame meets (a map of Brittany, the one
+    west of Paris's meridian, its western end in none: no height there; one of Lesotho, the two
+    it lies across), never the world's."""
+
+    def tiles(west: int, east: int, south: int, north: int) -> list:
+        near = f"b => b.at(2) >= {west} and b.at(0) <= {east} and b.at(3) >= {south} and b.at(1) <= {north}"
+        file = "elevation-file((coarse: false, fine: true))"
+        return sorted(internals(f"#metadata(elevation-tiles((near-frame: {near}), {file})) <found>"))
+
+    assert tiles(-520, -100, 4700, 4900) == ["w5n45"]
+    assert tiles(2650, 2990, -3090, -2830) == ["e25s30", "e25s35"]
+
+
+def test_a_regional_map_draws_the_fine_tints():
+    """A map of Corsica (a regional map) draws the fine level's tints: their edges on many more
+    points than the normal level holds on the island (a country's map's, angular on a region:
+    some 80), its heights over 1,000 m seen."""
+    svg = compile_svg(
+        '#map(countries: "France", frame: "Corse", labels: false, width: 6cm, height: 8cm, elevation: true)'
+    )
+    drawn = sum(
+        len(re.findall(r"[lL] ", d))
+        for d in re.findall(r'<path fill="(?:#e4e7a2|#f3d08c|#dfa263)"[^>]*\sd="([^"]+)"', svg)
+    )
+    corsica = shapely.box(8.5, 41.3, 9.6, 43.1)
+    held = sum(
+        1
+        for layer in _level("normal")["l"][:3]
+        for p in layer
+        for r in p["r"]
+        for x, y in _points(r)
+        if corsica.contains(shapely.Point(x / 100, y / 100))
+    )
+    assert drawn > 4 * held, (drawn, held)
+    assert TINTS[3] in _fills(svg)

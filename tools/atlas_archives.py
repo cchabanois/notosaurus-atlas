@@ -12,6 +12,7 @@ import tomllib
 from pathlib import Path
 
 import cbor2
+from atlas_elevation import THRESHOLDS
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "dist"
@@ -340,8 +341,15 @@ def present_files(
     # Each country's outline for a wide frame (a world map drawn as fast as a country's)
     present["coarse.cbor"] = _outlines(coarse, outlines=True)
     present["names.cbor"] = _data({"regions": names["regions"]})
-    # The elevation's levels (tools/atlas_elevation.py: their rings by delta already)
-    present |= {f"elevation/{level}.cbor": _data(data) for level, data in (elevation or {}).items()}
+    # The elevation's levels (tools/atlas_elevation.py: their rings by delta already); the fine
+    # one in tiles (its bands'), its file their list, each tile a file of its own
+    levels = dict(elevation or {})
+    tiles = {name: tile for band in levels.pop("fine", []) for name, tile in band.items()}
+    present |= {f"elevation/{level}.cbor": _data(data) for level, data in levels.items()}
+    if tiles:
+        index = [{"b": tiles[name]["b"], "f": name} for name in sorted(tiles)]
+        present["elevation/fine.cbor"] = _data({"t": list(THRESHOLDS), "c": index})
+        present |= {f"elevation/fine/{n}.cbor": _data({"l": t["l"], "i": t["i"]}) for n, t in sorted(tiles.items())}
     return present
 
 

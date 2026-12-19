@@ -23,6 +23,7 @@ polygons, one list a class from the second up, "i": the ice's}."""
 
 import hashlib
 import io
+import itertools
 import math
 
 import numpy as np
@@ -255,3 +256,282 @@ def elevation_level(dem, land_rings: list, glaciers: dict, shelves: dict, level:
         "l": [stored(shapely.MultiPolygon(kept(a, least)), size) for a in layers],
         "i": stored(ice, size),
     }
+
+
+# The fine level, a regional map's (draw.typ: a map drawing the countries' fine outlines, their
+# 0.01°): the model's own grid (cells of 1′, some 1.8 km), smoothed lightly (a gaussian half a
+# cell wide: 0.75 filled the Alps' valleys, Saint-Moritz's 1,800 m drawn over 2,000), tripled
+# (bilinear: an edge between two cells where the slope crosses it, not on the cells' steps),
+# each class traced, its corners cut, simplified by about the fine outlines' tolerance and its
+# corners cut again (no angle of the simplification's seen on a regional map), and clipped to
+# the land a regional map draws (each country's fine outline, its own else). Made tile by tile,
+# tiles of FINE's last degrees (a regional map reads its few, elevation/fine/<tile>.cbor), each
+# from the model read FINE_MARGIN around it: as LEVELS' (cell, sigma, tolerance, least, tiles).
+# Some 2.4 MB gzipped: sigma 0.75 and a tolerance of 0.01°, 2.2 MB; 0.5 and 0.01°, 2.6
+FINE = (1, 0.5, 0.012, 0.002, 5)
+FINE_TIMES = 3
+FINE_MARGIN = 0.25  # degrees: past the smoothing's reach (3 sigmas, 0.03°), a speck's or a hole's size
+FINE_SIDE = 0.05  # degrees: a traced side longer than this cut (cut_long)
+# (the tiles made a band of FINE_BAND tiles, west to east, at a time: a step of the build's each,
+# made side by side, kept on its own)
+FINE_BAND = 6
+
+
+def window(model, west: float, south: float, east: float, north: float) -> np.ndarray:
+    """The model's own grid (`model`: opened, _open's) from `west` to `east` and `south` to
+    `north` (degrees, on its cells' edges), north to south: past the 180th meridian its other
+    side's (wrapped round), past a pole its last row repeated; the sea (and what the model
+    leaves empty) below 0."""
+    from rasterio.windows import Window
+
+    per = model.width // 360
+    c0, c1 = round((west + 180) * per), round((east + 180) * per)
+    r0, r1 = round((90 - north) * per), round((90 - south) * per)
+    top, bottom = max(r0, 0), min(r1, model.height)
+    pieces = []
+    c = c0
+    while c < c1:
+        start = c % model.width
+        n = min(c1 - c, model.width - start)
+        pieces.append(model.read(1, window=Window(start, top, n, bottom - top)))
+        c += n
+    z = np.concatenate(pieces, axis=1)
+    z = np.where(z == model.nodata, -1, z).astype(np.float32)
+    return np.pad(z, ((top - r0, r1 - bottom), (0, 0)), mode="edge")
+
+
+def upsampled(z: np.ndarray, times: int) -> np.ndarray:
+    """A grid `times` as fine (bilinear): its cells' values, and between each two `times - 1`
+    more, evenly (each value the same whatever the window: its two neighbours' own)."""
+
+    def along(a: np.ndarray, axis: int) -> np.ndarray:
+        n = a.shape[axis]
+        at = np.arange((n - 1) * times + 1)
+        i = np.minimum(at // times, n - 2)
+        f = ((at - i * times) / times).astype(np.float32)
+        shape = [1, 1]
+        shape[axis] = -1
+        f = f.reshape(shape)
+        return np.take(a, i, axis=axis) * (1 - f) + np.take(a, i + 1, axis=axis) * f
+
+    return along(along(z, 0), 1)
+
+
+def chaikin(points: np.ndarray, times: int = 2) -> np.ndarray:
+    """A closed ring's corners cut (rounded's: each side's quarters kept, `times` over)."""
+    for _ in range(times):
+        after = np.roll(points, -1, axis=0)
+        points = np.stack([0.75 * points + 0.25 * after, 0.25 * points + 0.75 * after], axis=1).reshape(-1, 2)
+    return points
+
+
+def cut_long(points: np.ndarray, most: float) -> np.ndarray:
+    """A traced ring (its sides along the grid's lines) with a point put at every multiple of
+    `most` degrees its longer sides cross: chaikin's cut no wider than `most`'s quarter (a
+    side along the window's edge, where the model was cut, its corners not cut far into the
+    tile), and the same points whatever the window (where they lie, not where a side starts)."""
+    after = np.roll(points, -1, axis=0)
+    out: list = []
+    for p, q in zip(points, after, strict=True):
+        out.append(p)
+        axis = 0 if p[0] != q[0] else 1
+        lo, hi = sorted((p[axis], q[axis]))
+        if hi - lo <= most:
+            continue
+        marks = np.arange(math.floor(lo / most) + 1, math.ceil(hi / most)) * most
+        marks = marks[(marks > lo) & (marks < hi)]
+        for v in marks if q[axis] > p[axis] else marks[::-1]:
+            point = p.copy()
+            point[axis] = v
+            out.append(point)
+    return np.asarray(out)
+
+
+def softened(line: np.ndarray, times: int) -> np.ndarray:
+    """An open line's corners cut (chaikin's), its ends kept."""
+    for _ in range(times):
+        if len(line) < 3:
+            break
+        a, b = line[:-1], line[1:]
+        middle = np.stack([0.75 * a + 0.25 * b, 0.25 * a + 0.75 * b], axis=1).reshape(-1, 2)
+        line = np.vstack([line[:1], middle[1:-1], line[-1:]])
+    return line
+
+
+def anchored(points: np.ndarray, tolerance: float, size: float) -> np.ndarray:
+    """A closed ring (its points, the first not repeated) simplified by `tolerance`, each of its
+    pieces from one crossing of the tiles' edges (every `size` degrees) to the next apart, those
+    crossings kept: a line from a tile into the next simplified the same in either, whatever
+    else of the ring each reads (their seam without a step)."""
+    after = np.roll(points, -1, axis=0)
+    cell, cell_after = np.floor(points / size), np.floor(after / size)
+    crossing = np.nonzero((cell != cell_after).any(axis=1))[0]
+    if len(crossing) == 0:
+        found = shapely.simplify(shapely.LinearRing(points), tolerance)
+        if found.is_empty:
+            return np.empty((0, 2))
+        found = np.asarray(found.coords)[:-1]
+        return chaikin(found, 1) if len(found) >= 3 else found
+    # (each crossing put in, its segment cut there: on a tile's edge, an anchor)
+    out: list = []
+    anchors: list[int] = []
+    start = 0
+    for k in crossing:
+        out.extend(points[start : k + 1])
+        p, q = points[k], after[k]
+        ts = []
+        for axis in (0, 1):
+            lo, hi = sorted((cell[k, axis], cell_after[k, axis]))
+            for line in np.arange(lo + 1, hi + 1) * size:
+                ts.append((line - p[axis]) / (q[axis] - p[axis]))
+        for t in sorted(ts):
+            point = p + t * (q - p)
+            if len(out) and np.array_equal(out[-1], point):
+                anchors.append(len(out) - 1)
+                continue
+            anchors.append(len(out))
+            out.append(point)
+        start = k + 1
+    out.extend(points[start:])
+    ring = np.asarray(out)
+    # (from the first anchor round to it again, each piece between two simplified apart, its ends kept)
+    first = anchors[0]
+    ring = np.roll(ring, -first, axis=0)
+    marks = [*sorted({(a - first) % len(ring) for a in anchors}), len(ring)]
+    closed = np.vstack([ring, ring[:1]])
+    kept: list = []
+    for a, b in itertools.pairwise(marks):
+        piece = closed[a : b + 1]
+        line = shapely.simplify(shapely.LineString(piece), tolerance) if len(piece) > 2 else shapely.LineString(piece)
+        kept.extend(softened(np.asarray(line.coords), 1)[:-1])
+    return np.asarray(kept)
+
+
+def fine_traced(z: np.ndarray, west: float, north: float, threshold: float) -> list[list[np.ndarray]]:
+    """The polygons (each its rings, the outer one first) where `z` (a window's grid, tripled:
+    its first value the middle of the model's first cell from `west`, `north`) is `threshold`
+    or more, each value the middle of a cell of its own; their corners on the tripled cells'
+    lattice, the same floats whatever the window."""
+    import rasterio.features
+    from rasterio.transform import Affine
+
+    lattice = 60 * FINE_TIMES  # (a tripled cell's edges every 1/180°)
+    step = 1 / lattice
+    half = 1 / 120
+    mask = (z >= threshold).astype(np.uint8)
+    transform = Affine(step, 0, west + half - step / 2, 0, -step, north - half + step / 2)
+    found = rasterio.features.shapes(mask, mask=mask.astype(bool), transform=transform, connectivity=4)
+    return [[np.round(np.asarray(r)[:-1] * lattice) / lattice for r in g["coordinates"]] for g, _ in found]
+
+
+def _within(geometry, least: float, inner) -> list:
+    """kept's, those of a window: a polygon reaching past `inner` (the window less its margin's
+    edge, where the model was cut) kept whatever its size (a larger one there, read in part)."""
+    out = []
+    for p in polygons(geometry):
+        if p.area < least and inner.contains(p):
+            continue
+        holes = [h for h in p.interiors if shapely.Polygon(h).area >= least]
+        out.append(shapely.Polygon(p.exterior, holes) if len(holes) != len(p.interiors) else p)
+    return out
+
+
+def fine_ice(glaciers: dict, shelves: dict):
+    """The fine level's ice: Natural Earth's glaciers and ice sheets, Antarctica's ice shelves,
+    simplified by its tolerance (made once: each tile cut from it, within its land)."""
+    shapes = [shapely.make_valid(shape(f["geometry"])) for data in (glaciers, shelves) for f in data["features"]]
+    return shapely.make_valid(shapely.union_all(shapes).simplify(FINE[2]))
+
+
+def fine_tile(model, x: int, y: int, land, ice) -> dict | None:
+    """A tile of the fine level (south-west corner `x`, `y`, in tiles): its classes from the
+    second up, each within the one below, the ice taken out; its ice; all within `land` (the
+    land a regional map draws, near it); none when it holds neither."""
+    _, sigma, tolerance, least, size = FINE
+    box = shapely.box(x * size, y * size, (x + 1) * size, (y + 1) * size)
+    west, south, east, north = (
+        x * size - FINE_MARGIN,
+        y * size - FINE_MARGIN,
+        (x + 1) * size + FINE_MARGIN,
+        (y + 1) * size + FINE_MARGIN,
+    )
+    frame = shapely.box(west, south, east, north)
+    inner = frame.buffer(-2 / (60 * FINE_TIMES), join_style="mitre")
+    land = shapely.MultiPolygon(polygons(shapely.intersection(land, frame)))
+    if shapely.intersection(land, box).area == 0:
+        return None
+    z = upsampled(smoothed(window(model, west, south, east, north), sigma), FINE_TIMES)
+    ice = shapely.MultiPolygon(polygons(shapely.intersection(ice, land)) if not ice.is_empty else [])
+    layers = []
+    below = land
+    for threshold in THRESHOLDS:
+        found = []
+        for rings in fine_traced(z, west, north, threshold):
+            raw = shapely.Polygon(rings[0], rings[1:])
+            if raw.area < least / 4 and inner.contains(raw):
+                continue
+            simple = [anchored(chaikin(cut_long(r, FINE_SIDE)), tolerance, size) for r in rings]
+            if len(simple[0]) < 3:
+                continue
+            found.append(shapely.make_valid(shapely.Polygon(simple[0], [h for h in simple[1:] if len(h) >= 3])))
+        area = shapely.intersection(shapely.union_all(found), below) if found else shapely.Polygon()
+        area = shapely.MultiPolygon(_within(area, least, inner))
+        below = area
+        layers.append(shapely.MultiPolygon(_within(shapely.difference(area, ice), least, inner)))
+    # (on the atlas's grid before cut to the tile: an edge along the tile's, a hair from it, put
+    # on it the same in either tile, never on one side alone)
+    out = {
+        "l": [stored(shapely.intersection(on_grid(a), box), 0) for a in layers],
+        "i": stored(shapely.intersection(on_grid(ice), box), 0),
+    }
+    return out if any(out["l"]) or out["i"] else None
+
+
+def fine_tile_name(x: int, y: int) -> str:
+    """A fine tile's file name: its south-west corner, in degrees (e5n45: 5° E, 45° N)."""
+    size = FINE[4]
+    return f"{'w' if x < 0 else 'e'}{abs(x * size)}{'s' if y < 0 else 'n'}{abs(y * size)}"
+
+
+def fine_band(dem, land_rings: list, ice, band: int) -> dict:
+    """The fine level's tiles of a band (FINE_BAND tiles west to east, `band` counted from
+    -180°, north to south whole): {tile's name: its box and its file's data}, those that hold
+    something; `land_rings` the land a regional map draws, `ice` fine_ice's."""
+    size = FINE[4]
+    xs = range(-180 // size + band * FINE_BAND, -180 // size + (band + 1) * FINE_BAND)
+    west, east = xs[0] * size - FINE_MARGIN, (xs[-1] + 1) * size + FINE_MARGIN
+    shapes = []
+    for r in land_rings:
+        if len(r) >= 3 and max(p[0] for p in r) >= west * SCALE and min(p[0] for p in r) <= east * SCALE:
+            shapes.append(shapely.make_valid(shapely.Polygon([(px / SCALE, py / SCALE) for px, py in r])))
+    tree = shapely.STRtree(shapes)
+    ice_parts = polygons(shapely.intersection(ice, shapely.box(west, -90, east, 90)))
+    ice_tree = shapely.STRtree(ice_parts)
+    out = {}
+    with _open(dem) as model:
+        for x in xs:
+            for y in range(-90 // size, 90 // size):
+                frame = shapely.box(
+                    x * size - FINE_MARGIN,
+                    y * size - FINE_MARGIN,
+                    (x + 1) * size + FINE_MARGIN,
+                    (y + 1) * size + FINE_MARGIN,
+                )
+                near = tree.query(frame, predicate="intersects")
+                if len(near) == 0:
+                    continue
+                land = shapely.union_all([shapely.intersection(shapes[i], frame) for i in near])
+                ice_near = ice_tree.query(frame, predicate="intersects")
+                ice_here = shapely.union_all([shapely.intersection(ice_parts[i], frame) for i in ice_near])
+                found = fine_tile(model, x, y, land, ice_here)
+                if found is not None:
+                    box = [x * size * SCALE, y * size * SCALE, (x + 1) * size * SCALE, (y + 1) * size * SCALE]
+                    out[fine_tile_name(x, y)] = {"b": box} | found
+    return out
+
+
+def fine_bands() -> int:
+    """How many bands the fine level is made in: the world west to east, and on past the 180th
+    meridian (the land the atlas keeps beyond it: Chukotka's east)."""
+    size = FINE[4]
+    return math.ceil((360 // size + 2) / FINE_BAND)
