@@ -46,6 +46,29 @@ def _east(dx):
     return (dx + 180) % 360 - 180
 
 
+# A distance or a direction compared, sorted or cut into cones as a whole number of billionths
+# (of a degree, of a cone): numpy's cos, arctan2 and hypot differ in their last bits from one
+# processor's instructions to another's (AVX2, AVX-512), and its default sort orders equal
+# values differently; two nodes as far (two at the same place, two mirrored) then go by their
+# number, a direction a hair off a cone's edge into the cone its rounded value is in, on every
+# machine the same (CI's ways.cbor had 20 ports' nodes other than a laptop's: ties of the
+# nearest nodes ordered by each processor's sort); only a value within a last bit of half a
+# billionth could still round two ways, none systematically
+EXACT = 1e9
+
+
+def _exact(values):
+    """Values rounded to EXACT's billionths, as whole numbers: what ties are decided on."""
+    return np.rint(np.asarray(values, dtype=float) * EXACT).astype(np.int64)
+
+
+def _cones(ex, ey):
+    """Each direction's cone (SEA_CONES of them, from the west, counterclockwise), its angle
+    rounded first: one on a cone's edge (due east, due north) in the same cone everywhere."""
+    turns = _exact((np.arctan2(ey, ex) + math.pi) / (2 * math.pi) * SEA_CONES)
+    return (turns // int(EXACT)) % SEA_CONES
+
+
 NAME_INSIDE = 0.6  # a country's name point: among its points this far inside, of its farthest's
 
 
@@ -320,14 +343,16 @@ def toward(sea: SeaLand, nodes: list, sources: list, limit: float = 60) -> list:
         dx = _east(nodes_xy[band, 0] - x)
         ex, ey = dx * np.cos(np.radians((nodes_xy[band, 1] + y) / 2)), nodes_xy[band, 1] - y
         d = np.hypot(ex, ey)
+        far = _exact(d)
         # Each direction's SEA_SEEN nearest within the limit, however far: not only among the
         # nearest of all (a node deep in a fjord, its nearest hundreds all in it, saw nothing
         # off its mouth)
-        # (those within the limit sorted alone: the same order, a stable sort's, as all sorted)
-        near = np.flatnonzero((d > 1e-9) & (d <= limit))
-        order = near[np.argsort(d[near], kind="stable")]
+        # (those within the limit sorted alone: the same order, a stable sort's, as all sorted;
+        # as far, by their number)
+        near = np.flatnonzero((far > 0) & (d <= limit))
+        order = near[np.argsort(far[near], kind="stable")]
         # (the direction of those alone)
-        in_cone = ((np.arctan2(ey[order], ex[order]) + math.pi) / (2 * math.pi) * SEA_CONES).astype(int) % SEA_CONES
+        in_cone = _cones(ex[order], ey[order])
         # (each one's rank in its direction: its place among its cone's, nearest first)
         by_cone = np.argsort(in_cone, kind="stable")
         starts = np.searchsorted(in_cone[by_cone], in_cone[by_cone], side="left")
@@ -337,13 +362,14 @@ def toward(sea: SeaLand, nodes: list, sources: list, limit: float = 60) -> list:
         for k, c in zip(order[seen], in_cone[seen], strict=True):
             j = band[k]
             segments.append([(x, y), (x + dx[k], nodes_xy[j, 1])])
-            meta.append((i, int(j), int(c), float(d[k])))
+            meta.append((i, int(j), int(c), int(far[k]), float(d[k])))
     best: dict = {}
-    for (i, j, c, d), b in zip(meta, blocked(sea, segments), strict=True):
-        if not b and ((i, c) not in best or d < best[(i, c)][1]):
-            best[(i, c)] = (j, d)
+    # (each cone's nearest seen; as far, the first: the lowest number)
+    for (i, j, c, key, d), b in zip(meta, blocked(sea, segments), strict=True):
+        if not b and ((i, c) not in best or key < best[(i, c)][0]):
+            best[(i, c)] = (key, j, d)
     out: list = [[] for _ in sources]
-    for (i, _), (j, d) in sorted(best.items()):
+    for (i, _), (_, j, d) in sorted(best.items()):
         out[i].append((j, d))
     return out
 
@@ -368,7 +394,7 @@ def sea_edges(sea: SeaLand, nodes: list, closed: list) -> tuple[list, list, list
         ends = []
         for piece in pair:
             q = piece.representative_point()
-            near = sorted(range(len(nodes)), key=lambda j: apart(nodes[j], (q.x, q.y)))[:SEA_SEEN]
+            near = sorted(range(len(nodes)), key=lambda j: int(_exact(apart(nodes[j], (q.x, q.y)))))[:SEA_SEEN]
             free = [j for j, b in zip(near, blocked(sea, [[nodes[j], (q.x, q.y)] for j in near]), strict=True) if not b]
             if free:
                 ends.append(free[0])
@@ -413,7 +439,7 @@ def ports(sea: SeaLand, ways: SeaNodes, places: list) -> list:
         if not seen:  # in a river's mouth narrower than the nodes see: the nearest nodes
             x, y = a[0] / SCALE, a[1] / SCALE
             d = np.hypot(_east(ways.xy[:, 0] - x) * math.cos(math.radians(y)), ways.xy[:, 1] - y)
-            seen = [int(j) for j in np.argsort(d)[:3] if d[j] <= SEA_PORT]
+            seen = [int(j) for j in np.argsort(_exact(d), kind="stable")[:3] if d[j] <= SEA_PORT]
         out.append([*a, *seen] if seen else None)
     return out
 
@@ -434,7 +460,7 @@ def open_ports(found: list, places: list, ways: SeaNodes, adjacent: list) -> lis
             continue
         xy = ways.xy[open_nodes]
         d = np.hypot(_east(xy[:, 0] - x) * math.cos(math.radians(y)), xy[:, 1] - y)
-        j = int(np.argmin(d))
+        j = int(np.argmin(_exact(d)))
         if d[j] > SEA_PORT + SEA_OFF:
             out.append(found_port)
             continue
@@ -570,7 +596,7 @@ def water_ways(marine: list, water_areas: list, ways: SeaNodes) -> list:
         if not w["lake"] and not inside and w["at"]:
             x, y = w["at"][0][0] / SCALE, w["at"][0][1] / SCALE
             d = np.hypot(_east(ways.xy[:, 0] - x) * math.cos(math.radians(y)), ways.xy[:, 1] - y)
-            inside = [int(np.argmin(d))] if d.min() <= (SEA_PORT if w["r"] else SEA_PASSAGE) else []
+            inside = [int(np.argmin(_exact(d)))] if d.min() <= (SEA_PORT if w["r"] else SEA_PASSAGE) else []
         waters_nodes.append(inside)
     return waters_nodes
 
