@@ -43,6 +43,44 @@ def test_a_lake_centerline_is_kept_where_no_lake_is_drawn():
     assert len(before["l"]) == 1  # (no lake drawn: one line, the centerlines kept whole)
 
 
+def _named(feature: dict, name: str, number: int, **more: str) -> dict:
+    return feature | {"properties": feature["properties"] | {"name": name, "rivernum": number, **more}}
+
+
+def test_a_centerline_whose_name_lost_letters_is_its_rivers():
+    """Natural Earth names the Rhône's Lake Centerline through Lake Geneva "Rhne" (its "ô"
+    lost), the River "Rhône": the piece left of it beside the drawn lake was a river of its own,
+    "Rhne". A river feature whose name lost letters is the river it belongs to (its rivernum,
+    touching it), named as it; one of another name ("Snake") or a word more ("North Fork
+    Crow": another river) kept as it is."""
+    features = [
+        _named(_line("River", (0, 0), (2, 0)), "Rhône", 1, name_fr="Rhône"),
+        _named(_line("Lake Centerline", (2, 0), (3.2, 0)), "Rhne", 1, name_en="Rhne"),
+        _named(_line("River", (10, 0), (12, 0)), "Columbia", 2),
+        _named(_line("Lake Centerline", (12, 0), (13, 0)), "Snake", 2),
+        _named(_line("River", (20, 0), (22, 0)), "North Fork Crow", 3),
+        _named(_line("River", (22, 0), (24, 0)), "Crow", 3),
+    ]
+    drawn = {"features": [_lake(2, -0.5, 3, 0.5)]}
+    found = atlas_nature.rivers({"features": features}, {"features": []}, drawn)
+    assert sorted(r["n"][0] for r in found) == ["Columbia", "Crow", "North Fork Crow", "Rhône", "Snake"]
+    (rhone,) = [r for r in found if r["n"][0] == "Rhône"]
+    assert "Rhne" not in rhone["n"]
+    assert max(x for line in rhone["l"] for x, _ in line) / atlas_shapes.SCALE == 3.2
+
+
+def test_a_river_too_short_to_draw_is_none():
+    """A river shorter than the least a drawing keeps (TOLERANCE) is no river of its own: no
+    map shows it (a River of 1 km Natural Earth gives beside Lake Ladoga, "Msta", two degrees
+    from the Msta; a piece of a centerline a drawn lake left)."""
+    features = [
+        _named(_line("River", (0, 0), (0.02, 0)), "Stub", 1),
+        _named(_line("River", (10, 0), (10.05, 0)), "Short", 2),
+    ]
+    found = atlas_nature.rivers({"features": features}, {"features": []}, {"features": []})
+    assert [r["n"][0] for r in found] == ["Short"]
+
+
 def test_a_large_lake_of_the_finer_scale_drawn_once():
     """A 1:10m lake of LAKE_LEAST km² or more drawn beside the 1:50m ones, unless it is one of
     them; a smaller one not."""
