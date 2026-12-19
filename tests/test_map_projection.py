@@ -7,6 +7,7 @@ import re
 
 import pytest
 from atlas_typst import Refused, compile_svg, internals
+from map_helpers import _labels, _marks
 
 
 def _projected(box: tuple[float, float, float, float], *points: tuple[float, float], asked: str = "auto"):
@@ -20,7 +21,8 @@ def _projected(box: tuple[float, float, float, float], *points: tuple[float, flo
         f"#let m = (boxes: (({x0} * s, {y0} * s, {x1} * s, {y1} * s),), pole: none, s: s, k: k,"
         f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: ({x1} - {x0}) * s * k * 1.2,"
         f" h: ({y1} - {y0}) * s * 1.2, moving: false, projection-asked: {asked}, states: () => atlas.countries,"
-        " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none)\n"
+        " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none,"
+        " framed: false, towns: ())\n"
         "#let p = map-projection(m, 300pt, 250pt)\n"
         "#let on(q) = (p.flat)((q.at(0) * s, q.at(1) * s))\n"
         "#metadata((p.projection, ("
@@ -235,6 +237,36 @@ def test_a_conic_as_wide_as_the_equirectangular_draws_its_coarse_outlines():
     assert europe > 0.7 * segments('#map(frame: "Europe", labels: false, projection: "equirectangular")')
 
 
+def test_a_frame_asked_on_a_conic_shows_its_lands_whole():
+    """Europe asked as a frame, on its conic: its western edge (Cabo da Roca) within the map, the
+    cities asked in it drawn, Lisbon and Tromsø, a grid's or a country's too. Its middle parallel
+    and meridian alone were fitted: the meridian of its western edge, further west the further
+    south on the cone, left Portugal out, Lisbon asked dropped unsaid."""
+    x0, y0, x1, y1 = internals(
+        "#let m = (past: false, about: (), states: () => atlas.countries)\n"
+        '#metadata(asked-frame-lookup(m, "Europe").first().map(v => v / atlas-scale)) <found>'
+    )
+    projection, inside = internals(
+        "#let s = atlas-scale\n"
+        f"#let k = calc.cos(({y0} + {y1}) / 2 * 1deg)\n"
+        f"#let m = (boxes: (({x0} * s, {y0} * s, {x1} * s, {y1} * s),), pole: none, s: s, k: k,"
+        f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: ({x1} - {x0}) * s * k * 1.2,"
+        f" h: ({y1} - {y0}) * s * 1.2, moving: false, projection-asked: auto, states: () => atlas.countries,"
+        " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none,"
+        " framed: true, towns: ())\n"
+        "#let p = map-projection(m, 300pt, 250pt)\n"
+        f"#metadata((p.projection, (p.inside)(({x0} * s, 38.78 * s)))) <found>"
+    )
+    assert projection == "albers" and inside
+    for body in (
+        '#map(frame: "Europe", cities: ("Lisbon", "Tromsø"))',
+        '#map(frame: "Europe", cities: ("Lisbon", "Tromsø"), grid: true, width: 16cm, height: 9cm)',
+        '#map(frame: "Europe", countries: "France", cities: ("Lisbon, PT", "Tromsø, NO"))',
+    ):
+        svg = compile_svg(body)
+        assert len([r for _, _, r in _marks(svg) if r != 4]) == 2 and len(_labels(svg)) >= 2, body
+
+
 def _plane(*boxes: tuple[float, float, float, float], asked: str = "auto", width: str = "300pt", height: str = "250pt"):
     """map-projection on boxes (degrees: west, south, east, north), framed as frame-extent would:
     its projection's name, its frame in degrees, its width and height in degrees."""
@@ -249,7 +281,8 @@ def _plane(*boxes: tuple[float, float, float, float], asked: str = "auto", width
         f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: calc.max(({x1} - {x0}) * 1.2, 4.8) * s * k,"
         f" h: calc.max(({y1} - {y0}) * 1.2, 4.8) * s, moving: false, projection-asked: {asked},"
         " states: () => atlas.countries,"
-        " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none)\n"
+        " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none,"
+        " framed: false, towns: ())\n"
         f"#let p = map-projection(m, {width}, {height})\n"
         "#metadata((p.projection, p.frame.map(v => v / s), p.w / s, p.h / s)) <found>"
     )
