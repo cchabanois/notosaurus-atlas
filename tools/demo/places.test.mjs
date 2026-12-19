@@ -167,10 +167,23 @@ test("a map of a past year: that year's states, never today's countries, regions
   assert.ok(labels(complete('#map(year: 2000, countries: ("')).includes("France"));
 });
 
+test("a past map's frame: a part of the world too (its countries' alone today's), its states", () => {
+  assert.deepEqual(labels(complete('#map(year: 1914, frame: "Eur', '")')), ["Europe"]);
+  assert.deepEqual(labels(complete('#map(year: 1914, frame: "aus', '")')), ["Austria-Hungary"]);
+  assert.deepEqual(labels(complete('#map(year: 1914, countries: ("Eur')), []);
+});
+
+test("a past map's point: at a town, never at a state (the map refuses one), nor marked for a zoom", () => {
+  assert.deepEqual(kindsAt({ param: "points", holder: "at" }, true), ["cities"]);
+  assert.deepEqual(labels(complete('#map(year: 1914, points: ((at: "aus', '"),))')), []);
+  assert.deepEqual(labels(complete('#map(year: 1914, points: ((at: "Ber', '"),))')), ["Berlin"]);
+  assert.deepEqual(markedPlaces('#map(year: 1914, points: ((at: "Austria-Hungary"), (at: "Berlin")), zoom: ', index, where), ["Berlin"]);
+});
+
 test("shades' values: countries and regions; a frame: a region of the map's countries too", () => {
   assert.deepEqual(labels(complete('#map(countries: ("France",), shades: (values: ("fr', '": 1)))')), ["France"]);
   assert.ok(labels(complete('#map(countries: ("France",), shades: (values: ("', '": 1)))')).includes("Bretagne"));
-  assert.deepEqual(kindsAt({ param: "frame", holder: null }), ["areas", "countries", "regions", "seas"]);
+  assert.deepEqual(kindsAt({ param: "frame", holder: null }), ["parts", "countries", "regions", "seas"]);
   assert.ok(labels(complete('#map(countries: ("France",), frame: "', '")')).includes("Bretagne"));
 });
 
@@ -203,6 +216,9 @@ test("the atlas's own archive", { skip: !process.env.ATLAS_ARCHIVE && "no ATLAS_
     assert.ok(yearsOf(atlas).some(y => y.label === "1938" && y.detail === "1938"));
     assert.ok(labels(run('#map(year: 1914, countries: ("austria')).some(l => /^Austria.Hungary$/.test(l)));
     assert.ok(labels(run('#map(year: 1914, countries: ("German Empire",), cities: ("')).includes("Berlin"));
+    // (a past map's frame: a continent, a part of the world; a point never at a state of then)
+    assert.ok(["Europe", "Western Europe"].every(l => labels(run('#map(year: 1914, frame: "Eur')).includes(l)));
+    assert.ok(!labels(run('#map(year: 1914, points: ((at: "Aus')).some(l => /Hungary/.test(l)));
   }
 });
 
@@ -212,16 +228,21 @@ test("a point at a city or a country", () => {
   assert.deepEqual(labels(complete('#map(countries: ("France",), points: ((at: "Ly', '"),))')), ["Lyon"]);
 });
 
-test("a zoom: the places the map marks (its cities, its points at a town, its peaks), as written", () => {
+test("a zoom: the places the map marks (its cities, its points at a town or named, its peaks), as written; its own map's alone", () => {
   const atlas = indexOf(new Map([...files, ["reliefs.cbor", [
     { n: ["Alpes", "Alps"], ln: [0, 1, 1, 1, 1, 1], k: ["alpes", "alps"], b: [8, 8, 12, 12], c: "mountain" },
     { n: ["mont Blanc", "Mont Blanc"], ln: [0, 1, 1, 1, 1, 1], k: ["mont blanc"], b: [9, 9, 9, 9], c: "peak" },
   ]]]));
   const map = '#map(cities: ("Paris", (name: "Lyon", label: false)), points: ((at: "Marseille", icon: "harbor"), (at: "Spain", icon: "harbor"), (at: (1, 2), name: "Camp")), reliefs: ("Alpes", "mont Blanc"), zoom: ';
-  assert.deepEqual(markedPlaces(map, atlas, where), ["Paris", "Lyon", "Marseille", "mont Blanc"]);
+  // (a point by its coordinates, its name: the map takes zoom: "Camp", as its refusal lists it)
+  assert.deepEqual(markedPlaces(map, atlas, where), ["Paris", "Lyon", "Marseille", "Camp", "mont Blanc"]);
   assert.deepEqual(kindsAt({ param: "zoom", holder: null }), ["marked"]);
   const run = (before, after) => { const text = before + after; return labels(placesAt(text, before.length, where(text, before.length), atlas, where)); };
-  assert.deepEqual(run(map + '("Paris", "', '"))'), ["Paris", "Lyon", "Marseille", "mont Blanc"]);
+  assert.deepEqual(run(map + '("Paris", "', '"))'), ["Paris", "Lyon", "Marseille", "Camp", "mont Blanc"]);
+  // (another map's places: none of this one's)
+  const two = '#map(cities: ("Lyon",))\n#map(cities: ("Paris",), zoom: ';
+  assert.deepEqual(markedPlaces(two, atlas, where, two.length), ["Paris"]);
+  assert.deepEqual(run(two + '"', '")'), ["Paris"]);
   assert.deepEqual(run(map + '"mar', '")'), ["Marseille"]);
 });
 

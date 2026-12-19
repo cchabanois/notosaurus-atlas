@@ -100,8 +100,8 @@ const helpOf = ({ row, name, of, map }) => {
     return box;
   }
   head.append(code(of ? `\`${name}\` of \`${of}\`` : row.names.map(n => "`" + n + "`").join(", ")));
-  // (a parameter of notosaurus-atlas-history's map alone: year)
-  if (row.package && !of) head.append(" ", code(`of \`${row.package}\``));
+  // (a parameter of notosaurus-atlas-history's map alone, year, or a key, a group's empire)
+  if (row.package) head.append(" ", code(`of \`${row.package}\``));
   for (const [label, text] of [["Takes", row.takes], ["Draws", row.draws]]) {
     const p = box.appendChild(document.createElement("p"));
     p.append(Object.assign(document.createElement("b"), { textContent: label + " " }), code(text));
@@ -117,7 +117,7 @@ let PLACES = null;
 const complete = context => {
   const text = context.state.doc.toString();
   // (once the atlas is read: its icons, the history's layers, the places a zoom may name)
-  const known = PLACES ? [{ icon: PLACES.icons }, { year: yearsOf(PLACES), zoom: markedPlaces(text, PLACES, where).map(n => JSON.stringify(n)) }] : [];
+  const known = PLACES ? [{ icon: PLACES.icons }, { year: yearsOf(PLACES), zoom: markedPlaces(text, PLACES, where, context.pos).map(n => JSON.stringify(n)) }] : [];
   const found = completeAt(text, context.pos, PARAMS.rows, context.explicit, ...known);
   if (!found) {
     // A place, in a string a parameter takes places in: filtered there (a name in any language)

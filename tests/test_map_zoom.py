@@ -179,6 +179,14 @@ def test_a_zoom_asked_on_places_named():
     assert _zooms(asked) == 1 and len(_marks(asked)) == 4  # (the main one in both)
 
 
+def test_a_zoom_asked_on_a_point_by_its_name():
+    """A point by its coordinates is a place the map marks, by its `name`: `zoom: "Camp"` an
+    inset of it, as the manual says and a zoom's refusal lists it."""
+    body = '#map(countries: "France", cities: ("Lyon",), points: ((at: (48.85, 2.35), name: "Camp"),){})'
+    assert _zooms(compile_svg(body.format(""))) == 0
+    assert _zooms(compile_svg(body.format(', zoom: "Camp"'))) == 1
+
+
 def test_a_points_icon_zoomed_stays_in_the_legend():
     """Points with icons crowded (Versailles's castle and Chartres's cathedral beside it): in a
     zoom inset, each icon kept in the map's legend (the inset has none)."""

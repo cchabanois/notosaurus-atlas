@@ -36,7 +36,8 @@ export const KEY_VALUES = {
 
 // Where `pos` is in `text`: none outside map(…); else its depth (0: among map's own
 // arguments), the parameter it is in (`param`), the key it is under at its own depth (`key`),
-// the nearest key holding it under the parameter (`holder`), whether in a string
+// the nearest key holding it under the parameter (`holder`), whether in a string, where its
+// map( starts (`map`: one map's own among a document's several)
 export function where(text, pos) {
   const before = text.slice(0, pos);
   // (from the last map( back to the first: one at 0 the last tried, lastIndexOf's from -1
@@ -45,7 +46,7 @@ export function where(text, pos) {
     // (never another name's end, nor a method's: an array's .map(…))
     if ((start > 0 && /[\w.-]/.test(before[start - 1])) || commented(text, start)) continue;
     const found = scan(before, start + 4);
-    if (found) return found;
+    if (found) return { ...found, map: start };
   }
   return null;
 }
@@ -102,25 +103,42 @@ export const ENDS = ["from", "to"];
 // The README's row of a parameter, by any of its names
 export const rowOf = (params, name) => params.find(p => p.names.includes(name)) || null;
 
-// The keys a parameter's dictionaries hold: those its "takes" names, `(name: …, places: …)`
-// (a row of two parameters, `points`, `lines`, their forms split by ";"); `end`: those of the
-// form after the first (a flow's end), else the first's
-export function keysOf(row, name, end = false) {
+// The keys a parameter's dictionaries hold: those its "takes" names in each of its forms, a
+// dictionary `(name: …, places: …)` or a key and its value `value: "density"` (a GeoJSON's form
+// after the first: points', zones', shades' shape and key), but a place's own `(name: "Po",
+// label: false)` (labels'); `end`: a flow's end's, the forms after one holding a key of ENDS
+// (from: …, to: …), its own then its first alone; its row's past keys (`past`: a group's empire,
+// notosaurus-atlas-history's) when `past`
+export function keysOf(row, end = false, past = false) {
   if (!row) return [];
-  const forms = row.takes.split(";");
-  const form = forms.length === row.names.length ? forms[row.names.indexOf(name)] : row.takes;
-  const tuples = [...form.matchAll(/`\(([^`]*)\)`/g)].map(m => [...m[1].matchAll(/(?:^|[(,]\s*)([a-z]+):/g)].map(k => k[1]));
-  const keys = end ? tuples.slice(1).flat() : (tuples[0] || []);
-  return [...new Set(keys)];
+  const forms = [...row.takes.matchAll(/`([^`]*)`/g)].map(m => m[1])
+    .filter(code => /^\(.*\)$/s.test(code) || /^[a-z]+:/.test(code))
+    .map(code => [...code.matchAll(/(?:^|[(,]\s*)([a-z]+):/g)].map(k => k[1]));
+  const ends = forms.length > 0 && forms[0].some(k => ENDS.includes(k));
+  const place = keys => keys.every(k => k === "name" || k === "label");
+  const keys = ends ? (end ? forms.slice(1).flat() : forms[0])
+    : end ? [] : [...(forms[0] || []), ...forms.slice(1).filter(k => !place(k)).flat()];
+  return [...new Set([...keys, ...(past && !end ? Object.keys(row.past || {}) : [])])];
+}
+
+// Whether the map( `at` is in (where()'s) is of a past year: its own year (year: 1914) before
+// 1992, notosaurus-atlas-history's states
+export const TODAY_FROM = 1992;
+export function pastMap(text, at) {
+  for (const m of text.matchAll(/\byear\s*:\s*(\d{3,4})\b/g)) {
+    const here = where(text, m.index);
+    if (here && here.map === at.map && here.depth === 0 && !here.comment) return Number(m[1]) < TODAY_FROM;
+  }
+  return false;
 }
 
 // The keys offered where `at` is (where()'s): a dictionary's own, at the depth its parameter
-// holds them; else none
-export function keysAt(params, at) {
+// holds them (a past map's too: `past`); else none
+export function keysAt(params, at, past = false) {
   const row = rowOf(params, at.param);
-  if (at.depth === (ONE.includes(at.param) ? 1 : 2)) return keysOf(row, at.param);
+  if (at.depth === (ONE.includes(at.param) ? 1 : 2)) return keysOf(row, false, past);
   // (an end: the dictionary of a key of ENDS, in a list's dictionary)
-  if (at.depth === 3 && ENDS.includes(at.holder)) return keysOf(row, at.param, true);
+  if (at.depth === 3 && ENDS.includes(at.holder)) return keysOf(row, true);
   return [];
 }
 
@@ -139,6 +157,9 @@ export function helpAt(text, pos, params) {
   if (!at || at.string || at.comment) return null;
   if (at.depth === 0) { const row = rowOf(params, name); return row ? { from, to, name, row } : null; }
   const row = rowOf(params, at.param);
+  // (a key of the past's, empire: its own help, notosaurus-atlas-history's, on any map)
+  const past = row?.past?.[name];
+  if (past && keysAt(params, at, true).includes(name)) return { from, to, name, row: past, of: at.param };
   return row && keysAt(params, at).includes(name) ? { from, to, name, row, of: at.param } : null;
 }
 
@@ -171,7 +192,8 @@ export function completeAt(text, pos, params, explicit = false, extra = {}, more
     return { from: pos - word.length, options: params.flatMap(row => row.names.map(n => ({ label: n, apply: n + ": ", row, type: "property" }))) };
   }
   const row = rowOf(params, at.param);
-  const keys = keysAt(params, at);
+  // (a past map's keys too: a group's empire)
+  const keys = keysAt(params, at, pastMap(text, at));
   if (!keys.length) return null;
-  return { from: pos - word.length, options: keys.map(k => ({ label: k, apply: k + ": ", row, of: at.param, type: "property" })) };
+  return { from: pos - word.length, options: keys.map(k => ({ label: k, apply: k + ": ", row: row.past?.[k] || row, of: at.param, type: "property" })) };
 }

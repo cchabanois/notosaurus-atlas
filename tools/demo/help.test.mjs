@@ -7,10 +7,14 @@ import { where, keysOf, helpAt, completeAt, rowOf } from "./help.js";
 const params = [
   { names: ["countries"], takes: "ISO codes (`\"ESP\"`)", draws: "the countries" },
   { names: ["routes"], takes: "`(legend: …, places: (…), by: \"sea\" or \"land\")`", draws: "an arrowed line" },
-  { names: ["points", "lines"], takes: "`(name: …, at: (lat, lon))`; `(name: …, through: (…), style: \"wall\")`", draws: "what the atlas lacks" },
+  { names: ["points"], takes: "`(at: \"Rouen\" or (lat, lon), name: …)`; or a GeoJSON's Points, `(shape: json(\"sites.geojson\"), key: \"name\")`", draws: "a dot" },
+  { names: ["lines"], takes: "`(name: …, through: (…), style: \"wall\")`", draws: "a line" },
+  { names: ["shades"], takes: "`(values: (\"France\": 119, …), unit: \"…\")`; or a GeoJSON's, `shape: json(\"c.geojson\")`, by `key: \"name\"` or `value: \"density\"`", draws: "a choropleth" },
+  { names: ["groups"], takes: "`(legend: …, countries: …)`", draws: "colored",
+    past: { empire: { names: ["empire"], takes: "`empire: \"France\"`", draws: "the state and every land it ruled", package: "notosaurus-atlas-history" } } },
   { names: ["pole"], takes: "`\"north\"` or `\"south\"`", draws: "a map centred on the pole" },
   { names: ["circles"], takes: "`(values: (\"Tokyo\": 37.4, …), unit: \"million people\")`", draws: "proportional circles" },
-  { names: ["labels"], takes: "`auto`, `true`, `false`, or each kind's `(countries: …, reliefs: …)`", draws: "the names written" },
+  { names: ["labels"], takes: "`auto`, `true`, `false`, or each kind's `(countries: …, reliefs: …)`; one place's `(name: \"Po\", label: false)` or `label: 2`", draws: "the names written" },
   { names: ["flows"], takes: "`(from: …, to: …, legend: …)`, an end of several places `(places: (…), name: \"…\")`", draws: "curved arrows" },
   { names: ["icon-set"], takes: "`auto`, `none`, or your function", draws: "the points' icons" },
 ];
@@ -34,11 +38,37 @@ test("where: in map(…), its parameter, its key", () => {
   assert.equal(where(code, at("pole: none") + 1), null);
 });
 
-test("keysOf: a parameter's keys, each of a row's two its own", () => {
-  assert.deepEqual(keysOf(rowOf(params, "routes"), "routes"), ["legend", "places", "by"]);
-  assert.deepEqual(keysOf(rowOf(params, "lines"), "lines"), ["name", "through", "style"]);
-  assert.deepEqual(keysOf(rowOf(params, "points"), "points"), ["name", "at"]);
-  assert.deepEqual(keysOf(rowOf(params, "countries"), "countries"), []);
+test("keysOf: a parameter's keys, of each of its forms; a flow's end's apart; a place's own none", () => {
+  assert.deepEqual(keysOf(rowOf(params, "routes")), ["legend", "places", "by"]);
+  assert.deepEqual(keysOf(rowOf(params, "lines")), ["name", "through", "style"]);
+  // (a GeoJSON's form after the first: its shape and key too, a key and its value alone too)
+  assert.deepEqual(keysOf(rowOf(params, "points")), ["at", "name", "shape", "key"]);
+  assert.deepEqual(keysOf(rowOf(params, "shades")), ["values", "unit", "shape", "key", "value"]);
+  assert.deepEqual(keysOf(rowOf(params, "countries")), []);
+  // (a place's (name: …, label: …), labels' row says how one is asked: none of labels')
+  assert.deepEqual(keysOf(rowOf(params, "labels")), ["countries", "reliefs"]);
+  assert.deepEqual([keysOf(rowOf(params, "flows")), keysOf(rowOf(params, "flows"), true)], [["from", "to", "legend"], ["places", "name"]]);
+  // (notosaurus-atlas-history's keys: a past map's alone)
+  assert.deepEqual(keysOf(rowOf(params, "groups")), ["legend", "countries"]);
+  assert.deepEqual(keysOf(rowOf(params, "groups"), false, true), ["legend", "countries", "empire"]);
+});
+
+test("completeAt and helpAt: a past map's keys (a group's empire) offered on it alone, helped on any", () => {
+  const keys = text => completeAt(text, text.length, params)?.options.map(o => o.label) ?? null;
+  assert.deepEqual(keys("#map(year: 1914, groups: ((em"), ["legend", "countries", "empire"]);
+  assert.deepEqual(keys("#map(groups: ((em"), ["legend", "countries"]);
+  assert.deepEqual(keys("#map(year: 2000, groups: ((em"), ["legend", "countries"]);
+  // (another map's year: not this one's)
+  assert.deepEqual(keys("#map(year: 1914)\n#map(groups: ((em"), ["legend", "countries"]);
+  const text = '#map(year: 1914, groups: ((legend: "F", empire: "France"),))';
+  const help = helpAt(text, text.indexOf("empire") + 1, params);
+  assert.deepEqual([help.name, help.of, help.row.package], ["empire", "groups", "notosaurus-atlas-history"]);
+  const option = completeAt("#map(year: 1914, groups: ((em", 29, params).options.find(o => o.label === "empire");
+  assert.equal(option.row.draws, "the state and every land it ruled");
+  assert.equal(helpAt('#map(groups: ((legend: "F", empire: "France"),))', 30, params).row.package, "notosaurus-atlas-history");
+  // (a GeoJSON's keys helped: a point's key, a shades' shape)
+  assert.equal(helpAt('#map(points: ((shape: none, key: "id"),))', 28, params).of, "points");
+  assert.equal(helpAt('#map(shades: (shape: none, unit: "u"))', 15, params).of, "shades");
 });
 
 test("helpAt: a parameter, a key of it, map; nothing in strings, comments or after map(…)", () => {

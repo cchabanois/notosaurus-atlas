@@ -256,8 +256,9 @@ def demo_maps() -> list[dict]:
 
 def demo_parameters() -> dict:
     """map's parameters as notosaurus-atlas's README tables them, for the live demo's editor
-    (params.json): the table's sentence (`intro`) and its rows (each its names, what it takes,
-    what it draws, their `code` kept), notosaurus-atlas-history's `year` after them."""
+    (params.json): the table's paragraph (`intro`, whole, on one line) and its rows (each its
+    names, what it takes, what it draws, their `code` kept), notosaurus-atlas-history's `year`
+    after them, its keys of a parameter's in that parameter's row (`past`: past_keys)."""
     readme = (ROOT / "packages" / PRESENT / "README.md").read_text(encoding="utf-8")
     section = readme.split("\n## Parameters\n", 1)[1].split("\n## ", 1)[0]
     lines = [line.strip() for line in section.strip().splitlines()]
@@ -267,7 +268,22 @@ def demo_parameters() -> dict:
             continue
         names, takes, draws = (cell.strip() for cell in line.strip("|").split(" | "))
         rows.append({"names": re.findall(r"`([a-z][a-z-]*)`", names), "takes": takes, "draws": draws})
-    return {"intro": lines[0], "rows": [*rows, past_year()]}
+    for param, keys in past_keys().items():
+        next(row for row in rows if param in row["names"])["past"] = keys
+    intro = " ".join(section.strip().split("\n\n", 1)[0].split())
+    return {"intro": intro, "rows": [*rows, past_year()]}
+
+
+def past_keys() -> dict[str, dict[str, dict]]:
+    """The keys notosaurus-atlas-history's map adds to a parameter's dictionaries, as its README
+    says them ("A group's `empire: "France"` holds …"): by parameter, each key's row of
+    params.json (its value, what it holds, its package)."""
+    readme = " ".join((ROOT / "packages" / PAST / "README.md").read_text(encoding="utf-8").split())
+    found: dict[str, dict[str, dict]] = {}
+    for item, key, value, holds in re.findall(r"A ([a-z]+)'s `([a-z]+): ([^`]+)` holds (.+?)\.\s", readme):
+        row = {"names": [key], "takes": f"`{key}: {value}`", "draws": holds, "package": PAST}
+        found.setdefault(item + "s", {})[key] = row
+    return found
 
 
 def past_year() -> dict:

@@ -50,6 +50,13 @@
     return quoted + " is a region of " + countries.join(", ") + ": that country in countries, it in regions"
   }
   let years = if history == none { () } else { history.states.at(key, default: ()) }
+  // (a state of the map's own year: asked where a state is not taken, a point's at, a city)
+  let drawn = if history == none or history.at("year", default: none) == none { none } else {
+    history.years.find(((_, from, to)) => history.year >= from and history.year <= to)
+  }
+  if drawn != none and drawn.first() in years {
+    return quoted + " is one of the states of " + str(history.year) + ", the map's year: in countries, a group's countries or a flow's from or to"
+  }
   if years.len() > 0 {
     return quoted + " is a state of the past in the atlas: year: a year of its time (the atlas has it in " + years.map(str).join(", ") + "); before 1815, today's countries on its land"
   }
