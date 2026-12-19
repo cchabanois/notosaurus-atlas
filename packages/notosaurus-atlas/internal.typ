@@ -31,13 +31,14 @@
 // `zoom`: its crowded marks in zoom insets (zoom-areas), under it with the far lands' insets
 // `far` (each a function of the insets' width and height drawing one); `zoomed`: a zoom inset's
 // own (its frame and projection, its towns and peaks: zoom-areas'), its other places' names
-// left to the map (`silent`), no legend (`legend`: the map's says it)
+// left to the map (`silent`), no legend (`legend`: the map's says it); `far-ice`: a far land's
+// inset under it draws some ice (its legend's key then, the insets having none)
 #let one-map(countries: (), cities: (), regions: (), rivers: (), reliefs: (), waters: (), groups: (),
   routes: (), flows: (), year: none, pole: none, labels: true, values: (:), unit: none, zones: (),
   names: auto, frame: none, points: (), lines: (), icon: auto, width: 8cm, height: 7cm, least: 4, borders: none,
   lang: auto, silent: (:), numbers: (:), locator: false, scale: false, north: false, parallels: false, grid: false, hatch: false,
   shades: none, detail: 1pt, lenient: false, tell: true, zoom: false, far: (), zoomed: none, legend: true, projection: auto,
-  elevation: false) = context {
+  elevation: false, far-ice: false) = context {
   // (a place asked whose name is not written: drawn, its name left out, `silent` by its kind)
   let quiet(kind, name) = name in silent.at(kind, default: ())
   // (a place asked marked: its number or letter in a white box, in place of its name, always
@@ -59,7 +60,7 @@
     projection-asked: projection, past: year != none and year < today-from, s: atlas-scale,
     states: () => all, borders: () => borders, values: values, value-unit: unit, hatch: hatch,
     draw-icon: if icon == auto { atlas-icon } else { icon }, own-icons: icon == auto, lenient: lenient, left-out: (),
-    elevation: elevation)
+    elevation: elevation, far-ice: far-ice)
   // Each name found in the atlas, never guessed
   m += read-shown(m, countries, regions, groups)
   m += read-zones(m, zones)
@@ -347,6 +348,8 @@
   let (river-homes, relief-homes, water-homes) = (
     place-homes(rivers, "rivers.cbor", "river"), place-homes(reliefs, "reliefs.cbor", "relief"),
     place-homes(waters, "waters.cbor", "water"))
+  // (each inset without a legend: the main map's says what they draw, the elevation's classes once,
+  // its ice too when only an inset's land holds some, Greenland beside Denmark)
   // (each inset half the map's width at most, and half its main map's height: one alone, Hawaii
   // under the United States, was as large as the map, taller than it; laid out by the main
   // map's one-map, its zoom insets beside them: each a function of its width and height)
@@ -357,11 +360,11 @@
     },
     one(countries: (n,), cities: cities.zip(homes).filter(((_, h)) => h == n).map(((c, _)) => c),
       rivers: in-place(rivers, river-homes, n), reliefs: in-place(reliefs, relief-homes, n),
-      waters: in-place(waters, water-homes, n), width: iw - 4pt, height: ih, least: 0.5, tell: false),
+      waters: in-place(waters, water-homes, n), width: iw - 4pt, height: ih, least: 0.5, tell: false, legend: false),
   ))
   one(countries: countries.filter(n => n not in far), regions: regions.filter(n => n not in far),
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
     locator: locator, scale: scale, north: north, grid: grid, rivers: in-place(rivers, river-homes, none),
     reliefs: in-place(reliefs, relief-homes, none), waters: in-place(waters, water-homes, none),
-    zoom: zoom, far: far.map(far-inset))
+    zoom: zoom, far: far.map(far-inset), far-ice: elevation and far.any(n => ice-within(atlas.countries.at(country-code(n)).b)))
 }

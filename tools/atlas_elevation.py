@@ -72,13 +72,13 @@ LEVELS = {
 # tolerances (cut to it: elevation_level's, fine_tile's). The fine level's 200 m line smoothed
 # twice as wide (a gaussian a cell wide: its steps round each hillock gone), simplified some
 # three times as much (0.04°, a regional map's millimetre or so) and its specks under some 50 km²
-# left out; the 500 m line half way: the level some 3.2 MB, not 4.9 (the package under Typst
-# Universe's 15 MiB, its files counted unpacked). The normal level's simplified twice as much,
-# its specks as ever (larger ones left out took a plateau cut by fjords, Iceland's Westfjords):
-# some 870 KB, not 970
+# left out; the 500 m line half way, its specks under some 25 km²: the level some 3.5 MB, not 5
+# (the package under Typst Universe's 15 MiB, its files counted unpacked). The normal level's
+# simplified twice as much, its specks as ever (larger ones left out took a plateau cut by
+# fjords, Iceland's Westfjords): some 870 KB, not 970
 LOWLANDS: dict[str, dict[int, tuple[float, float, float]]] = {
     "normal": {200: (0.75, 0.05, 0.01), 500: (0.75, 0.04, 0.01)},
-    "fine": {200: (1.0, 0.04, 0.004), 500: (0.75, 0.025, 0.003)},
+    "fine": {200: (1.0, 0.04, 0.004), 500: (0.75, 0.025, 0.002)},
 }
 
 
@@ -300,12 +300,19 @@ def elevation_level(dem, land_rings: list, glaciers: dict, shelves: dict, level:
 # the land a regional map draws (each country's fine outline, its own else). Made tile by tile,
 # tiles of FINE's last degrees (a regional map reads its few, elevation/fine/<tile>.cbor), each
 # from the model read FINE_MARGIN around it: as LEVELS' (cell, sigma, tolerance, least, tiles).
-# These its classes' from 1,000 m up, the lowlands' looser (LOWLANDS): some 1.7 MB gzipped, 3.2
-# MB unpacked (all of them so, 2.3 and 4.9; sigma 0.75 and a tolerance of 0.01°, 2.2 MB gzipped)
-FINE = (1, 0.5, 0.012, 0.002, 5)
+# These its classes' from 1,000 m up (a speck under some 18 km² left out: a small island's
+# heights kept, Tahiti's over 1,000 m, New Caledonia's Mont Panié), the lowlands' looser
+# (LOWLANDS): some 1.8 MB gzipped, 3.5 MB unpacked (all of them so, 2.3 and 4.9; sigma 0.75 and
+# a tolerance of 0.01°, 2.2 MB gzipped)
+FINE = (1, 0.5, 0.012, 0.0015, 5)
 FINE_TIMES = 3
 FINE_MARGIN = 0.25  # degrees: past the smoothing's reach (3 sigmas, 0.05° at most), a speck's or a hole's size
 FINE_SIDE = 0.05  # degrees: a traced side longer than this cut (cut_long)
+# (a class's speck judged by its area as traced, against `least`: its corners cut and simplified,
+# a small one is some 40 % smaller, and judged then a small island's heights were left out,
+# Tahiti's over 1,000 m, Mount Pelée's over 500. What is left of it once cut to the land and the
+# class below left out under `least` / FINE_CUT: a sliver the cut made)
+FINE_CUT = 2
 # (the tiles made a band of FINE_BAND tiles, west to east, at a time: a step of the build's each,
 # made side by side, kept on its own)
 FINE_BAND = 6
@@ -458,14 +465,16 @@ def fine_traced(z: np.ndarray, west: float, north: float, threshold: float) -> l
     return [[np.round(np.asarray(r)[:-1] * lattice) / lattice for r in g["coordinates"]] for g, _ in found]
 
 
-def _within(geometry, least: float, inner) -> list:
+def _within(geometry, least: float, inner, pinhole: float | None = None) -> list:
     """kept's, those of a window: a polygon reaching past `inner` (the window less its margin's
-    edge, where the model was cut) kept whatever its size (a larger one there, read in part)."""
+    edge, where the model was cut) kept whatever its size (a larger one there, read in part);
+    its holes under `pinhole` filled (`least` when none)."""
+    pinhole = least if pinhole is None else pinhole
     out = []
     for p in polygons(geometry):
         if p.area < least and inner.contains(p):
             continue
-        holes = [h for h in p.interiors if shapely.Polygon(h).area >= least]
+        holes = [h for h in p.interiors if shapely.Polygon(h).area >= pinhole]
         out.append(shapely.Polygon(p.exterior, holes) if len(holes) != len(p.interiors) else p)
     return out
 
@@ -504,18 +513,20 @@ def fine_tile(model, x: int, y: int, land, ice) -> dict | None:
     below = land
     for threshold, (own_sigma, own_tolerance, own_least) in zip(THRESHOLDS, classes, strict=True):
         found = []
+        # (a speck judged by its area as traced, the cut's slivers after: FINE_CUT)
         for rings in fine_traced(grids[own_sigma], west, north, threshold):
             raw = shapely.Polygon(rings[0], rings[1:])
-            if raw.area < own_least / 4 and inner.contains(raw):
+            if raw.area < own_least and inner.contains(raw):
                 continue
             simple = [anchored(chaikin(cut_long(r, FINE_SIDE)), own_tolerance, size) for r in rings]
             if len(simple[0]) < 3:
                 continue
             found.append(shapely.make_valid(shapely.Polygon(simple[0], [h for h in simple[1:] if len(h) >= 3])))
         area = shapely.intersection(shapely.union_all(found), below) if found else shapely.Polygon()
-        area = shapely.MultiPolygon(_within(area, own_least, inner))
+        area = shapely.MultiPolygon(_within(area, own_least / FINE_CUT, inner, own_least))
         below = area
-        layers.append(shapely.MultiPolygon(_within(shapely.difference(area, ice), own_least, inner)))
+        kept_here = _within(shapely.difference(area, ice), own_least / FINE_CUT, inner, own_least)
+        layers.append(shapely.MultiPolygon(kept_here))
     # (on the atlas's grid before cut to the tile: an edge along the tile's, a hair from it, put
     # on it the same in either tile, never on one side alone)
     out = {

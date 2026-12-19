@@ -609,8 +609,10 @@ Monts d'Arrée over 200 m in Brittany, the Rhône's valley among the Alps.
 
 The elevation is the land's color, so what colors the land by a meaning of its own is drawn by
 its outline beside it: a region asked is outlined dark, not colored; a zone is its dashed line,
-not tinted; a relief (`reliefs: "Alpes"`) is its name alone, its own tint left out (the
-altitude shows it). Groups and shades, whose colors are what they say, are refused beside it:
+not tinted; a flow's end of several countries (`from: (places: …, name: "Maghreb")`) is outlined
+in its flow's color, not filled; a relief (`reliefs: "Alpes"`) is its name alone, its own tint
+left out (the altitude shows it). Groups and shades, whose colors are what they say, are refused
+beside it:
 
 #refusal(`#map(groups: ((legend: "A", countries: ("France", "Spain")),), elevation: true)`, `elevation colours the land by its altitude, groups by group: a tint would read as either; one or the other (a zone's dashed line, or a region's outline, beside the elevation)`)
 
