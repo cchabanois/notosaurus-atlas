@@ -175,6 +175,57 @@ def test_what_colours_the_land_beside_the_elevation():
     assert TINTS[0] in _fills(zone)
 
 
+def _rgb(colour: str) -> tuple[int, int, int]:
+    return tuple(int(colour[i : i + 2], 16) for i in (1, 3, 5))  # type: ignore[return-value]
+
+
+@pytest.mark.parametrize(
+    ("body", "lowest"),
+    [
+        ('zones: ((legend: "Z", countries: ("France",)),), cities: ("Paris", "Bordeaux")', TINTS[0]),
+        ('countries: "France", zones: ((legend: "Z", countries: ("Spain",)),), cities: ("Paris", "Seville")', TINTS[0]),
+        ('zones: ((legend: "Z", countries: ("Spain", "Portugal")),), cities: ("Seville",), print: "bw"', GREYS[0]),
+    ],
+)
+def test_a_zones_countries_keep_their_lowlands_tint(body, lowest):
+    """A zone's countries, neither shown nor around, in their lowest class's tint under 200 m
+    (the zone its dashed line alone): never the sea's colour. Under Paris, Bordeaux and Seville,
+    the lowlands'."""
+    svg = compile_svg(f"#map({body}, labels: false, elevation: true)")
+    assert [c for _, c in _under_dots(svg)] == [_rgb(lowest)] * len(_under_dots(svg))
+
+
+def _keys(svg: str, fill: str) -> int:
+    """How many legend keys of a fill (a class's or the ice's sample, outlined grey) a map holds."""
+    return len(re.findall(rf'<path fill="{fill}"[^>]*stroke="#6e6e6e"', svg))
+
+
+@pytest.mark.parametrize(
+    ("body", "ice"),
+    [
+        ('countries: "United States"', 1),  # Alaska and Hawaii
+        ('countries: ("France", "Réunion")', 1),  # (the Alps' glaciers on the main map)
+        ('countries: "Denmark", cities: ("Copenhagen", "Nuuk")', 1),  # Greenland's ice, its inset's alone
+        ('countries: "Denmark"', 0),
+    ],
+)
+def test_the_far_lands_insets_share_the_main_maps_legend(body, ice):
+    """A far land's inset draws no legend of its own: the elevation's classes said once, under
+    the main map, its ice too when only an inset shows some (Greenland beside Denmark)."""
+    svg = compile_svg(f"#map({body}, elevation: true)")
+    assert [_keys(svg, t) for t in TINTS] == [1] * len(TINTS)
+    assert _keys(svg, "#ffffff") == ice
+
+
+def test_a_flows_grouped_end_outlined_over_the_tints():
+    """A flow's end of several countries (the Maghreb) outlined in its flow's colour beside the
+    elevation, never filled over the tints: under Fez and Kairouan, their tints as they are."""
+    flows = '(from: (places: ("Morocco", "Algeria", "Tunisia"), name: "Maghreb"), to: "France", value: 3)'
+    svg = compile_svg(f'#map(flows: ({flows},), cities: ("Fez", "Kairouan"), labels: false, elevation: true)')
+    tints = {_rgb(t) for t in TINTS}
+    assert [c in tints for _, c in _under_dots(svg)] == [True, True]
+
+
 @pytest.mark.parametrize(
     ("shown", "inside", "around"),
     [
@@ -398,7 +449,7 @@ def test_a_line_crossing_two_tiles_is_simplified_the_same_in_either():
 
 
 def test_the_fine_level_stays_light():
-    """The fine level within its budget: its tiles some 1.7 MB gzipped, 3.2 MB unpacked (the
+    """The fine level within its budget: its tiles some 1.8 MB gzipped, 3.5 MB unpacked (the
     package under Typst Universe's 15 MiB, which counts its files unpacked: the lowlands' lines
     looser, LOWLANDS), a tile some 60 KB at most (the Karakoram's, its glaciers; a regional map
     reads a few)."""
@@ -426,6 +477,11 @@ def test_the_fine_level_stays_light():
         ("Maseru", (27.48, -29.31), {3}),  # some 1,600 m
         ("Grenoble", (5.72, 45.19), {1}),  # some 210 m, in the Isère's valley
         ("Crolles, the Grésivaudan", (5.88, 45.28), {1}),  # its floor, between the Chartreuse and Belledonne
+        # (a small island's heights, a speck there judged by its area as traced: their corners cut
+        # and simplified left them under it)
+        ("Tahiti's heights, Mont Orohena", (-149.49, -17.62), {3}),  # 2,241 m; 1,350 on the model
+        ("Mount Pelée, Martinique", (-61.17, 14.81), {2}),  # 1,397 m; 978 on the model
+        ("Mont Panié, New Caledonia", (164.77, -20.58), {3}),  # 1,629 m
     ],
 )
 def test_the_fine_tints_are_the_terrains(place, point, found):

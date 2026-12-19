@@ -395,7 +395,7 @@
       let bounds = elevation-file(m).t
       keys.push(box(text(8pt, words.title + words.colon)))
       keys += elevation-classes(bounds, words).enumerate().map(((i, c)) => key(box(width: sw, height: sh, fill: tints.at(i), stroke: 0.5pt + luma(110)), c))
-      if ice-seen(m) { keys.push(key(box(width: sw, height: sh, fill: ICE, stroke: 0.5pt + luma(110)), words.ice)) }
+      if m.far-ice or ice-seen(m) { keys.push(key(box(width: sw, height: sh, fill: ICE, stroke: 0.5pt + luma(110)), words.ice)) }
     }
     keys += sets.slice(0, groups-n).enumerate().map(((i, g)) => key(box(width: sw, height: sh, fill: tint(i), stroke: 0.5pt + luma(110)), g.name))
     keys += trips.enumerate().map(((i, t)) => key(arrow(ink(i), 1.5pt, if t.by == "land" { "dashed" } else { none }), t.name))

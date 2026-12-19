@@ -151,6 +151,11 @@
 // Whether the map draws some ice (the legend's key then): a polygon of it within the frame
 #let ice-seen(m) = elevation-parts(m).i.any(p => (m.near-frame)(p.b))
 
+// Whether a land's own map (a far land's inset) draws some ice: a polygon of it within the land's
+// box `b`, on a country's level (the main map's legend says so: an inset has none)
+#let ice-within(b) = cbor("elevation/normal.cbor").i.any(p => (p.b.at(2) >= b.at(0) and p.b.at(0) <= b.at(2)
+  and p.b.at(3) >= b.at(1) and p.b.at(1) <= b.at(3)))
+
 // The shapes from the back: the seas, a past year's land, the countries around grey, those
 // shown white, each group's in its colour. With the elevation, every land in its lowest class's
 // tint, the classes over it, then the countries around veiled (an enclave shown left out of its
@@ -221,6 +226,17 @@
     let sides = meridian-sides(rings)
     for points in rings { filled.push((points, if raised { low } else { white }, none, all.at(code).b, sides, 0pt, none)) }
   }
+  // (with the elevation, a zone's countries neither shown nor around in their lowest class's
+  // tint too, never left the sea's: the zone its dashed line alone, draw-zones', over the tints)
+  let zoned = if raised {
+    let grouped = sets.map(g => g.countries).join(default: ())
+    m.zone-sets.map(z => z.countries).join(default: ()).dedup().filter(code => code not in shown and code not in grouped)
+  } else { () }
+  for code in zoned {
+    let rings = drawn-of(code)
+    let sides = meridian-sides(rings)
+    for points in rings { filled.push((points, low, none, all.at(code).b, sides, 0pt, none)) }
+  }
   for (i, g) in sets.enumerate() {
     for code in g.countries {
       let rings = drawn-of(code)
@@ -230,7 +246,7 @@
   }
   // (a regioned country's waters its regions surround, as water over its outline, the largest
   // first with the land: an island in one drawn over it)
-  for code in (others + shown + sets.map(g => g.countries).join(default: ())).dedup() {
+  for code in (others + shown + zoned + sets.map(g => g.countries).join(default: ())).dedup() {
     for points in holes(code) { filled.push((points, water, none, all.at(code).b, none, 0pt, none)) }
   }
   let afters = ()
@@ -247,7 +263,7 @@
   if raised {
     draw-elevation(m)
     // (a regioned country's waters again, over the tints: they cover its whole outline)
-    for code in (others + shown).dedup() {
+    for code in (others + shown + zoned).dedup() {
       for points in holes(code) { ring(points, water, none, b: all.at(code).b) }
     }
     afters.join()
@@ -388,9 +404,11 @@
     if pts.len() >= 2 { polyline(pts, line-styles.at(l.style)) }
   }
   // The regions flows leave from or go to, in their flow's colour
+  // (with the elevation, outlined alone, thicker: the land's tints are its altitude's)
   for z in zones {
+    let (fill, stroke) = if m.elevation { (none, 1pt + z.colour) } else { (z.colour.lighten(72%), 0.5pt + z.colour.lighten(20%)) }
     for p in z.places.filter(p => "rings" in p) {
-      for points in p.rings { ring(points, z.colour.lighten(72%), 0.5pt + z.colour.lighten(20%)) }
+      for points in p.rings { ring(points, fill, stroke) }
     }
   }
   for code in shown {

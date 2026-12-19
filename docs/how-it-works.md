@@ -107,7 +107,8 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      valley told nothing, and was most of the points); the classes from 1,000 m up as accurate
      as the level draws them. The fine level (`FINE`, a regional map's) is ETOPO's own grid (1′,
      the sea at 0 m), smoothed lightly (half a cell; the 200 m class's a cell), tripled
-     (bilinear), each class traced, its corners cut, simplified and its corners
+     (bilinear), each class traced (a speck judged by its area as traced, before its corners
+     are cut: a small island's heights kept), its corners cut, simplified and its corners
      cut again, within the land a regional map draws (each country's fine outline): made tile by
      tile (`fine_tile`, 5° by 5°, from the grid read 0.25° around it; a build step a band of six
      tiles, `fine_band`), each tile a file of its own (`elevation/fine/<tile>.cbor`: `e5n45`, its
@@ -232,7 +233,8 @@ that hold the rest, each importing only those before it:
    at 80° but every 30° or so, a pole sought on the middle meridian; the scale bar is true along
    the middle parallel (Equal Earth's stretch there).
 8. **The shapes, from the back to the front**: the sea; the land around in grey; the
-   countries asked in white (with `elevation: true`, all of it in the lowest class's tint, each
+   countries asked in white (with `elevation: true`, all of it in the lowest class's tint, a
+   zone's countries too, each
    class over it, then the countries around veiled (`ELEVATION-VEIL`; a shown country's ring lying
    in one of theirs, Lesotho in South Africa, left out of its veil, filled even-odd: its points
    inside that ring, not merely within the country's box), their borders over
