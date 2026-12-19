@@ -238,15 +238,16 @@ that hold the rest, each importing only those before it:
      `FINE-FROM` (0.75 pt) on the page; the regions' outline when the country's regions are
      drawn; a far land drawn once, on its own outline.
 9. **The zoom insets** (`zoom-areas`). Marks too close to be told apart (a dot, a peak's ▲, an
-   icon whose centre is nearer another's than their sizes and a name's gap) are grouped; each
-   group (two at most, the most crowded first, ten places each at most) gets an inset of its
-   own, four times the map's scale or more, its marks four times that distance apart, as far as
+   icon whose centre is nearer another's than their sizes and the gap a name keeps from its
+   dot) are grouped; each group (two at most, the most crowded first, ten places each at most)
+   gets an inset of its own, four times the map's scale or more, its marks four times that distance apart, as far as
    its frame holds them all (twice the map's scale at least, else none; ×20 at most, never finer
    than 1:2,000,000, `zoom-times` and `zoom-finest`: towns too close even so are one
    agglomeration on the map, one dot, their names joined, « Valparaíso – Viña del Mar »): its marks, and any
    other in its frame, leave the map for it but its main place (its most populated town), their
-   area a rectangle there of the inset's extent and proportions, a letter beside it placed as a
-   name (a group too wide for its two nearest to be told apart leaves its farthest to the map).
+   area a rectangle there of the inset's extent and proportions (one too small to see grown whole
+   to 6 pt across its narrower side at least), a letter beside it placed as a name (a group too
+   wide for its two nearest to be told apart leaves its farthest to the map).
    Each is titled by its letter and the smallest region holding its places (else its largest
    town), how much it enlarges (×N) in its corner, a scale bar with `scale: true`; in a corner,
    two thin lines lead to it from its rectangle (`zoom-leads`). The inset is a map of its own
