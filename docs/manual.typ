@@ -1208,7 +1208,7 @@ it on every refusal above.
 
 = Performance <performance>
 
-The atlas is some 8 MB of data (16 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
+The atlas is some 7.5 MB of data (14.5 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
 outlines stored by delta (a ring's first point, then each point's difference to the one before: a
 third lighter, read back as its file is read), a border two regions share once. A map
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
@@ -1227,7 +1227,7 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
   map that draws a river, a water or a relief; `fine/lakes.cbor` (70 kB) for every regional map
   (its lakes).
 - `elevation/coarse.cbor` (65 kB), `elevation/medium.cbor` (0.3 MB) or `elevation/normal.cbor`
-  (1 MB) only for a map with `elevation: true`, the one of its scale (a world map's, a
+  (0.9 MB) only for a map with `elevation: true`, the one of its scale (a world map's, a
   continent's, a country's), only its polygons near the frame unpacked; for a regional map,
   `elevation/fine.cbor` (the list of its tiles, 30 kB) and the tiles its frame meets
   (`elevation/fine/<tile>.cbor`, 5° by 5°, a few kB each, 60 kB at most: the Karakoram's). The

@@ -62,6 +62,32 @@ LEVELS = {
     "normal": (2, 0.75, 0.025, 0.01, 10),
 }
 
+# The lowlands' lines drawn looser than the mountains': a level's classes by their lower bound,
+# each its (sigma, tolerance, least) instead of the level's (LEVELS', FINE's), the others the
+# level's own. On a country's or a region's map the 200 m line's wiggle round every small valley,
+# a hill's speck and a valley's pinhole tell nothing (the plains from the hills is what the line
+# says), and the 200 m and 500 m lines are most of a level's points (some two thirds of the fine
+# level's: the land is longest where it is lowest); the mountains' lines stay as they were (the
+# Alps' valleys, a massif's heights). Each class still within the one below whatever their
+# tolerances (cut to it: elevation_level's, fine_tile's). The fine level's 200 m line smoothed
+# twice as wide (a gaussian a cell wide: its steps round each hillock gone), simplified some
+# three times as much (0.04°, a regional map's millimetre or so) and its specks under some 50 km²
+# left out; the 500 m line half way: the level some 3.2 MB, not 4.9 (the package under Typst
+# Universe's 15 MiB, its files counted unpacked). The normal level's simplified twice as much,
+# its specks as ever (larger ones left out took a plateau cut by fjords, Iceland's Westfjords):
+# some 870 KB, not 970
+LOWLANDS: dict[str, dict[int, tuple[float, float, float]]] = {
+    "normal": {200: (0.75, 0.05, 0.01), 500: (0.75, 0.04, 0.01)},
+    "fine": {200: (1.0, 0.04, 0.004), 500: (0.75, 0.025, 0.003)},
+}
+
+
+def by_class(level: str, sigma: float, tolerance: float, least: float) -> list[tuple[float, float, float]]:
+    """Each class's (sigma, tolerance, least) at a level, THRESHOLDS' order: LOWLANDS' for the
+    lowlands', the level's own else."""
+    given = LOWLANDS.get(level, {})
+    return [given.get(threshold, (sigma, tolerance, least)) for threshold in THRESHOLDS]
+
 
 def checked_etopo(raw: bytes) -> bytes:
     """The relief model as downloaded: refused unless it is the one pinned (ETOPO_SHA256)."""
@@ -238,39 +264,47 @@ def elevation_level(dem, land_rings: list, glaciers: dict, shelves: dict, level:
     cell, sigma, tolerance, least, size = LEVELS[level]
     land = land_shape(land_rings)
     shapely.prepare(land)
-    z, step = grid(dem, cell, land.bounds[2])
-    z = doubled(smoothed(z, sigma))
+    model, step = grid(dem, cell, land.bounds[2])
     step /= 2
     ice = ice_shape(glaciers, shelves, land, tolerance, least)
     layers = []
     below = land
-    for threshold in THRESHOLDS:
-        simple = [rounded(p).simplify(tolerance) for p in traced(z, step, threshold) if p.area >= least / 4]
+    # (the grid smoothed by each class's sigma, made again when it changes: one at a time, the
+    # last let go first, a gigabyte or so each)
+    z, smoothed_by = None, None
+    for threshold, (own_sigma, own_tolerance, own_least) in zip(
+        THRESHOLDS, by_class(level, sigma, tolerance, least), strict=True
+    ):
+        if own_sigma != smoothed_by:
+            z = None
+            z, smoothed_by = doubled(smoothed(model, own_sigma)), own_sigma
+        simple = [rounded(p).simplify(own_tolerance) for p in traced(z, step, threshold) if p.area >= own_least / 4]
         area = shapely.union_all([shapely.make_valid(p) for p in simple if not p.is_empty])
         area = shapely.intersection(area, below)
-        area = shapely.MultiPolygon(kept(area, least))
+        area = shapely.MultiPolygon(kept(area, own_least))
         below = area
-        layers.append(shapely.difference(area, ice))
+        layers.append(shapely.MultiPolygon(kept(shapely.difference(area, ice), own_least)))
     return {
         "t": list(THRESHOLDS),
-        "l": [stored(shapely.MultiPolygon(kept(a, least)), size) for a in layers],
+        "l": [stored(a, size) for a in layers],
         "i": stored(ice, size),
     }
 
 
 # The fine level, a regional map's (draw.typ: a map drawing the countries' fine outlines, their
-# 0.01°): the model's own grid (cells of 1′, some 1.8 km), smoothed lightly (a gaussian half a
-# cell wide: 0.75 filled the Alps' valleys, Saint-Moritz's 1,800 m drawn over 2,000), tripled
+# 0.01°): the model's own grid (cells of 1′, some 1.8 km; the sea at 0 m), smoothed lightly (a
+# gaussian half a cell wide: 0.75 filled the Alps' valleys, Saint-Moritz's 1,800 m drawn over 2,000), tripled
 # (bilinear: an edge between two cells where the slope crosses it, not on the cells' steps),
 # each class traced, its corners cut, simplified by about the fine outlines' tolerance and its
 # corners cut again (no angle of the simplification's seen on a regional map), and clipped to
 # the land a regional map draws (each country's fine outline, its own else). Made tile by tile,
 # tiles of FINE's last degrees (a regional map reads its few, elevation/fine/<tile>.cbor), each
 # from the model read FINE_MARGIN around it: as LEVELS' (cell, sigma, tolerance, least, tiles).
-# Some 2.4 MB gzipped: sigma 0.75 and a tolerance of 0.01°, 2.2 MB; 0.5 and 0.01°, 2.6
+# These its classes' from 1,000 m up, the lowlands' looser (LOWLANDS): some 1.7 MB gzipped, 3.2
+# MB unpacked (all of them so, 2.3 and 4.9; sigma 0.75 and a tolerance of 0.01°, 2.2 MB gzipped)
 FINE = (1, 0.5, 0.012, 0.002, 5)
 FINE_TIMES = 3
-FINE_MARGIN = 0.25  # degrees: past the smoothing's reach (3 sigmas, 0.03°), a speck's or a hole's size
+FINE_MARGIN = 0.25  # degrees: past the smoothing's reach (3 sigmas, 0.05° at most), a speck's or a hole's size
 FINE_SIDE = 0.05  # degrees: a traced side longer than this cut (cut_long)
 # (the tiles made a band of FINE_BAND tiles, west to east, at a time: a step of the build's each,
 # made side by side, kept on its own)
@@ -460,24 +494,28 @@ def fine_tile(model, x: int, y: int, land, ice) -> dict | None:
     land = shapely.MultiPolygon(polygons(shapely.intersection(land, frame)))
     if shapely.intersection(land, box).area == 0:
         return None
-    z = upsampled(smoothed(window(model, west, south, east, north), sigma), FINE_TIMES)
+    # (the sea at 0 m, not its depth: an island's or a coast's heights not drowned by the
+    # smoothing, the lowlands' wider; the grid smoothed by each class's sigma)
+    read = np.maximum(window(model, west, south, east, north), 0)
+    classes = by_class("fine", sigma, tolerance, least)
+    grids = {s: upsampled(smoothed(read, s), FINE_TIMES) for s, _, _ in classes}
     ice = shapely.MultiPolygon(polygons(shapely.intersection(ice, land)) if not ice.is_empty else [])
     layers = []
     below = land
-    for threshold in THRESHOLDS:
+    for threshold, (own_sigma, own_tolerance, own_least) in zip(THRESHOLDS, classes, strict=True):
         found = []
-        for rings in fine_traced(z, west, north, threshold):
+        for rings in fine_traced(grids[own_sigma], west, north, threshold):
             raw = shapely.Polygon(rings[0], rings[1:])
-            if raw.area < least / 4 and inner.contains(raw):
+            if raw.area < own_least / 4 and inner.contains(raw):
                 continue
-            simple = [anchored(chaikin(cut_long(r, FINE_SIDE)), tolerance, size) for r in rings]
+            simple = [anchored(chaikin(cut_long(r, FINE_SIDE)), own_tolerance, size) for r in rings]
             if len(simple[0]) < 3:
                 continue
             found.append(shapely.make_valid(shapely.Polygon(simple[0], [h for h in simple[1:] if len(h) >= 3])))
         area = shapely.intersection(shapely.union_all(found), below) if found else shapely.Polygon()
-        area = shapely.MultiPolygon(_within(area, least, inner))
+        area = shapely.MultiPolygon(_within(area, own_least, inner))
         below = area
-        layers.append(shapely.MultiPolygon(_within(shapely.difference(area, ice), least, inner)))
+        layers.append(shapely.MultiPolygon(_within(shapely.difference(area, ice), own_least, inner)))
     # (on the atlas's grid before cut to the tile: an edge along the tile's, a hair from it, put
     # on it the same in either tile, never on one side alone)
     out = {
