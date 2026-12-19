@@ -73,9 +73,9 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      last one its rings name. A past period's table holds half as many points so (a border
      between two states, a state's outline from one year to the next where it did not move), a
      country's regions a sixth fewer, its fine outlines some 60 % fewer (a border between two
-     départements is their régions' too, often the country's: `fine/` 1.4 MB, not 3 MB), the
-     country's own rings' arcs first (a map drawing the country, not its regions, reads only
-     those). Today's countries (`atlas.cbor`) and the coarse outlines stay rings: in arcs, they
+     départements is their régions' too, often the country's: the countries' `fine/<code>.cbor`
+     1.4 MB, not 3 MB), the country's own rings' arcs first (a map drawing the country, not its
+     regions, reads only those). Today's countries (`atlas.cbor`) and the coarse outlines stay rings: in arcs, they
      were no lighter.
 3. **What would be slow in Typst, worked out here**
    - The sea ways (`seaways`, `ways.cbor`): nodes off the coasts' corners, in narrow

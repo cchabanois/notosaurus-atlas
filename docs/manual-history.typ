@@ -154,9 +154,9 @@ A state of the past without its year, and today's country in a year it was not a
 
 = Performance <performance>
 
-notosaurus-atlas-history is some 1.9 MB of data (4.3 MB unpacked), on top of notosaurus-atlas's
-3 MB. A map of a past year reads its year's layer only, `borders/<year>.cbor` (some 0.1 MB), and
-the rings of its period, `borders/rings-<first year>.cbor` (0.3 to 0.5 MB: a border unchanged
+notosaurus-atlas-history is some 2.4 MB of data (4.9 MB unpacked), on top of notosaurus-atlas's
+7 MB. A map of a past year reads its year's layer only, `borders/<year>.cbor` (some 0.1 MB), and
+the rings of its period, `borders/rings-<first year>.cbor` (0.3 to 0.55 MB: a border unchanged
 from one layer to the next, or two states' common border, stored once), besides the files
 notosaurus-atlas's map reads; a document of many maps reads each file once.
 

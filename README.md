@@ -86,7 +86,10 @@ and unpack each as a local package (on Linux, `~/.local/share/typst/packages/pre
 )
 ```
 
-The packages are not on Typst Universe yet.
+notosaurus-atlas is on Typst Universe (a release once Typst has accepted it): importing it is
+enough. notosaurus-atlas-history is not yet: unpack its archive from a
+[release](https://github.com/cchabanois/notosaurus-atlas/releases) as a local package (the
+[manual](https://cchabanois.github.io/notosaurus-atlas/manual.pdf)'s Installing).
 
 ## Documentation
 

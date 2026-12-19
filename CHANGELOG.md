@@ -27,7 +27,7 @@ Versions up to 0.21.0: their release notes on GitHub.
 - A map whose places are too close to be told apart (cities' dots, icons, peaks) gets zoom insets without asking (`zoom: auto`, the default; two at most, none enlarging less than 2×): `zoom: false` draws it as before.
 - Areas framed close: a small country's or a region's areas (Belgium, Austria, Brittany's) fill their map, no longer a square of 4° at least; a city or points alone keep their region around them.
 - A lenient map lists in its metadata a group or a zone it left with nothing (kind `"group"` or `"zone"`), as it did a route or a flow.
-- notosaurus-atlas much heavier, its elevation and fine outlines: some 8.4 MB compressed (3.2 MB in 0.26.1), 16 MB unpacked.
+- notosaurus-atlas much heavier, its elevation and fine outlines: some 7.2 MB compressed (3.2 MB in 0.26.1), 13 MB unpacked.
 
 ### Fixed
 
