@@ -14,7 +14,7 @@ import pytest
 import shapely
 from atlas_typst import ROOT, Refused, _points, compile_svg, internals, land, read_data
 from atlas_typst import polygons as ring_polygons
-from map_helpers import _atlas_folder, _fills
+from map_helpers import _atlas_folder, _fills, _point, _under_dots
 
 sys.path.insert(0, str(ROOT / "tools"))
 from atlas_elevation import FINE, LEVELS, THRESHOLDS
@@ -173,6 +173,38 @@ def test_what_colours_the_land_beside_the_elevation():
     assert len(_fills(compile_svg(relief.format(", elevation: true")))) > 0
     zone = compile_svg('#map(zones: ((legend: "Z", countries: ("France",)),), elevation: true)')
     assert TINTS[0] in _fills(zone)
+
+
+@pytest.mark.parametrize(
+    ("shown", "inside", "around"),
+    [
+        ("Switzerland", "Bern", "Besançon"),  # (France's box, its far lands', holds Switzerland)
+        ("Luxembourg", "Luxembourg", "Metz"),  # (France's and Germany's boxes hold it)
+        ("Spain", "Madrid", "Toulouse"),
+        (("Italy", "San Marino"), "Florence", "Ljubljana"),
+        ("Lesotho", "Mokhotlong", "Bloemfontein"),  # (an enclave: in South Africa's ring)
+    ],
+)
+def test_the_countries_around_veiled_the_shown_ones_clear(shown, inside, around):
+    """With the elevation, the countries around veiled, the shown ones in their tints: an
+    enclave (Lesotho) left out of its holder's veil, a country merely within another's box
+    (France's, its far lands' too, holds Switzerland, Spain and Italy) never. The land under a
+    town of each: a tint as it is, a paler one."""
+    tints = {tuple(int(t[i : i + 2], 16) for i in (1, 3, 5)) for t in TINTS}
+    shown = '"' + shown + '"' if isinstance(shown, str) else "(" + ", ".join(f'"{c}"' for c in shown) + ")"
+    svg = compile_svg(f'#map(countries: {shown}, cities: ("{inside}", "{around}"), labels: false, elevation: true)')
+    (_, north), (_, south) = _under_dots(svg)  # (the northern dot first)
+    held, veiled = (north, south) if _point(inside)[1] > _point(around)[1] else (south, north)
+    assert held in tints
+    assert veiled not in tints
+
+
+def test_a_far_lands_inset_clear():
+    """French Guiana's inset beside France has France around, its rings French Guiana's too:
+    the same land, never veiled. Under Paris and Cayenne, each its tint as it is."""
+    tints = {tuple(int(t[i : i + 2], 16) for i in (1, 3, 5)) for t in TINTS}
+    svg = compile_svg('#map(countries: "France", cities: ("Paris", "Cayenne"), labels: false, elevation: true)')
+    assert [c in tints for _, c in _under_dots(svg)] == [True, True]
 
 
 @pytest.mark.parametrize(

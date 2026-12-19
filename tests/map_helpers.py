@@ -1,6 +1,6 @@
 """What test_map_*.py (and test_history) share: the atlas's folder and what its map function
 finds, and how a test reads a drawn map (its colours, names' boxes and letters, marks, rings,
-dashed lengths)."""
+dashed lengths, the land under its dots)."""
 
 import itertools
 import re
@@ -226,3 +226,28 @@ def _letters(svg: str) -> list[tuple[float, float, float, float]]:
         if xs:
             found.append((min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)))
     return found
+
+
+def _under_dots(svg: str) -> list[tuple[int, tuple[int, int, int]]]:
+    """Each red dot's height on the page and the colour just under it (its land's), in pixels:
+    the map drawn with no names."""
+    import io
+
+    from atlas_typst import to_png
+    from PIL import Image
+
+    image = Image.open(io.BytesIO(to_png(svg))).convert("RGB")
+    red = {(x, y) for x in range(image.width) for y in range(image.height) if image.getpixel((x, y)) == (214, 47, 47)}
+    dots = []
+    while red:  # (each dot: its red pixels, joined)
+        todo, dot = [red.pop()], []
+        while todo:
+            x, y = todo.pop()
+            dot.append((x, y))
+            near = [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (x + dx, y + dy) in red]
+            red -= set(near)
+            todo += near
+        x = sum(p[0] for p in dot) // len(dot)
+        bottom = max(p[1] for p in dot)
+        dots.append((bottom, image.getpixel((x, bottom + 10))))  # (clear of its white ring)
+    return sorted(dots)
