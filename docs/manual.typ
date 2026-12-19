@@ -99,8 +99,9 @@ this manual are compiled on a page as large as the map
 + What is around is drawn gray, cut to the frame. Countries asked are white with a dark outline;
   the sea is pale blue.
 + Names are placed where they do not overlap one another, and never cut by the frame. Places too
-  close to be told apart are enlarged in an inset under the map (@zoom). The legend under the map
-  says what the groups, zones, routes, kinds of flows, lines, icons and circles are.
+  close to be told apart are enlarged in an inset, in a corner of the map or under it (@zoom).
+  The legend under the map says what the groups, zones, routes, kinds of flows, lines, icons and
+  circles are.
 
 Every parameter is optional, but a map shows at least one place. The sections that follow take
 them in turn; @summary sums them up in a table.
@@ -175,8 +176,8 @@ country, they are drawn in insets under its map (@insets).
 The atlas has some 7,400 cities: every one of Natural Earth's populated places, the capitals
 (The Hague, Kyoto), the first-level divisions' capitals (a French région's, a US state's, a
 province's: Rennes, Sacramento), the largest cities and the towns a lesson names however small
-(Versailles, Calais, Inverness). It also has some 130 places of history lessons that Natural
-Earth lacks or names otherwise, from Wikidata: Troy, Carthage, Aix-la-Chapelle, Verdun,
+(Versailles, Calais, Inverness). It also has some 150 places and sites of history lessons that
+Natural Earth lacks or names otherwise, from Wikidata: Troy, Carthage, Aix-la-Chapelle, Verdun,
 Austerlitz, Wittenberg, Ðiện Biên Phủ…
 
 A city is found by its name in any of the six languages (`"Seville"`, `"Séville"`,
@@ -321,8 +322,11 @@ Hormuz, the Bosporus, the English Channel, the Suez and Panama canals…).
 
 #parameter("groups") colors countries or regions by group, one color each, and names each group
 in the legend. A group is a dictionary: its `legend`, what the legend says of it, and its
-`countries`, its `regions`, or both (a list, or one name alone: `countries: "Spain"`). Countries in a group need not be in `countries`: the map is framed on all the
-groups. A country belongs to one group at most.
+`countries`, its `regions`, or both (a list, or one name alone: `countries: "Spain"`).
+Countries in a group need not be in `countries`: the map is framed on the groups too, weighed
+with the cities and the other areas: a land far larger than all the rest together (Russia beside
+Europe's countries; France beside Paris and Versailles alone) is framed on its part nearest
+them. A country belongs to one group at most.
 
 #example(```typ
 #map(groups: (
@@ -1135,8 +1139,9 @@ default. The map keeps its proportions, so one of them is usually less; the lege
 come under it.
 
 #parameter("detail") is the least distance between two points of an outline on the page: `1pt` by
-default. A larger one makes a lighter map, its coasts a little smoother: `2pt` keeps a map of
-Canada, its thousands of islands and lakes, under 200 KB in SVG (Notosaurus's figures take it).
+default. A larger one makes a lighter map, its coasts a little smoother: `2pt` takes a map of
+Canada, its thousands of islands and lakes, from some 455 KB to 240 KB in SVG (Notosaurus's
+figures take it).
 Lakes and lands around smaller than a point across are left out whatever it is: they would not
 be seen.
 
@@ -1310,7 +1315,7 @@ reads only what it needs, and Typst keeps each file it has read for the rest of 
 - `atlas.cbor` (the countries, cities, lakes and parts of the world, 1 MB) on every map;
 - `rivers.cbor`, `reliefs.cbor`, `waters.cbor` (some 0.35 to 0.5 MB each) only when the map asks for
   a river, a relief or a water, frames on a relief or a sea, or has routes or flows;
-- `ways.cbor` (the sea ways, 1.5 MB) for routes and flows only;
+- `ways.cbor` (the sea ways, 1.6 MB) for routes and flows only;
 - `regions/<code>.cbor` (a country's regions, up to 62 kB) only for the countries a region is
   looked for in: each country's regions are a file of their own;
 - `coarse.cbor` (lighter outlines) for a frame wider than 120° of longitude, a map centered on a
