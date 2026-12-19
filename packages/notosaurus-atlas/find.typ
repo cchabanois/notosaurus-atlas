@@ -130,9 +130,9 @@
   let today = atlas.countries.at(code)
   let (x0, y0, x1, y1) = today.f
   let points = range(1, 8).map(i => range(1, 8).map(j => (x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * j / 8))).join()
-    .filter(q => today.r.any(r => on-land(r, q)))
+    .filter(q => country-rings(today).any(r => on-land(r, q)))
   let near = all.pairs().filter(((_, c)) => c.n.len() > 0 and touches(c.b, today.f))
-  let counts = near.map(((k, c)) => (c.n.first(), points.filter(q => c.r.any(r => on-land(r, q))).len())).filter(((_, n)) => n > 0)
+  let counts = near.map(((k, c)) => (c.n.first(), points.filter(q => country-rings(c).any(r => on-land(r, q))).len())).filter(((_, n)) => n > 0)
   counts.sorted(key: ((_, n)) => -n).map(((name, _)) => name)
 }
 
@@ -215,12 +215,12 @@
     // A past year's state: from its inmost point, by land; by sea, from the nodes off its
     // coast (its layer's, as a country's: none, a state with no coast, or a layer made before)
     let c = all.at(code)
-    return (kind: "country", name: name, code: code, xy: c.at, port: c.at("p", default: none), nodes: coast-nodes(c.at("s", default: ())), rings: c.r, f: c.f, item: c)
+    return (kind: "country", name: name, code: code, xy: c.at, port: c.at("p", default: none), nodes: coast-nodes(c.at("s", default: ())), rings: country-rings(c), f: c.f, item: c)
   }
   let place = ways.countries.at(code)
   let c = atlas.countries.at(code)
   // (an island in the open sea: a port off its coast, as a city's, the way going to it)
-  (kind: "country", name: name, code: code, xy: place.at, port: place.at("p", default: none), nodes: place.s, rings: c.r, f: c.f, item: c)
+  (kind: "country", name: name, code: code, xy: place.at, port: place.at("p", default: none), nodes: place.s, rings: country-rings(c), f: c.f, item: c)
 }
 
 #let relief-place(i, name, ways, reliefs-all) = {

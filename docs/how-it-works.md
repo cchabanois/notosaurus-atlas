@@ -137,7 +137,7 @@ that hold the rest, each importing only those before it:
 
 | File | What it holds |
 |---|---|
-| `data.typ` | the archive's files read back (`atlas`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
+| `data.typ` | the archive's files read back (`atlas`, `country-rings`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
 | `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `thin`, `geo`, `region`, `union`, `within`, `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
 | `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
 | `find.typ` | places by their names: `not-found`, `city-lookup`, `country-lookup`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
@@ -149,7 +149,8 @@ that hold the rest, each importing only those before it:
 | `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-grid`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
-   memo for the others; every other file only when a map needs it: `regions/FRA.cbor` for
+   memo for the others, a country's rings read back only where a map draws or measures them
+   (`country-rings`); every other file only when a map needs it: `regions/FRA.cbor` for
    France's regions (`regions-file`), `ways.cbor` for a route or a country's name, `coarse.cbor`
    for a wide frame, `fine/FRA.cbor` for a regional map of France (`fine-outline`, `fine-regions`: only the regions the frame meets unpacked, their arcs and those before them),
    `fine/rivers.cbor` for its rivers (`fine-places`: the places found keep their names, boxes

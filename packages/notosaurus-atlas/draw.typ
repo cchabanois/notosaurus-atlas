@@ -175,7 +175,7 @@
   if past {
     let today = if coarse { unpacked-outlines(cbor("coarse.cbor")) } else { (:) }
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
-      let rings = today.at(code, default: c.r)
+      let rings = if code in today { today.at(code) } else { country-rings(c) }
       let sides = meridian-sides(rings)
       for points in rings { ring(points, if raised { low } else { luma(228) }, none, b: c.b, sides: sides, least: UNSEEN) }
     }

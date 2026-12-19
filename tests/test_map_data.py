@@ -142,7 +142,7 @@ def test_a_border_two_countries_share_drawn_once_on_the_same_points():
     points, those one keeps the other keeps too, at a scale where most are left out."""
     kept = internals(
         """
-#let page(code) = atlas.countries.at(code).r.map(ring => ring.map(((x, y)) => (x * 0.02pt, -y * 0.02pt)))
+#let page(code) = country-rings(atlas.countries.at(code)).map(ring => ring.map(((x, y)) => (x * 0.02pt, -y * 0.02pt)))
 #let common = page("IRN").join().filter(q => page("IRQ").join().contains(q))
 #let kept(code) = page(code).map(ring => thin(ring, 1)).join().filter(q => common.contains(q))
 #metadata((common.len(), kept("IRN").filter(q => q not in kept("IRQ")).len(), kept("IRN").len())) <found>

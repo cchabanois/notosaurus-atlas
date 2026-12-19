@@ -71,7 +71,7 @@
   box(width: width, height: height, clip: true, fill: rgb("#dbe9f6"), stroke: 0.6pt + luma(90), {
     let outlines = unpacked-outlines(cbor("coarse.cbor"))
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and touches(c.b, (l, b, r, t))) {
-      for ring in outlines.at(code, default: c.r) {
+      for ring in if code in outlines { outlines.at(code) } else { country-rings(c) } {
         // (a point less than half a point from the last kept skipped: a locator is small)
         let kept = ()
         for q in ring {
@@ -120,7 +120,7 @@
   let on-page(b) = page-box(paged, b)
   let picked = (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
   // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
-  let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
+  let lands = shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ())
     .map(ring => ring.map(paged))
   let on-land((x, y)) = lands.any(ring => {
     let inside = false
@@ -159,7 +159,7 @@
   taken += marks.map(((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
   taken += zoom-frames.map(((x, y, w, h)) => (x, y, x + w, y + h))
   taken += (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
-  let lands = shown.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
+  let lands = shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ())
     .map(ring => ring.map(in-points))
   // What the map was asked to show besides its land, never hidden under an inset: its zones
   // (their outlines, by shape, around, countries or regions, and the cities they span: a point
@@ -170,7 +170,7 @@
   let (zone-sets, zone-areas, zone-towns) = (m.at("zone-sets", default: ()), m.at("zone-areas", default: ()), m.at("zone-towns", default: ()))
   let zones = zone-sets.zip(zone-areas).map(((z, zas)) => (z.shape.map(polygon => polygon.first())
     + (if z.around.len() >= 3 { (z.around,) } else { () })
-    + z.countries.map(code => coarse-outlines(year, history).at(code, default: all.at(code).r)).join(default: ())
+    + z.countries.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ())
     + zas.map(a => region(a).r).join(default: ())).map(to-page)).join(default: ())
   zones += zone-towns.join(default: ()).map(c => (in-points((c.x, c.y)),))
   // (a side's points every few points along it: a long one crossing a corner, its ends outside)
