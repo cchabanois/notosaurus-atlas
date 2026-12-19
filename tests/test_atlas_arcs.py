@@ -3,6 +3,7 @@ stored once, each ring the arcs it is made of; read back (data.typ's arced, atla
 the same in Python), every ring the points it was made of, from the same first point, the same
 way round: the same maps."""
 
+import itertools
 import sys
 from pathlib import Path
 
@@ -80,3 +81,92 @@ def test_a_past_periods_arcs_shared_across_states_and_years():
     rings = arced(table["arcs"], [{"r": table["rings"]}])[0]["r"]
     assert sum(len(arc) for arc in table["arcs"]) // 2 < 0.6 * sum(len(r) for r in rings)
     assert _back(rings) == rings
+
+
+def test_a_country_s_fine_outlines_stored_in_arcs_and_read_back():
+    """A country's outlines for a regional map as the build ships them (arced_fine): its own
+    rings ("r"), its units' and groups' ("u", "g"), their outline ("o") and the waters it closes
+    ("h"), in arcs, the file's keys kept; read back, every ring the points it was made of, a
+    border shared by a unit, its group and the outline stored once."""
+    left = [[0, 0], [10, 0], [10, 5], [10, 10], [0, 10]]
+    right = [[10, 10], [10, 5], [10, 0], [20, 0], [20, 10]]
+    whole = [[0, 0], [10, 0], [20, 0], [20, 10], [10, 10], [0, 10]]
+    lake = [[2, 2], [4, 2], [4, 4]]
+    found = {
+        "r": [whole],
+        "u": [{"r": [left]}, {"r": [right]}],
+        "g": [{"r": [whole]}],
+        "o": {"r": [whole]},
+        "h": {"r": [lake]},
+    }
+    shipped = atlas_archives.arced_fine(found)
+    assert set(shipped) == {"arcs", *found}
+    assert read_data_of(shipped) == found
+    # (the outline's six points and the common side's three, the lake's three: once each, their
+    # arcs' ends twice)
+    assert sum(len(arc) for arc in shipped["arcs"]) // 2 < sum(len(r) for r in (whole, left, right, whole, whole, lake))
+    # (the country's own rings' arcs first: fine-outline reads those alone)
+    assert {i if i >= 0 else ~i for ring in shipped["r"] for i in ring} == set(range(len(shipped["r"][0])))
+
+
+def read_data_of(shipped: dict) -> dict:
+    """A fine/<code>.cbor's data as shipped, read back as the tests read the file."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "fine" / "XXX.cbor"
+        path.parent.mkdir()
+        path.write_bytes(cbor2.dumps(shipped))
+        return read_data(path)
+
+
+def _arcs_points(flat: list) -> list:
+    """The arcs' points (each by delta from the one before, the arcs one after the other)."""
+    out, x, y = [], 0, 0
+    for arc in flat:
+        points = []
+        for i in range(0, len(arc), 2):
+            x, y = x + arc[i], y + arc[i + 1]
+            points.append((x, y))
+        out.append(points)
+    return out
+
+
+def test_each_fine_file_stores_each_border_once():
+    """Every fine/<code>.cbor in arcs: no edge (two points one after the other) stored twice in
+    a file, a border between two départements, their régions' and France's own, once; the
+    country's own rings' arcs first (fine-outline reads only those); France's rings on some a
+    third of their points."""
+    folder = atlas_folder()
+    for code in read_data(folder / "atlas.cbor")["fine"]:
+        shipped = cbor2.loads((folder / "fine" / f"{code}.cbor").read_bytes())
+        assert "arcs" in shipped, code
+        edges = [frozenset(e) for arc in _arcs_points(shipped["arcs"]) for e in itertools.pairwise(arc)]
+        assert len(edges) == len(set(edges)), code
+        own = {i if i >= 0 else ~i for ring in shipped.get("r", []) for i in ring}
+        assert own == set(range(len(own))), code
+    rings = read_data(folder / "fine" / "FRA.cbor")
+    points = sum(len(r) for k in ("u", "g") for place in rings[k] for r in place["r"])
+    points += sum(len(r) for r in rings["r"] + rings["o"]["r"])
+    stored = sum(len(arc) for arc in cbor2.loads((folder / "fine" / "FRA.cbor").read_bytes())["arcs"]) // 2
+    assert stored < 0.4 * points, (stored, points)
+
+
+def test_typst_reads_a_fine_file_as_python_does():
+    """A country's fine outlines as the map reads them (data.typ's fine-outline and
+    fine-regions: their arcs read back in Typst, only those a map needs) are the ones read back
+    here: Denmark's own rings, its regions' fine rings, outline and closed waters; on a frame
+    around Bornholm, the region it meets (the Capital's) fine, the others regions/DNK.cbor's."""
+    fine = read_data(atlas_folder() / "fine" / "DNK.cbor")
+    regions = read_data(atlas_folder() / "regions" / "DNK.cbor")
+    drawn = internals('#metadata((fine-outline("DNK"), fine-regions("DNK"))) <found>')
+    assert drawn[0] == fine["r"]
+    assert [u["r"] for u in drawn[1]["units"]] == [u["r"] for u in fine["u"]]
+    assert (drawn[1]["outline"], drawn[1]["holes"]) == (fine["o"]["r"], fine["h"]["r"])
+    near = internals('#metadata(fine-regions("DNK", near: (1460, 5490, 1520, 5520))) <found>')
+    met = [i for i, u in enumerate(regions["units"]) if "hovedstaden" in u["k"]]
+    assert [u["r"] for u in near["units"]] == [
+        own["r"] if i in met else back["r"]
+        for i, (own, back) in enumerate(zip(fine["u"], regions["units"], strict=True))
+    ]
+    assert fine["u"][met[0]]["r"] != regions["units"][met[0]]["r"]

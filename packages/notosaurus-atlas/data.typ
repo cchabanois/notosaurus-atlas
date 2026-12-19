@@ -41,13 +41,21 @@
 // arc, stored once), read back: the arcs' points (each by delta from the one before, the arcs
 // one after the other), then each ring ("r": its arcs, ~i arc i backwards) its arcs' points,
 // each arc's first (the one before's last) once, its last (its first again) left out; their
-// lines ("l", a past state's) by delta, as unpack reads them
+// lines ("l", a past state's) by delta, as unpack reads them. Only the arcs up to the last one
+// the items name read (each by delta from the one before: those after it are not needed), so
+// that a file's first rings come back alone (fine-outline: a country's own, its regions' after)
 // (one call for a file's places, loops within: a function called for each ring, or a closure,
 // given the arcs, would have Typst hash them all at each call)
 #let arced(items, flat) = {
+  let needed = 0
+  for item in items {
+    for refs in item.at("r", default: ()) {
+      for i in refs { needed = calc.max(needed, if i >= 0 { i + 1 } else { -i }) }
+    }
+  }
   let arcs = ()
   let (x, y) = (0, 0)
-  for arc in flat {
+  for arc in flat.slice(0, needed) {
     let points = ()
     for p in arc.chunks(2) {
       x += p.at(0)
@@ -104,28 +112,39 @@
 // A country's outlines for a regional map (fine/<code>.cbor, tools/atlas.py's: simplified
 // finer, a border two share one line as ever): its own rings (`r`); its regions' units' and
 // groups' rings in regions/<code>.cbor's order (`u`, `g`), the outline they make (`o`) and the
-// waters it closes (`h`), read by fine-regions. Its own alone, the regions' left packed: a map
-// drawing the country, not its regions, unpacks only these (Canada's file some 21,000 points of
-// regions besides)
-#let fine-outline(code) = cbor("fine/" + code + ".cbor").at("r", default: ()).map(unring)
+// waters it closes (`h`), read by fine-regions; all in arcs (`arcs`, a border stored once:
+// `arced`), its own rings' first. Its own alone, the regions' left packed: a map drawing the
+// country, not its regions, reads only their arcs (Canada's file some 21,000 points of regions
+// besides)
+#let fine-outline(code) = {
+  let file = cbor("fine/" + code + ".cbor")
+  if "r" not in file { return () }
+  arced(((r: file.r),), file.arcs).first().r
+}
 
 // A country's regions as a regional map draws them: regions-file's, each its fine rings (the
 // same places, names and boxes); a country without fine ones, as they are. `near`: the map's
-// frame (west, south, east, north), only the regions it meets unpacked fine, the others as they
-// are (Canada's thirteen at 0.01° unpacked, for a map of Nova Scotia, took 0.7 s)
+// frame (west, south, east, north), only the regions it meets read fine (their arcs and those
+// before them), the others as they are (Canada's thirteen at 0.01° unpacked, for a map of Nova
+// Scotia, took 0.7 s)
 #let fine-regions(code, near: none) = {
   let file = regions-file(code)
   if code not in atlas.at("fine", default: ()) { return file }
   let raw = cbor("fine/" + code + ".cbor")
   let meets(b) = near == none or (b.at(2) >= near.at(0) and b.at(0) <= near.at(2) and b.at(3) >= near.at(1) and b.at(1) <= near.at(3))
-  let fine(found, own) = if own.len() != found.len() { found } else {
-    found.zip(own).map(((x, f)) => if meets(x.b) { x + (r: f.r.map(unring)) } else { x })
-  }
-  file.units = fine(file.units, raw.at("u", default: ()))
-  file.groups = fine(file.groups, raw.at("g", default: ()))
-  let outline = raw.at("o", default: (r: ())).r
-  if outline.len() > 0 { file.outline = outline.map(unring) }
-  file.holes = raw.at("h", default: (r: ())).r.map(unring)
+  // (the places found by their place in regions/<code>.cbor, when the fine file has as many)
+  let met(found, own) = if own.len() != found.len() { () } else { range(found.len()).filter(i => meets(found.at(i).b)) }
+  let (units, groups) = (raw.at("u", default: ()), raw.at("g", default: ()))
+  let (in-units, in-groups) = (met(file.units, units), met(file.groups, groups))
+  let empty = (r: ())
+  let (outline, holes, ..fine) = arced(
+    (raw.at("o", default: empty), raw.at("h", default: empty), ..in-units.map(i => units.at(i)), ..in-groups.map(i => groups.at(i))),
+    raw.arcs,
+  )
+  for (k, i) in in-units.enumerate() { file.units.at(i).r = fine.at(k).r }
+  for (k, i) in in-groups.enumerate() { file.groups.at(i).r = fine.at(in-units.len() + k).r }
+  if outline.r.len() > 0 { file.outline = outline.r }
+  file.holes = holes.r
   file
 }
 

@@ -284,6 +284,27 @@ def arced_regions(data: dict) -> dict:
     }
 
 
+# The rings of a country's outlines for a regional map (fine/<code>.cbor), in the order its
+# arcs are stored: its own ("r") first, so that a map drawing the country alone (data.typ's
+# fine-outline) reads only the arcs before the last it needs; then its regions' outline ("o")
+# and the waters it closes ("h"), its units ("u"), its groups ("g")
+FINE_RINGS = ("r", "o", "h", "u", "g")
+
+
+def arced_fine(found: dict) -> dict:
+    """A country's outlines for a regional map as shipped (fine/<code>.cbor): its own rings
+    ("r"), its regions' units' and groups' ("u", "g": each place its rings "r"), the outline they
+    make ("o") and the waters it closes ("h"), in arcs (`arced`: a border between two
+    départements is their régions' too, often the country's), stored once, "arcs" holding them
+    in FINE_RINGS' order, each ring its arcs; the file's keys as they were."""
+    places = {k: found[k] if k in ("u", "g") else [{"r": found[k]} if k == "r" else found[k]] for k in found}
+    order = [k for k in FINE_RINGS if k in places]
+    arcs, refs = arced([r for k in order for place in places[k] for r in place["r"]])
+    left = iter(refs)
+    shipped = {k: [place | {"r": [next(left) for _ in place["r"]]} for place in places[k]] for k in order}
+    return {"arcs": arcs} | {k: v if k in ("u", "g") else v[0]["r"] if k == "r" else v[0] for k, v in shipped.items()}
+
+
 def without_fine(items: list) -> list:
     """Places without the lines and rings kept for a regional map ("_fine": fine/<kind>.cbor's)."""
     return [{k: v for k, v in item.items() if k != "_fine"} for item in items]
@@ -309,7 +330,7 @@ def present_files(
     points, ways.cbor's), rivers.cbor, reliefs.cbor and waters.cbor (`kinds`), ways.cbor, the
     regions (`arcs`, arced_regions'), coarse.cbor, names.cbor, elevation/<level>.cbor (`elevation`:
     tools/atlas_elevation.py's levels), and fine/: each country's finer
-    outline and regions (`lands`, `divisions`), each kind's lines and rings (fine/<kind>.cbor),
+    outline and regions (`lands`, `divisions`; in arcs, arced_fine), each kind's lines and rings (fine/<kind>.cbor),
     atlas.cbor listing the countries that have one."""
     present = shipped(PRESENT)
     # (every outline stored by delta: encoded; ways.cbor's nodes are no line, names.cbor none)
@@ -324,7 +345,7 @@ def present_files(
             d = divisions[code]
             found |= {"u": [{"r": r} for r in d["u"]], "g": [{"r": r} for r in d["g"]], "o": {"r": d["o"]}}
             found |= {"h": {"r": d["h"]}} if d.get("h") else {}
-        fine[f"fine/{code}.cbor"] = _outlines(found)
+        fine[f"fine/{code}.cbor"] = _data(arced_fine(found))
     present |= {
         "atlas.cbor": _outlines(
             {k: v for k, v in world.items() if k != "years"}
