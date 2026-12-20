@@ -78,10 +78,6 @@
   () => read
 }
 
-// A country's rings: today's (atlas.countries') or a past state's (year-borders: `arced`), by
-// delta both, as stored (points-of where Typst reads their points)
-#let country-rings(c) = c.r
-
 // A country's outlines for a regional map (fine/<code>.cbor, tools/atlas.py's: simplified
 // finer, a border two share one line as ever): its own rings (`r`); its regions' units' and
 // groups' rings in regions/<code>.cbor's order (`u`, `g`), the outline they make (`o`) and the
@@ -134,11 +130,11 @@
 
 #let history-package = "notosaurus-atlas-history"
 
-// The states of a year: those of the layer whose time it falls in (1914's from 1914 to 1918,
-// 1960's from 1949 to 1991), today's from 1992; another year refused, said (never a past map
-// drawn with the wrong borders)
-#let year-borders(year, history) = {
-  if year == none or year >= today-from { return atlas().countries }
+// The layer a year draws: the first year of the one whose time it falls in (1914's from 1914
+// to 1918, 1960's from 1949 to 1991); none for today's, from 1992; another year refused, said
+// (never a past map drawn with the wrong borders)
+#let year-layer(year, history) = {
+  if year == none or year >= today-from { return none }
   if history == none {
     panic("a map of " + str(year) + " needs the borders of then, which this package lacks: draw it with the map of the package " + history-package + " (its version this one's), the same map with year")
   }
@@ -147,17 +143,37 @@
     let spans = history.years.map(((_, from, to)) => str(from) + "–" + str(to)).join(", ")
     panic("no borders of " + str(year) + " in the atlas: it has those of " + spans + " and today's (from " + str(today-from) + "); no year for another time")
   }
+  found.first()
+}
+
+// The states of a year (year-layer's): today's countries, or those of a past layer, their rings
+// ("r") by delta both, as stored (points-of where Typst reads their points)
+#let year-borders(year, history) = {
+  let layer = year-layer(year, history)
+  if layer == none { return atlas().countries }
   // (its states' rings stored in arcs, the period's: the history's layer gives them so)
-  let layer = (history.layer)(found.first())
+  let layer = (history.layer)(layer)
   layer.countries.keys().zip(arced(layer.countries.values(), layer.arcs)).to-dict()
 }
 
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or
-// those of the layer a year draws; read only by a map that draws them
+// those of the layer a year draws (year-layer's); read only by a map that draws them
 #let coarse-outlines(year, history) = {
-  if year == none or year >= today-from { return cbor("coarse.cbor") }
-  let found = history.years.find(((_, from, to)) => year >= from and year <= to)
-  (history.coarse)(found.first())
+  let layer = year-layer(year, history)
+  if layer == none { cbor("coarse.cbor") } else { (history.coarse)(layer) }
+}
+
+// A state's rings as a wide frame draws them (`coarse`: a continent's or the world's, a
+// locator's, the land a corner of the map keeps clear): its coarse outline, else (none for a
+// land too small for one) its own; its own when not `coarse`. The states of `year` (none:
+// today's) and `history` (year-borders'), by its code: never given a state, a dictionary (a
+// call hashes its arguments, the state's rings), nor the outlines
+#let country-outline(code, year, history, coarse: true) = {
+  if coarse {
+    let outlines = coarse-outlines(year, history)
+    if code in outlines { return outlines.at(code) }
+  }
+  year-borders(year, history).at(code).r
 }
 
 // The map's own icons (`icon-set: auto`): Maki's (Mapbox, CC0 1.0; tools/icons.py), each by the

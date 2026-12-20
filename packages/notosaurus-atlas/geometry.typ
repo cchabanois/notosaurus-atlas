@@ -17,6 +17,20 @@
   out
 }
 
+// Groups' items worked out at once by `f` (a layer's points on the page, through the geometry
+// plugin: a call for all), each group's its own again: split-as(f(groups.join()), groups), the
+// groups cut back here (given once: a call hashes its arguments)
+#let each-through(f, groups) = {
+  let all = f(groups.join(default: ()))
+  let out = ()
+  let i = 0
+  for group in groups {
+    out.push(all.slice(i, i + group.len()))
+    i += group.len()
+  }
+  out
+}
+
 // The box around rings of points (x0, y0, x1, y1); (0, 0, 0, 0) for no point
 #let bounds(rings) = {
   let pts = rings.join(default: ())

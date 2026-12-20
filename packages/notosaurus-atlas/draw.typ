@@ -62,7 +62,7 @@
 // The tints and colours drawn: (tints: the reliefs', water, tint: a group's, zone-ink and
 // zone-tint: a zone's)
 #let map-styles(m, hatch) = {
-  let (area-colours, group-colours, sets, groups-n, ..) = m
+  let (area-colours, group-colours, sets, groups-n, elevation, ..) = m
   let tints = (
     mountain: rgb(150, 100, 50, 90), plateau: rgb(190, 150, 90, 80), desert: rgb(235, 200, 110, 130),
     plain: rgb(120, 180, 90, 80), land: rgb(240, 190, 90, 90),
@@ -76,7 +76,7 @@
   let zone-colours = area-colours.slice(groups-n)
   let zone-ink(i) = if hatch { black } else { palette.at(zone-colours.at(i)).darken(20%) }
   // (with the elevation, none: the land's tints are its altitude's, a zone its dashed line)
-  let zone-tint(i) = if m.elevation { none } else if hatch { hatched(zone-colours.at(i), background: none) } else {
+  let zone-tint(i) = if elevation { none } else if hatch { hatched(zone-colours.at(i), background: none) } else {
     palette.at(zone-colours.at(i)).transparentize(60%)
   }
   (tints: tints, water: water, tint: tint, zone-ink: zone-ink, zone-tint: zone-tint)
@@ -116,7 +116,7 @@
 
 // The fine level's tiles the frame meets (their names): those a regional map reads, a few,
 // not the world's
-#let elevation-tiles(m, file) = file.c.filter(t => (m.near-frame)(t.b)).map(t => t.f)
+#let elevation-tiles(m, file) = { let near-frame = m.near-frame; file.c.filter(t => near-frame(t.b)).map(t => t.f) }
 
 // The level's polygons the map reads: its file's, or, the fine level, its tiles' (elevation-tiles)
 #let elevation-parts(m) = {
@@ -147,7 +147,7 @@
 }
 
 // Whether the map draws some ice (the legend's key then): a polygon of it within the frame
-#let ice-seen(m) = elevation-parts(m).i.any(p => (m.near-frame)(p.b))
+#let ice-seen(m) = { let near-frame = m.near-frame; elevation-parts(m).i.any(p => near-frame(p.b)) }
 
 // Whether a land's own map (a far land's inset) draws some ice: a polygon of it within the land's
 // box `b`, on a country's level (the main map's legend says so: an inset has none)
@@ -170,13 +170,12 @@
   // A past year: today's land under its states, grey, unoutlined (a land its sources leave
   // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
   if past {
-    let today = if coarse { cbor("coarse.cbor") } else { (:) }
     // (by a loop, never a function given each country: data.typ's atlas)
     let lands = ()
     for (code, c) in atlas().countries {
       if "t" in c or not near-frame(c.b) { continue }
-      let (rings, b) = (if code in today { today.at(code) } else { country-rings(c) }, c.b)
-      lands += rings.map(points => (p: points, b: b, g: code, l: UNSEEN))
+      let b = c.b
+      lands += country-outline(code, none, none, coarse: coarse).map(points => (p: points, b: b, g: code, l: UNSEEN))
     }
     (m.rings)(lands, fill: if raised { low } else { luma(228) })
   }
@@ -206,7 +205,7 @@
     let boxed = near.filter(((_, c, _)) => within-box(c, b))
     // (their points within it, all at once)
     let some = boxed.map(((_, _, some)) => some)
-    let on = split-as(within-rings((points,), some.join(default: ())), some)
+    let on = each-through(qs => within-rings((points,), qs), some)
     boxed.zip(on).filter(((_, on)) => on.all(v => v)).map((((ring, ..), _)) => ring)
   }
   let filled = ()
@@ -322,8 +321,7 @@
   let (sets, groups-n, shape-pages, tint, ..) = m
   // (every ring's sides cut every degree, on the page at once)
   let shapes = range(groups-n, sets.len()).map(i => sets.at(i).at("shapes", default: ()).map(polygon => (i, polygon))).join(default: ())
-  let paged = split-as(shape-pages(shapes.map(((_, polygon)) => polygon.map(r => (p: r, d: 1))).join(default: ())),
-    shapes.map(((_, polygon)) => polygon))
+  let paged = each-through(shape-pages, shapes.map(((_, polygon)) => polygon.map(r => (p: r, d: 1))))
   for ((i, _), rings) in shapes.zip(paged) {
     place(curve(fill: tint(i), fill-rule: "even-odd", stroke: 0.4pt + luma(110),
       ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
@@ -402,7 +400,7 @@
 // Over the areas: the lines by their points, the regions flows leave from or go to, the
 // countries shown's outlines, the polar circle
 #let draw-outlines(m) = {
-  let (traced, traced-at, flow-zones: zones, shown, pole, s, sign, drawn-of, approximate, dashed, ..) = m
+  let (traced, traced-at, flow-zones: zones, shown, pole, s, sign, drawn-of, approximate, dashed, elevation, ..) = m
   let states = m.states
   // Lines by their points, in their style
   for (l, pts) in traced.zip(traced-at) {
@@ -411,7 +409,7 @@
   // The regions flows leave from or go to, in their flow's colour
   // (with the elevation, outlined alone, thicker: the land's tints are its altitude's)
   let places = zones.map(z => {
-    let (fill, stroke) = if m.elevation { (none, 1pt + z.colour) } else { (z.colour.lighten(72%), 0.5pt + z.colour.lighten(20%)) }
+    let (fill, stroke) = if elevation { (none, 1pt + z.colour) } else { (z.colour.lighten(72%), 0.5pt + z.colour.lighten(20%)) }
     z.places.filter(p => "rings" in p).map(p => p.rings.map(points => (p: points, fill: fill, stroke: stroke))).join(default: ())
   }).join(default: ())
   (m.rings)(places)
@@ -561,7 +559,7 @@
   // (on a conic: each one's arc across the frame's longitudes, a point a degree, on the page at once)
   let arcs = if family == "curved" {
     let along = PARALLELS.map(par => range(calc.floor(frame.at(0) / s) - 1, calc.ceil(frame.at(2) / s) + 2).map(x => (x * s, par.at * s)))
-    split-as((m.plane-pages)(along.join()), along)
+    each-through(m.plane-pages, along)
   }
   for (n, par) in PARALLELS.enumerate() {
     let y = par.at * s
@@ -617,17 +615,17 @@
 // Routes: each its way in its colour (a land route dashed), an arrowhead at its end and
 // one halfway, seen a turn east or west too
 #let draw-routes(m) = {
-  let (trips, ink, plane, pole, full, ..) = m
+  let (trips, ink, plane, pole, full, family, middle-x, ..) = m
   // (on a plane, a way across the meridian opposite its middle (Magellan's across the Pacific on
   // Equal Earth's world) cut there, each piece on its own side: seam-pieces; none centred on a
   // pole, every way whole)
-  let pieces(way) = if m.family != "curved" or way.len() < 2 { (way,) } else { seam-pieces(way, m.middle-x, full) }
+  let pieces(way) = if family != "curved" or way.len() < 2 { (way,) } else { seam-pieces(way, middle-x, full) }
   // (each way's pieces, a turn east or west too, through the plane (each side cut every degree
   // first; centred on a pole, the way as drawn: the clip of the page cuts it), on the page, thinned,
   // its end's place last; none where it misses the frame: all at once)
   let moves = if plane { (0,) } else { range(-2, 3).map(j => j * full) }
   let asked = trips.map(t => moves.map(d => (if plane { pieces(t.way) } else { (t.way,) }).map(p => (p: p, d: d)))).join(default: ())
-  let found = split-as((m.ways-of)(asked.join(default: ())), asked)
+  let found = each-through(m.ways-of, asked)
   for (i, t) in trips.enumerate() {
     let colour = ink(i)
     let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })

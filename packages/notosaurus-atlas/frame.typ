@@ -391,12 +391,10 @@
   let sign = if pole == "south" { -1 } else { 1 }
   let lon0 = cx / k / s
   let (unflat, consts) = plane-of(projection, sign, s, lat0, lat1, middle, lon0)
-  // (points on the projection's plane, many at once: the geometry plugin's, a call a layer; one,
-  // `flat`, a call each)
+  // (points on the projection's plane, many at once: the geometry plugin's, a call a layer)
   let projected = (plane: plane, projection: projection, sign: sign, s: s, consts: consts)
   let projected-bytes = cbor.encode(projected)
   let flats(points) = if points.len() == 0 { () } else { cbor(geometry.project(projected-bytes, cbor.encode(points))) }
-  let flat(q) = flats((q,)).first()
   if pole != none {
     (cx, cy, w, h) = fit-polar(boxes, sign, s, flats)
     k = 1
@@ -406,11 +404,10 @@
     // (the countries shown or grouped whole, their coarse outlines' points within what is
     // framed: Russia's islands and Chukotka in its map, never cut off; Russia beside Europe's
     // groups its part near them only, as framed)
-    let states = m.states
+    let (states, year, history) = (m.states, m.year, (m.borders)())
     let lands = if moving { () } else {
-      let outlines = coarse-outlines(m.year, (m.borders)())
       // (and the regions asked or grouped: Maine in the United States' Northeast)
-      let rings = (m.shown + m.grouped).dedup().map(code => if code in outlines { outlines.at(code) } else { country-rings(states().at(code)) }).join(default: ())
+      let rings = (m.shown + m.grouped).dedup().map(code => country-outline(code, year, history)).join(default: ())
       rings += (m.areas + m.group-areas).map(a => region(a).r).join(default: ())
       rings.map(points-of).join(default: ()).filter(((x, y)) => boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3)))
     }
@@ -421,13 +418,12 @@
     // coast, Portugal on Europe's conic (its western edge's meridian further west the further
     // south), Lisbon asked dropped)
     let lands = if moving or not (m.framed or (projection == "lambert" and lands.len() == 0)) { lands } else {
-      let outlines = coarse-outlines(m.year, (m.borders)())
       let within((x, y)) = boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3))
       // (by a loop, never a function given each state: data.typ's atlas)
       let held = ()
       for (code, c) in states() {
         if "t" not in c and within(((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)) {
-          held.push(if code in outlines { outlines.at(code) } else { country-rings(c) })
+          held.push(country-outline(code, year, history))
         }
       }
       let held = held.join(default: ()).map(points-of).join(default: ()).filter(within)
@@ -467,7 +463,7 @@
   let world-edge = projection == "equal-earth"
   let stretched = projection == "equal-earth"
   let antipode = if projection == "lambert" { let (u, v) = unflat((cx, cy)); (u + 180 * s, -v) }
-  (projection: projection, family: family, world-edge: world-edge, stretched: stretched, antipode: antipode, plane: plane, pole: pole, sign: sign, flat: flat, flats: flats, unflat: unflat,
+  (projection: projection, family: family, world-edge: world-edge, stretched: stretched, antipode: antipode, plane: plane, pole: pole, sign: sign, flats: flats, unflat: unflat,
     page-config: page-config, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px, py: py, left: left,
     right: right, frame: frame, insides: insides, plane-pages: plane-pages, middle-x: middle-x)
 }
@@ -586,9 +582,10 @@
 }
 
 // The atlas's points on the page: (near-frame, seen-x, pages, page, shape-pages, places-of,
-// place-of, river-places)
+// river-places, spots-on-land). Each function names what it needs, never `m` (a function's
+// captures hashed with it: data.typ's atlas)
 #let map-page(m) = {
-  let (pole, plane, s, sign, cx, cy, w, h, k, spans, full, fx0, fx1, fy0, fy1, px, py, frame, geometry-config, ..) = m
+  let (pole, plane, s, sign, cx, cy, w, h, k, spans, full, fx0, fx1, fy0, fy1, px, py, frame, geometry-config, plane-pages, ..) = m
   let near-frame(b) = if pole != none {
     // (centred on a pole: what comes within the frame's corners of it)
     90 * s - sign * (if sign > 0 { b.at(3) } else { b.at(1) }) <= calc.sqrt(calc.pow(calc.abs(cx) + w / 2, 2) + calc.pow(calc.abs(cy) + h / 2, 2))
@@ -604,7 +601,7 @@
   let answer(call, items) = if items.len() == 0 { () } else { eval(str(call(geometry-config, cbor.encode(items))), scope: (r: RAW)) }
   // Points of the atlas on the page, many at once (`page`: one): on a plane through the
   // projection (the geometry plugin's, a call for all), else each where it is seen
-  let pages(points) = if plane { (m.plane-pages)(points) } else { points.map(((x, y)) => (px(seen-x(x)), py(y))) }
+  let pages(points) = if plane { plane-pages(points) } else { points.map(((x, y)) => (px(seen-x(x)), py(y))) }
   let page(q) = pages((q,)).first()
   // Shapes' points on the page, many at once: each (p: its points, d: each side cut every degree
   // first, 1 a ring's, 2 a line's, 0 not), all on one side of the world (the turn putting its
@@ -615,7 +612,6 @@
   // first place in the frame nearest its middle; a river's (each its lines, `l`) middle point
   // within it; none where none is
   let places-of(items) = answer(geometry.places, items.map(item => (at: item.at)))
-  let place-of(item) = places-of((item,)).first()
   let river-places(items) = answer(geometry.places, items.map(item => (l: item.l)))
   // A name's spots on a country's land, all at once (place-names'): `land` its rings, encoded
   // (cbor.encode), `w` and `h` the name's size, `spots` each spot's top left; for each, whether
@@ -627,13 +623,13 @@
     array(geometry.spots_on_land(geometry-config, land, asked)).map(b => b == 1)
   }
   (near-frame: near-frame, seen-x: seen-x, pages: pages, page: page, shape-pages: shape-pages, places-of: places-of,
-    place-of: place-of, river-places: river-places, spots-on-land: spots-on-land)
+    river-places: river-places, spots-on-land: spots-on-land)
 }
 
 // The countries' outlines as drawn (coarse, outline, drawn-of), the countries around
 // (`others`: their codes), a past state's approximate borders (approximate, dashed)
 #let map-outlines(m) = {
-  let (pole, plane, fx0, fx1, s, past, year, areas, group-areas, about, near-frame, unit, ..) = m
+  let (pole, plane, fx0, fx1, fy0, fy1, s, past, year, areas, group-areas, about, near-frame, unit, lines-of, ..) = m
   let (states, history) = (m.states, (m.borders)())
   // A country's outline at the frame's scale: on a wide frame (a continent or more), its
   // coarse one ("q": simplified for a world map, its specks left out), the same borders as
@@ -646,7 +642,6 @@
     unflat((cx + w / 2, cy)).at(0) - unflat((cx - w / 2, cy)).at(0)
   } else { fx1 - fx0 }
   let coarse = pole != none or wide >= COARSE * s
-  let coarse-of = if coarse { coarse-outlines(year, history) } else { (:) }
   // (a country whose regions are drawn: the outline they make, their edges' own points; its
   // own, another source's coarser line, ran beside them, the regions over it here and there)
   let regioned = if past or coarse { () } else { (areas + group-areas).map(a => a.at.code).dedup() }
@@ -654,7 +649,7 @@
   let fine = (not past and not coarse and not plane and TOLERANCE-UNITS * unit >= FINE-FROM
     and calc.max(m.w, m.h) <= FINE-SPAN * s)
   let fine-codes = if fine { atlas().at("fine", default: ()) } else { () }
-  let regions-of = if fine { code => fine-regions(code, near: (m.fx0, m.fy0, m.fx1, m.fy1)) } else { regions-file }
+  let regions-of = if fine { code => fine-regions(code, near: (fx0, fy0, fx1, fy1)) } else { regions-file }
   // (a country's fine outline only where the frame meets it, its file's other rings left packed:
   // Canada, the United States, Russia and China shown on a map of Nova Scotia read Canada's alone)
   let fine-of(code) = if code in fine-codes and near-frame(states().at(code).b) { fine-outline(code) } else { () }
@@ -662,7 +657,7 @@
     let own = if code in regioned { regions-of(code).outline } else { () }
     if own.len() > 0 { own } else {
       let found = fine-of(code)
-      if found.len() > 0 { found } else if code in coarse-of { coarse-of.at(code) } else { country-rings(states().at(code)) }
+      if found.len() > 0 { found } else { country-outline(code, year, history, coarse: coarse) }
     }
   }
   // (a regioned country's waters its regions surround, fine: drawn as water over its outline)
@@ -695,7 +690,7 @@
   // thickness and its paint), their lines worked out at once; each its lines drawn
   let approximate(code) = states().at(code).at("a", default: 0) == 1
   let dashed(codes) = {
-    let drawn = (m.lines-of)(codes.map(((code, ..)) => (k: "runs", l: states().at(code).at("l", default: ()))))
+    let drawn = lines-of(codes.map(((code, ..)) => (k: "runs", l: states().at(code).at("l", default: ()))))
     codes.zip(drawn).map((((_, fill, thickness, paint), lines)) => for kept in lines {
       let path = (curve.move(kept.first()), ..kept.slice(1).map(curve.line))
       if fill != none { place(curve(stroke: (paint: fill, thickness: thickness * 3, cap: "round"), ..path)) }
@@ -800,7 +795,7 @@
     range(calc.max(-most, calc.floor(y0 / s) - 1), calc.min(most, calc.ceil(y1 / s) + 1) + 1).map(y => (v * s, y * s))
   })
   along.push(((m.middle-x, 90 * s), (m.middle-x, -90 * s)))
-  let paged = split-as((m.plane-pages)(along.join()), along)
+  let paged = each-through(m.plane-pages, along)
   let lats = lat-at.zip(paged.slice(0, lat-at.len())).map(((v, line)) => {
     // (one that never meets the side edges, on Equal Earth's oval: straight, its labels at its height)
     let flat-line = calc.abs((line.first().at(1) - line.last().at(1)) / 1pt) < 0.5

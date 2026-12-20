@@ -24,7 +24,7 @@ def _projected(box: tuple[float, float, float, float], *points: tuple[float, flo
         " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none,"
         " framed: false, towns: ())\n"
         "#let p = map-projection(m, 300pt, 250pt)\n"
-        "#let on(q) = (p.flat)((q.at(0) * s, q.at(1) * s))\n"
+        "#let on(q) = (p.flats)(((q.at(0) * s, q.at(1) * s),)).first()\n"
         "#metadata((p.projection, ("
         + "".join(
             f"(on(({x}, {y})), if p.unflat == none {{ none }} else {{ (p.unflat)(on(({x}, {y}))) }}),"

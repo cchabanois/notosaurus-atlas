@@ -139,8 +139,8 @@ that hold the rest, each importing only those before it:
 
 | File | What it holds |
 |---|---|
-| `data.typ` | the archive's files read back (`atlas`, `country-rings`, `regions-file`, `arced`, `places-file`; a ring's points where Typst reads them, `points-of`), the geometry plugin (`geometry`, loaded here), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
-| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `geo`, `region`, `union`, `within`, `within-rings` (points on land: the geometry plugin's), `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
+| `data.typ` | the archive's files read back (`atlas`, `regions-file`, `arced`, `places-file`; a ring's points where Typst reads them, `points-of`), the geometry plugin (`geometry`, loaded here), a past year's borders (`year-layer`, `year-borders`, `coarse-outlines`), a state's rings on a wide frame (`country-outline`: its coarse outline, else its own), the icons' words (`map-icons`) |
+| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `each-through` (groups' points worked out at once), `geo`, `region`, `union`, `within`, `within-rings` (points on land: the geometry plugin's), `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
 | `names.typ` | names: `fold`, `city-keys`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
 | `find.typ` | places by their names: `not-found`, `city-lookup`, `country-lookup`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
@@ -153,7 +153,7 @@ that hold the rest, each importing only those before it:
 1. **The data read.** `atlas.cbor` is read with the first map and kept by Typst's memo for
    the others, handed out by a function, `atlas()` (Typst hashes a function once, a dictionary
    each time it hashes a function naming it: the map's functions, the states (`states()`), the
-   sea ways and the places' files handed on so too), a country's rings left by delta (`country-rings`: the geometry plugin
+   sea ways and the places' files handed on so too), a country's rings left by delta (its `r`: the geometry plugin
    reads them back as it draws them); every other file only when a map needs it: `regions/FRA.cbor` for
    France's regions (`regions-file`), `ways.cbor` for a route or a country's name, `coarse.cbor`
    for a wide frame, `fine/FRA.cbor` for a regional map of France (`fine-outline`, `fine-regions`: only the regions the frame meets read back, their arcs and those before them),
