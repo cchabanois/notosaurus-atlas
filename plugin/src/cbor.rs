@@ -253,3 +253,137 @@ impl Reader<'_> {
         Ok(Some([self.num()?, self.num()?, self.num()?, self.num()?]))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::C;
+
+    #[test]
+    fn half_floats() {
+        assert_eq!(half(0x3c00), 1.0);
+        assert_eq!(half(0xc000), -2.0);
+        assert_eq!(half(0x3555), 0.333251953125);
+        assert_eq!(half(0x7bff), 65504.0);
+        // (subnormal: the least, the greatest)
+        assert_eq!(half(0x0001), 2f64.powi(-24));
+        assert_eq!(half(0x03ff), 1023.0 * 2f64.powi(-24));
+        assert_eq!(half(0x0400), 2f64.powi(-14));
+        // (zeros, infinities, NaN)
+        assert_eq!(half(0x0000).to_bits(), 0.0f64.to_bits());
+        assert_eq!(half(0x8000).to_bits(), (-0.0f64).to_bits());
+        assert_eq!(half(0x7c00), f64::INFINITY);
+        assert_eq!(half(0xfc00), f64::NEG_INFINITY);
+        assert!(half(0x7e00).is_nan());
+        assert!(half(0xfc01).is_nan());
+    }
+
+    #[test]
+    fn numbers_of_every_width() {
+        let mut r = Reader::new(&[
+            0x17, 0x18, 0xff, 0x20, 0x38, 0xff, 0x19, 0x01, 0x00, 0xf9, 0x3c, 0x00, 0xfa, 0x3f, 0xc0, 0x00, 0x00,
+        ]);
+        let got: Vec<f64> = (0..6).map(|_| r.num().unwrap()).collect();
+        assert_eq!(got, [23.0, 255.0, -1.0, -256.0, 256.0, 1.0]);
+        assert_eq!(r.num().unwrap(), 1.5);
+        assert_eq!(r.num().err().unwrap(), "cbor: cut short");
+        let f = C::F(0.1).bytes();
+        assert_eq!(Reader::new(&f).num().unwrap().to_bits(), 0.1f64.to_bits());
+        assert!(Reader::new(&[0x60]).num().is_err());
+        assert_eq!(Reader::new(&[0x9f]).array().err().unwrap(), "cbor: indefinite length");
+    }
+
+    #[test]
+    fn whole_numbers() {
+        let bytes = [
+            0x00, 0x17, 0x18, 0x18, 0x18, 0xff, 0x20, 0x37, 0x38, 0x00, 0x38, 0xff, 0x19, 0x12, 0x34, 0x39, 0x12, 0x34,
+            0x1a, 0x00, 0x01, 0x00, 0x00, 0x3b, 0x7f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        ];
+        let mut r = Reader::new(&bytes);
+        let got: Vec<i64> = (0..11).map(|_| r.int().unwrap()).collect();
+        assert_eq!(got, [0, 23, 24, 255, -1, -24, -1, -256, 0x1234, -0x1235, 0x10000]);
+        assert_eq!(r.int().unwrap(), i64::MIN);
+        // (a byte's head cut short: the general way's error; a float: refused)
+        assert_eq!(Reader::new(&[0x18]).int().err().unwrap(), "cbor: cut short");
+        assert!(Reader::new(&[0xf9, 0x3c, 0x00]).int().is_err());
+    }
+
+    #[test]
+    fn points_as_pairs_or_by_delta() {
+        let pairs = C::A(vec![C::A(vec![C::F(1.5), C::I(2)]), C::A(vec![C::I(-3), C::F(4.25)])]);
+        assert_eq!(
+            Reader::new(&pairs.bytes()).points().unwrap(),
+            [(1.5, 2.0), (-3.0, 4.25)]
+        );
+        // (by delta: x, y, dx, dy, ...; its sums as data.typ's points-of, in order)
+        let delta = C::A(vec![C::F(0.1), C::I(10), C::F(0.2), C::I(-3), C::I(1), C::I(1)]);
+        let got = Reader::new(&delta.bytes()).points().unwrap();
+        assert_eq!(got, [(0.1, 10.0), (0.1 + 0.2, 7.0), (0.1 + 0.2 + 1.0, 8.0)]);
+        assert_eq!(got[1].0.to_bits(), 0.30000000000000004f64.to_bits());
+        // (a half float by delta)
+        assert_eq!(
+            Reader::new(&[0x82, 0xf9, 0x3c, 0x00, 0x01]).points().unwrap(),
+            [(1.0, 1.0)]
+        );
+        assert!(Reader::new(&[0x80]).points().unwrap().is_empty());
+        assert_eq!(
+            Reader::new(&C::A(vec![C::I(1), C::I(2), C::I(3)]).bytes())
+                .points()
+                .err()
+                .unwrap(),
+            "a ring stored by delta is (x, y, dx, dy, ...)"
+        );
+        assert_eq!(
+            Reader::new(&C::A(vec![C::A(vec![C::I(1)])]).bytes())
+                .points()
+                .err()
+                .unwrap(),
+            "a point is (x, y)"
+        );
+        // (lines: each its own way)
+        let lines = C::A(vec![pairs, delta, C::A(vec![])]);
+        let got = Reader::new(&lines.bytes()).lines().unwrap();
+        assert_eq!(got.iter().map(Vec::len).collect::<Vec<_>>(), [2, 3, 0]);
+    }
+
+    #[test]
+    fn values_and_fields() {
+        let long = "a key of more than twenty-three bytes";
+        let bytes = C::M(vec![
+            ("n", C::F(-2.5)),
+            ("t", C::B(true)),
+            ("f", C::B(false)),
+            ("s", C::T("lambert")),
+            ("a", C::A(vec![C::I(1), C::I(-2)])),
+            ("long", C::T("a key of more than twenty-three bytes")),
+        ])
+        .bytes();
+        let V::Map(m) = Reader::new(&bytes).value().unwrap() else {
+            panic!("a dictionary");
+        };
+        assert_eq!(num(&m, "n").unwrap(), -2.5);
+        assert!(flag(&m, "t").unwrap());
+        assert!(!flag(&m, "f").unwrap());
+        assert!(matches!(field(&m, "s").unwrap(), V::Text(t) if t == "lambert"));
+        assert!(matches!(field(&m, "long").unwrap(), V::Text(t) if t == long));
+        assert!(matches!(field(&m, "a").unwrap(), V::Arr(a) if a.len() == 2));
+        assert_eq!(field(&m, "z").err().unwrap(), "config: no z");
+        assert_eq!(num(&m, "t").err().unwrap(), "config: t is no number");
+        assert_eq!(flag(&m, "n").err().unwrap(), "config: n is no boolean");
+        assert!(matches!(Reader::new(&[0xf6]).value().unwrap(), V::Null));
+        assert!(matches!(Reader::new(&[0xf7]).value().unwrap(), V::Null));
+        assert!(Reader::new(&[0xc0]).value().is_err());
+    }
+
+    #[test]
+    fn bounds_or_none() {
+        assert_eq!(Reader::new(&[0xf6]).bounds().unwrap(), None);
+        let b = C::A(vec![C::I(0), C::I(1), C::F(2.5), C::I(3)]).bytes();
+        assert_eq!(Reader::new(&b).bounds().unwrap(), Some([0.0, 1.0, 2.5, 3.0]));
+        assert!(Reader::new(&C::A(vec![C::I(0)]).bytes()).bounds().is_err());
+        let mut r = Reader::new(&[0xf6, 0x01]);
+        assert!(r.null());
+        assert!(!r.null());
+        assert_eq!(r.num().unwrap(), 1.0);
+    }
+}

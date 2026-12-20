@@ -18,4 +18,9 @@ export RUSTFLAGS="--remap-path-prefix=$cargo_home=/cargo --remap-path-prefix=$ro
 cargo clean --release --target wasm32-unknown-unknown
 cargo build --locked --release --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/notosaurus_atlas_geometry.wasm "$root/packages/notosaurus-atlas/geometry.wasm"
-sha256sum "$root/packages/notosaurus-atlas/geometry.wasm"
+# (sha256sum, or macOS's shasum)
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum "$root/packages/notosaurus-atlas/geometry.wasm"
+else
+  shasum -a 256 "$root/packages/notosaurus-atlas/geometry.wasm"
+fi

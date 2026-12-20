@@ -73,3 +73,89 @@ pub(crate) fn unseamed(points: &[P], seams: &[usize]) -> Vec<Vec<P>> {
     pieces.retain(|p| p.len() >= 2);
     pieces
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{deg, flat_map};
+
+    fn sides_of(map: &Map, rings: &[&[P]]) -> Vec<P> {
+        let mut sides = Vec::new();
+        map.meridian_sides(rings.iter().copied(), &mut sides);
+        sides
+    }
+
+    #[test]
+    fn meridian_sides_found() {
+        let m = flat_map();
+        // (a side along the meridian, east or west, within a hundredth of a degree; one along it
+        // of no length, or across it, none)
+        let ring = deg(&[
+            (170.0, 0.0),
+            (179.995, 0.0),
+            (180.0, 10.0),
+            (180.0, 10.0),
+            (-180.0, 20.0),
+        ]);
+        assert_eq!(sides_of(&m, &[&ring]), deg(&[(0.0, 10.0), (10.0, 20.0)]));
+        let west = deg(&[(-180.0, 10.0), (-170.0, 10.0), (-180.0, 0.0)]);
+        assert_eq!(sides_of(&m, &[&west]), deg(&[(0.0, 10.0)]));
+        let off = deg(&[(179.98, 0.0), (179.98, 10.0), (170.0, 0.0)]);
+        assert!(sides_of(&m, &[&off]).is_empty());
+    }
+
+    /// Two rings either side of the 180th meridian: their sides along it seams, each covered by
+    /// the other's
+    #[test]
+    fn seams_shared_along_the_meridian() {
+        let m = flat_map();
+        let east = deg(&[(170.0, 0.0), (180.0, 0.0), (180.0, 10.0), (170.0, 10.0)]);
+        let west = deg(&[(-180.0, 0.0), (-170.0, 0.0), (-170.0, 10.0), (-180.0, 10.0)]);
+        let group = sides_of(&m, &[&east, &west]);
+        assert_eq!(m.seams(&east, &group), [1]);
+        assert_eq!(m.seams(&west, &group), [3]);
+        // (its own side alone: no seam, the meridian the ring's own border)
+        assert!(m.seams(&east, &sides_of(&m, &[&east])).is_empty());
+        // (the seam at the first side, at the last, two one after the other)
+        let first = deg(&[(180.0, 0.0), (180.0, 10.0), (170.0, 10.0), (170.0, 0.0)]);
+        assert_eq!(m.seams(&first, &group), [0]);
+        let last = deg(&[(180.0, 10.0), (170.0, 10.0), (170.0, 0.0), (180.0, 0.0)]);
+        assert_eq!(m.seams(&last, &group), [3]);
+        let two = deg(&[(180.0, 0.0), (180.0, 5.0), (180.0, 10.0), (170.0, 10.0)]);
+        assert_eq!(m.seams(&two, &group), [0, 1]);
+        // (along the meridian beyond what the other covers: no seam)
+        let beyond = deg(&[(180.0, 20.0), (180.0, 30.0), (170.0, 30.0)]);
+        assert!(m.seams(&beyond, &sides_of(&m, &[&beyond, &east, &west])).is_empty());
+    }
+
+    #[test]
+    fn seams_round_the_pole() {
+        let mut m = flat_map();
+        let ring = deg(&[(0.0, 80.0), (90.0, 89.95), (-90.0, 90.0), (-90.0, 85.0)]);
+        assert!(m.seams(&ring, &[]).is_empty());
+        m.pole = true;
+        assert_eq!(m.seams(&ring, &[]), [1]);
+        // (the south pole's: its sign)
+        m.projection.sign = -1.0;
+        assert!(m.seams(&ring, &[]).is_empty());
+        let south: Vec<P> = ring.iter().map(|&(x, y)| (x, -y)).collect();
+        assert_eq!(m.seams(&south, &[]), [1]);
+    }
+
+    #[test]
+    fn unseamed_runs_between_seams() {
+        let p = deg(&[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]);
+        let (p0, p1, p2, p3) = (p[0], p[1], p[2], p[3]);
+        // (one seam: the run from it round to it, through the start)
+        assert_eq!(unseamed(&p, &[1]), [vec![p2, p3, p0, p1]]);
+        // (the first side a seam; the last)
+        assert_eq!(unseamed(&p, &[0]), [vec![p1, p2, p3, p0]]);
+        assert_eq!(unseamed(&p, &[3]), [vec![p0, p1, p2, p3]]);
+        // (two one after the other; two apart)
+        assert_eq!(unseamed(&p, &[0, 1]), [vec![p2, p3, p0]]);
+        assert_eq!(unseamed(&p, &[0, 2]), [vec![p3, p0], vec![p1, p2]]);
+        // (every side a seam: nothing; none: the ring closed)
+        assert!(unseamed(&p, &[0, 1, 2, 3]).is_empty());
+        assert_eq!(unseamed(&p, &[]), [vec![p0, p1, p2, p3, p0]]);
+    }
+}

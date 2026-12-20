@@ -104,3 +104,79 @@ pub(crate) fn cbor_int(out: &mut Vec<u8>, v: i64) {
         head(out, 1, (-1 - v) as u64);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cbor::Reader;
+
+    fn numbered(v: f64) -> String {
+        let mut out = String::new();
+        number(&mut out, v);
+        out
+    }
+
+    #[test]
+    fn numbers_as_typst_reads_them() {
+        assert_eq!(numbered(0.0), "0");
+        // (-0.0 a whole number: 0, its sign lost)
+        assert_eq!(numbered(-0.0), "0");
+        assert_eq!(numbered(-3.0), "-3");
+        assert_eq!(numbered(0.5), "0.5");
+        assert_eq!(numbered(-1e-7), "-0.0000001");
+        assert_eq!(numbered(0.1 + 0.2), "0.30000000000000004");
+        // (whole up to 1e15 written as integers; from 1e15 on as floats, Rust's way: no exponent)
+        assert_eq!(numbered(999999999999999.0), "999999999999999");
+        assert_eq!(numbered(-999999999999999.0), "-999999999999999");
+        assert_eq!(numbered(1e15), "1000000000000000");
+        assert_eq!(numbered(1e300).len(), 301);
+        assert_eq!(numbered(f64::INFINITY), "inf");
+        assert_eq!(numbered(f64::NAN), "NaN");
+    }
+
+    #[test]
+    fn lengths_lines_spots() {
+        let mut out = String::new();
+        length(&mut out, 12.7);
+        assert_eq!(out, "12.7*r");
+        let mut out = String::new();
+        line(&mut out, &[(1.0, -2.5), (0.1, 3.0)]);
+        assert_eq!(out, "((1*r,-2.5*r),(0.1*r,3*r),),");
+        let mut out = String::new();
+        lines(&mut out, &[vec![(0.0, 0.0)], vec![]]);
+        assert_eq!(out, "(((0*r,0*r),),(),),");
+        let mut out = String::new();
+        spot(&mut out, (180.0, -0.25));
+        assert_eq!(out, "(180,-0.25)");
+    }
+
+    #[test]
+    fn cbor_heads_in_their_shortest_width() {
+        for (n, len) in [
+            (0, 1),
+            (23, 1),
+            (24, 2),
+            (255, 2),
+            (256, 3),
+            (65535, 3),
+            (65536, 5),
+            (1 << 32, 9),
+        ] {
+            let mut out = Vec::new();
+            cbor_array(&mut out, n);
+            assert_eq!(out.len(), len, "{n}");
+            assert_eq!(Reader::new(&out).array().unwrap(), n);
+        }
+        for v in [0, 23, 24, -1, -24, -25, -256, -257, 65536, -65537, i64::MAX, i64::MIN] {
+            let mut out = Vec::new();
+            cbor_int(&mut out, v);
+            assert_eq!(Reader::new(&out).int().unwrap(), v, "{v}");
+        }
+        let points = [(0.1, -0.0), (f64::MAX, f64::MIN_POSITIVE)];
+        let got = Reader::new(&cbor_points(&points)).points().unwrap();
+        assert_eq!(got.len(), 2);
+        for (a, b) in got.iter().zip(points) {
+            assert_eq!((a.0.to_bits(), a.1.to_bits()), (b.0.to_bits(), b.1.to_bits()));
+        }
+    }
+}
