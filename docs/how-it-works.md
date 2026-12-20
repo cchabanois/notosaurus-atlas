@@ -139,7 +139,7 @@ that hold the rest, each importing only those before it:
 |---|---|
 | `data.typ` | the archive's files read back (`atlas`, `country-rings`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
 | `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `geo`, `region`, `union`, `within`, `within-rings` (points on land: the geometry plugin's, loaded here), `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
-| `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
+| `names.typ` | names: `fold`, `city-keys`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
 | `find.typ` | places by their names: `not-found`, `city-lookup`, `country-lookup`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
 | `read.typ` | the map's parameters read: colours, GeoJSON of one's own (`geojson-features`, `geojson-by`, `geojson-polygons`, `geojson-lines`, `geojson-crs`), `read-circles`, `read-shades`, `read-options`, `named-items`, `items`, `item-read` (each reader returning what it found and what a lenient map left out), `read-groups`, `read-shown`, `read-zones`, `read-towns`, `read-lines`, `read-moving` (`read-routes`, `read-flows`), `read-labels` |
@@ -169,8 +169,9 @@ that hold the rest, each importing only those before it:
    - A country by any of its names in the six languages or its ISO code, three letters or two,
      a code never another country's name (`"RU"` Russia, not « RU », the United Kingdom in
      Spanish) (`country-lookup`).
-   - A city among the map's countries first (`city-indices`, `city-lookup`); a homonym far from
-     them is refused ("Brest" on a map of France is Brittany's).
+   - A city among the map's countries first (`city-indices`, `city-lookup`), found through the
+     cities' names' index (`city-keys`, made once a document); a homonym far from them is
+     refused ("Brest" on a map of France is Brittany's).
    - A region among the countries shown (`region-of`).
    - Rivers, reliefs and waters by their names, the nearest the countries shown first; a lake
      with its word for lake too (`"lac Tchad"`, `"lago di Garda"`: the build's `lake_keys`).

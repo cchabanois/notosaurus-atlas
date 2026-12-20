@@ -10,6 +10,20 @@
   plain.replace(regex("[-'’.]"), " ").replace(regex("\s+"), " ").trim()
 }
 
+// The atlas's cities by their names as folded (each name its cities' places in atlas.cities, in
+// the file's order): made once a document, at the first city asked (a function of nothing,
+// Typst's memo), never the seven thousand cities gone through for each name
+#let city-keys() = {
+  let keys = (:)
+  for (i, c) in atlas.cities.enumerate() {
+    for k in c.k {
+      let had = keys.at(k, default: ())
+      if had.len() == 0 or had.last() != i { keys.insert(k, had + (i,)) }
+    }
+  }
+  keys
+}
+
 #let country-code(name, all: atlas.countries) = {
   let key = fold(name)
   for (code, country) in all {
@@ -60,7 +74,7 @@
   if years.len() > 0 {
     return quoted + " is a state of the past in the atlas: year: a year of its time (the atlas has it in " + years.map(str).join(", ") + "); before 1815, today's countries on its land"
   }
-  if asked != "city" and atlas.cities.any(c => key in c.k) { return quoted + " is a city: in cities" }
+  if asked != "city" and key in city-keys() { return quoted + " is a city: in cities" }
   none
 }
 

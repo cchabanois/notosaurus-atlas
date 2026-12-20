@@ -35,7 +35,9 @@
     let (bare, code) = qualified(name)
     if code == none {
       let key = fold(bare)
-      let homes = atlas.cities.filter(c => key in c.k).map(c => c.c).dedup()
+      let homes = ()
+      for i in city-keys().at(key, default: ()) { homes.push(atlas.cities.at(i).c) }
+      homes = homes.dedup()
       if homes.len() > 1 {
         panic("several cities called \"" + name + "\" in the atlas: population needs the one meant, " + homes.map(h => "\"" + bare + ", " + short-code(h) + "\"").join(" or ") + " (written so in circles' values, the map draws that one)")
       }
