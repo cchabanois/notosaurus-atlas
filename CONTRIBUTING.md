@@ -117,8 +117,8 @@ polar) or on a projection's page, every point tested on land. A call works out a
 never a point (the crossing costs some 0.1 ms a call): `rings` each ring a map fills or outlines
 (its long sides cut every degree, thinned on the atlas's grid, cut to the frame, a copy a turn
 east or west, Equal Earth's cut at the 180th meridian, put on the page and thinned there, its
-seams along the meridian found, its sides but the seams as lines: `map-clip`'s `prepare` and
-`ring`, `draw.typ`'s lands, seas, regions, borders, outlines, lakes), `shapes` polygons with their
+seams along the meridian found, its sides but the seams as lines: `map-clip`'s `rings` and
+`ring-parts`, `draw.typ`'s lands, seas, regions, borders, outlines, lakes), `shapes` polygons with their
 holes for one path each (the elevation's tints, a veil: `shape-paths`), `lines` lines' runs within
 the frame, through the plane or a turn east or west, thinned (rivers, dashed borders, a zoom
 inset's rivers, the polar circle: `lines-of`), `ways` routes' ways (`ways-of`), `project` points
