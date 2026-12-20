@@ -1,0 +1,129 @@
+16812 7a7fab0e22a34e58 fiji/rings
+309 25304e121d0462de fiji/ways (Typst's)
+102043 0909171368df97d5 fiji/lines
+88 57e78079f8f96e47 fiji/places
+33439 1c0d3778e218728d fiji/ways
+103634 03205d4c7e902ab6 fiji/paged
+4022 9870064b54fd2c22 fiji/inside
+15279 4c57099feacdfa6a fiji/project
+48883 1cc3f0bea1e759ec fiji/shapes
+1456 28d90486e0aac622 fiji/rings (around)
+551 fa3947aefcb3f1f1 fiji/shapes (around)
+1672 c771ae97e58b2e7c fiji/lines (around)
+52 8443bce21fac8b76 fiji/sizes
+796 d4e8e3b119510f1c fiji/on_land
+64 48e9ae32e64e4d95 fiji/spots_on_land
+59524 af9fa248ac670456 ee/rings
+977 2d54828772b25e62 ee/lines (Typst's)
+15 aa6b0eff96a69c64 ee/places (Typst's)
+90 3b9e0deb26856bf2 ee/paged (Typst's)
+762 962ee1df2541e9c1 ee/project (Typst's)
+57 a3156b472c5a00ff ee/spots_on_land (Typst's)
+45544 9a4134f3c4cac018 ee/lines
+101 8cd97e31c9ed9652 ee/places
+45047 e78b2e0f941e84fe ee/ways
+130301 f86b9deffcffdf1e ee/paged
+4812 19e3325e651b2146 ee/inside
+18281 ff301118ec4a4eb6 ee/project
+19163 8c6975c7a1aaeae3 ee/shapes
+16054 8a1aac25296a9f1f ee/rings (around)
+15334 ae44832b7cef69bd ee/shapes (around)
+10388 8094b9549f350977 ee/lines (around)
+93 73b8d1745fc094fb ee/sizes
+954 c9a2b60dbdc9ffd0 ee/on_land
+64 9a684958c8e7a735 ee/spots_on_land
+16134 5f5f78e85d55bd2a europe/rings
+4126 46c636fe9f96ca79 europe/lines (Typst's)
+26 31a280f46439f4c4 europe/places (Typst's)
+2297 1a99a14b578b6d52 europe/ways (Typst's)
+220 85929b9bdd621104 europe/paged (Typst's)
+52 8536f83f29f6d756 europe/inside (Typst's)
+762 7052c0d5ba669b8b europe/project (Typst's)
+44963 b75dbc842a321116 europe/lines
+81 8b9dc6784ef1567e europe/places
+60722 2e1ef3bb461f84f3 europe/ways
+183041 06adf39be22129af europe/paged
+7266 a7b92c67b4537d12 europe/inside
+26641 183762a7d4cde0b9 europe/project
+19133 01cd3ae1552bb4b9 europe/shapes
+14621 1afb5d4c11cc91a6 europe/rings (around)
+13016 3ab1174e8f01018d europe/shapes (around)
+9095 2eab1c1d1116331c europe/lines (around)
+100 5aa76922c69da7b5 europe/sizes
+1394 9fd83b2d7e46eedb europe/on_land
+64 d7e81f28067fec1a europe/spots_on_land
+22605 0491fbb564928ef0 asia/rings
+49 47c1cedc80e1fd35 asia/paged (Typst's)
+762 17db759c28632974 asia/project (Typst's)
+42806 4412c0b91a7fcf05 asia/lines
+73 ca3bdc1c9d700d72 asia/places
+58397 730a6ad642ab36fa asia/ways
+81194 68e56b72e066be32 asia/paged
+3170 20f66b7e6978525e asia/inside
+11175 608ce3c2ee8756b2 asia/project
+24515 592edcf89c6e45e9 asia/shapes
+17206 14045bea7578e113 asia/rings (around)
+15969 bfe4211cd273bfd0 asia/shapes (around)
+10710 e190971b0a6f193d asia/lines (around)
+92 0410db391584b8ce asia/sizes
+580 0cfbc08a6ff57cb6 asia/on_land
+64 19321e91cdc0b0e6 asia/spots_on_land
+19545 d91871b9e9c80937 arctic/rings
+7863 028a215f0994fefb arctic/lines (Typst's)
+14 fdfafeb9ca1145b2 arctic/places (Typst's)
+3089 be883f76fb564cf1 arctic/ways (Typst's)
+133 414e70fa6e60bb0b arctic/paged (Typst's)
+762 1310842be900fe89 arctic/project (Typst's)
+40989 3ecfbd33f143117e arctic/lines
+82 35b35d25e31eb485 arctic/places
+81212 1a2ac9b90c5ded10 arctic/ways
+101923 73c95c5fd5c9851c arctic/paged
+4362 22033f2c332e1d0a arctic/inside
+14709 cb3b85258e94b2ab arctic/project
+19964 db7aeda334758595 arctic/shapes
+14620 5e29d29f9f463319 arctic/rings (around)
+9128 7dc9b8203fe84b91 arctic/shapes (around)
+4086 747eddfae8bf415c arctic/lines (around)
+90 b254a104e7c8f53a arctic/sizes
+766 c3489f12c4c41ddd arctic/on_land
+64 70e2bd3f9667c4fb arctic/spots_on_land
+71179 22264ac5ba5fd999 polar/rings
+7779 203bd988431b5b9b polar/lines (Typst's)
+496 5a2dfe1dde70631d polar/project (Typst's)
+4101 de9f4e1af2d65307 polar/lines
+22 2987601fedc9831a polar/places
+8840 f324c1c015341c7e polar/ways
+11902 25d7d9166541bc1e polar/paged
+494 a44cf299cc5f95b6 polar/inside
+1560 5143ec07b8e0e70e polar/project
+2438 267e6039991f9af9 polar/shapes
+13227 7a97d5fbd3dd4322 polar/rings (around)
+8455 cdf9f340e28ac1d6 polar/shapes (around)
+3208 b4ba8f8ac1749165 polar/lines (around)
+44 2ecffa8af46bb482 polar/sizes
+76 27f6ef51a760289f polar/on_land
+48 95a4ca68cf97114a polar/spots_on_land
+25041 aa5db83f5c126178 brittany/rings
+35811 ff590108b20a03fa brittany/shapes (Typst's)
+129616 639bf8f10542cf2f brittany/lines
+79 27fdf23a947370e3 brittany/places
+73166 36927655c687a583 brittany/ways
+238148 95ef2fd2fd6216ae brittany/paged
+10248 4e983187e5644404 brittany/inside
+34659 b1084745042f0ba0 brittany/project
+44832 b114708bab243ebb brittany/shapes
+3121 2698fdade562f554 brittany/rings (around)
+1454 0bcb7bd4b3d35333 brittany/shapes (around)
+5356 bdba2c81481f6e38 brittany/lines (around)
+110 e5cd89c366a0edae brittany/sizes
+1816 1a156c53173e7b68 brittany/on_land
+64 107acb515f61d83a brittany/spots_on_land
+3 d94d12186c0f2fb7 atlas/on_land
+832 68a5c5eb17fb7b1a atlas/arced
+1547 8cf23c23dae2c220 atlas/arced (backwards)
+16 1b9b4602591e13ca atlas/nearest
+15 ab11cb91b05b5e65 atlas/nearest 'misisippi'
+15 708e9aa5741ca5b5 atlas/nearest 'river tames'
+15 d2dbe9d0f6684cc6 atlas/nearest 'tarń'
+15 0554000be2ad0228 atlas/nearest 'aldan river'
+18 901667c95f46e63c atlas/nearest 'fitzroi'

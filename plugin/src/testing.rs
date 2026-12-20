@@ -124,6 +124,7 @@ pub(crate) enum C {
     F(f64),
     I(i64),
     B(bool),
+    Null,
     T(&'static str),
     A(Vec<C>),
     M(Vec<(&'static str, C)>),
@@ -165,6 +166,7 @@ impl C {
             C::I(v) if *v >= 0 => head(out, 0, *v as u64),
             C::I(v) => head(out, 1, (-1 - *v) as u64),
             C::B(v) => out.push(if *v { 0xf5 } else { 0xf4 }),
+            C::Null => out.push(0xf6),
             C::T(t) => {
                 head(out, 3, t.len() as u64);
                 out.extend(t.as_bytes());

@@ -155,9 +155,16 @@ Its tests, `cargo test` in `plugin/` (on the machine's own target; `testing.rs` 
 pin it: each module's `tests`, its behaviour (a ring cut on a bound, wrapped at the edge, its seams,
 a point on a ring's side, CBOR's half floats, the names' clusters), and snapshots of the exact
 bits (`f64::to_bits`) of `calc.rs`'s `pow_int` and `round0`, each projection's `flats` and each
-curved plane's `unflat` on a grid (the 180th meridian, the poles, the antipode, Lambert's middle).
-A snapshot failing means the arithmetic changed: compare the maps' SVG before and after first, and
-take the numbers it prints only when they are the same. The `plugin` job runs them, with
+curved plane's `unflat` on a grid (the 180th meridian, the poles, the antipode, Lambert's middle);
+`exact.rs` the drawing's arithmetic on numbers of no exact binary form (`cut`, `densified`,
+`thinned`, to the bit) and its ties (a point on a cell's edge, two places as near); `snapshots.rs`
+every function's whole answer, called as Typst calls it, on seven maps as Typst makes them
+(equirectangular across the 180th meridian, Equal Earth, Albers, Lambert, both poles:
+`src/fixtures/`, Typst's own arguments cut to a few items, and calls built on their rings), each
+answer's length and hash in `src/fixtures/answers.txt`. A snapshot failing means the arithmetic
+changed: compare the maps' SVG before and after first, and take the numbers it prints only when
+they are the same (the answers: `UPDATE_SNAPSHOTS=1 cargo test snapshots` writes their file anew,
+the answers now in `target/answer-snapshots/`, to compare). The `plugin` job runs them, with
 `cargo fmt --check` and `cargo clippy -- -D warnings`; `Cargo.toml` allows Clippy's lints whose
 fixes rewrite a float's arithmetic (`mul_add`, `hypot`, `midpoint`, `clamp`).
 
