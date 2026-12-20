@@ -111,7 +111,8 @@ def test_a_land_a_state_ruled_far_from_its_own_is_its(year, land, ruler):
     ruler; French
     Indochina, which says nowhere whose it was, France's (RULED)."""
     expression = (
-        f"{{ let all = year-borders({year}, past-borders); let at(n) = find-country(n, all: all, year: {year}); "
+        f"{{ let all = year-borders({year}, past-borders); "
+        f"let at(n) = find-country(n, states: () => all, year: {year}); "
         f'all.at(at("{land}")).at("o", default: none) == at("{ruler}") }}'
     )
     assert _past_value(expression)
@@ -123,12 +124,12 @@ def test_a_country_of_its_own_is_nobodys_colony():
     the United Kingdom's."""
     expression = (
         "{ let all = year-borders(1985, past-borders); "
-        'all.at(find-country("Kenya", all: all, year: 1985)).at("o", default: none) }'
+        'all.at(find-country("Kenya", states: () => all, year: 1985)).at("o", default: none) }'
     )
     assert _past_value(expression) is None
     expression = (
         "{ let all = year-borders(1914, past-borders); "
-        'all.at(find-country("Jamaïque", all: all, year: 1914)).at("o", default: none) }'
+        'all.at(find-country("Jamaïque", states: () => all, year: 1914)).at("o", default: none) }'
     )
     assert _past_value(expression) is not None
 
@@ -154,8 +155,8 @@ def test_decolonisation_drawn_year_by_year(year, land, ruler):
     """Decolonisation, its waves a layer each since 1945 (a year drawn by its layer's day, a few
     years at most: 1955 was 1960's, after the Congo's independence, and 1965 still had French
     Algeria): each land free, or still ruled, as it was then."""
-    owner = f'all.at(find-country("{land}", all: all, year: {year})).at("o", default: none)'
-    expected = "none" if ruler is None else f'find-country("{ruler}", all: all, year: {year})'
+    owner = f'all.at(find-country("{land}", states: () => all, year: {year})).at("o", default: none)'
+    expected = "none" if ruler is None else f'find-country("{ruler}", states: () => all, year: {year})'
     expression = f"{{ let all = year-borders({year}, past-borders); {owner} == {expected} }}"
     assert _past_value(expression)
 
@@ -166,7 +167,7 @@ def test_a_colonial_empire_is_its_ruler_and_every_land_it_ruled():
     East Africa »), never a colony listed by hand."""
     groups = '((legend: "E", empire: "France"), (legend: "A", empire: "Allemagne"))'
     expression = (
-        f"read-groups({groups}, all: year-borders(1914, past-borders), year: 1914)"
+        f"read-groups({groups}, states: () => year-borders(1914, past-borders), year: 1914)"
         ".at(0).map(g => g.countries.map(c => year-borders(1914, past-borders).at(c).n))"
     )
     french, german = ({name for names in group for name in names} for group in _past_value(expression))
@@ -403,14 +404,14 @@ def test_a_dominion_leaves_its_empire(year, land):
     until the year it left it (1948), never after, whatever OpenHistoricalMap says; on a map
     of the empire (`empire: "Royaume-Uni"`) as on the state's own ruler."""
     british = year <= 1948
-    owner = f'all.at(find-country("{land}", all: all, year: {year})).at("o", default: none)'
-    ruler = f'find-country("Royaume-Uni", all: all, year: {year})'
+    owner = f'all.at(find-country("{land}", states: () => all, year: {year})).at("o", default: none)'
+    ruler = f'find-country("Royaume-Uni", states: () => all, year: {year})'
     expression = f"{{ let all = year-borders({year}, past-borders); {owner} == {ruler} }}"
     assert _past_value(expression) == british
     group = (
         f"{{ let all = year-borders({year}, past-borders); "
-        f'read-groups(((legend: "E", empire: "Royaume-Uni"),), all: all, year: {year}).at(0).at(0).countries'
-        f'.contains(find-country("{land}", all: all, year: {year})) }}'
+        f'read-groups(((legend: "E", empire: "Royaume-Uni"),), states: () => all, year: {year}).at(0).at(0).countries'
+        f'.contains(find-country("{land}", states: () => all, year: {year})) }}'
     )
     assert _past_value(group) == british
 

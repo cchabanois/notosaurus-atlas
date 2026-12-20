@@ -10,21 +10,23 @@
 // How far apart two points are, as ways.cbor measures it (a degree of longitude shortened
 // by its latitude's cosine)
 #let far(a, b) = {
-  let dx = east(b.at(0) - a.at(0)) * calc.cos((a.at(1) + b.at(1)) / 2 / atlas.scale * 1deg)
+  let dx = east(b.at(0) - a.at(0)) * calc.cos((a.at(1) + b.at(1)) / 2 / atlas-scale * 1deg)
   calc.sqrt(dx * dx + calc.pow(b.at(1) - a.at(1), 2))
 }
 
 // Beyond the polar circles the sea is ice: a route goes there only when it names a place there
-#let polar = 66.5 * atlas.scale
+#let polar = 66.5 * atlas-scale
 
 // The shortest way over the sea from any of `sources` ((node, cost from the place)) to any
 // of `targets` (node as a string: its cost to the place), toward `goal` (a point, or none):
-// its nodes, or none when the sea joins them nowhere (A*, a heap of (estimate, cost, node))
+// its nodes, or none when the sea joins them nowhere (A*, a heap of (estimate, cost, node)).
+// `ways`: ways.cbor, by a function (data.typ's atlas)
 #let sea-way(ways, sources, targets, goal, icy) = {
-  let n = ways.p.len()
+  let (points, joins) = (ways().p, ways().a)
+  let n = points.len()
   let best = (none,) * n
   let prev = (none,) * n
-  let guess(u) = if goal == none { 0 } else { far(ways.p.at(u), goal) * 0.95 }
+  let guess(u) = if goal == none { 0 } else { far(ways().p.at(u), goal) * 0.95 }
   let heap = ()
   for (u, c) in sources {
     if best.at(u) == none or c < best.at(u) { best.at(u) = c }
@@ -34,8 +36,10 @@
   }
   heap = heap.sorted(key: e => e.at(0))  // sorted, a heap already
   let found = none
-  // (a for loop: Typst stops a while loop after ten thousand turns)
-  for _ in range(ways.a.map(a => a.len()).sum() + sources.len()) {  // at most a turn per way in
+  // (a for loop: Typst stops a while loop after ten thousand turns; at most a turn per way in)
+  let turns = sources.len()
+  for a in joins { turns += a.len() }
+  for _ in range(turns) {
     if heap.len() == 0 { break }
     let top = heap.first()
     if found != none and top.at(0) >= found.at(0) { break }
@@ -61,11 +65,11 @@
       let total = g + targets.at(key)
       if found == none or total < found.at(0) { found = (total, u) }
     }
-    let next = ways.a.at(u)
+    let next = joins.at(u)
     for j in range(0, next.len(), step: 2) {
       let v = next.at(j)
       let d = g + next.at(j + 1)
-      if (best.at(v) == none or d < best.at(v)) and (icy or calc.abs(ways.p.at(v).at(1)) <= polar) {
+      if (best.at(v) == none or d < best.at(v)) and (icy or calc.abs(points.at(v).at(1)) <= polar) {
         best.at(v) = d
         prev.at(v) = u
         heap.push((d + guess(v), d, v))

@@ -20,7 +20,7 @@ def _projected(box: tuple[float, float, float, float], *points: tuple[float, flo
         f"#let k = calc.cos(({y0} + {y1}) / 2 * 1deg)\n"
         f"#let m = (boxes: (({x0} * s, {y0} * s, {x1} * s, {y1} * s),), pole: none, s: s, k: k,"
         f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: ({x1} - {x0}) * s * k * 1.2,"
-        f" h: ({y1} - {y0}) * s * 1.2, moving: false, projection-asked: {asked}, states: () => atlas.countries,"
+        f" h: ({y1} - {y0}) * s * 1.2, moving: false, projection-asked: {asked}, states: () => atlas().countries,"
         " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none,"
         " framed: false, towns: ())\n"
         "#let p = map-projection(m, 300pt, 250pt)\n"
@@ -243,7 +243,7 @@ def test_a_frame_asked_on_a_conic_shows_its_lands_whole():
     and meridian alone were fitted: the meridian of its western edge, further west the further
     south on the cone, left Portugal out, Lisbon asked dropped unsaid."""
     x0, y0, x1, y1 = internals(
-        "#let m = (past: false, about: (), states: () => atlas.countries)\n"
+        "#let m = (past: false, about: (), states: () => atlas().countries)\n"
         '#metadata(asked-frame-lookup(m, "Europe").first().map(v => v / atlas-scale)) <found>'
     )
     projection, inside = internals(
@@ -251,7 +251,7 @@ def test_a_frame_asked_on_a_conic_shows_its_lands_whole():
         f"#let k = calc.cos(({y0} + {y1}) / 2 * 1deg)\n"
         f"#let m = (boxes: (({x0} * s, {y0} * s, {x1} * s, {y1} * s),), pole: none, s: s, k: k,"
         f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: ({x1} - {x0}) * s * k * 1.2,"
-        f" h: ({y1} - {y0}) * s * 1.2, moving: false, projection-asked: auto, states: () => atlas.countries,"
+        f" h: ({y1} - {y0}) * s * 1.2, moving: false, projection-asked: auto, states: () => atlas().countries,"
         " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none,"
         " framed: true, towns: ())\n"
         "#let p = map-projection(m, 300pt, 250pt)\n"
@@ -280,7 +280,7 @@ def _plane(*boxes: tuple[float, float, float, float], asked: str = "auto", width
         f"#let m = (boxes: ({listed}), pole: none, s: s, k: k,"
         f" cx: ({x0} + {x1}) / 2 * s * k, cy: ({y0} + {y1}) / 2 * s, w: calc.max(({x1} - {x0}) * 1.2, 4.8) * s * k,"
         f" h: calc.max(({y1} - {y0}) * 1.2, 4.8) * s, moving: false, projection-asked: {asked},"
-        " states: () => atlas.countries,"
+        " states: () => atlas().countries,"
         " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none,"
         " framed: false, towns: ())\n"
         f"#let p = map-projection(m, {width}, {height})\n"

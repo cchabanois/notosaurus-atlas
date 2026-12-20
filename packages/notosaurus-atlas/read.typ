@@ -189,7 +189,7 @@
 // regions: their names, colour: its place in the palette when asked); a past
 // year's `empire`: a state and every land it ruled then (its colonies, protectorates); with
 // what a lenient map left out of them, (groups, left)
-#let read-groups(groups, all: atlas.countries, year: none, history: none, lenient: false) = {
+#let read-groups(groups, states: none, year: none, history: none, lenient: false) = {
   let groups = items(groups, group-form)
   if groups.len() > palette.len() {
     panic("at most " + str(palette.len()) + " groups on a map, one color each: join some")
@@ -207,9 +207,9 @@
     // (a part of the world: its countries, today's; each once)
     let wanted = ()
     for n in listed("countries") {
-      let part = if year == none and country-code(n, all: all) == none { area-codes(n) } else { none }
-      if part != none { wanted += part.map(c => (name-in(all.at(c), "en"), c)); continue }
-      let code = country-lookup(n, all: all, year: year, history: history)
+      let part = if year == none and country-code(n, states: states) == none { area-codes(n) } else { none }
+      if part != none { wanted += part.map(c => (name-in(atlas().countries.at(c), "en"), c)); continue }
+      let code = country-lookup(n, states: states, year: year, history: history)
       left += left-if-refused(code, "country", n, lenient)
       if not refused(code) { wanted.push((n, code)) }
     }
@@ -219,13 +219,13 @@
     let ruled = ()  // (an empire's lands: never circled, too many small ones on a world map)
     if "empire" in g {
       if year == none { panic("an empire is a past year's (year: 1914): today's countries rule no colonies in the atlas") }
-      let ruler = country-lookup(g.empire, all: all, year: year, history: history)
+      let ruler = country-lookup(g.empire, states: states, year: year, history: history)
       left += left-if-refused(ruler, "country", g.empire, lenient)
       let ruler = if refused(ruler) { none } else { ruler }
-      let lands = all.pairs().filter(((_, c)) => ruler != none and c.at("o", default: none) == ruler).map(((code, _)) => code)
+      let lands = states().pairs().filter(((_, c)) => ruler != none and c.at("o", default: none) == ruler).map(((code, _)) => code)
       for code in (ruler, ..lands).filter(c => c != none and c not in codes) {
         codes.push(code)
-        names.push(all.at(code).n.first(default: code))  // (a land of no name: its code)
+        names.push(states().at(code).n.first(default: code))  // (a land of no name: its code)
         if code != ruler { ruled.push(code) }
       }
     }
@@ -254,10 +254,10 @@
 // Routes as asked, checked, their ways found: (name: its legend, by, stops: the places, way: its
 // points), and what a lenient map left out of them (its places the atlas lacks, a route left
 // fewer than two: (routes, left))
-#let read-routes(routes, shown, ways, waters-all, reliefs-all, all: none, history: none, lenient: false) = {
+#let read-routes(routes, shown, ways, waters, reliefs, states: none, history: none, lenient: false) = {
   let routes = items(routes, route-form)
   let names = routes.filter(r => type(r) == dictionary).map(r => listed-in(r, "places", route-form))
-  if not lenient { all-said(names.join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history) }
+  if not lenient { all-said(names.join(default: ()), shown, ways, waters, reliefs, states: states, history: history) }
   // (a route's way: by land, from place to place; by sea, over the sea)
   let way-of(r, colour, by, stops) = {
     // A city whose name others share: the one nearest the places before and after it on the
@@ -267,9 +267,9 @@
       if p.kind != "city" or p.others.len() == 0 { return p }
       let near = stops.enumerate().filter(((j, _)) => j == i - 1 or j == i + 1).map(((_, q)) => q.xy)
       let best = (p.index,) + p.others
-      let by-sea = best.filter(j => ways.cities.at(j) != none)
+      let by-sea = best.filter(j => ways().cities.at(j) != none)
       let best = if by == "sea" and by-sea.len() > 0 { by-sea } else { best }
-      let best = best.sorted(key: j => near.map(q => far((atlas.cities.at(j).x, atlas.cities.at(j).y), q)).sum()).first()
+      let best = best.sorted(key: j => near.map(q => far((atlas().cities.at(j).x, atlas().cities.at(j).y), q)).sum()).first()
       if best == p.index { p } else { city-place(best, p.name, ways, ()) }
     })
     if by == "land" { return (name: r.name, by: by, stops: stops, way: unwrapped(stops.map(p => p.xy)), at: stops.map(p => p.xy), colour: colour) }
@@ -284,7 +284,7 @@
         panic("\"" + p.name + "\" is not by the sea: a sea route passes ports, capes, canals, seas and straits, countries or islands by the sea")
       }
     }
-    let node-xy(u) = (ways.p.at(u).at(0), ways.p.at(u).at(1))
+    let node-xy(u) = (ways().p.at(u).at(0), ways().p.at(u).at(1))
     let port-ways(port) = {
       let at = (port.at(0), port.at(1))
       port.slice(2).map(u => (u, far(at, node-xy(u))))
@@ -292,7 +292,7 @@
     // A port at a canal's mouth (Suez, Colón): the canal open from it, its other mouth a way
     // in and out too
     let mouth(p) = if p.kind != "city" { none } else {
-      let found = ways.canals.find(c => c.xy.contains(p.xy))
+      let found = ways().canals.find(c => c.xy.contains(p.xy))
       if found == none { none } else {
         let j = found.xy.position(e => e == p.xy)
         (other: found.ends.at(1 - j), xy: (found.xy.at(j), found.xy.at(1 - j)))
@@ -391,7 +391,7 @@
     if names.len() < 2 {
       panic("the route \"" + r.name + "\" passes fewer than two places: its start and its end at least, in their order")
     }
-    let (kept, l) = sifted(names, n => place-lookup(n, shown, ways, waters-all, reliefs-all, all: all, history: history), "place", lenient)
+    let (kept, l) = sifted(names, n => place-lookup(n, shown, ways, waters, reliefs, states: states, history: history), "place", lenient)
     left += l
     // (lenient: a route left fewer than two places, left out)
     if kept.len() < 2 {
@@ -422,11 +422,11 @@
 // leaves or reaches `at`, its name when several places make it; kind: its legend, value, label),
 // and what a lenient map left out of them (its places the atlas lacks, a flow left without an
 // end: (flows, left))
-#let read-flows(flows, shown, ways, waters-all, reliefs-all, all: none, history: none, lenient: false) = {
+#let read-flows(flows, shown, ways, waters, reliefs, states: none, history: none, lenient: false) = {
   let flows = items(flows, flow-form)
   let ends = flows.filter(f => type(f) == dictionary).map(f => (f.at("from", default: ()), f.at("to", default: ())))
   if not lenient {
-    all-said(ends.join(default: ()).map(e => flow-end(e).at(0)).join(default: ()), shown, ways, waters-all, reliefs-all, all: all, history: history)
+    all-said(ends.join(default: ()).map(e => flow-end(e).at(0)).join(default: ()), shown, ways, waters, reliefs, states: states, history: history)
   }
   let left = ()
   let arrows = ()
@@ -443,10 +443,10 @@
       if names.len() == 0 { panic("a flow leaves from a place and goes to a place: none given") }
       // A part of the world the atlas has no place for (East Asia, Latin America): its
       // countries, the region they make named as it was
-      let part = if all == none and names.len() == 1 and type(names.first()) == str and area-codes(names.first()) != none and place-found(names.first(), shown, ways, waters-all, reliefs-all, history: history) == none { area-codes(names.first()) } else { none }
+      let part = if states == none and names.len() == 1 and type(names.first()) == str and area-codes(names.first()) != none and place-found(names.first(), shown, ways, waters, reliefs, history: history) == none { area-codes(names.first()) } else { none }
       if part != none {
         if name == none { name = names.first() }
-        names = part.map(c => name-in(atlas.countries.at(c), "en"))
+        names = part.map(c => name-in(atlas().countries.at(c), "en"))
       }
       if names.len() > 1 and name == none {
         panic("a flow's " + end + " is several places (" + names.map(repr).join(", ") + "): name the region they make, " + end + ": (places: (…), name: \"…\"), written on the map")
@@ -454,8 +454,8 @@
       // Several places making a region: a name that is a country's too is the country (Kuwait,
       // Singapore), not its city
       let (kept, l) = sifted(names, n => {
-        let code = if names.len() > 1 { country-code(n, all: if all == none { atlas.countries } else { all }) } else { none }
-        if code != none { country-place(code, n, ways, all: all) } else { place-lookup(n, shown, ways, waters-all, reliefs-all, all: all, history: history) }
+        let code = if names.len() > 1 { country-code(n, states: states) } else { none }
+        if code != none { country-place(code, n, ways, states: states) } else { place-lookup(n, shown, ways, waters, reliefs, states: states, history: history) }
       }, "place", lenient)
       let places = kept.map(((_, p)) => p)
       // (lenient: an end whose every place was left out, its flow with it)
@@ -633,12 +633,12 @@
 // lenient map left out of them)
 #let read-shown(m, countries, regions, groups) = {
   let (past, year, shades, hatch, lenient, ..) = m
-  let (all, history) = ((m.states)(), (m.borders)())
+  let (states, history) = (m.states, (m.borders)())
   // (a part of the world: its countries, today's)
   let (kept, shown-by, left) = ((), (), ())
   for n in countries {
     let part = if not past and country-code(n) == none { area-codes(n) } else { none }
-    let found = if part == none { country-lookup(n, all: all, year: if past { year }, history: history) }
+    let found = if part == none { country-lookup(n, states: states, year: if past { year }, history: history) }
     left += left-if-refused(found, "country", n, lenient)
     if refused(found) { continue }
     kept.push(n)
@@ -652,7 +652,7 @@
   }
   shown += as-country.map(n => country-code(n)).filter(c => c not in shown)
   let regions = regions.filter(n => n not in as-country)
-  let (sets, l) = read-groups(groups, all: all, year: if past { year }, history: history, lenient: lenient)
+  let (sets, l) = read-groups(groups, states: states, year: if past { year }, history: history, lenient: lenient)
   left += l
   // Shades (a choropleth: values by country or region, read-shades checked them, their classes'
   // bounds): each class drawn as a group of its own, after the groups, in its shade (light to
@@ -684,9 +684,9 @@
         members.at(j).shapes += polygons-of(shades.shapes.at(name), "the shades' feature " + repr(name))
         continue
       }
-      let code = country-code(name, all: all)
+      let code = country-code(name, states: states)
       if code == none and past {
-        code = country-lookup(name, all: all, year: year, history: history)
+        code = country-lookup(name, states: states, year: year, history: history)
         left += left-if-refused(code, "country", name, lenient)
         if refused(code) { continue }
       }
@@ -698,7 +698,7 @@
         members.at(j).regions.push(name)
       } else {
         // (neither: the country's refusal, saying what it has nearest; a region, its country shown)
-        left += left-if-refused(country-lookup(name, all: all, year: if past { year }, history: history), "country", name, lenient)
+        left += left-if-refused(country-lookup(name, states: states, year: if past { year }, history: history), "country", name, lenient)
       }
     }
     let label(j) = if k == 1 { shade-written(shades.values.values().first()) } else if j == 0 { "< " + shade-written(b.first()) } else if j == k - 1 {
@@ -857,7 +857,7 @@
 // cities; outlined and tinted over the map, its name in the legend
 #let read-zones(m, zones) = {
   let (past, year, lenient, ..) = m
-  let (all, history) = ((m.states)(), (m.borders)())
+  let (states, history) = (m.states, (m.borders)())
   let zones = items(zones, zone-form)
   // (a shape by `key`, one of its features' properties: a zone each value, its legend)
   // (an unknown key left out by a lenient map, said; a legend or a color refused: each zone's own)
@@ -902,7 +902,7 @@
     if listed("countries").len() + listed("regions").len() + listed("places").len() + around.len() + shape.len() == 0 {
       panic("the zone \"" + z.name + "\" covers nothing: the regions or countries it covers, the cities it spans, or its outline (around, or a shape of polygons)")
     }
-    let (kept, l) = sifted(listed("countries"), n => country-lookup(n, all: all, year: if past { year }, history: history), "country", lenient)
+    let (kept, l) = sifted(listed("countries"), n => country-lookup(n, states: states, year: if past { year }, history: history), "country", lenient)
     left += l
     // (lenient: a zone whose every country was left out, and nothing else making it, left out with
     // them, said as a route or a flow is)
@@ -954,7 +954,7 @@
 // if any, left-out: what a lenient map left out of them)
 #let read-towns(m, cities, values, asked-points) = {
   let (shown, grouped, zone-sets, value-unit, draw-icon, own-icons, lenient, ..) = m
-  let (all, history) = ((m.states)(), (m.borders)())
+  let (states, history) = (m.states, (m.borders)())
   // The countries the map is about: those shown, grouped or in a zone
   let about = shown + grouped.filter(code => code not in shown)
   about += zone-sets.map(z => z.countries).join(default: ()).filter(code => code not in about).dedup()
@@ -968,7 +968,7 @@
     if type(v) not in (int, float) or v <= 0 { panic("a value is a number above 0: \"" + name + "\": " + repr(v)) }
   }
   // (the map's countries, by their frames: a city on none of them said, its homonym never taken)
-  let among = about.map(code => (code, all.at(code).f))
+  let among = about.map(code => (code, states().at(code).f))
   let lookup = name => city-lookup(name, about, history: history, among: among)
   let (kept, left) = sifted(cities, lookup, "city", lenient)
   let asked-towns = kept.map(((name, city)) => (name: name, city: city))
@@ -1035,16 +1035,16 @@
     if lenient and own-icons and type(icon) == str and refused(icon-lookup(icon)) {
       left.push(left-out("icon", icon, icon-lookup(icon).refused))
       (icon, legend) = (none, none)
-      if (country != none and "at" in atlas.countries.at(country)) or (type(p.at) != str and "name" not in p) { continue }
+      if (country != none and "at" in atlas().countries.at(country)) or (type(p.at) != str and "name" not in p) { continue }
     }
     if legend != none and icon == none { panic("a point's legend says what its icon stands for: (at: …, icon: \"harbor\", legend: \"" + str(legend) + "\")") }
     if icon != none and draw-icon == none { panic("icon-set: none draws no icon: icon-set: auto (the map's own) or a function drawing them") }
     let spec = if icon == none { none } else { (word: icon, label: legend) }
-    if country != none and "at" in atlas.countries.at(country) {
+    if country != none and "at" in atlas().countries.at(country) {
       if "name" in p or icon == none {
         panic("a point at a country (\"" + p.at + "\") is its icon where the map names it: (at: \"" + p.at + "\", icon: \"…\"), no name")
       }
-      let (x, y) = atlas.countries.at(country).at
+      let (x, y) = atlas().countries.at(country).at
       towns.push((name: none, city: (x: x, y: y, cap: false)))
       town-icons.push(spec)
     } else if type(p.at) == str {
@@ -1105,18 +1105,20 @@
 // what a lenient map left out of them)
 #let read-moving(m, routes, flows) = {
   let (past, about, towns, lenient, ..) = m
-  let (all, history) = ((m.states)(), (m.borders)())
+  let history = (m.borders)()
   let (trips, arrows, left) = ((), (), ())
   if routes.len() + flows.len() > 0 {
-    let ways = cbor("ways.cbor")
-    let (waters-all, reliefs-all) = (places-file("waters.cbor"), places-file("reliefs.cbor"))
+    // (the files by functions, as data.typ's atlas)
+    let ways = { let read = cbor("ways.cbor"); () => read }
+    let waters = { let read = places-file("waters.cbor"); () => read }
+    let reliefs = { let read = places-file("reliefs.cbor"); () => read }
     // (a past year's states the places they pass, by their names then)
-    let then = if past { all } else { none }
+    let then = if past { m.states } else { none }
     if routes.len() > 0 {
-      (trips, left) = read-routes(routes, about, ways, waters-all, reliefs-all, all: then, history: history, lenient: lenient)
+      (trips, left) = read-routes(routes, about, ways, waters, reliefs, states: then, history: history, lenient: lenient)
     }
     if flows.len() > 0 {
-      let (found, l) = read-flows(flows, about, ways, waters-all, reliefs-all, all: then, history: history, lenient: lenient)
+      let (found, l) = read-flows(flows, about, ways, waters, reliefs, states: then, history: history, lenient: lenient)
       (arrows, left) = (found, left + l)
     }
     // The cities they pass, a red dot each (once)

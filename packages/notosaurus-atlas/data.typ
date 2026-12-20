@@ -29,8 +29,12 @@
 
 // A file of places (rivers.cbor, reliefs.cbor, waters.cbor), each its place in it (`index`); its
 // rings ("r") and lines ("l"), a river's course through its reservoirs ("h": each a year and its
-// lines) by delta, as stored
-#let places-file(name) = cbor(name).enumerate().map(((i, item)) => item + (index: i))
+// lines) by delta, as stored (by a loop, never a function given each place: `atlas` says why)
+#let places-file(name) = {
+  let out = ()
+  for (i, item) in cbor(name).enumerate() { out.push(item + (index: i)) }
+  out
+}
 
 // A file of places' lines and rings for a regional map (fine/rivers.cbor…: tools/atlas.py's):
 // each place's, by its place in its own file (`index`), empty when it has none finer
@@ -61,8 +65,18 @@
 }
 
 // The atlas: its countries as stored, their rings ("r") by delta; the lakes, a thousand, drawn
-// only those a map's frame meets (draw.typ's)
-#let atlas = cbor("atlas.cbor")
+// only those a map's frame meets (draw.typ's). Read once and handed out by a function,
+// `atlas()`, never named as a value: Typst hashes a function once, with what it names, but a
+// dictionary each time anew, whole (the atlas some 6 ms). Named as a value, the atlas was
+// hashed again for each function naming it (some fifty at a map's first call: 0.15 s a map);
+// named as `atlas()`, a function, it is hashed once. The same for what is big besides: a
+// function's argument is hashed at each call (the states, the sea ways, a file's places: given
+// by a function too, `states()`, `ways()`), a value a function names each time that function
+// is made (`atlas()` in it), a list's items each given to a function (gone through by a loop)
+#let atlas = {
+  let read = cbor("atlas.cbor")
+  () => read
+}
 
 // A country's rings: today's (atlas.countries') or a past state's (year-borders: `arced`), by
 // delta both, as stored (points-of where Typst reads their points)
@@ -88,7 +102,7 @@
 // Scotia, took 0.7 s)
 #let fine-regions(code, near: none) = {
   let file = regions-file(code)
-  if code not in atlas.at("fine", default: ()) { return file }
+  if code not in atlas().at("fine", default: ()) { return file }
   let raw = cbor("fine/" + code + ".cbor")
   let meets(b) = near == none or (b.at(2) >= near.at(0) and b.at(0) <= near.at(2) and b.at(3) >= near.at(1) and b.at(1) <= near.at(3))
   // (the places found by their place in regions/<code>.cbor, when the fine file has as many)
@@ -109,13 +123,13 @@
 
 // A name as tools/atlas.py folded it (the same): lower case, its marked letters plain, its
 // hyphens, apostrophes and dots spaces, its spaces single
-// (the letters' table by itself: a function that names `atlas` carries the whole atlas with it,
-// hashed at each call; this one only its few hundred letters)
-#let letters = atlas.letters
+// (the letters' table by itself, a few hundred letters: hashed with each function naming it)
+#let letters = atlas().letters
 
 // The past: a map of a past year is notosaurus-atlas-history's, whose map gives this one the
 // borders of then (`borders`: its years, (year, from, to) each, a layer's states and coarse
-// outlines by its year, the past states' names by their keys); this package alone draws today's
+// outlines by its year, the past states' names by their keys, `states`, by a function as the
+// atlas); this package alone draws today's
 #let today-from = 1992
 
 #let history-package = "notosaurus-atlas-history"
@@ -124,7 +138,7 @@
 // 1960's from 1949 to 1991), today's from 1992; another year refused, said (never a past map
 // drawn with the wrong borders)
 #let year-borders(year, history) = {
-  if year == none or year >= today-from { return atlas.countries }
+  if year == none or year >= today-from { return atlas().countries }
   if history == none {
     panic("a map of " + str(year) + " needs the borders of then, which this package lacks: draw it with the map of the package " + history-package + " (its version this one's), the same map with year")
   }
@@ -150,9 +164,5 @@
 // English words a lesson names it by ("harbor", "port"); `map-icons.words` lists them all
 #let map-icons = json("icons.json")
 
-// The atlas's unit, and the atlas by a function, for one-map's stages: a function naming `atlas`
-// carries the whole atlas with it, hashed once a function (a few more a compilation); these
-// two carry it for them all
-#let atlas-scale = atlas.scale
-
-#let atlas-of() = atlas
+// The atlas's unit
+#let atlas-scale = atlas().scale

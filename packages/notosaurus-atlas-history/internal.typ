@@ -25,7 +25,9 @@
 // .map(i => rings.at(i)), has Typst hash the whole table at each call, a second more a map)
 #let past-borders = (
   years: history.years,
-  states: history.states,
+  // (by a function, as notosaurus-atlas's atlas, its data.typ: a dictionary given to a function
+  // is hashed at each call, a function once)
+  states: () => history.states,
   // (a layer's states, each with its rings again, in arcs: the table's, "arcs", which the
   // present's map reads back)
   layer: year => {
