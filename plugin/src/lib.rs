@@ -17,6 +17,8 @@ mod cbor;
 mod clip;
 mod land;
 mod lines;
+#[cfg(test)]
+mod malformed;
 mod map;
 mod names;
 mod page;
@@ -29,7 +31,7 @@ use std::fmt::Write;
 
 use wasm_minimal_protocol::*;
 
-use answer::{cbor_points, line, lines as write_lines, number, spot};
+use answer::{cbor_points, finite, line, lines as write_lines, number, spot};
 use cbor::{Reader, V};
 use clip::moved;
 use land::Rings;
@@ -53,7 +55,7 @@ struct Item {
 fn read_items(bytes: &[u8]) -> Result<Vec<Item>, String> {
     let mut r = Reader::new(bytes);
     let n = r.array()?;
-    let mut items = Vec::with_capacity(n);
+    let mut items = Vec::with_capacity(r.room(n));
     for _ in 0..n {
         let mut item = Item {
             points: Vec::new(),
@@ -174,7 +176,7 @@ pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
         out.push_str("),");
     }
     out.push(')');
-    Ok(out.into_bytes())
+    finite("rings", out)
 }
 
 /// Points through the projection (plane-of's flats): `config` the projection (its plane, its
@@ -206,10 +208,10 @@ pub fn paged(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
         if dense != 0.0 {
             points = map.densified(&points, dense == 1.0);
         }
-        line(&mut out, &map.shape_page(&points));
+        line(&mut out, &map.shape_page(&points)?);
     }
     out.push(')');
-    Ok(out.into_bytes())
+    finite("paged", out)
 }
 
 /// Points of the atlas within the frame or not (map-projection's inside): `config` the projection
@@ -250,7 +252,7 @@ pub fn places(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
         out.push(',');
     }
     out.push(')');
-    Ok(out.into_bytes())
+    finite("places", out)
 }
 
 /// Lines drawn on the page, thinned: `config` the map (map-clip's), `groups` each (k: "runs"
@@ -280,7 +282,7 @@ pub fn lines(config: &[u8], groups: &[u8]) -> Result<Vec<u8>, String> {
         write_lines(&mut out, &drawn);
     }
     out.push(')');
-    Ok(out.into_bytes())
+    finite("lines", out)
 }
 
 /// Routes' ways (draw-routes'): `config` the map (map-clip's), `items` each (p: a way, or on a
@@ -309,7 +311,7 @@ pub fn ways(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
         out.push_str("),");
     }
     out.push(')');
-    Ok(out.into_bytes())
+    finite("ways", out)
 }
 
 /// Polygons with their holes on the page (map-clip's shape-paths): `config` the map (map-clip's),
@@ -330,13 +332,13 @@ pub fn shapes(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
             }
         }
         out.push('(');
-        for copy in map.shape_paths(&rings, b) {
+        for copy in map.shape_paths(&rings, b)? {
             write_lines(&mut out, &copy);
         }
         out.push_str("),");
     }
     out.push(')');
-    Ok(out.into_bytes())
+    finite("shapes", out)
 }
 
 /// Points within rings (geometry.typ's on-land, once; the atlas's or the page's, as given):
@@ -378,10 +380,10 @@ pub fn nearest(key: &[u8], places: &[u8]) -> Result<Vec<u8>, String> {
     let key = std::str::from_utf8(key).map_err(|e| e.to_string())?;
     let mut r = Reader::new(places);
     let n = r.array()?;
-    let mut all = Vec::with_capacity(n);
+    let mut all = Vec::with_capacity(r.room(n));
     for _ in 0..n {
         let m = r.array()?;
-        let mut keys = Vec::with_capacity(m);
+        let mut keys = Vec::with_capacity(r.room(m));
         for _ in 0..m {
             keys.push(r.text()?);
         }
@@ -420,7 +422,7 @@ pub fn sizes(rings: &[u8]) -> Result<Vec<u8>, String> {
         out.push(',');
     }
     out.push(')');
-    Ok(out.into_bytes())
+    finite("sizes", out)
 }
 
 /// Places whose rings are stored in arcs (data.typ's arced): `arcs` their file's arcs (each its

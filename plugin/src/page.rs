@@ -14,10 +14,10 @@ impl Map {
 
     /// map-page's shape-page: a shape's points on the page; but on a plane, all on one side of
     /// the world (the turn putting its middle nearest the frame's): a line or an outline across
-    /// the 180th meridian never split in two
-    pub(crate) fn shape_page(&self, points: &[P]) -> Vec<P> {
+    /// the 180th meridian never split in two (the turns, `spans`: none, refused)
+    pub(crate) fn shape_page(&self, points: &[P]) -> Result<Vec<P>, String> {
         if self.plane != Plane::Flat || points.is_empty() {
-            return self.pages(points);
+            return Ok(self.pages(points));
         }
         let (mut lo, mut hi) = (points[0].0, points[0].0);
         for &(x, _) in &points[1..] {
@@ -31,13 +31,16 @@ impl Map {
         let mid = (lo + hi) / 2.0;
         let middle = (self.left + self.right) / 2.0;
         // (the first of the nearest: Typst's sort keeps their order)
-        let mut d = self.spans[0];
-        for &e in &self.spans[1..] {
+        let Some((&first, rest)) = self.spans.split_first() else {
+            return Err("paged: no spans, not even 0".into());
+        };
+        let mut d = first;
+        for &e in rest {
             if (mid + e - middle).abs() < (mid + d - middle).abs() {
                 d = e;
             }
         }
-        points.iter().map(|&(x, y)| self.on_page((x + d, y))).collect()
+        Ok(points.iter().map(|&(x, y)| self.on_page((x + d, y))).collect())
     }
 
     /// map-projection's inside: a point of the atlas within the frame (as drawn, on a plane)

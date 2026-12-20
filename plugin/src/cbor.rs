@@ -79,6 +79,12 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// Room for `n` values read from here: at most as many as the bytes left (each a byte at
+    /// least), a corrupt length never reserved whole
+    pub(crate) fn room(&self, n: usize) -> usize {
+        n.min(self.b.len().saturating_sub(self.i))
+    }
+
     pub(crate) fn num(&mut self) -> Result<f64, String> {
         let (major, ai, arg) = self.head()?;
         Self::num_of(major, ai, arg)
@@ -101,8 +107,9 @@ impl<'a> Reader<'a> {
     pub(crate) fn text(&mut self) -> Result<&'a str, String> {
         match self.head()? {
             (3, _, n) => {
-                let s = self.b.get(self.i..self.i + n as usize).ok_or("cbor: cut short")?;
-                self.i += n as usize;
+                let end = self.i.saturating_add(n as usize);
+                let s = self.b.get(self.i..end).ok_or("cbor: cut short")?;
+                self.i = end;
                 std::str::from_utf8(s).map_err(|e| e.to_string())
             }
             (m, _, _) => Err(format!("cbor: a string expected, not major type {m}")),
@@ -159,7 +166,7 @@ impl<'a> Reader<'a> {
             if n % 2 != 0 {
                 return Err("a ring stored by delta is (x, y, dx, dy, ...)".into());
             }
-            let mut out = Vec::with_capacity(n / 2);
+            let mut out = Vec::with_capacity(self.room(n / 2));
             let (mut x, mut y) = (0.0, 0.0);
             for _ in 0..n / 2 {
                 x += self.num()?;
@@ -168,7 +175,7 @@ impl<'a> Reader<'a> {
             }
             return Ok(out);
         }
-        let mut out = Vec::with_capacity(n);
+        let mut out = Vec::with_capacity(self.room(n));
         for _ in 0..n {
             if self.array()? != 2 {
                 return Err("a point is (x, y)".into());

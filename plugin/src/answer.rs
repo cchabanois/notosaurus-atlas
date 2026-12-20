@@ -2,6 +2,15 @@
 
 use std::fmt::Write;
 
+/// The answer, as bytes; refused, naming the call, when a number in it is not finite (written
+/// `NaN`, `inf`: Typst's eval would stop on a name it lacks, saying nothing of the call)
+pub(crate) fn finite(call: &str, out: String) -> Result<Vec<u8>, String> {
+    if out.contains("NaN") || out.contains("inf") {
+        return Err(format!("{call}: a number not finite (NaN or infinite) in the answer"));
+    }
+    Ok(out.into_bytes())
+}
+
 /// A length of the page, its raw value `v`: `v * r`, `r` a raw unit (`1pt / 127`), Typst's length
 /// exactly (a literal in points, `v / 127` pt, would be multiplied by 127 again, an ulp off)
 pub(crate) fn length(out: &mut String, v: f64) {
