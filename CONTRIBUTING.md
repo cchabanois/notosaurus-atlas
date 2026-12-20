@@ -151,6 +151,16 @@ Typst's own `libm` (the version Typst's `Cargo.lock` has: `calc.sin`, `cos`, `as
 and `round`. A change keeps them so: the maps' SVG the same, byte for byte, before and after
 (compile the examples and a few maps of each projection on both, `cmp`).
 
+Its tests, `cargo test` in `plugin/` (on the machine's own target; `testing.rs` their fixtures),
+pin it: each module's `tests`, its behaviour (a ring cut on a bound, wrapped at the edge, its seams,
+a point on a ring's side, CBOR's half floats, the names' clusters), and snapshots of the exact
+bits (`f64::to_bits`) of `calc.rs`'s `pow_int` and `round0`, each projection's `flats` and each
+curved plane's `unflat` on a grid (the 180th meridian, the poles, the antipode, Lambert's middle).
+A snapshot failing means the arithmetic changed: compare the maps' SVG before and after first, and
+take the numbers it prints only when they are the same. The `plugin` job runs them, with
+`cargo fmt --check` and `cargo clippy -- -D warnings`; `Cargo.toml` allows Clippy's lints whose
+fixes rewrite a float's arithmetic (`mul_add`, `hypot`, `midpoint`, `clamp`).
+
 Its files, as the Typst's: `lib.rs` the functions Typst calls and what each is given, `map.rs`
 the map (its projection, page, frame and clip, as `frame.typ` hands them: a call is given what it
 needs), `projection.rs` points through the projection (plane-of's flats, map-projection's

@@ -3,3 +3,5 @@
 channel = "1.100.1"
 targets = ["wasm32-unknown-unknown"]
 profile = "minimal"
+# (the lint and the format the plugin job checks: cargo clippy, cargo fmt)
+components = ["clippy", "rustfmt"]

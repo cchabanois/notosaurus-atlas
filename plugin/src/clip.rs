@@ -124,3 +124,164 @@ pub(crate) fn moved(points: &[P], d: f64) -> Vec<P> {
     }
     points.iter().map(|&(x, y)| (x + d, y)).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::PT;
+    use crate::testing::{S, flat_map};
+
+    const SQUARE: [P; 4] = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
+
+    #[test]
+    fn cut_inside_outside_across() {
+        assert_eq!(cut(&SQUARE, 0, -1.0, true), SQUARE);
+        assert_eq!(cut(&SQUARE, 1, 11.0, false), SQUARE);
+        assert!(cut(&SQUARE, 0, 11.0, true).is_empty());
+        assert!(cut(&SQUARE, 1, -1.0, false).is_empty());
+        // (across: where each side crosses the bound, in the ring's order)
+        assert_eq!(
+            cut(&SQUARE, 0, 5.0, true),
+            [(5.0, 0.0), (10.0, 0.0), (10.0, 10.0), (5.0, 10.0)]
+        );
+        assert_eq!(
+            cut(&SQUARE, 0, 5.0, false),
+            [(0.0, 0.0), (5.0, 0.0), (5.0, 10.0), (0.0, 10.0)]
+        );
+        assert_eq!(
+            cut(&SQUARE, 1, 4.0, true),
+            [(0.0, 4.0), (10.0, 4.0), (10.0, 10.0), (0.0, 10.0)]
+        );
+        assert_eq!(
+            cut(&SQUARE, 1, 4.0, false),
+            [(0.0, 4.0), (0.0, 0.0), (10.0, 0.0), (10.0, 4.0)]
+        );
+    }
+
+    #[test]
+    fn cut_on_the_bound() {
+        // (a point on the bound within, both ways (>= and <=): kept, the side leaving from it cut
+        // there again, the same point twice)
+        let triangle = [(5.0, 0.0), (0.0, 5.0), (5.0, 10.0)];
+        assert_eq!(
+            cut(&triangle, 0, 5.0, true),
+            [(5.0, 0.0), (5.0, 0.0), (5.0, 10.0), (5.0, 10.0)]
+        );
+        assert_eq!(cut(&triangle, 0, 5.0, false), triangle);
+        assert_eq!(cut(&SQUARE, 0, 10.0, false), SQUARE);
+        assert_eq!(
+            cut(&SQUARE, 0, 10.0, true),
+            [(10.0, 0.0), (10.0, 0.0), (10.0, 10.0), (10.0, 10.0)]
+        );
+    }
+
+    #[test]
+    fn cut_fewer_than_three() {
+        assert!(cut(&[], 0, 0.0, true).is_empty());
+        assert_eq!(cut(&[(1.0, 1.0)], 0, 0.0, true), [(1.0, 1.0)]);
+        assert!(cut(&[(1.0, 1.0)], 0, 2.0, true).is_empty());
+        // (two points: the side there and the side back, each cut)
+        assert_eq!(
+            cut(&[(0.0, 0.0), (10.0, 0.0)], 0, 5.0, true),
+            [(5.0, 0.0), (5.0, 0.0), (10.0, 0.0)]
+        );
+    }
+
+    #[test]
+    fn clipped_to_the_frame() {
+        let mut m = flat_map();
+        (m.fx0, m.fx1, m.fy0, m.fy1) = (2.0, 8.0, 3.0, 7.0);
+        assert_eq!(m.clipped(&SQUARE), [(2.0, 7.0), (2.0, 3.0), (8.0, 3.0), (8.0, 7.0)]);
+        let within = [(3.0, 4.0), (5.0, 4.0), (5.0, 6.0)];
+        assert_eq!(m.clipped(&within), within);
+        assert!(m.clipped(&[(20.0, 20.0), (30.0, 20.0), (30.0, 30.0)]).is_empty());
+        assert!(m.clipped(&[]).is_empty());
+    }
+
+    #[test]
+    fn wrapped_round_the_edge() {
+        let mut m = flat_map();
+        let edge = m.edge;
+        // (not Equal Earth's world: none)
+        let across = [
+            (edge - 100.0, 0.0),
+            (edge + 100.0, 0.0),
+            (edge + 100.0, 100.0),
+            (edge - 100.0, 100.0),
+        ];
+        assert!(m.wrapped(&across).is_none());
+        m.world_edge = true;
+        assert!(m.wrapped(&[]).is_none());
+        // (within, or up to the edge exactly: none)
+        let up_to = [(edge - 100.0, 0.0), (edge, 0.0), (edge, 100.0), (edge - 100.0, 100.0)];
+        assert!(m.wrapped(&up_to).is_none());
+        let up_to_west = [
+            (-edge, 0.0),
+            (-edge + 100.0, 0.0),
+            (-edge + 100.0, 100.0),
+            (-edge, 100.0),
+        ];
+        assert!(m.wrapped(&up_to_west).is_none());
+        // (across the east edge: the part within, the part beyond moved a turn west; none east)
+        let parts = m.wrapped(&across).unwrap();
+        assert_eq!(
+            parts,
+            [
+                vec![(edge - 100.0, 0.0), (edge, 0.0), (edge, 100.0), (edge - 100.0, 100.0)],
+                vec![
+                    (-edge, 0.0),
+                    (-edge + 100.0, 0.0),
+                    (-edge + 100.0, 100.0),
+                    (-edge, 100.0)
+                ],
+            ]
+        );
+        // (across the west edge: the part beyond moved a turn east, last)
+        let west: Vec<P> = across.iter().map(|&(x, y)| (-x, y)).collect();
+        let parts = m.wrapped(&west).unwrap();
+        assert_eq!(parts.len(), 2);
+        assert!(parts[1].iter().all(|&(x, _)| x >= edge - 100.0 && x <= edge));
+        // (beyond it whole: the part moved alone)
+        let beyond = [(edge + 10.0, 0.0), (edge + 20.0, 0.0), (edge + 20.0, 10.0)];
+        assert_eq!(m.wrapped(&beyond).unwrap(), [moved(&beyond, -2.0 * edge)]);
+        // (a part of fewer than three points left out: a ring touching beyond by a point)
+        let touching = [(edge - 100.0, 0.0), (edge + 100.0, 50.0), (edge - 100.0, 100.0)];
+        let parts = m.wrapped(&touching).unwrap();
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[1].len(), 3);
+    }
+
+    #[test]
+    fn thinned_one_point_a_cell() {
+        let mut m = flat_map();
+        (m.unit, m.step) = (PT, 1.0);
+        // (on the page (x, -y) points, raw: a cell a point; in a run in one cell, the least x
+        // kept, then the least y on the page: the atlas's greatest)
+        let points = [(0.5, 0.5), (0.2, 0.7), (0.2, 0.9), (0.2, 0.8), (1.5, 0.5), (0.3, 0.5)];
+        let kept = m.thinned(&points);
+        assert_eq!(
+            kept,
+            [m.on_page((0.2, 0.9)), m.on_page((1.5, 0.5)), m.on_page((0.3, 0.5))]
+        );
+        assert!(m.thinned(&[]).is_empty());
+    }
+
+    #[test]
+    fn copies_seen() {
+        let mut m = flat_map();
+        (m.fx0, m.fx1, m.fy0, m.fy1) = (-100.0, 100.0, -100.0, 100.0);
+        m.spans = vec![0.0, 360.0 * S, -360.0 * S];
+        assert_eq!(m.copies(None), m.spans);
+        let b = Some([-360.0 * S + 10.0, 0.0, -360.0 * S + 50.0, 10.0]);
+        assert_eq!(m.copies(b), [360.0 * S]);
+        assert!(m.copies(Some([1000.0, 1000.0, 2000.0, 2000.0])).is_empty());
+        let curved = crate::testing::map(crate::testing::projections().remove(1).1);
+        assert_eq!(curved.copies(Some([1e9, 1e9, 1e9, 1e9])), [0.0]);
+    }
+
+    #[test]
+    fn moved_by_nothing() {
+        assert_eq!(moved(&SQUARE, 0.0), SQUARE);
+        assert_eq!(moved(&[(1.0, 2.0)], 3.0), [(4.0, 2.0)]);
+    }
+}

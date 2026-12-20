@@ -17,6 +17,17 @@ libm = "=0.2.11"
 unicode-segmentation = "=1.12.0"
 wasm-minimal-protocol = "=0.2.1"
 
+# (Clippy's lints whose suggestions change a float's result, allowed: their rewrites (mul_add,
+# hypot, midpoint, clamp, ...) are another arithmetic, the maps no longer Typst's to the last
+# digit. A group raised (pedantic, nursery) is raised here, `priority = -1`, under them: so that
+# `clippy --fix` never alters a number; `-W clippy::nursery` on the command line would override
+# them)
+[lints.clippy]
+suboptimal_flops = "allow"
+imprecise_flops = "allow"
+manual_midpoint = "allow"
+manual_clamp = "allow"
+
 [profile.release]
 opt-level = 3
 lto = true

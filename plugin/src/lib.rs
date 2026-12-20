@@ -431,3 +431,71 @@ pub fn sizes(rings: &[u8]) -> Result<Vec<u8>, String> {
 pub fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     arcs::arced(arcs, items)
 }
+
+#[cfg(test)]
+mod testing;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{C, cbor_points, deg, projection};
+
+    /// The pattern of a test through a call as Typst makes it: its arguments as CBOR, its answer
+    /// as Typst code
+    #[test]
+    fn sizes_through_cbor() {
+        let rings = C::A(vec![
+            cbor_points(&[(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (0.0, 3.0)]),
+            // (by delta: (1, 1), (3, 1), (3, 2))
+            C::A(vec![C::I(1), C::I(1), C::I(2), C::I(0), C::I(0), C::I(1)]),
+            C::A(vec![]),
+        ]);
+        let answer = sizes(&rings.bytes()).unwrap();
+        assert_eq!(String::from_utf8(answer).unwrap(), "(-12,-2,0,)");
+    }
+
+    #[test]
+    fn on_land_through_cbor() {
+        let rings = C::A(vec![cbor_points(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)])]);
+        let points = cbor_points(&[(5.0, 5.0), (15.0, 5.0), (5.0, 10.0), (0.0, 5.0)]);
+        assert_eq!(on_land(&rings.bytes(), &points.bytes()).unwrap(), vec![1, 0, 0, 1]);
+    }
+
+    /// `project`'s answer: the projection's flats, each float's bits as they are
+    #[test]
+    fn project_through_cbor() {
+        let p = projection(Plane::Lambert, 1.0, 30.0, 60.0, 45.0, 10.0);
+        let config = C::M(vec![
+            ("plane", C::B(true)),
+            ("projection", C::T("lambert")),
+            ("sign", C::F(1.0)),
+            ("s", C::F(p.s)),
+            (
+                "consts",
+                C::M(vec![
+                    ("rad", C::F(p.rad)),
+                    ("deg", C::F(p.deg)),
+                    ("big", C::F(p.big)),
+                    ("n", C::F(p.n)),
+                    ("c", C::F(p.c)),
+                    ("r0", C::F(p.r0)),
+                    ("middle", C::F(p.middle)),
+                    ("lon0", C::F(p.lon0)),
+                    ("sin1", C::F(p.sin1)),
+                    ("cos1", C::F(p.cos1)),
+                    ("a1", C::F(p.a[0])),
+                    ("a2", C::F(p.a[1])),
+                    ("a3", C::F(p.a[2])),
+                    ("a4", C::F(p.a[3])),
+                    ("mm", C::F(p.mm)),
+                ]),
+            ),
+        ]);
+        let points = deg(&[(10.0, 45.0), (-30.5, 60.25)]);
+        let answer = project(&config.bytes(), &cbor_points(&points).bytes()).unwrap();
+        assert_eq!(answer, answer::cbor_points(&p.flats(&points)));
+        // (a config without its constants: refused, its key named)
+        let refused = project(&C::M(vec![("plane", C::B(true))]).bytes(), &answer);
+        assert_eq!(refused.err().unwrap(), "config: no consts");
+    }
+}

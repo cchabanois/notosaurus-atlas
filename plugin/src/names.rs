@@ -210,3 +210,104 @@ pub(crate) fn nearest(key: &str, places: &[Vec<&str>]) -> Vec<(usize, i64, Vec<u
     }
     found
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn measure() -> Measure {
+        Measure {
+            rows: (Vec::new(), Vec::new()),
+        }
+    }
+
+    /// The graphemes' way, whatever the string
+    fn by_graphemes(a: &str, b: &str, most: i64) -> Option<i64> {
+        let (a, b): (Vec<&str>, Vec<&str>) = (a.graphemes(true).collect(), b.graphemes(true).collect());
+        measure().letters(&a, &b, most)
+    }
+
+    #[test]
+    fn ascii_as_graphemes() {
+        let words = [
+            "",
+            "a",
+            "ab",
+            "ba",
+            "abc",
+            "kitten",
+            "sitting",
+            "ormuz",
+            "hormuz",
+            "mer noire",
+            "a b",
+            " ",
+        ];
+        let mut m = measure();
+        for a in words {
+            for b in words {
+                for most in [0, 1, 2, 3, 10] {
+                    assert_eq!(m.distance(a, b, most), by_graphemes(a, b, most), "{a:?} {b:?} {most}");
+                }
+            }
+        }
+        assert_eq!(m.distance("kitten", "sitting", 3), Some(3));
+        assert_eq!(m.distance("kitten", "sitting", 2), None);
+        assert_eq!(m.distance("", "abc", 3), Some(3));
+    }
+
+    #[test]
+    fn letters_are_clusters() {
+        let mut m = measure();
+        // (\r\n one letter, as Typst's clusters: not the bytes' way)
+        assert_eq!(m.distance("ab\r\n", "ab", 5), Some(1));
+        assert_eq!(m.distance("a\r\nb", "a\nb", 5), Some(1));
+        // (é one letter, composed or not; its bytes two or three)
+        assert_eq!(m.distance("é", "e", 5), Some(1));
+        assert_eq!(m.distance("e\u{301}", "e", 5), Some(1));
+        assert_eq!(m.distance("é", "e\u{301}", 5), Some(1));
+        assert_eq!(m.distance("orléans", "orleans", 5), Some(1));
+    }
+
+    #[test]
+    fn common_words_left_out() {
+        assert!(common("the") && common("detroit") && common("d") && !common("ormuz") && !common(""));
+        assert_eq!(own_words("detroit d ormuz"), "ormuz");
+        assert_eq!(own_words("the gulf of mexico"), "mexico");
+        assert_eq!(own_words("mer de la manche"), "manche");
+        assert_eq!(own_words("the sea"), "");
+        assert_eq!(own_words("new  york"), "new  york");
+        for key in [
+            "detroit d ormuz",
+            "the gulf of mexico",
+            "the sea",
+            "",
+            "new  york",
+            "rio de la plata",
+        ] {
+            assert_eq!(own_len(key), own_words(key).len(), "{key:?}");
+        }
+    }
+
+    #[test]
+    fn nearest_places() {
+        let places: Vec<Vec<&str>> = vec![
+            vec!["paris"],
+            vec!["detroit d ormuz", "ormuz"],
+            vec!["pariz", "parris", "parie"],
+            vec!["london"],
+            vec![],
+        ];
+        // (a letter off: each place at its least, its keys at it in their order)
+        assert_eq!(nearest("parus", &places), [(0, 1, vec![0])]);
+        assert_eq!(nearest("pariz", &places), [(0, 1, vec![0]), (2, 0, vec![0])]);
+        assert_eq!(nearest("paris", &places), [(0, 0, vec![0]), (2, 1, vec![0, 1, 2])]);
+        // (its own words a letter off the name's: "ormus" of "détroit d'Ormuz")
+        assert_eq!(nearest("ormus", &places), [(1, 1, vec![0, 1])]);
+        assert_eq!(nearest("strait of ormus", &places), [(1, 1, vec![0, 1])]);
+        // (too far: none; a name of a few letters, a letter at most)
+        assert!(nearest("berlin", &places).is_empty());
+        assert!(nearest("pa", &places).is_empty());
+        assert!(nearest("", &places).is_empty());
+    }
+}

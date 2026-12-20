@@ -86,3 +86,84 @@ fn arc(i: i64) -> usize {
 fn arc_len(starts: &[usize], i: i64) -> usize {
     starts[arc(i) + 1] - starts[arc(i)]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::C;
+
+    /// The arcs: a square's south and east (0), its north and west (1), a triangle closed on
+    /// itself (2); each point by delta from the one before, from one arc to the next
+    fn arcs() -> Vec<u8> {
+        let arc = |d: &[i64]| C::A(d.iter().map(|&v| C::I(v)).collect());
+        C::A(vec![
+            arc(&[0, 0, 10, 0, 0, 10]),
+            arc(&[0, 0, -10, 0, 0, -10]),
+            arc(&[0, 0, 5, 0, 0, 5, -5, -5]),
+        ])
+        .bytes()
+    }
+
+    fn items(places: &[&[&[i64]]]) -> Vec<u8> {
+        C::A(
+            places
+                .iter()
+                .map(|rings| {
+                    C::A(
+                        rings
+                            .iter()
+                            .map(|refs| C::A(refs.iter().map(|&i| C::I(i)).collect()))
+                            .collect(),
+                    )
+                })
+                .collect(),
+        )
+        .bytes()
+    }
+
+    /// The answer read back: each place's rings, each its numbers (by delta)
+    fn read(bytes: &[u8]) -> Vec<Vec<Vec<i64>>> {
+        let mut r = Reader::new(bytes);
+        let places = (0..r.array().unwrap())
+            .map(|_| {
+                (0..r.array().unwrap())
+                    .map(|_| (0..r.array().unwrap()).map(|_| r.int().unwrap()).collect())
+                    .collect()
+            })
+            .collect();
+        assert_eq!(r.array().err().unwrap(), "cbor: cut short");
+        places
+    }
+
+    #[test]
+    fn rings_from_their_arcs() {
+        let out = arced(&arcs(), &items(&[&[&[0, 1]], &[&[-1, -2], &[2]]])).unwrap();
+        assert_eq!(
+            read(&out),
+            [
+                // (the square: arc 0's points, then arc 1's but its first and its last)
+                vec![vec![0, 0, 10, 0, 0, 10, -10, 0]],
+                vec![
+                    // (both backwards: (10, 10), (10, 0), (0, 0), then (0, 10))
+                    vec![10, 10, 0, -10, -10, 0, 0, 10],
+                    // (a ring of one arc: its points but its last, the first again)
+                    vec![0, 0, 5, 0, 0, 5],
+                ],
+            ]
+        );
+    }
+
+    #[test]
+    fn no_places() {
+        assert_eq!(arced(&arcs(), &items(&[])).unwrap(), [0x80]);
+        assert_eq!(read(&arced(&arcs(), &items(&[&[]])).unwrap()), [Vec::<Vec<i64>>::new()]);
+    }
+
+    #[test]
+    fn arc_indices() {
+        assert_eq!(arc(0), 0);
+        assert_eq!(arc(3), 3);
+        assert_eq!(arc(-1), 0);
+        assert_eq!(arc(-4), 3);
+    }
+}

@@ -36,14 +36,16 @@ jobs:
     # The geometry plugin built again (tools/plugin.sh) with its pinned toolchain, rustup's of
     # plugin/rust-toolchain.toml: the same bytes as the committed geometry.wasm, else the job
     # fails. Its build kept as the artifact `geometry-wasm` either way: the reference to commit
-    # after a change of plugin/ (a Rust of another install builds other bytes)
+    # after a change of plugin/ (a Rust of another install builds other bytes). Then its format,
+    # its lint (the WebAssembly's code, and the tests' on the runner's own target) and its tests
+    # (cargo test, on the runner's target), whatever the bytes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
           channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' plugin/rust-toolchain.toml)
-          rustup toolchain install "$channel" --profile minimal --target wasm32-unknown-unknown
+          rustup toolchain install "$channel" --profile minimal --target wasm32-unknown-unknown --component clippy,rustfmt
       - run: cp packages/notosaurus-atlas/geometry.wasm "$RUNNER_TEMP/committed.wasm"
       - run: tools/plugin.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -57,6 +59,17 @@ jobs:
             exit 1
           fi
           echo "geometry.wasm is plugin/'s build: $(sha256sum packages/notosaurus-atlas/geometry.wasm)"
+      - if: ${{ !cancelled() }}
+        working-directory: plugin
+        run: cargo fmt --check
+      - if: ${{ !cancelled() }}
+        working-directory: plugin
+        run: |
+          cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
+          cargo clippy --locked --all-targets -- -D warnings
+      - if: ${{ !cancelled() }}
+        working-directory: plugin
+        run: cargo test --locked
 
   build:
     # The checkout's two packages and build tool on the data that build makes (tools/atlas.py,
