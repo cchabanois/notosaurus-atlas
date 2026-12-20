@@ -3,21 +3,36 @@
 //! (a corrupt one aborting), never a silent answer; the same on the machine as in WebAssembly
 //! (a `usize` of 32 bits there: a length or an index of 2^32 or more refused, never cut short)
 
-use crate::map::{Plane, Projection};
+use crate::map::{PLANES, Plane, Projection};
 use crate::testing::{self, C, projection};
-use crate::{BUG, arced, nearest, paged, project, rings, shapes, sizes};
+use crate::{BUG, arced, inside, lines, nearest, paged, places, project, rings, shapes, sizes, spots_on_land, ways};
 
 /// An array's head of a length no input holds, the longest read (even: a ring by delta's),
 /// nothing after it
 const HUGE: [u8; 5] = [0x9a, 0xff, 0xff, 0xff, 0xfe];
 
-/// An equirectangular map of the world, its page a point a degree; `more` the keys changed
-fn config(more: Vec<(&'static str, C)>) -> Vec<u8> {
-    let world = Projection {
+/// An equirectangular map of the world, its page a point a degree
+fn world() -> Projection {
+    Projection {
         s: 1.0,
         ..projection(Plane::Flat, 1.0, -90.0, 90.0, 0.0, 0.0)
-    };
-    testing::config(&world, more)
+    }
+}
+
+/// Its config of the projection alone (`project`'s); `more` the settings changed
+/// (`testing::config_of`'s)
+fn plane(more: Vec<(&'static str, C)>) -> Vec<u8> {
+    testing::config_of(&world(), 1, more)
+}
+
+/// Its config of the projection and the page (`paged`'s, `inside`'s)
+fn page(more: Vec<(&'static str, C)>) -> Vec<u8> {
+    testing::config_of(&world(), 2, more)
+}
+
+/// Its config of all three levels (the other calls')
+fn config(more: Vec<(&'static str, C)>) -> Vec<u8> {
+    testing::config(&world(), more)
 }
 
 fn pt(x: f64, y: f64) -> C {
@@ -62,25 +77,24 @@ fn a_shape_without_a_box_needs_points() {
 fn a_shape_on_the_page_needs_spans() {
     let items = C::A(vec![C::M(vec![("p", square()), ("d", C::F(0.0))])]).bytes();
     refused(
-        paged(&config(vec![("spans", C::A(vec![]))]), &items),
-        "paged: config: no spans",
+        paged(&page(vec![("page.spans", C::A(vec![]))]), &items),
+        "paged: config: page: spans is a list of numbers",
     );
     refused(
-        paged(&config(vec![("spans", C::F(0.0))]), &items),
-        "paged: config: spans is a list of numbers",
+        paged(&page(vec![("page.spans", C::F(0.0))]), &items),
+        "paged: config: page: spans is a list of numbers",
     );
 }
 
 #[test]
 fn a_corrupt_length_is_no_reservation() {
-    let config = config(vec![]);
     // (points: a ring by delta, points one by one; a layer's items)
     let huge = |more: u8| C::Raw([&HUGE[..], &[more]].concat());
     for points in [huge(0x00), huge(0x82)] {
         let item = C::A(vec![C::M(vec![("p", points)])]).bytes();
-        refused(paged(&config, &item), "cbor: cut short");
+        refused(paged(&page(vec![]), &item), "cbor: cut short");
     }
-    refused(rings(&config, &HUGE), "cbor: cut short");
+    refused(rings(&config(vec![]), &HUGE), "cbor: cut short");
     // (nearest's places, a place's keys)
     let in_one = C::A(vec![C::Raw(HUGE.to_vec())]).bytes();
     refused(nearest(b"x", &HUGE), "cbor: cut short");
@@ -122,46 +136,102 @@ fn arced_reads_what_it_is_told() {
 #[test]
 fn a_projection_is_one_of_the_plugin() {
     let items = C::A(vec![C::M(vec![("p", square()), ("d", C::F(0.0))])]).bytes();
-    let config = config(vec![("plane", C::B(true)), ("projection", C::T("mercator"))]);
     refused(
-        paged(&config, &items),
-        "config: no projection mercator on a plane (equal-earth, albers, lambert, azimuthal)",
+        paged(&page(vec![("projection.name", C::T("mercator"))]), &items),
+        "paged: config: projection: no projection mercator (equirectangular, equal-earth, albers, lambert, azimuthal)",
     );
     refused(
-        paged(&self::config(vec![("projection", C::F(1.0))]), &items),
-        "paged: config: projection is a name",
+        paged(&page(vec![("projection.name", C::F(1.0))]), &items),
+        "paged: config: projection: name is a projection's name",
     );
-    refused(
-        paged(&self::config(vec![("consts", C::A(vec![]))]), &items),
-        "paged: config: consts is a dictionary, the projection's constants",
-    );
+}
+
+/// Each projection Typst picks (frame.typ's pick-projection: read.typ's `projection` asked, or
+/// auto) is one the plugin reads, on its own plane
+#[test]
+fn every_projection_typst_picks_is_read() {
+    let typst = ["equirectangular", "equal-earth", "albers", "lambert", "azimuthal"];
+    assert_eq!(PLANES.map(|(name, _)| name), typst);
+    for (name, plane) in PLANES {
+        let config = testing::config(&projection(plane, 1.0, 30.0, 60.0, 45.0, 10.0), vec![]);
+        let map = crate::map::Map::<crate::map::Clip>::read(&config).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(map.projection.plane == plane, "{name}");
+        assert_eq!(testing::name(plane), name);
+    }
 }
 
 #[test]
 fn an_antipode_is_a_point_or_none() {
-    let items = C::A(vec![C::M(vec![("p", square()), ("d", C::F(0.0))])]).bytes();
+    let items = C::A(vec![C::M(vec![
+        ("p", square()),
+        ("b", C::Null),
+        ("g", C::Null),
+        ("l", C::F(0.0)),
+    ])])
+    .bytes();
     for wrong in [C::A(vec![C::F(1.0)]), C::A(vec![C::F(1.0), C::T("2")]), C::T("north")] {
         refused(
-            paged(&config(vec![("antipode", wrong)]), &items),
-            "config: antipode is (x, y) or none",
+            rings(&config(vec![("clip.antipode", wrong)]), &items),
+            "rings: config: clip: antipode is (x, y) or none",
         );
     }
     for right in [C::Null, pt(1.0, 2.0)] {
-        assert!(paged(&config(vec![("antipode", right)]), &items).is_ok());
+        assert!(rings(&config(vec![("clip.antipode", right)]), &items).is_ok());
     }
+}
+
+/// Each level's every setting: one missing refused, named, never taken for 0 or false; one the
+/// level lacks refused too, named; a level missing, or one the call doesn't read, the same
+#[test]
+fn a_setting_missing_or_unknown_is_refused() {
+    let items = C::A(vec![]).bytes();
+    let none = || C::Raw(vec![]);
+    for (level, settings) in testing::levels(&world()) {
+        for (key, _) in settings {
+            let path: &'static str = format!("{level}.{key}").leak();
+            let says = format!("rings: config: {level}: no {key} {BUG}");
+            assert_eq!(rings(&config(vec![(path, none())]), &items).err().unwrap(), says);
+        }
+        let path: &'static str = format!("{level}.extra").leak();
+        let says = format!("rings: config: {level}: unknown key extra {BUG}");
+        assert_eq!(rings(&config(vec![(path, C::F(0.0))]), &items).err().unwrap(), says);
+    }
+    // (each call its levels: project the projection, paged and inside the page too, the rest the
+    // clip too; a level missing, or one more, refused)
+    let points = C::A(vec![pt(1.0, 2.0)]).bytes();
+    refused(project(&page(vec![]), &points), "project: config: unknown key page");
+    refused(paged(&plane(vec![]), &items), "paged: config: no page");
+    refused(paged(&config(vec![]), &items), "paged: config: unknown key clip");
+    refused(inside(&config(vec![]), &points), "inside: config: unknown key clip");
+    refused(inside(&plane(vec![]), &points), "inside: config: no page");
+    for (call, answer) in [
+        ("rings", rings(&page(vec![]), &items)),
+        ("lines", lines(&page(vec![]), &items)),
+        ("ways", ways(&page(vec![]), &items)),
+        ("shapes", shapes(&page(vec![]), &items)),
+        ("places", places(&page(vec![]), &items)),
+        ("spots_on_land", spots_on_land(&page(vec![]), &items, &items)),
+    ] {
+        refused(answer, &format!("{call}: config: no clip"));
+    }
+    // (all read: answered)
+    assert!(project(&plane(vec![]), &points).is_ok());
+    assert!(paged(&page(vec![]), &items).is_ok());
+    assert!(inside(&page(vec![]), &points).is_ok());
+    assert!(rings(&config(vec![]), &items).is_ok());
 }
 
 #[test]
 fn a_number_not_finite_is_refused() {
     let items = |x: f64| C::A(vec![C::M(vec![("p", C::A(vec![pt(x, 0.0)])), ("d", C::F(0.0))])]).bytes();
-    refused(paged(&config(vec![]), &items(f64::NAN)), "paged: a number not finite");
+    refused(paged(&page(vec![]), &items(f64::NAN)), "paged: a number not finite");
     refused(
-        paged(&config(vec![]), &items(f64::INFINITY)),
+        paged(&page(vec![]), &items(f64::INFINITY)),
         "paged: a number not finite",
     );
     let ring = C::A(vec![C::A(vec![pt(f64::NEG_INFINITY, 0.0), pt(0.0, 1.0)])]);
     refused(sizes(&ring.bytes()), "sizes: a number not finite");
-    assert_eq!(paged(&config(vec![]), &items(1.0)).unwrap(), b"(((22987*r,11430*r),),)");
+    assert_eq!(paged(&page(vec![]), &items(1.0)).unwrap(), b"(((22987*r,11430*r),),)");
 }
 
 /// Every refusal names its call first, then what is wrong, then that it is a bug of the package
@@ -178,9 +248,9 @@ fn a_refusal_names_its_call_and_asks_for_a_report() {
     let config = config(vec![]);
     for (call, answer) in [
         ("rings", rings(&config, &[0x60])),
-        ("paged", paged(&config, &[0x60])),
+        ("paged", paged(&page(vec![]), &[0x60])),
         ("shapes", shapes(&config, &[0x60])),
-        ("project", project(&config, &[0x60])),
+        ("project", project(&plane(vec![]), &[0x60])),
         ("nearest", nearest(b"x", &[0x60])),
         ("arced", arced(&[0x60], &[0x80])),
     ] {
@@ -215,7 +285,7 @@ fn a_length_or_an_index_of_32_bits_or_more_is_refused() {
         "sizes: cbor: a length of 4294967297, more than 4294967295",
     );
     // (a dictionary, a string)
-    let config = config(vec![]);
+    let config = page(vec![]);
     let map = [0xbb, 0, 0, 0, 1, 0, 0, 0, 1, 0x61, b'p', 0x80];
     refused(
         paged(&config, &[&[0x81][..], &map].concat()),
@@ -297,11 +367,11 @@ fn a_scale_is_more_than_0() {
     let items = C::A(vec![C::M(vec![("p", square()), ("d", C::F(1.0))])]).bytes();
     for s in [-1.0, f64::NAN, f64::INFINITY, 0.0] {
         refused(
-            paged(&config(vec![("s", C::F(s))]), &items),
-            "paged: config: s is the atlas's units a degree, a number more than 0",
+            paged(&page(vec![("projection.s", C::F(s))]), &items),
+            "paged: config: projection: s is the atlas's units a degree, a number more than 0",
         );
     }
-    assert!(paged(&config(vec![]), &items).is_ok());
+    assert!(paged(&page(vec![]), &items).is_ok());
 }
 
 /// A side cut every degree longer than ten turns of the world (a point beyond it, or not
@@ -310,7 +380,7 @@ fn a_scale_is_more_than_0() {
 fn a_side_beyond_the_world_is_refused() {
     let line = |x: f64, s: f64| {
         (
-            config(vec![("s", C::F(s))]),
+            page(vec![("projection.s", C::F(s))]),
             C::A(vec![C::M(vec![
                 ("p", C::A(vec![pt(0.0, 0.0), pt(x, 0.0)])),
                 ("d", C::F(2.0)),
@@ -332,6 +402,6 @@ fn a_side_beyond_the_world_is_refused() {
 #[test]
 fn a_projected_number_not_finite_is_refused() {
     let points = C::A(vec![pt(f64::NAN, 0.0)]).bytes();
-    refused(project(&config(vec![]), &points), "project: a number not finite");
-    assert!(project(&config(vec![]), &C::A(vec![pt(1.0, 2.0)]).bytes()).is_ok());
+    refused(project(&plane(vec![]), &points), "project: a number not finite");
+    assert!(project(&plane(vec![]), &C::A(vec![pt(1.0, 2.0)]).bytes()).is_ok());
 }

@@ -33,6 +33,7 @@ VERSION = tomllib.loads(TOMLS[PRESENT])["package"]["version"]
 # its geometry plugin (geometry.wasm, built from plugin/ by tools/plugin.sh, CI's build committed)
 # and the notices of what is compiled into it (LICENSE-Rust)
 PRESENT_CODE = (
+    "plugin.typ",
     "data.typ",
     "geometry.typ",
     "names.typ",

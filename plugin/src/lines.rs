@@ -86,7 +86,7 @@ impl Map {
     /// Lines as their runs within the frame (map-clip's line-runs, once): through the plane (each
     /// side cut every degree first, `densify`), or each seen a turn east or west too (spans)
     pub(crate) fn line_runs(&self, lines: &[Vec<P>], densify: bool) -> Result<Vec<Vec<P>>, String> {
-        if self.plane != Plane::Flat {
+        if self.projection.plane != Plane::Flat {
             let mut out = Vec::new();
             for p in lines {
                 self.plane_runs(p, densify, &mut out)?;
@@ -101,7 +101,7 @@ impl Map {
     /// through the plane
     pub(crate) fn turned_runs(&self, lines: &[Vec<P>]) -> Vec<Vec<P>> {
         let mut out = Vec::new();
-        for &d in &self.spans {
+        for &d in &self.page.spans {
             for p in lines {
                 out.extend(self.runs(&moved(p, d)));
             }
@@ -113,9 +113,9 @@ impl Map {
     /// `densify`), after `out`'s
     fn plane_runs(&self, points: &[P], densify: bool, out: &mut Vec<Vec<P>>) -> Result<(), String> {
         let flats = if densify {
-            self.flats(&self.densified(points, false)?)
+            self.projection.flats(&self.projection.densified(points, false)?)
         } else {
-            self.flats(points)
+            self.projection.flats(points)
         };
         out.extend(self.runs(&flats));
         Ok(())
@@ -124,7 +124,7 @@ impl Map {
     /// A ring's points as lines on the page's plane, its copy moved by `d` (its sides cut to the
     /// frame: one-ring's on-plane, once)
     pub(crate) fn on_plane(&self, points: &[P], d: f64) -> Result<Vec<Vec<P>>, String> {
-        if self.plane != Plane::Flat {
+        if self.projection.plane != Plane::Flat {
             let mut out = Vec::new();
             self.plane_runs(points, true, &mut out)?;
             Ok(out)
@@ -141,7 +141,7 @@ impl Map {
         Ok(match group.kind {
             "runs" => self.stroked(self.line_runs(lines, false)?).collect(),
             "cut" => self.stroked(lines.iter().flat_map(|p| self.runs(p))).collect(),
-            "flat" => lines.iter().map(|p| self.thinned(&self.flats(p))).collect(),
+            "flat" => lines.iter().map(|p| self.thinned(&self.projection.flats(p))).collect(),
             other => return Err(format!("no lines of the kind {other}")),
         })
     }
@@ -158,8 +158,8 @@ impl Map {
     /// when its box meets the frame (a little beyond), its points on the page, thinned, its last
     /// point's place after them when thinning left it out
     pub(crate) fn way(&self, points: &[P], d: f64) -> Result<(usize, Option<Vec<P>>), String> {
-        let way = if self.plane != Plane::Flat {
-            Cow::Owned(self.flats(&self.densified(points, false)?))
+        let way = if self.projection.plane != Plane::Flat {
+            Cow::Owned(self.projection.flats(&self.projection.densified(points, false)?))
         } else {
             moved(points, d)
         };

@@ -187,14 +187,14 @@ impl Map {
     /// A curved plane's ring thinned on the atlas's grid (map-clip's before, once); none round the
     /// antipode; on a plane not curved, the ring itself
     pub(crate) fn before<'p>(&self, points: &'p [P]) -> Cow<'p, [P]> {
-        if !self.curved {
+        if !self.clip.curved {
             return Cow::Borrowed(points);
         }
-        if let Some((ax, ay)) = self.antipode
+        if let Some((ax, ay)) = self.clip.antipode
             && points.len() > 2
             && let Some([x0, y0, x1, y1]) = bounds(points)
         {
-            let full = self.full;
+            let full = self.clip.full;
             if ay >= y0
                 && ay <= y1
                 && [-1.0, 0.0, 1.0]
@@ -204,7 +204,7 @@ impl Map {
                 return Cow::Owned(Vec::new());
             }
         }
-        Cow::Owned(grid_thinned(points, self.before_cell))
+        Cow::Owned(grid_thinned(points, self.clip.before_cell))
     }
 }
 
@@ -241,7 +241,7 @@ mod tests {
         let ring = deg(&[(0.0, 0.0), (2.5, 0.0), (2.5, 0.5)]);
         // (a ring: the side from the last to the first first, 2.5° in 3 steps; then 2.5° in 3
         // steps, 0.5° in one)
-        let closed = map.densified(&ring, true).unwrap();
+        let closed = map.projection.densified(&ring, true).unwrap();
         assert_eq!(closed.len(), 3 + 3 + 1);
         assert_eq!(
             closed[0],
@@ -251,11 +251,11 @@ mod tests {
         assert_eq!(closed[3], (0.0 + (250.0 - 0.0) * 1.0 / 3.0, 0.0));
         assert_eq!(*closed.last().unwrap(), ring[2]);
         // (a line: no side from the last back to the first)
-        let open = map.densified(&ring, false).unwrap();
+        let open = map.projection.densified(&ring, false).unwrap();
         assert_eq!(open.len(), 1 + 3 + 1);
         assert_eq!(open[0], ring[0]);
         assert_eq!(*open.last().unwrap(), ring[2]);
-        assert!(map.densified(&[], true).unwrap().is_empty());
+        assert!(map.projection.densified(&[], true).unwrap().is_empty());
     }
 
     #[test]
@@ -268,8 +268,8 @@ mod tests {
             45.0,
             10.0,
         ));
-        map.before_cell = 0.5 * S;
-        map.antipode = Some((-170.0 * S, -45.0 * S));
+        map.clip.before_cell = 0.5 * S;
+        map.clip.antipode = Some((-170.0 * S, -45.0 * S));
         let around = deg(&[(-175.0, -50.0), (-165.0, -50.0), (-165.0, -40.0), (-175.0, -40.0)]);
         assert!(map.before(&around).is_empty());
         // (a turn east: the same)
@@ -279,7 +279,7 @@ mod tests {
         let ring = deg(&[(0.0, 0.0), (0.1, 0.1), (0.2, 0.0), (1.0, 0.0), (1.1, 0.0), (0.0, 0.0)]);
         assert_eq!(map.before(&ring), deg(&[(0.0, 0.0), (1.0, 0.0), (0.0, 0.0)]));
         // (a flat map: as it is)
-        map.curved = false;
+        map.clip.curved = false;
         assert!(matches!(map.before(&around), Cow::Borrowed(p) if p == around));
     }
 
@@ -298,14 +298,14 @@ mod tests {
                 _ => {
                     let m = map(projection);
                     for &q in &GRID {
-                        assert_eq!(m.unflat(q), q);
+                        assert_eq!(m.projection.unflat(q), q);
                     }
                     continue;
                 }
             };
             let m = map(projection);
-            let (big, middle) = (m.big, m.middle * S);
-            let mut plane = m.flats(&deg(&GRID));
+            let (big, middle) = (m.projection.big, m.projection.middle * S);
+            let mut plane = m.projection.flats(&deg(&GRID));
             plane.extend([
                 (0.0, 0.0),
                 (0.0, middle),
@@ -315,7 +315,7 @@ mod tests {
                 (3.0 * big, 3.0 * big),
                 (-3.0 * big, -3.0 * big),
             ]);
-            let back: Vec<P> = plane.iter().map(|&q| m.unflat(q)).collect();
+            let back: Vec<P> = plane.iter().map(|&q| m.projection.unflat(q)).collect();
             check_bits(&format!("unflat {name}"), &coords(&back), expected);
         }
     }
@@ -324,10 +324,10 @@ mod tests {
     fn lambert_middle_back_as_it_is() {
         let (_, projection) = projections().into_iter().find(|(n, _)| *n == "lambert").unwrap();
         let m = map(projection);
-        let middle = (m.lon0 * S, m.middle * S);
-        assert_eq!(m.unflat((0.0, m.middle * S)), middle);
-        assert_eq!(m.unflat((1e-6, m.middle * S)), middle);
-        assert_ne!(m.unflat((1e-3, m.middle * S)), middle);
+        let middle = (m.projection.lon0 * S, m.projection.middle * S);
+        assert_eq!(m.projection.unflat((0.0, m.projection.middle * S)), middle);
+        assert_eq!(m.projection.unflat((1e-6, m.projection.middle * S)), middle);
+        assert_ne!(m.projection.unflat((1e-3, m.projection.middle * S)), middle);
     }
 
     #[rustfmt::skip]

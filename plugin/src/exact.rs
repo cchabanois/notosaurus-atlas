@@ -23,7 +23,8 @@ const PENTAGON: [P; 5] = [
 /// A flat map on a page of no round numbers (fiji's: its scale, its unit, its frame's corner)
 fn page_map() -> Map {
     let mut m = flat_map();
-    (m.k, m.x0, m.y0, m.unit, m.step) = (0.9528999744119667, 16862.232077201836, -1584.9, 69.76744186046511, 1.0);
+    (m.page.x_scale, m.page.x0, m.page.y0, m.page.unit, m.clip.step) =
+        (0.9528999744119667, 16862.232077201836, -1584.9, 69.76744186046511, 1.0);
     m
 }
 
@@ -45,8 +46,8 @@ fn cut_bits() {
 fn densified_bits() {
     let m = flat_map();
     let points: Vec<P> = PENTAGON.iter().map(|&(x, y)| (x * 271.3, y * 97.1)).collect();
-    let mut got = coords(&m.densified(&points, true).unwrap());
-    got.extend(coords(&m.densified(&points[1..4], false).unwrap()));
+    let mut got = coords(&m.projection.densified(&points, true).unwrap());
+    got.extend(coords(&m.projection.densified(&points[1..4], false).unwrap()));
     check_bits("densified", &got, &DENSIFIED);
 }
 
@@ -70,7 +71,7 @@ fn thinned_bits() {
 #[test]
 fn thinned_cell_edge() {
     let mut m = flat_map();
-    (m.k, m.x0, m.y0, m.unit, m.step) = (1.0, 0.0, 0.0, 1.0, 1.6);
+    (m.page.x_scale, m.page.x0, m.page.y0, m.page.unit, m.clip.step) = (1.0, 0.0, 0.0, 1.0, 1.6);
     let a = (127.0 * 1.6 * 9.5, -100.0);
     let b = (1828.8, -100.0);
     assert_eq!(m.thinned(&[a, b]), [(1828.8, 100.0)]);
@@ -82,10 +83,10 @@ fn thinned_cell_edge() {
 #[test]
 fn gridded_cell_edge() {
     let mut m = flat_map();
-    (m.k, m.x0, m.y0, m.unit, m.step) = (1.0, 0.0, 0.0, 1000.0, 1.0);
-    (m.fx0, m.fx1, m.fy0, m.fy1) = (-1e6, 1e6, -1e6, 1e6);
-    m.before_cell = 0.9101666666666667;
-    let cell = 2.0 * m.before_cell;
+    (m.page.x_scale, m.page.x0, m.page.y0, m.page.unit, m.clip.step) = (1.0, 0.0, 0.0, 1000.0, 1.0);
+    (m.clip.fx0, m.clip.fx1, m.clip.fy0, m.clip.fy1) = (-1e6, 1e6, -1e6, 1e6);
+    m.clip.before_cell = 0.9101666666666667;
+    let cell = 2.0 * m.clip.before_cell;
     let ring = [
         (1944.5 * cell, 0.5 * cell),
         (3540.548333333333, 0.5 * cell),
@@ -101,9 +102,9 @@ fn gridded_cell_edge() {
 #[test]
 fn place_of_tie() {
     let mut m = page_map();
-    (m.left, m.right, m.bottom, m.top) = (17695.699999999997, 18047.3, -1946.1, -1584.9);
-    (m.cx, m.cy, m.w, m.h) = (17029.75189270346, -1765.5, 335.0396310032505, 361.2);
-    m.spans = vec![0.0, 36000.0, -36000.0];
+    (m.page.left, m.page.right, m.page.bottom, m.page.top) = (17695.699999999997, 18047.3, -1946.1, -1584.9);
+    (m.page.cx, m.page.cy, m.page.w, m.page.h) = (17029.75189270346, -1765.5, 335.0396310032505, 361.2);
+    m.page.spans = vec![0.0, 36000.0, -36000.0];
     let (above, below) = ((17800.1, -1765.0), (17800.1, -1766.0));
     assert_eq!(m.place_of(&[above, below]), Some(above));
     assert_eq!(m.place_of(&[below, above]), Some(below));
@@ -115,9 +116,9 @@ fn place_of_tie() {
 #[test]
 fn shape_page_half_a_turn() {
     let mut m = flat_map();
-    (m.k, m.x0, m.y0, m.unit) = (1.0, 0.0, 0.0, 1.0);
-    (m.left, m.right) = (-18260.7, -17660.7);
-    m.spans = vec![0.0, 36000.0, -36000.0];
+    (m.page.x_scale, m.page.x0, m.page.y0, m.page.unit) = (1.0, 0.0, 0.0, 1.0);
+    (m.page.left, m.page.right) = (-18260.7, -17660.7);
+    m.page.spans = vec![0.0, 36000.0, -36000.0];
     let shape = [(-24.06, 1.0 / 3.0), (102.65999999999853, 0.1)];
     let paged = m.shape_page(&shape).unwrap();
     assert_eq!(paged, [(-24.06, -1.0 / 3.0), (102.65999999999853, -0.1)]);

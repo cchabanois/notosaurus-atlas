@@ -10,7 +10,7 @@ whole suite) must pass before it is merged.
 ## Layout
 
 - `packages/notosaurus-atlas/`: the present's own files, shipped as they are: `lib.typ` (its entrypoint:
-  it exports `map`, `population`, `atlas-icon` and `map-icons` only), `internal.typ` (`one-map` and `map`) and the files it imports (`data.typ` … `around.typ`: the rest, `docs/how-it-works.md` says which holds what), `typst.toml`, `NOTICE` (which file is under what),
+  it exports `map`, `population`, `atlas-icon` and `map-icons` only), `internal.typ` (`one-map` and `map`) and the files it imports (`plugin.typ` … `around.typ`: the rest, `docs/how-it-works.md` says which holds what), `typst.toml`, `NOTICE` (which file is under what),
   `LICENSE-CLDR`, `LICENSE-Maki`, `icons.json` (the icons, `tools/icons.py`), `README.md`; `examples/` (the README's examples and their images, never
   shipped: `exclude` in `typst.toml`).
 - `packages/notosaurus-atlas-history/`: the past's: `lib.typ` (its entrypoint, the same
@@ -151,8 +151,9 @@ Typst's own `libm` (the version Typst's `Cargo.lock` has: `calc.sin`, `cos`, `as
 and `round`. A change keeps them so: the maps' SVG the same, byte for byte, before and after
 (compile the examples and a few maps of each projection on both, `cmp`).
 
-Its tests, `cargo test` in `plugin/` (on the machine's own target; `testing.rs` their fixtures: projections, maps and their config,
-CBOR as Typst writes it and as it never does),
+Its tests, `cargo test` in `plugin/` (on the machine's own target; `testing.rs` their fixtures: projections, maps and their config
+by level as `plugin.typ` builds it (`config_of`), CBOR as Typst writes it and as it never does; `malformed.rs` what Typst never
+sends refused, named: each level's settings missing or unknown, each projection Typst picks read),
 pin it: each module's `tests`, its behaviour (a ring cut on a bound, wrapped at the edge, its seams,
 a point on a ring's side, CBOR's half floats, the names' clusters), and snapshots of the exact
 bits (`f64::to_bits`) of `calc.rs`'s `pow_int` and `round0`, each projection's `flats` and each
@@ -171,8 +172,12 @@ fixes rewrite a float's arithmetic (`mul_add`, `hypot`, `midpoint`, `clamp`).
 
 Its files, as the Typst's: `lib.rs` the functions Typst calls (each reads what it is given,
 calls the module it serves, writes its answer: each item's keys read beside the code using them),
-`map.rs` the map (its projection, page, frame and clip, as `frame.typ` hands them: a call is given
-what it needs; a point on the page and back, a point or a box against the frame), `rings.rs` a
+`map.rs` the map's settings by level, as `plugin.typ`'s builders make them (`projection-config`
+the projection, `page-config` the page and the projection, `clip-config` the clip, the page and
+the projection: `Projection`, `Page`, `Clip`), each call reading the levels it needs (`project`
+the projection, `paged` and `inside` the page, the rest the clip: `Map<()>`, `Map<Clip>`), each
+whole, a setting missing or unknown refused, named (`config: clip: no step`, `config: page:
+unknown key k`); a point on the page and back, a point or a box against the frame, `rings.rs` a
 layer's rings as map-clip's `rings` and `ring-parts` draw them (map-clip's prepare and ring and
 one-ring's, once) and their sizes (largest-first), `projection.rs` points through the projection
 and a curved plane's back (map-projection's flats, plane-of's unflat; map-projection's densified
@@ -187,10 +192,11 @@ shape-pages, place-of and river-places; map-projection's insides), `land.rs` poi
 `names.rs` the names nearest one the atlas lacks (`geometry.typ`'s distance and `names.typ`'s
 own-words, once), `arcs.rs` rings stored in arcs put back (data.typ's arced, once), `calc.rs`
 Typst's own arithmetic (`calc.pow`, `round`, `min`, `max`, a box as they find it), `cbor.rs` what
-Typst sends (a config's dictionary read by key), `answer.rs` what it is answered (written as it is
+Typst sends (a config's settings read strictly by key, `Settings`), `answer.rs` what it is answered (written as it is
 worked out, its numbers checked finite as they are written).
 
-To change it: edit `plugin/src/` (and the Typst that calls it: `frame.typ`'s `map-projection`,
+To change it: edit `plugin/src/` (and the Typst that calls it: `plugin.typ`'s settings,
+`map.rs`'s readers' match, `frame.typ`'s `map-projection`,
 `map-clip` and `map-page`, `geometry.typ`'s `within-rings`, `names.typ`'s `nearest-names`, `data.typ`'s `arced`, `draw.typ`'s `largest-first`), build it with `tools/plugin.sh`
 (rustup's toolchain of `plugin/rust-toolchain.toml`: `rustup toolchain install 1.100.1 --target
 wasm32-unknown-unknown`), try it (`pytest -n auto`, the SVGs).

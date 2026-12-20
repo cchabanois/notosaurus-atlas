@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import cbor2
-from atlas_typst import PAST, atlas_folder, internals, with_rings
+from atlas_typst import PAST, atlas_folder, internals, plugin_config, with_rings
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import atlas_archives
@@ -101,9 +101,7 @@ def test_the_geometry_plugin_reads_a_ring_by_delta_as_its_points():
     points = "(" + ", ".join(f"({x}, {y})" for x, y in ring) + ",)"
     found = internals(
         f"""
-#let config = cbor.encode((plane: false, projection: "equirectangular", sign: 1, s: atlas-scale,
-  consts: (rad: 0, deg: 0, big: 0, n: 0, c: 0, r0: 0, middle: 0, lon0: 0, sin1: 0, cos1: 0, a1: 0, a2: 0, a3: 0,
-  a4: 0, mm: 0), k: 1, x0: 0, y0: 0, unit: 1pt / RAW, step: 1, fx0: -1e9, fx1: 1e9, fy0: -1e9, fy1: 1e9))
+#let config = cbor.encode({plugin_config(unit="1pt / RAW")})
 #let asked(ring) = (
   within-rings((ring,), ((0, 0), (10, 10), (-30, 5), (500, 2000))),
   eval(str(geometry.sizes(cbor.encode((ring,))))),

@@ -1,6 +1,7 @@
 // The map's frame: the box it shows (asked, or around what it shows), the room its names
 // take, its projection, its clip, its page, the outlines it draws, its grid.
 
+#import "plugin.typ": *
 #import "data.typ": *
 #import "geometry.typ": *
 #import "names.typ": *
@@ -175,7 +176,9 @@
 
 // The projection: the scale (`unit`, a length per atlas unit) fitting the frame in width ×
 // height, a point's place on the page (px, py; on a plane `plane-pages`), the frame's box
-// (left, right, `frame`), whether points are in it (`insides`). Its name (`projection`) and
+// (left, right, `frame`), whether points are in it (`insides`), the moves a shape is seen at
+// (`spans`), the geometry plugin's config of the page (`page-config`, plugin.typ's, and
+// `page-bytes`). Its name (`projection`) and
 // whether it puts the atlas's points on a plane of its own (`plane`: each point through it,
 // `flats`, the geometry plugin's, a long side cut every degree first; the outlines cut to the
 // frame there, never copied a turn east or west), or draws them as they are, a longitude
@@ -392,7 +395,7 @@
   let lon0 = cx / k / s
   let (unflat, consts) = plane-of(projection, sign, s, lat0, lat1, middle, lon0)
   // (points on the projection's plane, many at once: the geometry plugin's, a call a layer)
-  let projected = (plane: plane, projection: projection, sign: sign, s: s, consts: consts)
+  let projected = projection-config(projection, sign, s, consts)
   let projected-bytes = cbor.encode(projected)
   let flats(points) = if points.len() == 0 { () } else { cbor(geometry.project(projected-bytes, cbor.encode(points))) }
   if pole != none {
@@ -443,10 +446,15 @@
   let left = (cx - w / 2) / k
   let right = (cx + w / 2) / k
   let frame = if family == "curved" { geo-frame } else { (left, cy - h / 2, right, cy + h / 2) }
-  // (the projection and the page, for the geometry plugin: its px and py, the frame's box)
-  let page-config = projected + (k: k, x0: cx - w / 2, y0: cy + h / 2, unit: unit / RAW, left: left, right: right,
-    bottom: cy - h / 2, top: cy + h / 2, cx: cx, cy: cy, w: w, h: h)
-  let page-bytes = cbor.encode(page-config)
+  // With routes or flows, the world drawn round: what lies a turn east or west drawn there
+  // too (Alaska beside Asia on a map of the Pacific)
+  // (and on a frame across the 180th meridian: what lies beyond it drawn there, Fiji's east)
+  let spans = if not plane and (moving or left < -180 * s or right > 180 * s) { (0, 360 * s, -360 * s) } else { (0,) }
+  // (the projection and the page, for the geometry plugin: its px and py, the frame's box, the
+  // moves a shape is seen at)
+  let paged = page-config(projected, x-scale: k, x0: cx - w / 2, y0: cy + h / 2, unit: unit / RAW, left: left,
+    right: right, bottom: cy - h / 2, top: cy + h / 2, cx: cx, cy: cy, w: w, h: h, spans: spans)
+  let page-bytes = cbor.encode(paged)
   // (points of the atlas within the frame or not, many at once: as drawn, when centred on a pole)
   let insides(points) = if points.len() == 0 { () } else { eval(str(geometry.inside(page-bytes, cbor.encode(points)))) }
   // (points of the atlas on a plane's page, many at once: map-page's `pages`, a plane's)
@@ -464,16 +472,16 @@
   let stretched = projection == "equal-earth"
   let antipode = if projection == "lambert" { let (u, v) = unflat((cx, cy)); (u + 180 * s, -v) }
   (projection: projection, family: family, world-edge: world-edge, stretched: stretched, antipode: antipode, plane: plane, pole: pole, sign: sign, flats: flats, unflat: unflat,
-    page-config: page-config, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px, py: py, left: left,
+    page-config: paged, page-bytes: page-bytes, spans: spans, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px, py: py, left: left,
     right: right, frame: frame, insides: insides, plane-pages: plane-pages, middle-x: middle-x)
 }
 
-// What outlines are drawn with: the frame, a little beyond (fx0, fx1, fy0, fy1), the world a
-// turn east or west (spans), the geometry plugin's config (map-clip's: the projection, the page,
-// the frame, the thinning); rings drawn (rings, ring-parts), lines (lines-of), routes'
+// What outlines are drawn with: the frame, a little beyond (fx0, fx1, fy0, fy1), the world's
+// width (full), the geometry plugin's config (`clip-bytes`, plugin.typ's clip-config: the
+// projection, the page, the frame, the thinning); rings drawn (rings, ring-parts), lines (lines-of), routes'
 // ways (ways-of), shapes (shape-paths), each a layer at once
 #let map-clip(m) = {
-  let (pole, plane, s, sign, cx, cy, w, h, k, unit, left, right, moving, ..) = m
+  let (pole, plane, s, sign, cx, cy, w, h, k, unit, left, right, ..) = m
   // (a ring cut to the frame, a little beyond: what isn't seen isn't drawn, the figure stays light)
   let (fx0, fx1) = (left - (right - left) * 0.05, right + (right - left) * 0.05)
   let (fy0, fy1) = (cy - h * 0.55, cy + h * 0.55)
@@ -489,10 +497,6 @@
   // (on Lambert's azimuthal plane, a ring round the point opposite its middle, Antarctica on a
   // map of Asia, left out: drawn round the whole plane, it covered the map)
   let antipode = m.antipode
-  // With routes or flows, the world drawn round: what lies a turn east or west drawn there
-  // too (Alaska beside Asia on a map of the Pacific)
-  // (and on a frame across the 180th meridian: what lies beyond it drawn there, Fiji's east)
-  let spans = if not plane and (moving or left < -180 * s or right > 180 * s) { (0, full, -full) } else { (0,) }
   // (on Equal Earth, the 180th meridian: a ring beyond it, as the atlas keeps a land across it on
   // one side, Chukotka's east of 180°, cut there, its part beyond drawn at the world's other edge)
   let edge = 180 * s
@@ -500,10 +504,10 @@
   // numbers as Typst's to the last digit: each through the projection (a long side cut every
   // degree first), cut to the frame, put on the page and thinned, a copy a turn east or west
   // where it meets the frame
-  let config = m.page-config + (curved: m.family == "curved", pole: pole != none, step: step, fx0: fx0, fx1: fx1, fy0: fy0,
-    fy1: fy1, spans: spans, full: full, edge: edge, world-edge: m.world-edge, before-cell: before-cell, antipode: antipode)
-  let config-bytes = cbor.encode(config)
-  let answer(call, items) = if items.len() == 0 { () } else { eval(str(call(config-bytes, cbor.encode(items))), scope: (r: RAW)) }
+  let config = clip-config(m.page-config, step: step, fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, full: full, edge: edge,
+    world-edge: m.world-edge, before-cell: before-cell, antipode: antipode, curved: m.family == "curved", pole: pole != none)
+  let clip-bytes = cbor.encode(config)
+  let answer(call, items) = if items.len() == 0 { () } else { eval(str(call(clip-bytes, cbor.encode(items))), scope: (r: RAW)) }
   // (`later`, a fill or none: its fill now, its outline later, over what is drawn between (the
   // elevation's tints), in that fill: (now, later), from one pass through the projection)
   let one-ring(part, fill, stroke, later: auto) = {
@@ -577,15 +581,16 @@
   // rest), then cut to the frame only when it crosses it
   let shape-paths(items) = answer(geometry.shapes, items.map(i => (b: i.at("b", default: none), r: i.r))).map(copies => copies.map(rings => rings.map(kept =>
       (curve.move(kept.first()), ..kept.slice(1).map(curve.line), curve.close())).join()))
-  (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, full: full, spans: spans, rings: rings, ring-parts: ring-parts,
-    lines-of: lines-of, ways-of: ways-of, shape-paths: shape-paths, geometry-config: config-bytes)
+  (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, full: full, rings: rings, ring-parts: ring-parts,
+    lines-of: lines-of, ways-of: ways-of, shape-paths: shape-paths, clip-bytes: clip-bytes)
 }
 
 // The atlas's points on the page: (near-frame, seen-x, pages, page, shape-pages, places-of,
 // river-places, spots-on-land). Each function names what it needs, never `m` (a function's
 // captures hashed with it: data.typ's atlas)
 #let map-page(m) = {
-  let (pole, plane, s, sign, cx, cy, w, h, k, spans, full, fx0, fx1, fy0, fy1, px, py, frame, geometry-config, plane-pages, ..) = m
+  let (pole, plane, s, sign, cx, cy, w, h, k, spans, full, fx0, fx1, fy0, fy1, px, py, frame, page-bytes, clip-bytes, plane-pages,
+    ..) = m
   let near-frame(b) = if pole != none {
     // (centred on a pole: what comes within the frame's corners of it)
     90 * s - sign * (if sign > 0 { b.at(3) } else { b.at(1) }) <= calc.sqrt(calc.pow(calc.abs(cx) + w / 2, 2) + calc.pow(calc.abs(cy) + h / 2, 2))
@@ -598,7 +603,7 @@
     let found = spans.map(d => x + d).find(x => x >= fx0 and x <= fx1)
     if found == none { x } else { found }
   }
-  let answer(call, items) = if items.len() == 0 { () } else { eval(str(call(geometry-config, cbor.encode(items))), scope: (r: RAW)) }
+  let answer(call, items) = if items.len() == 0 { () } else { eval(str(call(clip-bytes, cbor.encode(items))), scope: (r: RAW)) }
   // Points of the atlas on the page, many at once (`page`: one): on a plane through the
   // projection (the geometry plugin's, a call for all), else each where it is seen
   let pages(points) = if plane { plane-pages(points) } else { points.map(((x, y)) => (px(seen-x(x)), py(y))) }
@@ -607,7 +612,7 @@
   // first, 1 a ring's, 2 a line's, 0 not), all on one side of the world (the turn putting its
   // middle nearest the frame's): a line or an outline across the 180th meridian never split in
   // two; on a plane, each point through the projection
-  let shape-pages(items) = answer(geometry.paged, items)
+  let shape-pages(items) = if items.len() == 0 { () } else { eval(str(geometry.paged(page-bytes, cbor.encode(items))), scope: (r: RAW)) }
   // Where names go, many at once: a region's, relief's or water's (`items`, each its places, `at`)
   // first place in the frame nearest its middle; a river's (each its lines, `l`) middle point
   // within it; none where none is
@@ -620,7 +625,7 @@
   // plane: Alaska's beside Chukotka)
   let spots-on-land(land, w, h, spots) = if spots.len() == 0 { () } else {
     let asked = cbor.encode((w: w / RAW, h: h / RAW, at: spots.map(((x, y)) => (x / RAW, y / RAW))))
-    array(geometry.spots_on_land(geometry-config, land, asked)).map(b => b == 1)
+    array(geometry.spots_on_land(clip-bytes, land, asked)).map(b => b == 1)
   }
   (near-frame: near-frame, seen-x: seen-x, pages: pages, page: page, shape-pages: shape-pages, places-of: places-of,
     river-places: river-places, spots-on-land: spots-on-land)

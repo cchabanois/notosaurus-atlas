@@ -12,7 +12,7 @@ impl Map {
     /// length as Typst keeps it: its raw value, a point 127 of them (`unit`, a length per atlas
     /// unit, raw); in points (`x / 1pt`) its raw value divided by 127, as Typst divides it
     pub(crate) fn thinned(&self, points: &[P]) -> Vec<P> {
-        let step = self.step;
+        let step = self.clip.step;
         let mut kept: Vec<P> = Vec::new();
         let mut cell: Option<(f64, f64)> = None;
         for &q in points {
@@ -36,9 +36,13 @@ impl Map {
     /// A ring cut to the frame (a little beyond), side after side, each cut into the buffer the
     /// one before read from (map-clip's clipped, once)
     pub(crate) fn clipped(&self, points: &[P]) -> Vec<P> {
-        let mut p = cut(points, 0, self.fx0, true);
+        let mut p = cut(points, 0, self.clip.fx0, true);
         let mut spare = Vec::new();
-        for (axis, bound, low) in [(0, self.fx1, false), (1, self.fy0, true), (1, self.fy1, false)] {
+        for (axis, bound, low) in [
+            (0, self.clip.fx1, false),
+            (1, self.clip.fy0, true),
+            (1, self.clip.fy1, false),
+        ] {
             if p.is_empty() {
                 break;
             }
@@ -51,10 +55,10 @@ impl Map {
     /// On Equal Earth, a ring beyond the 180th meridian cut there, its part beyond moved round
     /// (map-clip's wrapped, once); none: the ring itself
     pub(crate) fn wrapped(&self, points: &[P]) -> Option<Vec<Vec<P>>> {
-        if !self.world_edge {
+        if !self.clip.world_edge {
             return None;
         }
-        let edge = self.edge;
+        let edge = self.clip.edge;
         let (lo, hi) = x_range(points)?;
         if lo >= -edge && hi <= edge {
             return None;
@@ -71,10 +75,11 @@ impl Map {
     /// The turns a shape is seen at (`spans`: on a plane, none but its own), each where its box
     /// (none: wherever it is) meets the frame
     pub(crate) fn copies(&self, b: Option<[f64; 4]>) -> Vec<f64> {
-        if self.plane != Plane::Flat {
+        if self.projection.plane != Plane::Flat {
             return vec![0.0];
         }
-        self.spans
+        self.page
+            .spans
             .iter()
             .copied()
             .filter(|&d| b.is_none_or(|b| self.meets(turned(b, d))))
@@ -232,7 +237,7 @@ mod tests {
     #[test]
     fn clipped_to_the_frame() {
         let mut m = flat_map();
-        (m.fx0, m.fx1, m.fy0, m.fy1) = (2.0, 8.0, 3.0, 7.0);
+        (m.clip.fx0, m.clip.fx1, m.clip.fy0, m.clip.fy1) = (2.0, 8.0, 3.0, 7.0);
         assert_eq!(m.clipped(&SQUARE), [(2.0, 7.0), (2.0, 3.0), (8.0, 3.0), (8.0, 7.0)]);
         let within = [(3.0, 4.0), (5.0, 4.0), (5.0, 6.0)];
         assert_eq!(m.clipped(&within), within);
@@ -243,7 +248,7 @@ mod tests {
     #[test]
     fn wrapped_round_the_edge() {
         let mut m = flat_map();
-        let edge = m.edge;
+        let edge = m.clip.edge;
         // (not Equal Earth's world: none)
         let across = [
             (edge - 100.0, 0.0),
@@ -252,7 +257,7 @@ mod tests {
             (edge - 100.0, 100.0),
         ];
         assert!(m.wrapped(&across).is_none());
-        m.world_edge = true;
+        m.clip.world_edge = true;
         assert!(m.wrapped(&[]).is_none());
         // (within, or up to the edge exactly: none)
         let up_to = [(edge - 100.0, 0.0), (edge, 0.0), (edge, 100.0), (edge - 100.0, 100.0)];
@@ -296,7 +301,7 @@ mod tests {
     #[test]
     fn thinned_one_point_a_cell() {
         let mut m = flat_map();
-        (m.unit, m.step) = (PT, 1.0);
+        (m.page.unit, m.clip.step) = (PT, 1.0);
         // (on the page (x, -y) points, raw: a cell a point; in a run in one cell, the least x
         // kept, then the least y on the page: the atlas's greatest)
         let points = [(0.5, 0.5), (0.2, 0.7), (0.2, 0.9), (0.2, 0.8), (1.5, 0.5), (0.3, 0.5)];
@@ -311,9 +316,9 @@ mod tests {
     #[test]
     fn copies_seen() {
         let mut m = flat_map();
-        (m.fx0, m.fx1, m.fy0, m.fy1) = (-100.0, 100.0, -100.0, 100.0);
-        m.spans = vec![0.0, 360.0 * S, -360.0 * S];
-        assert_eq!(m.copies(None), m.spans);
+        (m.clip.fx0, m.clip.fx1, m.clip.fy0, m.clip.fy1) = (-100.0, 100.0, -100.0, 100.0);
+        m.page.spans = vec![0.0, 360.0 * S, -360.0 * S];
+        assert_eq!(m.copies(None), m.page.spans);
         let b = Some([-360.0 * S + 10.0, 0.0, -360.0 * S + 50.0, 10.0]);
         assert_eq!(m.copies(b), [360.0 * S]);
         assert!(m.copies(Some([1000.0, 1000.0, 2000.0, 2000.0])).is_empty());

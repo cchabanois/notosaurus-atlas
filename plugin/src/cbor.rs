@@ -287,52 +287,72 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// A dictionary read whole (`value`'s), its entries looked up by key: a config's
-pub(crate) struct Dict<'v>(pub(crate) &'v [(String, V)]);
+/// A config's settings, a dictionary read whole (`value`'s), each key read by name: one it lacks
+/// refused, named; one left unread refused too (`end`): a config holds what its reader reads,
+/// nothing else, never a setting taken for 0 or false nor one sent for nothing
+pub(crate) struct Settings<'v> {
+    /// What a refusal names them by: `config`, `config: page`
+    name: String,
+    entries: &'v [(String, V)],
+    read: Vec<bool>,
+}
 
-impl<'v> Dict<'v> {
-    /// Its value at `key`, or none
-    pub(crate) fn get(&self, key: &str) -> Option<&'v V> {
-        self.0.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+impl<'v> Settings<'v> {
+    /// `value`'s dictionary, named `name`
+    pub(crate) fn new(name: String, value: &'v V) -> Result<Self, String> {
+        let V::Map(entries) = value else {
+            return Err(format!("{name}: a dictionary expected"));
+        };
+        Ok(Self {
+            name,
+            entries,
+            read: vec![false; entries.len()],
+        })
     }
 
     /// Its value at `key`: none, refused
-    pub(crate) fn field(&self, key: &str) -> Result<&'v V, String> {
-        self.get(key).ok_or(format!("config: no {key}"))
+    pub(crate) fn field(&mut self, key: &str) -> Result<&'v V, String> {
+        let i = self
+            .entries
+            .iter()
+            .position(|(k, _)| k == key)
+            .ok_or_else(|| format!("{}: no {key}", self.name))?;
+        self.read[i] = true;
+        Ok(&self.entries[i].1)
     }
 
     /// Its number at `key`
-    pub(crate) fn num(&self, key: &str) -> Result<f64, String> {
+    pub(crate) fn num(&mut self, key: &str) -> Result<f64, String> {
         match self.field(key)? {
             V::Num(v) => Ok(*v),
-            _ => Err(format!("config: {key} is no number")),
+            _ => Err(format!("{}: {key} is no number", self.name)),
         }
     }
 
     /// Its boolean at `key`
-    pub(crate) fn flag(&self, key: &str) -> Result<bool, String> {
+    pub(crate) fn flag(&mut self, key: &str) -> Result<bool, String> {
         match self.field(key)? {
             V::Bool(v) => Ok(*v),
-            _ => Err(format!("config: {key} is no boolean")),
+            _ => Err(format!("{}: {key} is no boolean", self.name)),
         }
     }
 
-    /// Its number at `key`, or 0 when it has none (a call is given what it needs: the rest none
-    /// of its business)
-    pub(crate) fn num_or_0(&self, key: &str) -> Result<f64, String> {
-        if self.get(key).is_some() {
-            self.num(key)
-        } else {
-            Ok(0.0)
-        }
+    /// Its settings at `key`, a dictionary of their own (a config's level: `config: page`)
+    pub(crate) fn level(&mut self, key: &str) -> Result<Settings<'v>, String> {
+        let value = self.field(key)?;
+        Settings::new(format!("{}: {key}", self.name), value)
     }
 
-    /// Its boolean at `key`, or false when it has none (`num_or_0`'s)
-    pub(crate) fn flag_or_false(&self, key: &str) -> Result<bool, String> {
-        if self.get(key).is_some() {
-            self.flag(key)
-        } else {
-            Ok(false)
+    /// What a refusal of one of them says first (`config: page: `)
+    pub(crate) fn wrong(&self, what: &str) -> String {
+        format!("{}: {what}", self.name)
+    }
+
+    /// All read: a key left unread refused, named
+    pub(crate) fn end(self) -> Result<(), String> {
+        match self.read.iter().position(|read| !read) {
+            Some(i) => Err(format!("{}: unknown key {}", self.name, self.entries[i].0)),
+            None => Ok(()),
         }
     }
 }
@@ -430,7 +450,7 @@ mod tests {
     }
 
     #[test]
-    fn values_and_fields() {
+    fn values_and_settings() {
         let long = "a key of more than twenty-three bytes";
         let bytes = C::M(vec![
             ("n", C::F(-2.5)),
@@ -439,26 +459,37 @@ mod tests {
             ("s", C::T("lambert")),
             ("a", C::A(vec![C::I(1), C::I(-2)])),
             ("long", C::T("a key of more than twenty-three bytes")),
+            ("level", C::M(vec![("x", C::I(1)), ("y", C::I(2))])),
         ])
         .bytes();
-        let V::Map(m) = Reader::new(&bytes).value().unwrap() else {
-            panic!("a dictionary");
-        };
-        let m = Dict(&m);
+        let value = Reader::new(&bytes).value().unwrap();
+        let mut m = Settings::new("config".into(), &value).unwrap();
         assert_eq!(m.num("n").unwrap(), -2.5);
         assert!(m.flag("t").unwrap());
         assert!(!m.flag("f").unwrap());
         assert!(matches!(m.field("s").unwrap(), V::Text(t) if t == "lambert"));
-        assert!(matches!(m.field("long").unwrap(), V::Text(t) if t == long));
         assert!(matches!(m.field("a").unwrap(), V::Arr(a) if a.len() == 2));
         assert_eq!(m.field("z").err().unwrap(), "config: no z");
         assert_eq!(m.num("t").err().unwrap(), "config: t is no number");
         assert_eq!(m.flag("n").err().unwrap(), "config: n is no boolean");
-        // (one the call is not given: 0, false; one given of another kind, refused)
-        assert_eq!(m.num_or_0("z").unwrap(), 0.0);
-        assert!(!m.flag_or_false("z").unwrap());
-        assert_eq!(m.num_or_0("n").unwrap(), -2.5);
-        assert!(m.num_or_0("t").is_err());
+        // (a level: its own settings, named by it; each key left unread refused)
+        let mut level = m.level("level").unwrap();
+        assert_eq!(level.num("x").unwrap(), 1.0);
+        assert_eq!(level.num("z").err().unwrap(), "config: level: no z");
+        assert_eq!(level.end().err().unwrap(), "config: level: unknown key y");
+        assert_eq!(m.end().err().unwrap(), "config: unknown key long");
+        let mut m = Settings::new("config".into(), &value).unwrap();
+        for key in ["n", "t", "f", "s", "a", "long", "level"] {
+            m.field(key).unwrap();
+        }
+        assert!(m.end().is_ok());
+        assert!(
+            matches!(Settings::new("config".into(), &value).unwrap().field("long").unwrap(), V::Text(t) if t == long)
+        );
+        assert_eq!(
+            Settings::new("config".into(), &V::Null).err().unwrap(),
+            "config: a dictionary expected"
+        );
         assert!(matches!(Reader::new(&[0xf6]).value().unwrap(), V::Null));
         assert!(matches!(Reader::new(&[0xf7]).value().unwrap(), V::Null));
         assert!(Reader::new(&[0xc0]).value().is_err());

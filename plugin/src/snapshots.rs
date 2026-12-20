@@ -4,9 +4,12 @@
 //!
 //! Their maps (`fixtures/<map>/`), each a few of the arguments Typst gave the plugin for a map
 //! (Typst 0.15.1, the packages' own calls caught on their way to the plugin), cut to a few of their
-//! items (their bytes as Typst encoded them): `config.cbor` map-clip's config, `page.cbor`
-//! map-projection's (`paged`, `inside`), `plane.cbor` plane-of's (`project`), the rest a call's
-//! items. `fiji` (`frame: "Fiji"`: equirectangular across the 180th meridian, its copies a turn
+//! items (their bytes as Typst encoded them), and its settings: `config.cbor` map-clip's (its
+//! projection, its page and its clip: plugin.typ's `clip-config`), `page.cbor` map-projection's
+//! (its projection and its page: `page-config`, `paged`'s and `inside`'s), `plane.cbor` its
+//! projection alone (`projection-config`, `project`'s): one map's settings, the numbers Typst gave
+//! (their levels written since in CBOR's canonical form, the same numbers to the bit). `fiji`
+//! (`frame: "Fiji"`: equirectangular across the 180th meridian, its copies a turn
 //! east and west), `ee` (Equal Earth, the world centred on the Pacific, its edge at the 180th
 //! meridian: Antarctica's seams, a ring wrapped round it, a name's spots), `europe` (Albers:
 //! `frame: "Europe"`, cities, rivers, a route by sea), `asia` (Lambert: `frame: "Asia"`, its
@@ -28,7 +31,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use crate::P;
-use crate::map::{Map, Plane};
+use crate::map::{Clip, Map, Plane};
 use crate::rings::Item;
 use crate::testing::{C, cbor_points};
 
@@ -70,10 +73,10 @@ fn bounds_c(b: Option<[f64; 4]>) -> C {
 /// The answers of a map's calls, each named `<map>/<call>`
 fn map_answers(name: &str, out: &mut Vec<(String, Vec<u8>)>) {
     let config = needed(&format!("{name}/config.cbor"));
-    let page = fixture(&format!("{name}/page.cbor")).unwrap_or_else(|| config.clone());
-    let plane = fixture(&format!("{name}/plane.cbor")).unwrap_or_else(|| config.clone());
+    let page = needed(&format!("{name}/page.cbor"));
+    let plane = needed(&format!("{name}/plane.cbor"));
     let rings = needed(&format!("{name}/rings.cbor"));
-    let map = Map::read(&config).unwrap();
+    let map = Map::<Clip>::read(&config).unwrap();
     let mut add = |call: &str, answer: Result<Vec<u8>, String>| {
         let answer = answer.unwrap_or_else(|e| panic!("{name}/{call}: refused: {e}"));
         out.push((format!("{name}/{call}"), answer));
@@ -117,7 +120,7 @@ fn map_answers(name: &str, out: &mut Vec<(String, Vec<u8>)>) {
     lines.extend(chosen.iter().map(|i| off(&i.points)));
     let points: Vec<P> = lines.iter().flatten().copied().collect();
     let some: Vec<P> = points.iter().step_by(7).copied().collect();
-    let full = map.full;
+    let full = map.clip.full;
 
     let groups = C::A(
         ["runs", "cut", "flat"]
@@ -178,8 +181,11 @@ fn map_answers(name: &str, out: &mut Vec<(String, Vec<u8>)>) {
             (0..37)
                 .map(|j| {
                     let t = j as f64 * 2.0 * std::f64::consts::PI / 37.0 + 0.3;
-                    let (x, y) = (mx + r * map.s * libm::cos(t), my + r * map.s * 0.7 * libm::sin(t));
-                    (x, y.clamp(-89.9 * map.s, 89.9 * map.s))
+                    let (x, y) = (
+                        mx + r * map.projection.s * libm::cos(t),
+                        my + r * map.projection.s * 0.7 * libm::sin(t),
+                    );
+                    (x, y.clamp(-89.9 * map.projection.s, 89.9 * map.projection.s))
                 })
                 .collect()
         })
@@ -232,8 +238,8 @@ fn map_answers(name: &str, out: &mut Vec<(String, Vec<u8>)>) {
     }
     let spots = C::M(vec![("w", C::F(w)), ("h", C::F(h)), ("at", cbor_points(&at))]);
     // (its land: on a polar plane, as drawn: its points on the plane)
-    let land: Vec<Vec<P>> = if map.plane == Plane::Polar {
-        lines.iter().map(|l| map.flats(l)).collect()
+    let land: Vec<Vec<P>> = if map.projection.plane == Plane::Polar {
+        lines.iter().map(|l| map.projection.flats(l)).collect()
     } else {
         lines.clone()
     };

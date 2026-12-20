@@ -120,8 +120,14 @@ impl Map {
                 };
                 out.text("((");
                 for d in self.copies(item.b) {
-                    let kept = if self.plane != Plane::Flat {
-                        self.thinned(&self.clipped(&self.flats(&self.densified(&self.before(part), true)?)))
+                    let kept = if self.projection.plane != Plane::Flat {
+                        self.thinned(
+                            &self.clipped(
+                                &self
+                                    .projection
+                                    .flats(&self.projection.densified(&self.before(part), true)?),
+                            ),
+                        )
                     } else {
                         self.thinned(&self.clipped(&moved(part, d)))
                     };

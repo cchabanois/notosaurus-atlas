@@ -106,6 +106,58 @@ def packages() -> Path:
     return folder
 
 
+# The geometry plugin's config of an equirectangular map (internals' plugin.typ builders), each
+# setting's Typst code by default: the atlas's points on the page as they are (a raw unit an atlas
+# unit, the origin the frame's top left), the frame the whole plane, seen at no other turn
+PLUGIN_PAGE = {
+    "x-scale": "1",
+    "x0": "0",
+    "y0": "0",
+    "unit": "1",
+    "left": "-1e9",
+    "right": "1e9",
+    "bottom": "-1e9",
+    "top": "1e9",
+    "cx": "0",
+    "cy": "0",
+    "w": "2e9",
+    "h": "2e9",
+    "spans": "(0,)",
+}
+PLUGIN_CLIP = {
+    "step": "1",
+    "fx0": "-1e9",
+    "fx1": "1e9",
+    "fy0": "-1e9",
+    "fy1": "1e9",
+    "full": "360 * atlas-scale",
+    "edge": "180 * atlas-scale",
+    "world-edge": "false",
+    "before-cell": "1",
+    "antipode": "none",
+    "curved": "false",
+    "pole": "false",
+}
+
+
+def plugin_config(**settings: str) -> str:
+    """The geometry plugin's config of an equirectangular map, its three levels as plugin.typ's
+    builders make them (Typst code, for `internals`): PLUGIN_PAGE's and PLUGIN_CLIP's settings,
+    `settings` replacing some (Typst code each, by their names, `_` for `-`: `unit="0.02pt / RAW"`)."""
+    settings = {key.replace("_", "-"): value for key, value in settings.items()}
+    unknown = settings.keys() - PLUGIN_PAGE.keys() - PLUGIN_CLIP.keys()
+    assert not unknown, unknown
+
+    def named(defaults: dict[str, str]) -> str:
+        return ", ".join(f"{key}: {settings.get(key, value)}" for key, value in defaults.items())
+
+    projection = (
+        'projection-config("equirectangular", 1, atlas-scale,'
+        ' plane-of("equirectangular", 1, atlas-scale, 0, 0, 0, 0).consts)'
+    )
+    return f"clip-config(page-config({projection}, {named(PLUGIN_PAGE)}), {named(PLUGIN_CLIP)})"
+
+
 def atlas_folder(name: str = PRESENT) -> Path:
     """A package as Typst reads it (unpacked)."""
     return packages() / "preview" / name / VERSION

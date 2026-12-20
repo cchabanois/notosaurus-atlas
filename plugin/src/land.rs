@@ -83,9 +83,13 @@ impl Map {
     /// corners and its sides' middles back on the atlas, each within one of the rings (on a frame
     /// across the 180th meridian, a turn east or west too; on a curved plane, always)
     pub(crate) fn on_land(&self, rings: &Rings, w: f64, h: f64, spots: &[P]) -> Vec<bool> {
-        let full = self.full;
+        let full = self.clip.full;
         let curved_turns = [0.0, full, -full];
-        let turns: &[f64] = if self.curved { &curved_turns } else { &self.spans };
+        let turns: &[f64] = if self.clip.curved {
+            &curved_turns
+        } else {
+            &self.page.spans
+        };
         spots
             .iter()
             .map(|&(ax, ay)| {
@@ -172,16 +176,16 @@ mod tests {
     fn spots_on_a_flat_land() {
         let mut m = flat_map();
         // (the page: a raw unit an atlas unit, the frame's middle at the origin, y upwards)
-        (m.unit, m.cx, m.cy, m.w, m.h) = (1.0, 0.0, 0.0, 100.0, 100.0);
+        (m.page.unit, m.page.cx, m.page.cy, m.page.w, m.page.h) = (1.0, 0.0, 0.0, 100.0, 100.0);
         let rings = Rings::new(vec![vec![(0.0, 0.0), (40.0, 0.0), (40.0, 40.0), (0.0, 40.0)]]);
         // (a spot's top left (ax, ay) on the page: (ax - 50, 50 - ay) on the atlas)
         let spots = [(60.0, 20.0), (60.0, 5.0), (80.0, 20.0), (40.0, 20.0)];
         assert_eq!(m.on_land(&rings, 10.0, 10.0, &spots), vec![true, false, false, false]);
         // (across the 180th meridian: a turn east or west too)
-        m.spans = vec![0.0, 3600.0];
+        m.page.spans = vec![0.0, 3600.0];
         let far = Rings::new(vec![vec![(3600.0, 0.0), (3640.0, 0.0), (3640.0, 40.0), (3600.0, 40.0)]]);
         assert_eq!(m.on_land(&far, 10.0, 10.0, &[(60.0, 20.0)]), vec![false]);
-        m.spans = vec![0.0, -3600.0];
+        m.page.spans = vec![0.0, -3600.0];
         assert_eq!(m.on_land(&far, 10.0, 10.0, &[(60.0, 20.0)]), vec![true]);
     }
 }

@@ -3,7 +3,7 @@
 
 use crate::answer::head;
 use crate::calc::{max2, pow_int};
-use crate::map::{Map, Plane, Projection};
+use crate::map::{Clip, Map, PLANES, Page, Plane, Projection};
 use crate::{P, PT};
 
 /// A degree of the atlas: the tests' scale (atlas units a degree)
@@ -61,32 +61,36 @@ pub(crate) fn projections() -> Vec<(&'static str, Projection)> {
 /// A map on a projection: its page and frame all 0 (each test sets what it needs)
 pub(crate) fn map(projection: Projection) -> Map {
     Map {
-        curved: matches!(projection.plane, Plane::Earth | Plane::Albers | Plane::Lambert),
+        clip: Clip {
+            step: 1.0,
+            fx0: 0.0,
+            fx1: 0.0,
+            fy0: 0.0,
+            fy1: 0.0,
+            full: 360.0 * S,
+            edge: 180.0 * S,
+            world_edge: false,
+            before_cell: 0.0,
+            antipode: None,
+            curved: matches!(projection.plane, Plane::Earth | Plane::Albers | Plane::Lambert),
+            pole: false,
+        },
         projection,
-        pole: false,
-        k: 1.0,
-        x0: 0.0,
-        y0: 0.0,
-        unit: 1.0,
-        step: 1.0,
-        left: 0.0,
-        right: 0.0,
-        bottom: 0.0,
-        top: 0.0,
-        cx: 0.0,
-        cy: 0.0,
-        w: 0.0,
-        h: 0.0,
-        fx0: 0.0,
-        fx1: 0.0,
-        fy0: 0.0,
-        fy1: 0.0,
-        spans: vec![0.0],
-        full: 360.0 * S,
-        edge: 180.0 * S,
-        world_edge: false,
-        before_cell: 0.0,
-        antipode: None,
+        page: Page {
+            x_scale: 1.0,
+            x0: 0.0,
+            y0: 0.0,
+            unit: 1.0,
+            left: 0.0,
+            right: 0.0,
+            bottom: 0.0,
+            top: 0.0,
+            cx: 0.0,
+            cy: 0.0,
+            w: 0.0,
+            h: 0.0,
+            spans: vec![0.0],
+        },
     }
 }
 
@@ -179,20 +183,21 @@ impl C {
     }
 }
 
-/// A map's config as frame.typ hands it (map-clip's): `projection`'s plane and constants, a page
-/// of the whole world, a point a degree, its frame the world (equirectangular's), its copies
-/// none; `more` the keys changed or added
-pub(crate) fn config(projection: &Projection, more: Vec<(&'static str, C)>) -> Vec<u8> {
+/// A projection's name, as Typst names it (frame.typ's pick-projection)
+pub(crate) fn name(plane: Plane) -> &'static str {
+    PLANES.iter().find(|(_, p)| *p == plane).unwrap().0
+}
+
+/// A config's levels as frame.typ's builders make them (`projection-config`, `page-config`,
+/// `clip-config`): `projection`'s name and constants; a page of the whole world, a point a
+/// degree, seen at no turn; its clip the world (equirectangular's)
+pub(crate) fn levels(projection: &Projection) -> [(&'static str, Vec<(&'static str, C)>); 3] {
     let p = projection;
-    let name = match p.plane {
-        Plane::Flat => "equirectangular",
-        Plane::Earth => "equal-earth",
-        Plane::Albers => "albers",
-        Plane::Lambert => "lambert",
-        Plane::Polar => "azimuthal",
-    };
     let s = p.s;
-    let consts = C::M(vec![
+    let projection = vec![
+        ("name", C::T(name(p.plane))),
+        ("sign", C::F(p.sign)),
+        ("s", C::F(s)),
         ("rad", C::F(p.rad)),
         ("deg", C::F(p.deg)),
         ("big", C::F(p.big)),
@@ -208,40 +213,61 @@ pub(crate) fn config(projection: &Projection, more: Vec<(&'static str, C)>) -> V
         ("a3", C::F(p.a[2])),
         ("a4", C::F(p.a[3])),
         ("mm", C::F(p.mm)),
-    ]);
-    let mut m: Vec<(&'static str, C)> = vec![
-        ("plane", C::B(p.plane != Plane::Flat)),
-        ("projection", C::T(name)),
-        (
-            "curved",
-            C::B(matches!(p.plane, Plane::Earth | Plane::Albers | Plane::Lambert)),
-        ),
-        ("sign", C::F(p.sign)),
-        ("s", C::F(s)),
-        ("consts", consts),
-        ("k", C::F(1.0)),
+    ];
+    let page = vec![
+        ("x-scale", C::F(1.0)),
         ("x0", C::F(-180.0 * s)),
         ("y0", C::F(90.0 * s)),
         ("unit", C::F(PT / s)),
-        ("step", C::F(1.0)),
         ("left", C::F(-180.0 * s)),
         ("right", C::F(180.0 * s)),
         ("bottom", C::F(-90.0 * s)),
         ("top", C::F(90.0 * s)),
+        ("cx", C::F(0.0)),
+        ("cy", C::F(0.0)),
+        ("w", C::F(360.0 * s)),
+        ("h", C::F(180.0 * s)),
+        ("spans", C::A(vec![C::F(0.0)])),
+    ];
+    let clip = vec![
+        ("step", C::F(1.0)),
         ("fx0", C::F(-180.0 * s)),
         ("fx1", C::F(180.0 * s)),
         ("fy0", C::F(-90.0 * s)),
         ("fy1", C::F(90.0 * s)),
-        ("spans", C::A(vec![C::F(0.0)])),
         ("full", C::F(360.0 * s)),
         ("edge", C::F(180.0 * s)),
+        ("world-edge", C::B(false)),
         ("before-cell", C::F(0.5 * s)),
+        ("antipode", C::Null),
+        (
+            "curved",
+            C::B(matches!(p.plane, Plane::Earth | Plane::Albers | Plane::Lambert)),
+        ),
+        ("pole", C::B(p.plane == Plane::Polar)),
     ];
-    for (k, v) in more {
-        m.retain(|(key, _)| *key != k);
-        m.push((k, v));
+    [("projection", projection), ("page", page), ("clip", clip)]
+}
+
+/// A config of a map's first `depth` levels (1: the projection, `project`'s; 2: its page too,
+/// `paged`'s and `inside`'s; 3: its clip too, the rest's), as `levels` makes them; `more` the
+/// settings changed or added (`level.key`: `page.spans`), or removed (`C::Raw` of no bytes)
+pub(crate) fn config_of(projection: &Projection, depth: usize, more: Vec<(&'static str, C)>) -> Vec<u8> {
+    let mut levels: Vec<(&'static str, Vec<(&'static str, C)>)> = levels(projection).into_iter().take(depth).collect();
+    for (path, v) in more {
+        let (level, key) = path.split_once('.').unwrap_or_else(|| panic!("{path}: level.key"));
+        let settings = &mut levels.iter_mut().find(|(l, _)| *l == level).unwrap().1;
+        settings.retain(|(k, _)| *k != key);
+        if !matches!(&v, C::Raw(b) if b.is_empty()) {
+            settings.push((key, v));
+        }
     }
-    C::M(m).bytes()
+    C::M(levels.into_iter().map(|(l, settings)| (l, C::M(settings))).collect()).bytes()
+}
+
+/// A config of all three levels (`config_of`'s)
+pub(crate) fn config(projection: &Projection, more: Vec<(&'static str, C)>) -> Vec<u8> {
+    config_of(projection, 3, more)
 }
 
 /// Points as CBOR: ((x, y), ...)

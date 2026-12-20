@@ -139,6 +139,7 @@ that hold the rest, each importing only those before it:
 
 | File | What it holds |
 |---|---|
+| `plugin.typ` | the geometry plugin's settings, each level built here alone, its keys those its reader reads (`plugin/src/map.rs`: a key missing or unknown refused there, named): the projection (`projection-config`), the page (`page-config`), the clip (`clip-config`) |
 | `data.typ` | the archive's files read back (`atlas`, `regions-file`, `arced`, `places-file`; a ring's points where Typst reads them, `points-of`), the geometry plugin (`geometry`, loaded here), a past year's borders (`year-layer`, `year-borders`, `coarse-outlines`), a state's rings on a wide frame (`country-outline`: its coarse outline, else its own), the icons' words (`map-icons`) |
 | `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `each-through` (groups' points worked out at once), `geo`, `region`, `union`, `within`, `within-rings` (points on land: the geometry plugin's), `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
 | `names.typ` | names: `fold`, `city-keys`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
@@ -219,7 +220,11 @@ that hold the rest, each importing only those before it:
    its part beyond drawn at the other edge (`wrapped`), the oval's edge drawn, white beyond
    (`draw-world-edge`). Points are projected by the geometry plugin (`plugin/src/`, CONTRIBUTING.md), a layer's in one call (`flats`, `pages`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
-   page `map-page`, the countries' outlines `map-outlines`). `pick-projection` says which
+   page `map-page`, the countries' outlines `map-outlines`). The plugin is told the map by
+   levels, each built by `plugin.typ`: the projection (`map-projection`'s, `project`'s), the page
+   (`map-projection`'s too, the projection with it: `paged`'s and `inside`'s), the clip
+   (`map-clip`'s, the page with it: the other calls'); each call reads the levels it needs and
+   refuses a setting missing or one it doesn't know, named. `pick-projection` says which
    (`projection`, pure: what is shown's boxes and what is asked, no data read) and its family,
    what the others draw by (`family`: `equirectangular`, `polar`, `curved`; `plane` when not
    equirectangular); `plane-of` its formulas, `fit-polar`, `fit-conic` and `fit-earth` its frame;
