@@ -6,6 +6,12 @@
 #import "names.typ": *
 #import "find.typ": *
 
+// The geometry plugin (plugin/: Rust, built to WebAssembly): map-clip's rings, a layer at once
+#let geometry = plugin("geometry.wasm")
+// (a length as Typst keeps it, its raw value: a point is 127 of them; the plugin's lengths in it,
+// the page's points the same to the last digit)
+#let RAW = 1pt / 127
+
 // A frame asked (a continent, a part of the world, a country, a region, a sea): its boxes, it
 // alone, whatever else is drawn (an empire's lands in Africa framed on Africa, the rest cut); a
 // name the atlas lacks refused: each box or its refusal
@@ -284,7 +290,7 @@
   let (sin1, cos1) = (calc.sin(middle * rad), calc.cos(middle * rad))
   // (Equal Earth's: a parallel's latitude through its parametric one, θ, and the polynomial; a
   // longitude as the atlas keeps it, Chukotka's beyond 180° cut at the edge by the ring that
-  // draws it, map-clip's `wrapped`)
+  // draws it, the geometry plugin's `wrapped`)
   let (a1, a2, a3, a4, mm) = (EQUAL-EARTH.a1, EQUAL-EARTH.a2, EQUAL-EARTH.a3, EQUAL-EARTH.a4, EQUAL-EARTH.m)
   // (points on the projection's plane, written in one loop: a call a point, Typst keeping
   // some 300 bytes for each, put a world map's tens of thousands of points over its memory)
@@ -355,7 +361,10 @@
       ((lon0 + lon / rad) * s, lat / rad * s)
     }
   }
-  (flats: flats, unflat: unflat)
+  // (its constants, for the geometry plugin: the same numbers through the same formulas)
+  let consts = (rad: rad, deg: 1deg / 1rad, big: big, n: n, c: c, r0: r0, middle: middle, lon0: lon0, sin1: sin1, cos1: cos1,
+    a1: a1, a2: a2, a3: a3, a4: a4, mm: mm)
+  (flats: flats, unflat: unflat, consts: consts)
 }
 
 // A polar map's frame: each box's edges along its parallels, cut to the reach (50° from the pole
@@ -415,7 +424,7 @@
   let plane = family != "equirectangular"
   let sign = if pole == "south" { -1 } else { 1 }
   let lon0 = cx / k / s
-  let (flats, unflat) = plane-of(projection, sign, s, lat0, lat1, middle, lon0)
+  let (flats, unflat, consts) = plane-of(projection, sign, s, lat0, lat1, middle, lon0)
   // (one point: a list of one through `flats`, its formulas written once)
   let flat(q) = flats((q,)).first()
   // (a long side cut every degree first: a parallel, the 49th between the United States and
@@ -492,7 +501,7 @@
   let stretched = projection == "equal-earth"
   let antipode = if projection == "lambert" { let (u, v) = unflat((cx, cy)); (u + 180 * s, -v) }
   (projection: projection, family: family, world-edge: world-edge, stretched: stretched, antipode: antipode, plane: plane, pole: pole, sign: sign, flat: flat, flats: flats, unflat: unflat,
-    densified: densified, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px, py: py, left: left,
+    densified: densified, plane-consts: consts, k: k, cx: cx, cy: cy, w: w, h: h, unit: unit, bw: bw, bh: bh, px: px, py: py, left: left,
     right: right, frame: frame, inside: inside, middle-x: middle-x)
 }
 
@@ -600,11 +609,12 @@
   let line-runs(lines, densify: false) = if plane {
     lines.map(p => runs(flats(if densify { densified(p, closed: false) } else { p }))).join(default: ())
   } else { spans.map(d => lines.map(p => runs(moved(p, d)))).join().join(default: ()) }
-  // (its sides but the seams, as lines: each run from one seam to the next)
-  let unseamed(points, seam) = {
+  // (its sides but the seams, as lines: each run from one seam to the next; `seam-at`, each
+  // seam's index, the side from that point to the next)
+  let unseamed(points, seam-at) = {
     let pieces = ((points.first(),),)
-    for (a, b) in (..points, points.first()).windows(2) {
-      if seam(a, b) { pieces.push((b,)) } else { pieces.last().push(b) }
+    for (i, (a, b)) in (..points, points.first()).windows(2).enumerate() {
+      if i in seam-at { pieces.push((b,)) } else { pieces.last().push(b) }
     }
     // (the last run on into the first when the ring's start is no seam: one line, no break)
     if pieces.len() > 1 and pieces.last().len() >= 2 {
@@ -619,28 +629,25 @@
   // one side, Chukotka's east of 180°: cut there, its part beyond drawn at the world's other
   // edge, where it is)
   let edge = 180 * s
-  let wrapped(points) = {
-    if not m.world-edge { return (points,) }
-    let xs = points.map(q => q.at(0))
-    if calc.min(..xs) >= -edge and calc.max(..xs) <= edge { return (points,) }
-    let inner = cut(points, 0, -edge, true)
-    if inner.len() > 0 { inner = cut(inner, 0, edge, false) }
-    (inner, moved(cut(points, 0, edge, true), -2 * edge), moved(cut(points, 0, -edge, false), 2 * edge)).filter(p => p.len() >= 3)
-  }
+  // (its points worked out by the geometry plugin (plugin/src/), a layer's rings in one
+  // call: each through the projection, a long side cut every degree first, cut to the frame,
+  // put on the page and thinned, a copy a turn east or west where it meets the frame, its seams
+  // found, the same numbers as Typst's to the last digit. `items`, each ring as (p: its points,
+  // b: its box or none, g: its group, the rings whose sides along the meridian are its sides, or
+  // sd: those sides, l: the least it is drawn from, raw): for each its parts, each
+  // (drawn: ((d, its points on the page), ...), seams: each seam's index, its own points or none))
+  let config = cbor.encode((plane: plane, curved: m.family == "curved", projection: m.projection, pole: pole != none,
+    sign: sign, s: s, k: k, x0: cx - w / 2, y0: cy + h / 2, unit: unit / RAW, step: step, fx0: fx0, fx1: fx1, fy0: fy0,
+    fy1: fy1, spans: spans, full: full, edge: edge, world-edge: m.world-edge, before-cell: before-cell, antipode: antipode,
+    consts: m.plane-consts))
+  let prepared(items) = if items.len() == 0 { () } else { eval(str(geometry.rings(config, cbor.encode(items))), scope: (r: RAW)) }
   // (`later`, a fill or none: its fill now, its outline later, over what is drawn between (the
   // elevation's tints), in that fill: (now, later), from one pass through the projection)
-  let one-ring(points, fill, stroke, b: none, sides: none, least: 0pt, later: auto) = {
-    let sides = if sides == none { meridian-sides((points,)) } else { sides }
-    let seam(a, b) = seam-side(a, b, sides, sign: if pole == none { none } else { sign })
-    // (a side on the meridian, or any on a map centred on a pole, asked whether a seam: the
-    // test in the loop, no call a side)
-    let seams = ()
-    let (near, n) = (0.01 * s, points.len())
-    for i in range(n) {
-      let (a, b) = (points.at(i), points.at(calc.rem(i + 1, n)))
-      let both = calc.abs(calc.abs(a.at(0)) - edge) <= near and calc.abs(calc.abs(b.at(0)) - edge) <= near
-      if (pole != none or both) and seam(a, b) { seams.push((a, b)) }
-    }
+  let one-ring(points, part, fill, stroke, later: auto) = {
+    let (drawn, seam-at, own) = part
+    let points = if own == none { points } else { own }
+    let n = points.len()
+    let seams = seam-at.map(i => (points.at(i), points.at(calc.rem(i + 1, n))))
     let seamed = stroke != none and seams.len() > 0
     // (its seams covered in its own colour: two parts of a land side by side, the page showed
     // through between them, a pale line down Chukotka; an opaque colour only, a tint left alone)
@@ -649,23 +656,11 @@
     }
     // (its points on the page's plane, a copy moved by `d`: its sides cut to the frame)
     let on-plane(points, d) = if plane { line-runs((points,), densify: true) } else { runs(moved(points, d)) }
-    // (a copy moved round the world drawn only where it meets the frame: on a world map
-    // crossed by routes, each ring is worked out once, not three times)
-    let drawn = ()
-    for d in if plane { (0,) } else { copies(b, spans, (fx0, fy0, fx1, fy1)) } {
-      let kept = thinned(clipped(if plane { flats(densified(before(points))) } else { moved(points, d) }))
-      // (its size on the page, across: a ring smaller than `least` left out)
-      let seen = least == 0pt or kept.len() >= 3 and {
-        let (xs, ys) = (kept.map(p => p.at(0)).sorted(), kept.map(p => p.at(1)).sorted())
-        xs.last() - xs.first() >= least or ys.last() - ys.first() >= least
-      }
-      if kept.len() >= 3 and seen { drawn.push((d, kept)) }
-    }
     if later == auto {
       for (d, kept) in drawn {
         place(polygon(fill: fill, stroke: if seamed { none } else { stroke }, ..kept))
         if cover != none { for side in seams { stroked(on-plane(side, d), cover) } }
-        if seamed { for piece in unseamed(points, seam) { stroked(on-plane(piece, d), stroke) } }
+        if seamed { for piece in unseamed(points, seam-at) { stroked(on-plane(piece, d), stroke) } }
       }
     } else {
       let now = for (d, kept) in drawn {
@@ -674,19 +669,27 @@
       }
       let after = for (d, kept) in drawn {
         place(polygon(fill: later, stroke: if seamed { none } else { stroke }, ..kept))
-        if seamed { for piece in unseamed(points, seam) { stroked(on-plane(piece, d), stroke) } }
+        if seamed { for piece in unseamed(points, seam-at) { stroked(on-plane(piece, d), stroke) } }
       }
       (now, after)
     }
   }
-  let ring(points, fill, stroke, b: none, sides: none, least: 0pt) = for part in wrapped(points) {
-    one-ring(part, fill, stroke, b: b, sides: sides, least: least)
+  // (`pre`, its parts as `prepare` found them with the rest of its layer: none, found alone)
+  let parts-of(points, b, sides, least, pre) = if pre != none { pre } else {
+    prepared(((p: points, b: b, sd: sides, l: least / RAW),)).first()
+  }
+  let ring(points, fill, stroke, b: none, sides: none, least: 0pt, pre: none) = for part in parts-of(points, b, sides, least, pre) {
+    one-ring(points, part, fill, stroke)
   }
   // (a ring's fill now, its outline later: one-ring's `later`)
-  let ring-parts(points, fill, stroke, later: none, b: none, sides: none, least: 0pt) = {
-    let parts = wrapped(points).map(part => one-ring(part, fill, stroke, b: b, sides: sides, least: least, later: later))
+  let ring-parts(points, fill, stroke, later: none, b: none, sides: none, least: 0pt, pre: none) = {
+    let parts = parts-of(points, b, sides, least, pre).map(part => one-ring(points, part, fill, stroke, later: later))
     (parts.map(p => p.at(0)).join(default: none), parts.map(p => p.at(1)).join(default: none))
   }
+  // A layer's rings at once, for `ring`'s `pre`: each (p: its points, b: its box or none, g: its
+  // group or none, l: the least it is drawn from, a length); each ring's parts, in their order
+  let prepare(items) = prepared(items.map(i => (p: i.p, b: i.at("b", default: none), g: i.at("g", default: none),
+    l: i.at("l", default: 0pt) / RAW)))
   // A polygon with its holes (its rings, the outer one first: an elevation class's, a veil with
   // an enclave left out) as a path's pieces on the page, each ring as `ring` draws it (cut to
   // the frame, thinned, a turn east or west, Equal Earth's edge), for one curve filled
@@ -746,7 +749,7 @@
     out
   }
   (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, thinned: thinned, stroked: stroked, runs: runs, line-runs: line-runs, full: full,
-    spans: spans, moved: moved, ring: ring, ring-parts: ring-parts, shape-paths: shape-paths)
+    spans: spans, moved: moved, ring: ring, ring-parts: ring-parts, prepare: prepare, shape-paths: shape-paths)
 }
 
 // The atlas's points on the page: (near-frame, seen-x, page, shape-page, place-of, river-place)

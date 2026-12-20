@@ -13,10 +13,10 @@ import atlas_archives  # noqa: E402
 import release_check  # noqa: E402
 
 
-def _archive(path: Path, files: dict[str, str]) -> Path:
+def _archive(path: Path, files: dict[str, str | bytes]) -> Path:
     with tarfile.open(path, mode="w:gz") as tar:
         for name, content in files.items():
-            data = content.encode()
+            data = content.encode() if isinstance(content, str) else content
             info = tarfile.TarInfo(name)
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
@@ -41,7 +41,9 @@ def test_an_archive_of_another_commit_is_refused(tmp_path):
     """An archive built before a change of lib.typ (or of the licences, the version): its own
     files said, never uploaded as this commit's."""
     files = atlas_archives.shipped(atlas_archives.PRESENT)
-    old = _archive(tmp_path / "old.tar.gz", files | {"internal.typ": files["internal.typ"] + "// older\n"})
+    internal = files["internal.typ"]
+    assert isinstance(internal, str)
+    old = _archive(tmp_path / "old.tar.gz", files | {"internal.typ": internal + "// older\n"})
     assert release_check.differences(old, atlas_archives.PRESENT) == ["internal.typ: not the checkout's"]
     lacking = _archive(tmp_path / "lacking.tar.gz", {n: c for n, c in files.items() if n != "LICENSE-CLDR"})
     assert release_check.differences(lacking, atlas_archives.PRESENT) == ["LICENSE-CLDR: missing"]

@@ -41,11 +41,11 @@
   touches((b.at(0) - dx, b.at(1) - dy, b.at(2) + dx, b.at(3) + dy), (x, y, x, y))
 }
 
-// A shape's sides along the 180th meridian, in all its rings: their latitudes (lowest first)
-#let on-meridian(x) = calc.abs(calc.abs(x) - 180 * atlas.scale) <= 0.01 * atlas.scale
-
+// A shape's sides along the 180th meridian, in all its rings: their latitudes (lowest first).
+// A ring's side on the meridian beside another of them is a seam (the geometry plugin's
+// seam_side: where Natural Earth cuts a shape along the 180th meridian, the other half of the
+// land, Chukotka's, or the ring's own other edge, Antarctica's), its outline drawn without it
 #let meridian-sides(rings) = {
-  // (on-meridian written in the loop: no call a side, each kept by Typst)
   let (edge, near) = (180 * atlas.scale, 0.01 * atlas.scale)
   let out = ()
   for points in rings {
@@ -58,20 +58,6 @@
     }
   }
   out
-}
-
-// A ring's side that is a seam: where Natural Earth cuts a shape along the 180th meridian, a
-// side on it beside another of the same shape's (`sides`: its meridian-sides), the other half
-// of the land (Chukotka's, Wrangel Island's) or the ring's own other edge (Antarctica's); or,
-// on a map centred on a pole (`sign` its side), on the pole. Its outline drawn without them: a
-// line down Chukotka at the meridian, from Antarctica's coast to the pole. A coast on the
-// meridian with no land beyond it (Taveuni's, its east half too small for the atlas) is a
-// coast; a side beyond the meridian (Chukotka's east, moved by 360° to Russia's side) too
-#let seam-side(a, b, sides, sign: none) = {
-  let side = (calc.min(a.at(1), b.at(1)), calc.max(a.at(1), b.at(1)))
-  (on-meridian(a.at(0)) and on-meridian(b.at(0)) and side.at(0) < side.at(1)
-    and sides.filter(((lo, hi)) => lo < side.at(1) and side.at(0) < hi).len() >= 2) or (
-    sign != none and sign * a.at(1) >= 89.9 * atlas.scale and sign * b.at(1) >= 89.9 * atlas.scale)
 }
 
 // The moves round the world (0, +360°, −360° on a map crossed by routes) whose copy of a
