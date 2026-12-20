@@ -204,7 +204,11 @@
   let within-box(c, b) = c.at(0) >= b.at(0) and c.at(2) <= b.at(2) and c.at(1) >= b.at(1) and c.at(3) <= b.at(3)
   let enclaves-in(points, near) = {
     let b = bounds((points,))
-    near.filter(((_, c, some)) => within-box(c, b) and some.all(q => on-land(points, q))).map(((ring, ..)) => ring)
+    let boxed = near.filter(((_, c, _)) => within-box(c, b))
+    // (their points within it, all at once)
+    let some = boxed.map(((_, _, some)) => some)
+    let on = split-as(within-rings((points,), some.join(default: ())), some)
+    boxed.zip(on).filter(((_, on)) => on.all(v => v)).map((((ring, ..), _)) => ring)
   }
   let filled = ()
   for code in others {

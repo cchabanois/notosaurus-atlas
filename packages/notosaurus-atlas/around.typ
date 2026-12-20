@@ -187,13 +187,13 @@
       let within((qx, qy)) = qx >= x0 and qx <= x1 and qy >= y0 and qy <= y1
       let edge = lands.any(ring => ring.any(within))
       let middle = ((x0 + x1) / 2, (y0 + y1) / 2)
-      let asked = (zones.any(ring => ring.any(within) or (ring.len() >= 3 and on-land(ring, middle)))
+      let asked = (zones.any(ring => ring.any(within)) or within-rings(zones.filter(ring => ring.len() >= 3), (middle,)).first()
         or strokes.any(line => line.any(within))
         or areas-asked.any(b => {
           let size = (b.at(2) - b.at(0)) / 1pt * (b.at(3) - b.at(1)) / 1pt
           size > 0 and overlap((x - pad, y - pad, x + w + pad, y + h + pad), b) > size / 2
         }))
-      (x, y, edge or asked or lands.any(ring => on-land(ring, middle)))
+      (x, y, edge or asked or within-rings(lands, (middle,)).first())
     }).filter(c => not c.at(2))
     if free.len() == 0 { return none }
     let corner = free.first().slice(0, 2)

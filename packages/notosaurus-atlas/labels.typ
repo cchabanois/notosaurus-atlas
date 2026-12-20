@@ -247,8 +247,8 @@
   let title(z) = {
     let points = z.towns.map(i => (towns.at(i).city.x, towns.at(i).city.y)) + places-of(z.peaks.map(j => lands.at(j).item))
     let names = (z.towns.map(i => towns.at(i).name) + z.peaks.map(j => lands.at(j).name)).filter(n => type(n) == str).map(fold)
-    let holds(r) = points.all(((x, y)) => x >= r.b.at(0) and x <= r.b.at(2) and y >= r.b.at(1) and y <= r.b.at(3)
-      and r.r.any(ring => on-land(ring, (x, y))))
+    let holds(r) = (points.all(((x, y)) => x >= r.b.at(0) and x <= r.b.at(2) and y >= r.b.at(1) and y <= r.b.at(3))
+      and within-rings(r.r, points).all(on => on))
     if not m.past {
       for code in homes {
         let file = regions-file(code)
@@ -639,7 +639,7 @@
         // (on its largest land: an island of it there, Elba on a map of Corsica, would name it
         // in the frame's corner)
         let surface(r) = calc.abs(r.enumerate().map(((i, (x, y))) => { let (u, v) = r.at(i - 1); u * y - x * v }).sum())
-        if not on-land(country-rings(c).sorted(key: r => -surface(r)).first(), at) { continue }
+        if not within-rings((country-rings(c).sorted(key: r => -surface(r)).first(),), (at,)).first() { continue }
       }
       // (its main part's box on the page: on a conic, around its corners and sides as drawn)
       let (tl, br) = if not plane { (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1)))) } else {
@@ -668,9 +668,11 @@
         }
         bodies = bodies.filter(body => { let m = measure(body); m.width <= pw and m.height <= ph })
       }
+      // (its land's rings, for the geometry plugin: encoded once, for its names on one line and on two)
+      let land = if pole == none and bodies.len() > 0 { cbor.encode(if asked { country-rings(c) } else { outline(code) }) }
       for body in bodies {
         wanted.push((at: at-page, dot: false, optional: true, country: code, within: if pole == none { (..tl, ..br) } else { none },
-          land: if pole == none { if asked { country-rings(c) } else { outline(code) } } else { none }, body: body,
+          land: land, body: body,
           chosen: not asked))
       }
       if asked { wanted.push((at: at-page, dot: false, country: code, far: true, body: if number != none { numbered(number, "countries") } else { text(7pt, fill: luma(55), name) })) }
@@ -734,8 +736,8 @@
 // the frame, else where it covers least: (placed: each its spot, body, the point its line leads
 // to if any, its size; traced-at: the lines by their points on the page)
 #let place-names(m, labels) = {
-  let (wanted, marks, drawable, traced, curves, rings-at, circles-at, peaks-at, moving, bw, bh, unit, cx, cy, w, h, k,
-    spans, shape-pages, unflat, family, full, ..) = m
+  let (wanted, marks, drawable, traced, curves, rings-at, circles-at, peaks-at, moving, bw, bh, shape-pages, spots-on-land,
+    ..) = m
   // (a peak's ▲ kept clear of the names as a small water's ring, as large)
   let rings-at = rings-at + peaks-at.map(p => p.at)
   let placed = ()
@@ -845,6 +847,8 @@
         let near-dots = near-in(mark-grid, (ax - r, ay - r, lw + 2 * r, lh + 2 * r)).filter(m => not (want.dot and m == i and "zoom" not in want))
         (near-dots.map(m => marks.at(m)) + others-at).all(q => reach((ax, ay), q) > r)
       }
+      // (a country's name: each of its spots on its land or not, all at once, the geometry plugin's)
+      let on-land = if want.at("land", default: none) != none { spots-on-land(want.land, lw, lh, tries) }
       let clear(j) = {
         let (ax, ay) = tries.at(j)
         (
@@ -865,17 +869,7 @@
               ax >= x0 and ay >= y0 and ax + lw <= x1 and ay + lh <= y1
             })
             // (a country's name on its land: its corners and its sides' middles within it)
-            and (want.at("land", default: none) == none or {
-              // (on a conic, the plane's point back on the atlas)
-              let back((qx, qy)) = if family != "curved" { (((qx / unit) + cx - w / 2) / k, cy + h / 2 - qy / unit) } else {
-                unflat(((qx / unit) + cx - w / 2, cy + h / 2 - qy / unit))
-              }
-              let probes = ((ax, ay), (ax + lw / 2, ay), (ax + lw, ay), (ax, ay + lh), (ax + lw / 2, ay + lh), (ax + lw, ay + lh))
-              // (on a frame across the 180th meridian, the land seen a turn east or west)
-              // (on a conic, the land a turn east or west too: Alaska's beside Chukotka)
-              let turns = if family != "curved" { spans } else { (0, full, -full) }
-              probes.map(back).all(((qx, qy)) => turns.any(d => want.land.any(r => on-land(r, (qx - d, qy)))))
-            })
+            and (on-land == none or on-land.at(j))
         )
       }
       // A city or a ring whose place the frame leaves out: not named (its name, moved in, would

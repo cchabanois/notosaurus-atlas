@@ -121,16 +121,14 @@
 #let without-copies(rings, boxes) = rings.filter(points => not boxes.any(((x0, y0, x1, y1)) =>
   points.all(((x, y)) => x >= x0 - 10 and x <= x1 + 10 and y >= y0 - 10 and y <= y1 + 10)))
 
-// A point within a ring (even-odd: a ray to its east crossing its sides an odd number of times)
-#let on-land(ring, (x, y)) = {
-  let inside = false
-  for (i, b) in ring.enumerate() {
-    let a = ring.at(i - 1)
-    if (a.at(1) > y) != (b.at(1) > y) and x < a.at(0) + (y - a.at(1)) * (b.at(0) - a.at(0)) / (b.at(1) - a.at(1)) {
-      inside = not inside
-    }
-  }
-  inside
+// The geometry plugin (plugin/: Rust, built to WebAssembly): the map's points through its
+// projection and on its page, a layer at once (its rings, its lines, its shapes, its names' places)
+#let geometry = plugin("geometry.wasm")
+
+// Points within rings, many at once (the atlas's or the page's, as given; even-odd, each: a ray
+// to its east crossing its sides an odd number of times): for each, whether it is within one
+#let within-rings(rings, points) = if rings.len() == 0 or points.len() == 0 { points.map(_ => false) } else {
+  array(geometry.on_land(cbor.encode(rings), cbor.encode(points))).map(b => b == 1)
 }
 
 // A round number for a legend: 1, 2 or 5 times a power of ten, the largest not above v
