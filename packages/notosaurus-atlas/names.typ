@@ -60,7 +60,7 @@
   if area-codes(name) != none {
     return quoted + " is a part of the world, its countries in the atlas: in countries (shown), a group's countries (colored) or a flow's from or to"
   }
-  let names = cbor("names.cbor")
+  let names = plugin-unpack(read("names.cbor", encoding: none))
   let held = names.regions.at(key, default: ())
   if held.len() > 0 {
     let countries = held.map(code => atlas().countries.at(code, default: (n: (code,))).n.first())

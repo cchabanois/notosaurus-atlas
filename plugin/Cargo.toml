@@ -13,6 +13,8 @@ crate-type = ["cdylib"]
 [dependencies]
 # (Typst's own maths, its calc's sin, cos and asin: the same digits as Typst draws)
 libm = "=0.2.11"
+# (a data file stored zlib-compressed read back: `inflate`; pure Rust, MIT OR Zlib OR Apache-2.0)
+miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-alloc"] }
 # (Typst's own letters, its str's clusters: the same graphemes as Typst cuts them)
 unicode-segmentation = "=1.12.0"
 wasm-minimal-protocol = "=0.2.1"

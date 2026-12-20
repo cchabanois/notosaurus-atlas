@@ -9,3 +9,6 @@
 // internal.typ's import of it then finds it read)
 #{ import "data.typ" }
 #import "internal.typ": map, population, atlas-icon, map-icons
+// (PROTOTYPE: the history package's files read back by this package's plugin, a package having no
+// other way to call another's; a name a document never needs)
+#import "plugin.typ": plugin-unpack as atlas-unpack

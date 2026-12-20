@@ -7,18 +7,18 @@
 
 // The present's functions a document uses, from here too (lib.typ: a document importing this
 // package alone); the present package itself as `present`
-#import "@preview/notosaurus-atlas:0.30.0": population, atlas-icon, map-icons
+#import "@preview/notosaurus-atlas:0.30.0": population, atlas-icon, map-icons, atlas-unpack
 #import "@preview/notosaurus-atlas:0.30.0" as present
 
 // Its layers (year, from, to: the years each stands for) and the past states' names (their
 // keys, the years that have them: a refusal says so)
-#let history = cbor("history.cbor")
+#let history = atlas-unpack(read("history.cbor", encoding: none))
 // A layer's file and its rings: each ring stored once in its period's table, the file naming
 // that table ("rings") and giving each ring as its index there (tools/atlas.py's shared_rings: a
 // state's outline unchanged from one year to the next stored once)
 #let layer-file(name) = {
-  let data = cbor("borders/" + name + ".cbor")
-  let rings = cbor("borders/" + data.remove("rings") + ".cbor")
+  let data = atlas-unpack(read("borders/" + name + ".cbor", encoding: none))
+  let rings = atlas-unpack(read("borders/" + data.remove("rings") + ".cbor", encoding: none))
   (data, rings)
 }
 // (each ring put back by a loop: a function or a closure given the table, as

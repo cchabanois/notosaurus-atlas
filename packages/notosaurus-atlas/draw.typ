@@ -112,7 +112,7 @@
 // A level's file: its classes' lower bounds ("t"), and its polygons ("l", a list a class from
 // the second up; "i", the ice's), or, the fine level, its tiles ("c": each its box and its
 // file's name, elevation/fine/<name>.cbor, those holding something)
-#let elevation-file(m) = cbor("elevation/" + elevation-level(m) + ".cbor")
+#let elevation-file(m) = plugin-unpack(read("elevation/" + elevation-level(m) + ".cbor", encoding: none))
 
 // The fine level's tiles the frame meets (their names): those a regional map reads, a few,
 // not the world's
@@ -122,7 +122,7 @@
 #let elevation-parts(m) = {
   let file = elevation-file(m)
   if "c" not in file { return file }
-  let tiles = elevation-tiles(m, file).map(f => cbor("elevation/fine/" + f + ".cbor"))
+  let tiles = elevation-tiles(m, file).map(f => plugin-unpack(read("elevation/fine/" + f + ".cbor", encoding: none)))
   (t: file.t, l: range(file.t.len()).map(i => tiles.map(t => t.l.at(i)).join(default: ())), i: tiles.map(t => t.i).join(default: ()))
 }
 
@@ -151,7 +151,7 @@
 
 // Whether a land's own map (a far land's inset) draws some ice: a polygon of it within the land's
 // box `b`, on a country's level (the main map's legend says so: an inset has none)
-#let ice-within(b) = cbor("elevation/normal.cbor").i.any(p => (p.b.at(2) >= b.at(0) and p.b.at(0) <= b.at(2)
+#let ice-within(b) = plugin-unpack(read("elevation/normal.cbor", encoding: none)).i.any(p => (p.b.at(2) >= b.at(0) and p.b.at(0) <= b.at(2)
   and p.b.at(3) >= b.at(1) and p.b.at(1) <= b.at(3)))
 
 // The shapes from the back: the seas, a past year's land, the countries around grey, those

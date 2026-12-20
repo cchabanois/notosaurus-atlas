@@ -138,3 +138,9 @@
 #let plugin-nearest(key: "", places: ()) = if places.len() == 0 { () } else {
   eval(str(geometry-plugin.nearest(bytes(key), cbor.encode(places))))
 }
+
+// A data file as the atlas stores it, zlib-compressed (tools/atlas.py: each .cbor deflated),
+// read back: its bytes (`read(path, encoding: none)`, in the file the path is relative to)
+// inflated by the plugin, then decoded (`cbor`). A file read once a document: Typst memoizes the
+// call on the bytes, hashed once
+#let plugin-unpack(data) = cbor(geometry-plugin.inflate(data))

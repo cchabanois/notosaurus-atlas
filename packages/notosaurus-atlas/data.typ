@@ -29,13 +29,13 @@
 // lines) by delta, as stored (by a loop, never a function given each place: `atlas` says why)
 #let places-file(name) = {
   let out = ()
-  for (i, item) in cbor(name).enumerate() { out.push(item + (index: i)) }
+  for (i, item) in plugin-unpack(read(name, encoding: none)).enumerate() { out.push(item + (index: i)) }
   out
 }
 
 // A file of places' lines and rings for a regional map (fine/rivers.cbor…: tools/atlas.py's):
 // each place's, by its place in its own file (`index`), empty when it has none finer
-#let fine-places-file(name) = cbor("fine/" + name)
+#let fine-places-file(name) = plugin-unpack(read("fine/" + name, encoding: none))
 
 // Places whose rings are stored in arcs (tools/atlas.py's arced: a border two rings share, one
 // arc, stored once), read back by the geometry plugin (plugin/src/arcs.rs): each ring ("r": its
@@ -52,7 +52,7 @@
 // A country's regions (regions/<code>.cbor), read back; its outline as they draw it (their
 // union's outer rings: "outline"), none in a file made before it
 #let regions-file(code) = {
-  let file = cbor("regions/" + code + ".cbor")
+  let file = plugin-unpack(read("regions/" + code + ".cbor", encoding: none))
   let flat = file.remove("arcs")
   let (outline, ..all) = arced((file.at("outline", default: (r: ())), ..file.units, ..file.groups), flat)
   file.outline = outline.r
@@ -71,8 +71,8 @@
 // by a function too, `states()`, `ways()`), a value a function names each time that function
 // is made (`atlas()` in it), a list's items each given to a function (gone through by a loop)
 #let atlas = {
-  let read = cbor("atlas.cbor")
-  () => read
+  let file = plugin-unpack(read("atlas.cbor", encoding: none))
+  () => file
 }
 
 // A country's outlines for a regional map (fine/<code>.cbor, tools/atlas.py's: simplified
@@ -83,7 +83,7 @@
 // country, not its regions, reads only their arcs (Canada's file some 21,000 points of regions
 // besides)
 #let fine-outline(code) = {
-  let file = cbor("fine/" + code + ".cbor")
+  let file = plugin-unpack(read("fine/" + code + ".cbor", encoding: none))
   if "r" not in file { return () }
   arced(((r: file.r),), file.arcs).first().r
 }
@@ -96,7 +96,7 @@
 #let fine-regions(code, near: none) = {
   let file = regions-file(code)
   if code not in atlas().at("fine", default: ()) { return file }
-  let raw = cbor("fine/" + code + ".cbor")
+  let raw = plugin-unpack(read("fine/" + code + ".cbor", encoding: none))
   let meets(b) = near == none or (b.at(2) >= near.at(0) and b.at(0) <= near.at(2) and b.at(3) >= near.at(1) and b.at(1) <= near.at(3))
   // (the places found by their place in regions/<code>.cbor, when the fine file has as many)
   let met(found, own) = if own.len() != found.len() { () } else { range(found.len()).filter(i => meets(found.at(i).b)) }
@@ -157,7 +157,7 @@
 // those of the layer a year draws (year-layer's); read only by a map that draws them
 #let coarse-outlines(year, history) = {
   let layer = year-layer(year, history)
-  if layer == none { cbor("coarse.cbor") } else { (history.coarse)(layer) }
+  if layer == none { plugin-unpack(read("coarse.cbor", encoding: none)) } else { (history.coarse)(layer) }
 }
 
 // A state's rings as a wide frame draws them (`coarse`: a continent's or the world's, a

@@ -1116,7 +1116,7 @@
   let (trips, arrows, left) = ((), (), ())
   if routes.len() + flows.len() > 0 {
     // (the files by functions, as data.typ's atlas)
-    let ways = { let read = cbor("ways.cbor"); () => read }
+    let ways = { let file = plugin-unpack(read("ways.cbor", encoding: none)); () => file }
     let waters = { let read = places-file("waters.cbor"); () => read }
     let reliefs = { let read = places-file("reliefs.cbor"); () => read }
     // (a past year's states the places they pass, by their names then)

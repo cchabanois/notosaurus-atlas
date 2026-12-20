@@ -275,11 +275,30 @@ pub fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("arced", || arcs::arced(arcs, items))
 }
 
+/// A data file of the atlas's as it is stored, zlib-compressed (RFC 1950: deflate, its Adler-32
+/// checked), read back: its bytes as they were (the CBOR that `cbor` reads)
+#[wasm_func]
+pub fn inflate(data: &[u8]) -> Result<Vec<u8>, String> {
+    called("inflate", || {
+        miniz_oxide::inflate::decompress_to_vec_zlib(data).map_err(|e| format!("not zlib data: {e}"))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::map::Plane;
     use crate::testing::{C, cbor_points, config_of, deg, projection};
+
+    /// `inflate`'s answer: the bytes compressed, as they were; bytes not compressed refused
+    #[test]
+    fn inflate_back() {
+        let data: Vec<u8> = (0..5000u32).flat_map(|i| (i % 251).to_le_bytes()).collect();
+        let packed = miniz_oxide::deflate::compress_to_vec_zlib(&data, 9);
+        assert!(packed.len() < data.len() / 4);
+        assert_eq!(inflate(&packed).unwrap(), data);
+        assert!(inflate(&data).err().unwrap().starts_with("inflate: not zlib data"));
+    }
 
     /// The pattern of a test through a call as Typst makes it: its arguments as CBOR, its answer
     /// as Typst code

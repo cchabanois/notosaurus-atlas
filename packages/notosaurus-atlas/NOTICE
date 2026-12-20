@@ -5,7 +5,8 @@ notosaurus-atlas: which file is under what.
   (https://github.com/cchabanois/notosaurus-atlas), MIT License (LICENSE). Compiled into it, each
   under the MIT License, their notices in LICENSE-Rust beside this file: Rust's standard library,
   dlmalloc-rs and unicode-segmentation 1.12.0 (offered under MIT OR Apache-2.0, taken under MIT),
-  and libm 0.2.11 (MIT, from musl's and FreeBSD's math library). The glue wasm-minimal-protocol's macro writes is under the
+  libm 0.2.11 (MIT, from musl's and FreeBSD's math library), and miniz_oxide 0.9.1 (offered under
+  MIT OR Zlib OR Apache-2.0, taken under MIT; adler2 2.0.1 beside it, 0BSD). The glue wasm-minimal-protocol's macro writes is under the
   Unlicense, which asks for nothing.
 - The data (the .cbor files), made by tools/atlas.py (https://github.com/cchabanois/notosaurus-atlas):
   - from Natural Earth (https://www.naturalearthdata.com/), public domain: 1:50m countries (which)
