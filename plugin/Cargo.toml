@@ -13,6 +13,8 @@ crate-type = ["cdylib"]
 [dependencies]
 # (Typst's own maths, its calc's sin, cos and asin: the same digits as Typst draws)
 libm = "=0.2.11"
+# (Typst's own letters, its str's clusters: the same graphemes as Typst cuts them)
+unicode-segmentation = "=1.12.0"
 wasm-minimal-protocol = "=0.2.1"
 
 [profile.release]

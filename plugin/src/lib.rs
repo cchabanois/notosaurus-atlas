@@ -2,7 +2,7 @@
 //! its page, a call a layer (a layer's rings, its lines, its shapes, its names' places): each
 //! ring through the projection (a long side cut every degree first), cut to the frame, put on the
 //! page and thinned, its seams found, as frame.typ's map-clip did in Typst; lines cut in runs
-//! within the frame; points on the page, where a name goes.
+//! within the frame; points on the page, where a name goes; the names nearest one the atlas lacks.
 //!
 //! Every number is worked out as Typst works it out: f64, the same operations in the same order,
 //! Typst's own sin, cos and asin (the libm crate, at Typst's version), its powi, its round: the
@@ -17,6 +17,7 @@ mod clip;
 mod land;
 mod lines;
 mod map;
+mod names;
 mod page;
 mod projection;
 mod seams;
@@ -376,4 +377,33 @@ pub fn spots_on_land(config: &[u8], rings: &[u8], spots: &[u8]) -> Result<Vec<u8
         }
     }
     Ok(map.on_land(&rings, w, h, &at).into_iter().map(|b| b as u8).collect())
+}
+
+/// The places nearest a name the atlas lacks (names.typ's nearest-names): `key` the name as
+/// folded (UTF-8), `places` each place's keys, folded; each place near it, in their order, as
+/// Typst code: (its index, its least distance, its keys' indices at that distance)
+#[wasm_func]
+pub fn nearest(key: &[u8], places: &[u8]) -> Result<Vec<u8>, String> {
+    let key = std::str::from_utf8(key).map_err(|e| e.to_string())?;
+    let mut r = Reader::new(places);
+    let n = r.array()?;
+    let mut all = Vec::with_capacity(n);
+    for _ in 0..n {
+        let m = r.array()?;
+        let mut keys = Vec::with_capacity(m);
+        for _ in 0..m {
+            keys.push(r.text()?);
+        }
+        all.push(keys);
+    }
+    let mut out = String::from("(");
+    for (i, d, at) in names::nearest(key, &all) {
+        let _ = write!(out, "({i},{d},(");
+        for j in at {
+            let _ = write!(out, "{j},");
+        }
+        out.push_str(")),");
+    }
+    out.push(')');
+    Ok(out.into_bytes())
 }
