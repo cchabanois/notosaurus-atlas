@@ -125,7 +125,7 @@ fn map_answers(name: &str, out: &mut Vec<(String, Vec<u8>)>) {
     let groups = C::A(
         ["runs", "cut", "flat"]
             .iter()
-            .map(|&k| C::M(vec![("k", C::T(k)), ("l", lines_c(&lines))]))
+            .map(|&k| C::M(vec![("kind", C::T(k)), ("l", lines_c(&lines))]))
             .collect(),
     );
     add("lines", crate::lines(&config, &groups.bytes()));
@@ -139,14 +139,16 @@ fn map_answers(name: &str, out: &mut Vec<(String, Vec<u8>)>) {
     let ways = C::A(
         lines
             .iter()
-            .flat_map(|l| [0.0, full, -full].map(|d| C::M(vec![("p", cbor_points(l)), ("d", C::F(d))])))
+            .flat_map(|l| [0.0, full, -full].map(|d| C::M(vec![("p", cbor_points(l)), ("shift", C::F(d))])))
             .collect(),
     );
     add("ways", crate::ways(&config, &ways.bytes()));
     let paged = C::A(
         lines
             .iter()
-            .flat_map(|l| [0, 1, 2].map(|d| C::M(vec![("p", cbor_points(l)), ("d", C::I(d))])))
+            .flat_map(|l| {
+                [C::Null, C::T("ring"), C::T("line")].map(|d| C::M(vec![("p", cbor_points(l)), ("densify", d)]))
+            })
             .collect(),
     );
     add("paged", crate::paged(&page, &paged.bytes()));
@@ -203,8 +205,8 @@ fn map_answers(name: &str, out: &mut Vec<(String, Vec<u8>)>) {
     ]);
     add("shapes (around)", crate::shapes(&config, &shapes_around.bytes()));
     let lines_around = C::A(vec![
-        C::M(vec![("k", C::T("runs")), ("l", lines_c(&around))]),
-        C::M(vec![("k", C::T("cut")), ("l", lines_c(&around))]),
+        C::M(vec![("kind", C::T("runs")), ("l", lines_c(&around))]),
+        C::M(vec![("kind", C::T("cut")), ("l", lines_c(&around))]),
     ]);
     add("lines (around)", crate::lines(&config, &lines_around.bytes()));
     add("sizes", crate::sizes(&lines_c(&lines).bytes()));

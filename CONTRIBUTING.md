@@ -111,8 +111,9 @@ the images again and commit them.
 
 ## The geometry plugin
 
-The map's geometry runs in a WebAssembly plugin (`plugin/src/`, loaded by `geometry.typ` as
-`geometry`): every point the map puts through its projection (Equal Earth, Albers, Lambert,
+The map's geometry runs in a WebAssembly plugin (`plugin/src/`, loaded by `plugin.typ` as
+`geometry-plugin` and called there alone, a Typst function each, `plugin-rings` …
+`plugin-nearest`): every point the map puts through its projection (Equal Earth, Albers, Lambert,
 polar) or on a projection's page, every point tested on land. A call works out a layer at once,
 never a point (the crossing costs some 0.1 ms a call): `rings` each ring a map fills or outlines
 (its long sides cut every degree, thinned on the atlas's grid, cut to the frame, a copy a turn
@@ -140,7 +141,10 @@ so in Typst, read back there only where Typst reads their points (data.typ's `po
 locator, a zone's sides, a frame's fitting). It answers Typst code,
 its lengths raw (`v*r`, `r` a 127th of a point: as Typst keeps a length), read with `eval`;
 `project` answers CBOR, floats, read with `cbor`; `on_land` and `spots_on_land` a byte a point or
-a spot (1: on land), read with `array`; `arced` CBOR, each ring by delta, read with `cbor`. Everything else stays in Typst: what is shown and framed,
+a spot (1: on land), read with `array`; `arced` CBOR, each ring by delta, read with `cbor`: each
+read back by its function in `plugin.typ`, which encodes what it is given and answers at once
+when it is given nothing, the map's settings handed to it by name (`config:`, the bytes of one
+of `plugin.typ`'s configs, encoded once). Everything else stays in Typst: what is shown and framed,
 the projection's choice and frame (`pick-projection`, `fitted`, the inverse `unflat`: the
 plugin's own copy for names' spots alone), the labels' placement and `measure`, the options and
 their refusals, the equirectangular page's points (`px`, `py`, `seen-x`: no projection), a
@@ -195,8 +199,8 @@ Typst's own arithmetic (`calc.pow`, `round`, `min`, `max`, a box as they find it
 Typst sends (a config's settings read strictly by key, `Settings`), `answer.rs` what it is answered (written as it is
 worked out, its numbers checked finite as they are written).
 
-To change it: edit `plugin/src/` (and the Typst that calls it: `plugin.typ`'s settings,
-`map.rs`'s readers' match, `frame.typ`'s `map-projection`,
+To change it: edit `plugin/src/` (and the Typst that calls it: `plugin.typ`, its calls and its
+settings, `map.rs`'s readers' match; then what calls them: `frame.typ`'s `map-projection`,
 `map-clip` and `map-page`, `geometry.typ`'s `within-rings`, `names.typ`'s `nearest-names`, `data.typ`'s `arced`, `draw.typ`'s `largest-first`), build it with `tools/plugin.sh`
 (rustup's toolchain of `plugin/rust-toolchain.toml`: `rustup toolchain install 1.100.1 --target
 wasm32-unknown-unknown`), try it (`pytest -n auto`, the SVGs).

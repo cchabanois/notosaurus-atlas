@@ -461,15 +461,15 @@ def test_every_projection_typst_picks_is_one_the_plugin_reads():
     assert names < set(re.findall(r'\("([a-z-]+)", "', picked.group(1))) == names | {"azimuthal"}
     listed = "(" + "".join(f'"{name}", ' for name in sorted(names | {"azimuthal"})) + ")"
     found = internals(
-        "#let flats(name) = cbor(geometry.project(cbor.encode(projection-config(name, 1, atlas-scale,\n"
-        "  plane-of(name, 1, atlas-scale, 30, 60, 45, 10).consts)),\n"
-        "  cbor.encode(((10 * atlas-scale, 45 * atlas-scale),))))\n"
+        "#let flats(name) = plugin-project(((10 * atlas-scale, 45 * atlas-scale),),\n"
+        "  config: cbor.encode(projection-config(name, 1, atlas-scale,\n"
+        "    plane-of(name, 1, atlas-scale, 30, 60, 45, 10).consts)))\n"
         f"#metadata({listed}.map(flats)) <found>"
     )
     assert [len(flats) for flats in found] == [1] * 5, found
     with pytest.raises(Refused, match="config: projection: no projection mercator"):
         internals(
             '#let consts = plane-of("albers", 1, atlas-scale, 30, 60, 45, 10).consts\n'
-            '#metadata(geometry.project(cbor.encode(projection-config("mercator", 1, atlas-scale, consts)),'
-            " cbor.encode(((0, 0),)))) <found>"
+            '#metadata(plugin-project(((0, 0),), config: cbor.encode(projection-config("mercator", 1, atlas-scale,'
+            " consts)))) <found>"
         )

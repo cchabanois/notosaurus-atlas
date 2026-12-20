@@ -96,8 +96,9 @@ pub fn project(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
 
 /// Shapes' points on the page (map-page's `shape-pages`, map-projection's `plane-pages`: on a
 /// plane each point through the projection, as map-page's `page` puts it): `config` the page's
-/// (plugin.typ's page-config: the projection and the page), `items` each (p: its points, d: each
-/// side cut every degree first, 1 a ring's (`densified`'s closed), 2 a line's, 0 not)
+/// (plugin.typ's page-config: the projection and the page), `items` each (p: its points,
+/// densify: each side cut every degree first, "ring" a ring's (`densified`'s closed), "line" a
+/// line's, none not)
 #[wasm_func]
 pub fn paged(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("paged", || {
@@ -142,7 +143,7 @@ pub fn places(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Lines drawn on the page, thinned: `config` the clip's, `groups` each (k: "runs"
+/// Lines drawn on the page, thinned: `config` the clip's, `groups` each (kind: "runs"
 /// their runs within the frame, through the plane or a turn east or west too (`line_runs`), "cut"
 /// their runs within the frame as they are, "flat" each through the plane whole; l: its lines);
 /// each group's lines on the page, of two points or more ("flat": all of them)
@@ -159,7 +160,7 @@ pub fn lines(config: &[u8], groups: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// Routes' ways (map-clip's `ways-of`, draw-routes'): `config` the clip's, `items` each
-/// (p: a way, or on a plane a piece of it, d: its move a turn east or west); each (its number of
+/// (p: a way, or on a plane a piece of it, shift: its move a turn east or west); each (its number of
 /// points on the plane, its points on the page, thinned, its end's place last; none when it misses
 /// the frame)
 #[wasm_func]
@@ -168,7 +169,7 @@ pub fn ways(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
         let (map, mut out) = (Map::<Clip>::read(config)?, Answer::new(items.len() * 2));
         Reader::new(items).each(|r| {
             let way = Way::read(r)?;
-            let (n, kept) = map.way(&way.points, way.d)?;
+            let (n, kept) = map.way(&way.points, way.shift)?;
             out.open();
             out.count(n);
             match kept {

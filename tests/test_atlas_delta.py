@@ -104,8 +104,8 @@ def test_the_geometry_plugin_reads_a_ring_by_delta_as_its_points():
 #let config = cbor.encode({plugin_config(unit="1pt / RAW")})
 #let asked(ring) = (
   within-rings((ring,), ((0, 0), (10, 10), (-30, 5), (500, 2000))),
-  eval(str(geometry.sizes(cbor.encode((ring,))))),
-  repr(eval(str(geometry.lines(config, cbor.encode(((k: "cut", l: (ring,)),)))), scope: (r: RAW))),
+  plugin-sizes((ring,)),
+  repr(plugin-lines(((kind: "cut", l: (ring,)),), config: config)),
 )
 #metadata((asked({flat}), asked({points}))) <found>
 """
