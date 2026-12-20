@@ -474,7 +474,7 @@
 
 // What outlines are drawn with: the frame, a little beyond (fx0, fx1, fy0, fy1), the world a
 // turn east or west (spans), the geometry plugin's config (map-clip's: the projection, the page,
-// the frame, the thinning); rings drawn (ring, ring-parts, prepare), lines (lines-of), routes'
+// the frame, the thinning); rings drawn (rings, ring-parts), lines (lines-of), routes'
 // ways (ways-of), shapes (shape-paths), each a layer at once
 #let map-clip(m) = {
   let (pole, plane, s, sign, cx, cy, w, h, k, unit, left, right, moving, ..) = m
@@ -508,12 +508,6 @@
     fy1: fy1, spans: spans, full: full, edge: edge, world-edge: m.world-edge, before-cell: before-cell, antipode: antipode)
   let config-bytes = cbor.encode(config)
   let answer(call, items) = if items.len() == 0 { () } else { eval(str(call(config-bytes, cbor.encode(items))), scope: (r: RAW)) }
-  // Rings drawn: `items`, each ring as (p: its points or by delta, b: its box or none, g: its group, the
-  // rings whose sides along the meridian are its sides (the plugin's meridian_sides: a side
-  // beside another is a seam, drawn as no border), l: the least it is drawn from, raw): for each
-  // its parts, each (drawn: ((d, its points on the page, its seams' sides as lines, its sides but
-  // the seams as lines), ...), seams: each seam's index)
-  let prepared(items) = answer(geometry.rings, items)
   // (`later`, a fill or none: its fill now, its outline later, over what is drawn between (the
   // elevation's tints), in that fill: (now, later), from one pass through the projection)
   let one-ring(part, fill, stroke, later: auto) = {
@@ -542,18 +536,31 @@
       (now, after)
     }
   }
-  // A layer's rings at once: each (p: its points or by delta, b: its box or none, g: its group or none, l: the
-  // least it is drawn from, a length: a lake, a land around, one too small to see left out, the
-  // figure light; a place asked always drawn); each ring's parts, in their order, for `ring`
-  let prepare(items) = prepared(items.map(i => (p: i.p, b: i.at("b", default: none), g: i.at("g", default: none),
-    l: i.at("l", default: 0pt) / RAW)))
-  // A ring drawn, `pre` its parts as `prepare` found them with the rest of its layer
-  let ring(points, fill, stroke, pre: none) = for part in pre { one-ring(part, fill, stroke) }
-  // (a ring's fill now, its outline later: one-ring's `later`)
-  let ring-parts(points, fill, stroke, later: none, pre: none) = {
-    let parts = pre.map(part => one-ring(part, fill, stroke, later: later))
-    (parts.map(p => p.at(0)).join(default: none), parts.map(p => p.at(1)).join(default: none))
+  // A layer's rings, one call for all: each item (p: its points or by delta, b: its box or none,
+  // g: its group or none, the rings whose sides along the meridian are its sides (the plugin's
+  // meridian_sides: a side beside another is a seam, drawn as no border), l: the least it is
+  // drawn from, a length: a lake, a land around, one too small to see left out, the figure light;
+  // a place asked always drawn); each ring's parts, in their order, each (drawn: ((d, its points
+  // on the page, its seams' sides as lines, its sides but the seams as lines), ...), seams: each
+  // seam's index)
+  let parts-of(items) = answer(geometry.rings, items.map(i => (p: i.p, b: i.at("b", default: none),
+    g: i.at("g", default: none), l: i.at("l", default: 0pt) / RAW)))
+  // A layer's rings drawn, in their order: each item's own `fill` and `stroke` (fields of its own,
+  // never a function of it: a call hashes its argument, the ring's points), else the layer's
+  let rings(items, fill: none, stroke: none) = for (item, parts) in items.zip(parts-of(items)) {
+    let (f, s) = (item.at("fill", default: fill), item.at("stroke", default: stroke))
+    for part in parts { one-ring(part, f, s) }
   }
+  // A layer's rings, each as (now, later), in their order, as `rings` draws them: each item's own
+  // `later` (else the layer's) a fill or none, its fill now, its outline later in that fill
+  // (one-ring's `later`); auto, the whole ring now, none later
+  let ring-parts(items, fill: none, stroke: none, later: auto) = items.zip(parts-of(items)).map(((item, parts)) => {
+    let (f, s, l) = (item.at("fill", default: fill), item.at("stroke", default: stroke), item.at("later", default: later))
+    if l == auto { (for part in parts { one-ring(part, f, s) }, none) } else {
+      let drawn = parts.map(part => one-ring(part, f, s, later: l))
+      (drawn.map(p => p.at(0)).join(default: none), drawn.map(p => p.at(1)).join(default: none))
+    }
+  })
   // Lines on the page, thinned, a layer's at once: each group (k: "runs" (its lines' runs within
   // the frame, a little beyond, one point past: through the plane, else each seen a turn east or
   // west too: a river's, a dashed border's), "cut" (their runs within the frame as they are: a
@@ -566,7 +573,7 @@
   let ways-of(items) = answer(geometry.ways, items)
   // Polygons with their holes (their rings, the outer one first: an elevation class's, a veil
   // with an enclave left out), each (r: its rings, of points or stored by delta, b: its box or
-  // none), as a path's pieces on the page, each ring as `ring` draws it (cut
+  // none), as a path's pieces on the page, each ring as `rings` draws it (cut
   // to the frame, thinned, a turn east or west, Equal Earth's edge), for one curve filled
   // even-odd: each copy of it seen its own pieces, none when nothing of it is. Its points first
   // thinned on the atlas's grid by a cell of the page (as a conic's before, on any projection: a
@@ -574,7 +581,7 @@
   // rest), then cut to the frame only when it crosses it
   let shape-paths(items) = answer(geometry.shapes, items.map(i => (b: i.at("b", default: none), r: i.r))).map(copies => copies.map(rings => rings.map(kept =>
       (curve.move(kept.first()), ..kept.slice(1).map(curve.line), curve.close())).join()))
-  (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, full: full, spans: spans, ring: ring, ring-parts: ring-parts, prepare: prepare,
+  (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, full: full, spans: spans, rings: rings, ring-parts: ring-parts,
     lines-of: lines-of, ways-of: ways-of, shape-paths: shape-paths, geometry-config: config-bytes)
 }
 

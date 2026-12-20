@@ -250,7 +250,9 @@ that hold the rest, each importing only those before it:
    rivers; routes and flows; the zoom insets' rectangles, proportional circles; icons, peaks,
    points and cities, the larger under the smaller (`draw-land`,
    `draw-regions`, `draw-shaded-shapes`, `draw-zones`, `draw-outlines`, `draw-circles`, `draw-waters`,
-   `draw-grid`, `draw-parallels`, `draw-routes`, `draw-flows`, `draw-marks`). Every outline:
+   `draw-grid`, `draw-parallels`, `draw-routes`, `draw-flows`, `draw-marks`). Every outline, a
+   layer's at once (`map-clip`'s `rings`: one call to the geometry plugin, each ring drawn in its
+   order, in its own fill and stroke or its layer's):
    - cut to the frame, a little beyond (what isn't seen isn't drawn);
    - thinned (the plugin's `thinned`): one point for each point-square cell of the page, the same whoever
      draws it, so that two neighbours' common border is drawn on the same points;
