@@ -1,6 +1,8 @@
 //! The projection: a long side cut every degree, a curved plane's ring thinned, points on the
 //! projection's plane (map-projection, plane-of)
 
+use std::borrow::Cow;
+
 use crate::P;
 use crate::calc::{max2, min2, pow_int, round0};
 use crate::map::{Map, Plane, Projection};
@@ -93,10 +95,10 @@ impl Projection {
 
 impl Map {
     /// map-clip's before: a curved plane's ring thinned on the atlas's grid; none round the
-    /// antipode
-    pub(crate) fn before(&self, points: &[P]) -> Vec<P> {
+    /// antipode; on a plane not curved, the ring itself
+    pub(crate) fn before<'p>(&self, points: &'p [P]) -> Cow<'p, [P]> {
         if !self.curved {
-            return points.to_vec();
+            return Cow::Borrowed(points);
         }
         if let Some((ax, ay)) = self.antipode
             && points.len() > 2
@@ -115,7 +117,7 @@ impl Map {
                     .iter()
                     .any(|t| ax + t * full >= x0 && ax + t * full <= x1)
             {
-                return Vec::new();
+                return Cow::Owned(Vec::new());
             }
         }
         let mut kept = Vec::new();
@@ -127,12 +129,14 @@ impl Map {
                 cell = Some(here);
             }
         }
-        kept
+        Cow::Owned(kept)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::borrow::Cow;
+
     use crate::testing::{GRID, S, check_bits, coords, deg, flat_map, projections};
 
     /// Each projection's points (plane-of's flats) on the grid, to the last bit: the reference,
@@ -200,7 +204,7 @@ mod tests {
         assert_eq!(map.before(&ring), deg(&[(0.0, 0.0), (1.0, 0.0), (0.0, 0.0)]));
         // (a flat map: as it is)
         map.curved = false;
-        assert_eq!(map.before(&around), around);
+        assert!(matches!(map.before(&around), Cow::Borrowed(p) if p == around));
     }
 
     #[rustfmt::skip]

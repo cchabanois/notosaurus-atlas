@@ -27,9 +27,10 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
+use crate::P;
 use crate::map::{Map, Plane};
+use crate::rings::Item;
 use crate::testing::{C, cbor_points};
-use crate::{P, read_items};
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/fixtures")
@@ -100,13 +101,13 @@ fn map_answers(name: &str, out: &mut Vec<(String, Vec<u8>)>) {
     }
 
     // (calls built on its rings: a few of them, as lines, their points a third of a unit off too)
-    let items = read_items(&rings).unwrap();
+    let items = Item::read_all(&rings).unwrap();
     // (four of them drawn (two at least), of 8 to 400 points)
-    let drawn = |i: &crate::Item| {
+    let drawn = |i: &Item| {
         let one = C::A(vec![C::M(vec![("p", cbor_points(&i.points)), ("b", bounds_c(i.b))])]);
         crate::rings(&config, &one.bytes()).unwrap().contains(&b'*')
     };
-    let chosen: Vec<&crate::Item> = items
+    let chosen: Vec<&Item> = items
         .iter()
         .filter(|i| (8..=400).contains(&i.points.len()) && drawn(i))
         .take(4)

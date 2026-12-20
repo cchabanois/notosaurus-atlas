@@ -3,10 +3,74 @@
 //! name goes (place-of, river-place)
 
 use crate::P;
+use crate::cbor::Reader;
 use crate::clip::moved;
 use crate::map::{Map, Plane};
 
+/// A shape `paged` puts on the page: its points (p), each side cut every degree first (d: 1 a
+/// ring's, densified's closed, 2 a line's, 0 not)
+pub(crate) struct Paged {
+    points: Vec<P>,
+    dense: f64,
+}
+
+impl Paged {
+    pub(crate) fn read(r: &mut Reader) -> Result<Self, String> {
+        let mut shape = Self {
+            points: Vec::new(),
+            dense: 0.0,
+        };
+        r.dict("a shape has no", |key, r| {
+            match key {
+                "p" => shape.points = r.points()?,
+                "d" => shape.dense = r.num()?,
+                _ => return Ok(false),
+            }
+            Ok(true)
+        })?;
+        Ok(shape)
+    }
+}
+
+/// What `places` places a name of: a region's, relief's or water's places (at), or a river's lines
+/// (l)
+pub(crate) enum Place {
+    At(Vec<P>),
+    River(Vec<Vec<P>>),
+}
+
+impl Place {
+    pub(crate) fn read(r: &mut Reader) -> Result<Self, String> {
+        if r.map()? != 1 {
+            return Err("a place is (at: ...) or (l: ...)".into());
+        }
+        match r.text()? {
+            "at" => Ok(Place::At(r.points()?)),
+            "l" => Ok(Place::River(r.lines()?)),
+            other => Err(format!("a place has no {other}")),
+        }
+    }
+}
+
 impl Map {
+    /// `paged`'s shape on the page: its sides cut every degree first, as it asks, then shape-page's
+    pub(crate) fn paged(&self, shape: Paged) -> Result<Vec<P>, String> {
+        let points = if shape.dense != 0.0 {
+            self.densified(&shape.points, shape.dense == 1.0)?
+        } else {
+            shape.points
+        };
+        self.shape_page(&points)
+    }
+
+    /// Where a name goes (place-of, river-place), or none
+    pub(crate) fn place(&self, place: &Place) -> Option<P> {
+        match place {
+            Place::At(at) => self.place_of(at),
+            Place::River(lines) => self.river_place(lines),
+        }
+    }
+
     /// map-page's page on a plane: through the projection, on the page (raw)
     pub(crate) fn pages(&self, points: &[P]) -> Vec<P> {
         self.flats(points).into_iter().map(|q| self.on_page(q)).collect()
@@ -58,7 +122,10 @@ impl Map {
     /// map-page's place-of: where a name goes, of a region's, relief's or water's places (`at`):
     /// the first in the frame nearest its middle, a turn east or west too
     pub(crate) fn place_of(&self, at: &[P]) -> Option<P> {
-        let found: Vec<P> = self.spans.iter().flat_map(|&d| moved(at, d)).collect();
+        let mut found: Vec<P> = Vec::with_capacity(at.len() * self.spans.len());
+        for &d in &self.spans {
+            found.extend_from_slice(&moved(at, d));
+        }
         let within = self.inside(&found);
         let found: Vec<P> = found
             .into_iter()

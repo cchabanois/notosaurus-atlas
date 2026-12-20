@@ -151,7 +151,8 @@ Typst's own `libm` (the version Typst's `Cargo.lock` has: `calc.sin`, `cos`, `as
 and `round`. A change keeps them so: the maps' SVG the same, byte for byte, before and after
 (compile the examples and a few maps of each projection on both, `cmp`).
 
-Its tests, `cargo test` in `plugin/` (on the machine's own target; `testing.rs` their fixtures),
+Its tests, `cargo test` in `plugin/` (on the machine's own target; `testing.rs` their fixtures: projections, maps and their config,
+CBOR as Typst writes it and as it never does),
 pin it: each module's `tests`, its behaviour (a ring cut on a bound, wrapped at the edge, its seams,
 a point on a ring's side, CBOR's half floats, the names' clusters), and snapshots of the exact
 bits (`f64::to_bits`) of `calc.rs`'s `pow_int` and `round0`, each projection's `flats` and each
@@ -168,9 +169,11 @@ the answers now in `target/answer-snapshots/`, to compare). The `plugin` job run
 `cargo fmt --check` and `cargo clippy -- -D warnings`; `Cargo.toml` allows Clippy's lints whose
 fixes rewrite a float's arithmetic (`mul_add`, `hypot`, `midpoint`, `clamp`).
 
-Its files, as the Typst's: `lib.rs` the functions Typst calls and what each is given, `map.rs`
+Its files, as the Typst's: `lib.rs` the functions Typst calls (each reads what it is given,
+calls the module it serves, writes its answer: each item's keys read beside the code using them), `map.rs`
 the map (its projection, page, frame and clip, as `frame.typ` hands them: a call is given what it
-needs), `projection.rs` points through the projection (plane-of's flats, map-projection's
+needs), `rings.rs` a layer's rings as `ring` draws them (map-clip's prepare and ring, one-ring's) and their sizes
+(largest-first), `projection.rs` points through the projection (plane-of's flats, map-projection's
 densified, map-clip's before), `clip.rs` cut to the frame, put on the page and thinned, wrapped
 round the 180th meridian, copied a turn east or west (map-clip's), `seams.rs` a ring's sides along
 the 180th meridian (meridian-sides and seam-side, once `geometry.typ`'s) and its sides but the
@@ -180,7 +183,8 @@ on-plane, draw-routes' ways), `shapes.rs` polygons with their holes (map-clip's 
 place-of and river-place, map-projection's inside), `land.rs` points on land (on-land, once
 `geometry.typ`'s; place-names' spots back on the atlas, plane-of's unflat), `names.rs` the names
 nearest one the atlas lacks (`geometry.typ`'s distance and `names.typ`'s own-words, once), `arcs.rs` rings stored in arcs put back (data.typ's arced, once), `calc.rs` Typst's own arithmetic (`calc.pow`,
-`round`, `min`, `max`), `cbor.rs` what Typst sends, `answer.rs` what it is answered.
+`round`, `min`, `max`), `cbor.rs` what Typst sends, `answer.rs` what it is answered (written as it is worked out, its
+numbers checked finite as they are written).
 
 To change it: edit `plugin/src/` (and the Typst that calls it: `frame.typ`'s `map-projection`,
 `map-clip` and `map-page`, `geometry.typ`'s `within-rings`, `names.typ`'s `nearest-names`, `data.typ`'s `arced`, `draw.typ`'s `largest-first`), build it with `tools/plugin.sh`

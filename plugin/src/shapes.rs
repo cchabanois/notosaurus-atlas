@@ -2,7 +2,10 @@
 //! veil with an enclave left out) as a path's pieces on the page, each ring as `ring` draws it
 //! (map-clip's shape-paths)
 
+use std::borrow::Cow;
+
 use crate::P;
+use crate::cbor::Reader;
 use crate::clip::{cut, moved};
 use crate::map::{Map, Plane};
 
@@ -12,6 +15,30 @@ enum Side {
     In,
     West,
     East,
+}
+
+/// A polygon `shapes` draws: its box or none (b), its rings, the outer one first (r)
+pub(crate) struct Shape {
+    pub(crate) b: Option<[f64; 4]>,
+    pub(crate) rings: Vec<Vec<P>>,
+}
+
+impl Shape {
+    pub(crate) fn read(r: &mut Reader) -> Result<Self, String> {
+        let mut shape = Self {
+            b: None,
+            rings: Vec::new(),
+        };
+        r.dict("a shape has no", |key, r| {
+            match key {
+                "b" => shape.b = r.bounds()?,
+                "r" => shape.rings = r.lines()?,
+                _ => return Ok(false),
+            }
+            Ok(true)
+        })?;
+        Ok(shape)
+    }
 }
 
 impl Map {
@@ -29,6 +56,25 @@ impl Map {
             }
         }
         kept
+    }
+
+    /// A ring on one side of the 180th meridian (`which`; whole: the ring itself), the part beyond
+    /// it moved round
+    fn side<'p>(&self, points: &'p [P], which: Side) -> Cow<'p, [P]> {
+        let edge = self.edge;
+        match which {
+            Side::Whole => Cow::Borrowed(points),
+            Side::In => {
+                let inner = cut(points, 0, -edge, true);
+                Cow::Owned(if !inner.is_empty() {
+                    cut(&inner, 0, edge, false)
+                } else {
+                    inner
+                })
+            }
+            Side::West => Cow::Owned(moved(&cut(points, 0, edge, true), -2.0 * edge).into_owned()),
+            Side::East => Cow::Owned(moved(&cut(points, 0, -edge, false), 2.0 * edge).into_owned()),
+        }
     }
 
     /// map-clip's shape-paths: a polygon's rings on the page, for one path filled even-odd, each
@@ -62,37 +108,24 @@ impl Map {
         } else {
             &[Side::In, Side::West, Side::East]
         };
-        let side = |points: &[P], which: Side| -> Vec<P> {
-            match which {
-                Side::Whole => points.to_vec(),
-                Side::In => {
-                    let inner = cut(points, 0, -edge, true);
-                    if !inner.is_empty() {
-                        cut(&inner, 0, edge, false)
-                    } else {
-                        inner
-                    }
-                }
-                Side::West => moved(&cut(points, 0, edge, true), -2.0 * edge),
-                Side::East => moved(&cut(points, 0, -edge, false), 2.0 * edge),
-            }
-        };
         let plane = self.plane != Plane::Flat;
         let mut out = Vec::new();
         for &which in sides {
             for d in self.copies(b) {
                 let mut pieces = Vec::new();
                 for (i, points) in rings.iter().enumerate() {
-                    let points = side(points, which);
+                    let points = self.side(points, which);
                     let kept = if points.len() < 3 {
                         Vec::new()
                     } else if plane {
-                        let points = if self.antipode.is_some() {
-                            self.before(&points)
+                        let before;
+                        let points: &[P] = if self.antipode.is_some() {
+                            before = self.before(&points);
+                            &before
                         } else {
-                            points
+                            &points
                         };
-                        self.thinned(&self.clipped(&self.flats(&self.densified(&points, true)?)))
+                        self.thinned(&self.clipped(&self.flats(&self.densified(points, true)?)))
                     } else {
                         let inside = match b {
                             Some(b) => {
@@ -105,7 +138,11 @@ impl Map {
                             None => false,
                         };
                         let moved = moved(&points, d);
-                        self.thinned(&if inside { moved } else { self.clipped(&moved) })
+                        if inside {
+                            self.thinned(&moved)
+                        } else {
+                            self.thinned(&self.clipped(&moved))
+                        }
                     };
                     if kept.len() >= 3 {
                         pieces.push(kept);
