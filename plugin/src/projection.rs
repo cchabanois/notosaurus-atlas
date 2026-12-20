@@ -3,9 +3,9 @@
 
 use crate::P;
 use crate::calc::{max2, min2, pow_int, round0};
-use crate::map::{Map, Plane};
+use crate::map::{Map, Plane, Projection};
 
-impl Map {
+impl Projection {
     /// plane-of's flats: points on the projection's plane
     pub(crate) fn flats(&self, points: &[P]) -> Vec<P> {
         let (s, rad, big) = (self.s, self.rad, self.big);
@@ -56,13 +56,18 @@ impl Map {
         out
     }
 
-    /// map-projection's densified (closed): a long side cut every degree
-    pub(crate) fn densified(&self, points: &[P]) -> Vec<P> {
+    /// map-projection's densified: a long side cut every degree (`closed`: the last point's to
+    /// the first too, a ring's)
+    pub(crate) fn densified(&self, points: &[P], closed: bool) -> Vec<P> {
         let s = self.s;
         let mut out = Vec::with_capacity(points.len());
         let n_pts = points.len();
         for i in 0..n_pts {
             let b = points[i];
+            if i == 0 && !closed {
+                out.push(b);
+                continue;
+            }
             let a = points[(i + n_pts - 1) % n_pts];
             let n = (max2((b.0 - a.0).abs(), (b.1 - a.1).abs()) / s).ceil();
             let mut j = 1.0;
@@ -74,7 +79,9 @@ impl Map {
         }
         out
     }
+}
 
+impl Map {
     /// map-clip's before: a curved plane's ring thinned on the atlas's grid; none round the
     /// antipode
     pub(crate) fn before(&self, points: &[P]) -> Vec<P> {

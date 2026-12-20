@@ -131,20 +131,21 @@
 
 // The tints: each class over the one below (the lowest the land's own fill: draw-land's), the
 // polygons the frame meets, each with its holes; then the ice, white. A level's file cut in
-// cells: each polygon edged in its own tint, thin, no seam seen between two cells
+// cells: each polygon edged in its own tint, thin, no seam seen between two cells (all of them
+// worked out at once)
 #let draw-elevation(m) = {
   let (shape-paths, near-frame, hatch, ..) = m
   let file = elevation-parts(m)
   let tints = elevation-tints(hatch)
+  let seen = ()
   for (i, layer) in (..file.l, file.i).enumerate() {
     let fill = if i < file.l.len() { tints.at(i + 1) } else { ICE }
     for p in layer {
-      if near-frame(p.b) {
-        for pieces in shape-paths(p.r, b: p.b, packed: true) {
-          place(curve(fill: fill, fill-rule: "even-odd", stroke: 0.25pt + fill, ..pieces))
-        }
-      }
+      if near-frame(p.b) { seen.push((fill, p)) }
     }
+  }
+  for ((fill, _), copies) in seen.zip(shape-paths(seen.map(((_, p)) => (r: p.r, b: p.b, packed: true)))) {
+    for pieces in copies { place(curve(fill: fill, fill-rule: "even-odd", stroke: 0.25pt + fill, ..pieces)) }
   }
 }
 
@@ -258,7 +259,7 @@
       let (now, after) = (m.ring-parts)(points, low, stroke, later: later.veil, pre: pre)
       now
       let veil = if "enclaves" in later {
-        for pieces in (m.shape-paths)((points, ..later.enclaves), b: b) { place(curve(fill: ELEVATION-VEIL, fill-rule: "even-odd", ..pieces)) }
+        for pieces in (m.shape-paths)(((r: (points, ..later.enclaves), b: b),)).first() { place(curve(fill: ELEVATION-VEIL, fill-rule: "even-odd", ..pieces)) }
       }
       afters.push(veil + after)
     }
@@ -266,9 +267,8 @@
   if raised {
     draw-elevation(m)
     // (a regioned country's waters again, over the tints: they cover its whole outline)
-    for code in (others + shown + zoned).dedup() {
-      for points in holes(code) { ring(points, water, none, b: all.at(code).b) }
-    }
+    let waters = (others + shown + zoned).dedup().map(code => holes(code).map(points => (p: points, b: all.at(code).b))).join(default: ())
+    for (r, pre) in waters.zip((m.prepare)(waters)) { ring(r.p, water, none, pre: pre) }
     afters.join()
   }
   // (the groups' borders drawn last, seen over the smaller lands' around them, as before)
@@ -276,10 +276,8 @@
     .map(points => (p: points, b: all.at(code).b, g: str(i) + code))).join(default: ())).join(default: ())
   for (r, pre) in borders.zip((m.prepare)(borders)) { ring(r.p, none, 0.4pt + luma(110), pre: pre) }
   // (an approximate border dashed over them all)
-  for code in others.filter(approximate) { dashed(code, if raised { none } else { luma(228) }, 0.4pt, luma(160)) }
-  for (i, g) in sets.enumerate() {
-    for code in g.countries.filter(approximate) { dashed(code, tint(i), 0.4pt, luma(110)) }
-  }
+  dashed(others.filter(approximate).map(code => (code, if raised { none } else { luma(228) }, 0.4pt, luma(160)))
+    + sets.enumerate().map(((i, g)) => g.countries.filter(approximate).map(code => (code, tint(i), 0.4pt, luma(110)))).join(default: ())).join()
 }
 
 
@@ -307,11 +305,10 @@
     let pres = (m.prepare)(filled.map(((points, _, b, i)) => (p: points, b: b, g: i)))
     for ((points, fill, ..), pre) in filled.zip(pres) { ring(points, fill, 0.4pt + luma(150), pre: pre) }
     if m.elevation {
-      for i in picked {
-        let r = file.at(level).at(i)
-        let sides = meridian-sides(r.r)
-        if near-frame(r.b) { for points in r.r { ring(points, none, 1pt + luma(40), b: r.b, sides: sides) } }
-      }
+      // (each region's rings its group: their sides along the meridian its own)
+      let outlined = picked.enumerate().map(((j, i)) => (j, file.at(level).at(i))).filter(((_, r)) => near-frame(r.b))
+        .map(((j, r)) => r.r.map(points => (p: points, b: r.b, g: j))).join(default: ())
+      for (r, pre) in outlined.zip((m.prepare)(outlined)) { ring(r.p, none, 1pt + luma(40), pre: pre) }
     }
   }
 }
@@ -319,35 +316,43 @@
 // The shades' shapes of one's own: each feature in its class's shade, outlined thin (a
 // choropleth of one's own areas: cantons, catchments), each polygon its holes left empty
 #let draw-shaded-shapes(m) = {
-  let (sets, groups-n, shape-page, densified, tint, ..) = m
-  for i in range(groups-n, sets.len()) {
-    for polygon in sets.at(i).at("shapes", default: ()) {
-      let rings = polygon.map(r => shape-page(densified(r)))
-      place(curve(fill: tint(i), fill-rule: "even-odd", stroke: 0.4pt + luma(110),
-        ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
-    }
+  let (sets, groups-n, shape-pages, tint, ..) = m
+  // (every ring's sides cut every degree, on the page at once)
+  let shapes = range(groups-n, sets.len()).map(i => sets.at(i).at("shapes", default: ()).map(polygon => (i, polygon))).join(default: ())
+  let paged = split-as(shape-pages(shapes.map(((_, polygon)) => polygon.map(r => (p: r, d: 1))).join(default: ())),
+    shapes.map(((_, polygon)) => polygon))
+  for ((i, _), rings) in shapes.zip(paged) {
+    place(curve(fill: tint(i), fill-rule: "even-odd", stroke: 0.4pt + luma(110),
+      ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
   }
 }
 
 // Zones: tinted, their outline dashed (the borders between their parts left out: one
 // area); one spanning cities rounded around them
 #let draw-zones(m) = {
-  let (zone-sets, zone-areas, zone-towns, drawn-of, regions-of, ring, shape-page, page, densified, zone-ink, zone-tint, ..) = m
+  let (zone-sets, zone-areas, zone-towns, drawn-of, regions-of, ring, shape-pages, pages, zone-ink, zone-tint, ..) = m
   for (i, (z, (zas, zts))) in zone-sets.zip(zone-areas.zip(zone-towns)).enumerate() {
     let colour = zone-ink(i)
     let line = (paint: colour, thickness: 1.3pt, dash: "dashed", join: "round")
     let rings = z.countries.map(drawn-of).join(default: ()) + zas.map(a => regions-of(a.at.code).at(a.at.level).at(a.at.index).r).join(default: ())
-    if not m.elevation { for points in rings { ring(points, zone-tint(i), none) } }
+    if not m.elevation {
+      let tinted = rings.map(points => (p: points))
+      for (r, pre) in tinted.zip((m.prepare)(tinted)) { ring(r.p, zone-tint(i), none, pre: pre) }
+    }
     // (an edge two of its parts share is inside it)
     let key(a, b) = if (a.at(0), a.at(1)) < (b.at(0), b.at(1)) { repr((a, b)) } else { repr((b, a)) }
     let count = (:)
     for points in rings {
       for (a, b) in (..points, points.first()).windows(2) { let k = key(a, b); count.insert(k, count.at(k, default: 0) + 1) }
     }
-    for points in rings {
+    // (its rings, around and shape on the page at once: each ring on one side of the world, never
+    // a stroke across the page; around's and the shape's sides cut every degree)
+    let around = z.around.len() >= 3
+    let paged = shape-pages(rings.map(points => (p: points, d: 0)) + (if around { ((p: z.around, d: 1),) } else { () })
+      + z.shape.join(default: ()).map(r => (p: r, d: 1)))
+    let shape-paged = split-as(paged.slice(rings.len() + if around { 1 } else { 0 }), z.shape)
+    for (points, on-page) in rings.zip(paged.slice(0, rings.len())) {
       let run = ()
-      // (the ring on one side of the world: never a stroke across the page)
-      let on-page = shape-page(points)
       let on-page = (..on-page, on-page.first())
       for (j, (a, b)) in (..points, points.first()).windows(2).enumerate() {
         if count.at(key(a, b)) == 1 {
@@ -361,13 +366,12 @@
       if run.len() >= 2 { polyline(run, line) }
     }
     if zts.len() > 0 {
-      let outline = rounded-hull(zts.map(c => page((c.x, c.y))), 9pt)
+      let outline = rounded-hull(pages(zts.map(c => (c.x, c.y))), 9pt)
       place(polygon(fill: zone-tint(i), stroke: line, ..outline))
     }
-    if z.around.len() >= 3 { place(polygon(fill: zone-tint(i), stroke: line, ..shape-page(densified(z.around)))) }
+    if around { place(polygon(fill: zone-tint(i), stroke: line, ..paged.at(rings.len()))) }
     // (its shape: each polygon with its holes, one path, the holes left out)
-    for polygon in z.shape {
-      let rings = polygon.map(r => shape-page(densified(r)))
+    for rings in shape-paged {
       place(curve(fill: zone-tint(i), fill-rule: "even-odd", stroke: line,
         ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
     }
@@ -380,24 +384,23 @@
 // the countries' own outlines. A past year's: no divisions (its states have none: regions are
 // today's countries')
 #let draw-context(m) = {
-  let (zoomed, near-frame, ring, runs, regions-of, fine, past, ..) = m
-  for code in if past { () } else { zoomed.homes } {
-    for r in regions-of(code).units.filter(r => near-frame(r.b)) {
-      for points in r.r { ring(points, none, 0.4pt + luma(170), b: r.b) }
-    }
-  }
+  let (zoomed, near-frame, ring, regions-of, fine, past, ..) = m
+  let units = (if past { () } else { zoomed.homes }).map(code => regions-of(code).units.filter(r => near-frame(r.b))
+    .map(r => r.r.map(points => (p: points, b: r.b))).join(default: ())).join(default: ())
+  for (r, pre) in units.zip((m.prepare)(units)) { ring(r.p, none, 0.4pt + luma(170), pre: pre) }
   let fine-rivers = if fine { fine-places-file("rivers.cbor") } else { () }
-  for river in places-file("rivers.cbor").filter(r => near-frame(r.b)) {
-    let lines = if fine and "l" in fine-rivers.at(river.index) { fine-rivers.at(river.index).l.map(unring) } else { river.l }
-    (m.stroked)(lines.map(runs).join(default: ()), (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round"))
+  // (their runs within the frame, all at once)
+  let rivers = places-file("rivers.cbor").filter(r => near-frame(r.b)).map(river => (k: "cut",
+    l: if fine and "l" in fine-rivers.at(river.index) { fine-rivers.at(river.index).l.map(unring) } else { river.l }))
+  for lines in (m.lines-of)(rivers) {
+    for line in lines { polyline(line, (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round")) }
   }
 }
 
 // Over the areas: the lines by their points, the regions flows leave from or go to, the
 // countries shown's outlines, the polar circle
 #let draw-outlines(m) = {
-  let (traced, traced-at, flow-zones: zones, shown, pole, s, sign, flat, thinned, ring, drawn-of, approximate,
-    dashed, ..) = m
+  let (traced, traced-at, flow-zones: zones, shown, pole, s, sign, ring, drawn-of, approximate, dashed, ..) = m
   let all = (m.states)()
   // Lines by their points, in their style
   for (l, pts) in traced.zip(traced-at) {
@@ -405,22 +408,23 @@
   }
   // The regions flows leave from or go to, in their flow's colour
   // (with the elevation, outlined alone, thicker: the land's tints are its altitude's)
-  for z in zones {
+  let places = zones.map(z => {
     let (fill, stroke) = if m.elevation { (none, 1pt + z.colour) } else { (z.colour.lighten(72%), 0.5pt + z.colour.lighten(20%)) }
-    for p in z.places.filter(p => "rings" in p) {
-      for points in p.rings { ring(points, fill, stroke) }
-    }
-  }
+    z.places.filter(p => "rings" in p).map(p => p.rings.map(points => (p: points, fill: fill, stroke: stroke))).join(default: ())
+  }).join(default: ())
+  for (r, pre) in places.zip((m.prepare)(places)) { ring(r.p, r.fill, r.stroke, pre: pre) }
   let outlines = shown.map(code => drawn-of(code).map(points => (p: points, b: all.at(code).b, g: code))).join(default: ())
   let pres = (m.prepare)(outlines)
+  let approximates = shown.filter(approximate)
+  let dashes = dashed(approximates.map(code => (code, white, 0.7pt, black)))
   for code in shown {
     for (r, pre) in outlines.zip(pres).filter(((r, _)) => r.g == code) { ring(r.p, none, 0.7pt + black, pre: pre) }
-    if approximate(code) { dashed(code, white, 0.7pt, black) }
+    if approximate(code) { dashes.at(approximates.position(c => c == code)) }
   }
   // Centred on a pole: its polar circle, dashed
   if pole != none {
     let circle = PARALLELS.find(p => p.at > 60).at
-    let circle-points = thinned(range(181).map(i => (i * 2 * s - 180 * s, sign * circle * s)).map(flat))
+    let circle-points = (m.lines-of)(((k: "flat", l: (range(181).map(i => (i * 2 * s - 180 * s, sign * circle * s)),)),)).first().first()
     polyline(circle-points, (paint: rgb("#1f5a8f"), thickness: 0.6pt, dash: "dashed"))
   }
 }
@@ -428,10 +432,9 @@
 // On Equal Earth, the world's edge: the 180th meridian round it, a thin line, what lies beyond
 // it white (the page's corners never a sea)
 #let draw-world-edge(m) = {
-  let (world-edge, flat, px, py, bw, bh, s, ..) = m
+  let (world-edge, bw, bh, s, ..) = m
   if not world-edge { return }
-  let around = (range(-90, 91, step: 2).map(y => (180 * s, y * s)) + range(-90, 91, step: 2).rev().map(y => (-180 * s, y * s)))
-    .map(q => { let (u, v) = flat(q); (px(u), py(v)) })
+  let around = (m.plane-pages)(range(-90, 91, step: 2).map(y => (180 * s, y * s)) + range(-90, 91, step: 2).rev().map(y => (-180 * s, y * s)))
   let path(points) = (curve.move(points.first()), ..points.slice(1).map(curve.line), curve.close())
   place(curve(fill: white, fill-rule: "even-odd", stroke: none, ..path(((0pt, 0pt), (bw, 0pt), (bw, bh), (0pt, bh))), ..path(around)))
   place(curve(stroke: 0.6pt + luma(110), ..path(around)))
@@ -439,7 +442,7 @@
 
 // The circles around what is too small to see
 #let draw-circles(m) = {
-  let (circles-at, sets, group-areas, near-frame, k, unit, page, group-colours, groups-n, s, ..) = m
+  let (circles-at, sets, group-areas, near-frame, k, unit, pages, group-colours, groups-n, s, ..) = m
   let all = (m.states)()
   // A region asked too small to see at this scale (Hawaii beside the United States): a
   // circle around it
@@ -460,13 +463,15 @@
   // (every country its own value, none "apart" from the others: a ring each, sixty on the
   // world's, would cover the map)
   grouped-parts = grouped-parts.filter(((_, i)) => i < groups-n)
-  for (n, (b, i)) in grouped-parts.enumerate() {
+  let circled = grouped-parts.enumerate().filter(((n, (b, i))) => {
     let grown = (b.at(0) - s, b.at(1) - s, b.at(2) + s, b.at(3) + s)  // a degree around
     let apart = grouped-parts.enumerate().all(((m, (c, j))) => m == n or j != i or not touches(grown, c))
-    if apart and near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt {
-      let (x, y) = page(((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2))
-      place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + palette.at(group-colours.at(i)).darken(20%)))
-    }
+    apart and near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt
+  }).map(((_, part)) => part)
+  // (their middles on the page at once)
+  let middles = pages(circled.map(((b, _)) => ((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2)))
+  for ((b, i), (x, y)) in circled.zip(middles) {
+    place(dx: x - 7pt, dy: y - 7pt, circle(radius: 7pt, stroke: 1.4pt + palette.at(group-colours.at(i)).darken(20%)))
   }
 }
 
@@ -484,28 +489,34 @@
   let filled(lake) = not past or lake.at("y", default: 0) <= year
   // (a regional map's lakes, each its fine rings, those it has)
   let fine-lakes = if fine { fine-places-file("lakes.cbor") } else { () }
+  // (all of them worked out at once)
+  let lake-rings = ()
   for (j, lake) in atlas.lakes.enumerate() {
     if near-frame(lake.b) and filled(lake) {
       let (x0, y0, x1, y1) = lake.b
       let fed = river-ends.any(((x, y)) => x >= x0 - 5 and x <= x1 + 5 and y >= y0 - 5 and y <= y1 + 5)
       let rings = if fine and "r" in fine-lakes.at(j) { fine-lakes.at(j).r.map(unring) } else { lake.r.map(unring) }
-      for points in rings {
-        if fed {
-          ring(points, rgb("#b5d2ec"), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round"), least: UNSEEN)
-        } else { ring(points, water, 0.3pt + luma(160), least: UNSEEN) }
-      }
+      lake-rings += rings.map(points => (p: points, l: UNSEEN, fed: fed))
     }
   }
-  for w in seas.filter(w => w.item.lake) {
-    let sides = meridian-sides(w.item.r)
-    for points in w.item.r { ring(points, rgb("#b5d2ec"), 0.3pt + luma(160), sides: sides) }
+  for (r, pre) in lake-rings.zip((m.prepare)(lake-rings)) {
+    if r.fed {
+      ring(r.p, rgb("#b5d2ec"), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round"), pre: pre)
+    } else { ring(r.p, water, 0.3pt + luma(160), pre: pre) }
   }
-  for l in lines {
-    // (a past map: its course through the reservoirs not filled yet too)
-    let courses = l.item.l + if past { l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ()) } else { () }
+  // (a lake asked: its rings a group, their sides along the meridian its own)
+  let lakes = seas.enumerate().filter(((_, w)) => w.item.lake).map(((j, w)) => w.item.r.map(points => (p: points, g: j))).join(default: ())
+  for (r, pre) in lakes.zip((m.prepare)(lakes)) { ring(r.p, rgb("#b5d2ec"), 0.3pt + luma(160), pre: pre) }
+  // (a past map: a river's course through the reservoirs not filled yet too; every river's runs
+  // within the frame at once)
+  let courses = lines.map(l => (k: "runs", l: l.item.l + if past {
+    l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ())
+  } else { () }))
+  for (l, drawn) in lines.zip((m.lines-of)(courses)) {
     // (a river that runs only in the rains, Australia's Cooper Creek: dashed)
-    (m.stroked)((m.line-runs)(courses), (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round",
-      dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none }))
+    let stroke = (paint: rgb("#3b7dc4"), thickness: 1.1pt, join: "round", cap: "round",
+      dash: if l.item.at("i", default: 0) == 1 { (3pt, 2pt) } else { none })
+    for line in drawn { polyline(line, stroke) }
   }
 }
 
@@ -543,13 +554,18 @@
 // nor dot: at the map's right edge, else its left (centred on a pole: circles round it,
 // named below the pole, else above, left, right), none where all would
 #let draw-parallels(m) = {
-  let (placed, marks, bw, bh, s, lang, pole, sign, cy, h, unit, px, py, family, flat, frame, ..) = m
+  let (placed, marks, bw, bh, s, lang, pole, sign, cy, h, unit, px, py, family, frame, ..) = m
   // (and a polar grid's labels)
   let taken = (placed + m.grid-labels).map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
     ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
   let free((x, y), m) = x >= 0pt and y >= 0pt and x + m.width <= bw and y + m.height <= bh and taken.all(b =>
     b.at(2) < x or b.at(0) > x + m.width or b.at(3) < y or b.at(1) > y + m.height)
-  for par in PARALLELS {
+  // (on a conic: each one's arc across the frame's longitudes, a point a degree, on the page at once)
+  let arcs = if family == "curved" {
+    let along = PARALLELS.map(par => range(calc.floor(frame.at(0) / s) - 1, calc.ceil(frame.at(2) / s) + 2).map(x => (x * s, par.at * s)))
+    split-as((m.plane-pages)(along.join()), along)
+  }
+  for (n, par) in PARALLELS.enumerate() {
     let y = par.at * s
     let name = text(7.5pt, style: "italic", fill: luma(60), par.names.at(if lang == none { "en" } else { lang }))
     let m = measure(name)
@@ -557,9 +573,7 @@
     // (on a conic: its arc across the frame's longitudes, named where it meets an edge)
     if family == "curved" {
       if y < frame.at(1) or y > frame.at(3) { continue }
-      let arc = range(calc.floor(frame.at(0) / s) - 1, calc.ceil(frame.at(2) / s) + 2).map(x => {
-        let (u, v) = flat((x * s, y)); (px(u), py(v))
-      })
+      let arc = arcs.at(n)
       polyline(arc, line-style)
       // (where it meets the right edge, the left, else the top or the bottom: its name beside)
       let (yr, yl, xt, xb) = (crossing(arc, 0, bw), crossing(arc, 0, 0pt), crossing(arc, 1, 0pt), crossing(arc, 1, bh))
@@ -605,26 +619,26 @@
 // Routes: each its way in its colour (a land route dashed), an arrowhead at its end and
 // one halfway, seen a turn east or west too
 #let draw-routes(m) = {
-  let (trips, ink, plane, pole, full, densified, moved, fx0, fy0, fx1, fy1, thinned, px, py, ..) = m
+  let (trips, ink, plane, pole, full, ..) = m
   // (on a plane, a way across the meridian opposite its middle (Magellan's across the Pacific on
   // Equal Earth's world) cut there, each piece on its own side: seam-pieces; none centred on a
   // pole, every way whole)
   let pieces(way) = if m.family != "curved" or way.len() < 2 { (way,) } else { seam-pieces(way, m.middle-x, full) }
+  // (each way's pieces, a turn east or west too, through the plane (each side cut every degree
+  // first; centred on a pole, the way as drawn: the clip of the page cuts it), on the page, thinned,
+  // its end's place last; none where it misses the frame: all at once)
+  let moves = if plane { (0,) } else { range(-2, 3).map(j => j * full) }
+  let asked = trips.map(t => moves.map(d => (if plane { pieces(t.way) } else { (t.way,) }).map(p => (p: p, d: d)))).join(default: ())
+  let found = split-as((m.ways-of)(asked.join(default: ())), asked)
   for (i, t) in trips.enumerate() {
     let colour = ink(i)
     let line = (paint: colour, thickness: 1.5pt, join: "round", cap: "round", dash: if t.by == "land" { "dashed" } else { none })
-    for d in if plane { (0,) } else { range(-2, 3).map(j => j * full) } {
-      // (centred on a pole, the way as drawn: the clip of the page cuts it)
-      let parts = if plane { pieces(t.way).map(p => (m.flats)(densified(p, closed: false))) } else { (moved(t.way, d),) }
+    for (e, d) in moves.enumerate() {
+      let parts = found.at(i * moves.len() + e)
       // (its middle's arrowhead on its longest piece, its end's on its last)
-      let longest = range(parts.len()).sorted(key: j => -parts.at(j).len()).first()
-      for (j, way) in parts.enumerate() {
-        let (xs, ys) = (way.map(p => p.at(0)), way.map(p => p.at(1)))
-        if not touches((calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys)), (fx0, fy0, fx1, fy1)) { continue }
-        let kept = thinned(way)
-        let last = (px(way.last().at(0)), py(way.last().at(1)))
-        if kept.last() != last { kept.push(last) }
-        if kept.len() < 2 { continue }
+      let longest = range(parts.len()).sorted(key: j => -parts.at(j).at(0)).first()
+      for (j, (_, kept)) in parts.enumerate() {
+        if kept == none or kept.len() < 2 { continue }
         // Its end short of the place's dot, the arrowhead there, pointing the way it comes from
         // 8pt back (not the last few steps of a port's mouth): on its last piece
         let end = none

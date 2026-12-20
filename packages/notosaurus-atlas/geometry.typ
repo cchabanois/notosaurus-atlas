@@ -1,10 +1,21 @@
-// Points, rings and boxes in the atlas's units: a box's size, where rings meet the
-// antimeridian and their copies across it, a longitude the short way round, a hull, a point
-// in degrees, a region's outline, boxes joined and trimmed, an arrow's head.
+// Points, rings and boxes in the atlas's units: a box's size, a longitude the short way round,
+// a hull, a point in degrees, a region's outline, boxes joined and trimmed, an arrow's head.
 
 #import "data.typ": *
 
 #let size(b) = (b.at(2) - b.at(0)) * (b.at(3) - b.at(1))
+
+// Points cut back into the lines they were joined from (`lines`: points each; `points` as
+// many, in their order): a layer's points worked out at once, each line's its own again
+#let split-as(points, lines) = {
+  let out = ()
+  let i = 0
+  for line in lines {
+    out.push(points.slice(i, i + line.len()))
+    i += line.len()
+  }
+  out
+}
 
 // The box around rings of points (x0, y0, x1, y1); (0, 0, 0, 0) for no point
 #let bounds(rings) = {
@@ -40,29 +51,6 @@
   let dy = if dy == none { dx } else { dy }
   touches((b.at(0) - dx, b.at(1) - dy, b.at(2) + dx, b.at(3) + dy), (x, y, x, y))
 }
-
-// A shape's sides along the 180th meridian, in all its rings: their latitudes (lowest first).
-// A ring's side on the meridian beside another of them is a seam (the geometry plugin's
-// seam_side: where Natural Earth cuts a shape along the 180th meridian, the other half of the
-// land, Chukotka's, or the ring's own other edge, Antarctica's), its outline drawn without it
-#let meridian-sides(rings) = {
-  let (edge, near) = (180 * atlas.scale, 0.01 * atlas.scale)
-  let out = ()
-  for points in rings {
-    let n = points.len()
-    for i in range(n) {
-      let (a, b) = (points.at(i), points.at(calc.rem(i + 1, n)))
-      if calc.abs(calc.abs(a.at(0)) - edge) <= near and calc.abs(calc.abs(b.at(0)) - edge) <= near and a.at(1) != b.at(1) {
-        out.push((calc.min(a.at(1), b.at(1)), calc.max(a.at(1), b.at(1))))
-      }
-    }
-  }
-  out
-}
-
-// The moves round the world (0, +360°, −360° on a map crossed by routes) whose copy of a
-// box `b` meets the frame: the others left out before any of its points is worked out
-#let copies(b, spans, frame) = spans.filter(d => b == none or touches((b.at(0) + d, b.at(1), b.at(2) + d, b.at(3)), frame))
 
 // A water with the others of its name it touches (an ocean's north and south parts): one
 // water, all its parts drawn; `parts` their indices
@@ -214,26 +202,6 @@
     out += arc(v, a1, d)
   }
   out
-}
-
-// Points as drawn on the page (lengths), one a cell (`step` points square) for each run of
-// points in it: a small scale draws no more than the eye sees. Of a run, its point nearest the
-// cell's top left (the least x, then y): the one a neighbour keeps too, whichever way its ring
-// goes, their common border drawn on the same points (thinned from the last point kept, each
-// kept others: the border drawn twice a little apart, as if gone over again)
-#let thin(points, step) = {
-  let kept = ()
-  let cell = none
-  for (x, y) in points {
-    let here = (calc.floor(x / 1pt / step), calc.floor(y / 1pt / step))
-    if here != cell {
-      kept.push((x, y))
-      cell = here
-    } else if (x / 1pt, y / 1pt) < (kept.last().at(0) / 1pt, kept.last().at(1) / 1pt) {
-      kept.last() = (x, y)
-    }
-  }
-  kept
 }
 
 // A point by its latitude and longitude in degrees (north and east positive), as the atlas

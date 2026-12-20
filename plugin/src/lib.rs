@@ -1,30 +1,37 @@
-//! notosaurus-atlas's geometry, as a Typst plugin: a layer's rings at once, each through the
-//! map's projection (a long side cut every degree first), cut to the frame, put on the page and
-//! thinned, as frame.typ's map-clip did in Typst; its seams found (meridian-sides, seam-side).
+//! notosaurus-atlas's geometry, as a Typst plugin: the map's points through its projection and on
+//! its page, a call a layer (a layer's rings, its lines, its shapes, its names' places): each
+//! ring through the projection (a long side cut every degree first), cut to the frame, put on the
+//! page and thinned, its seams found, as frame.typ's map-clip did in Typst; lines cut in runs
+//! within the frame; points on the page, where a name goes.
 //!
 //! Every number is worked out as Typst works it out: f64, the same operations in the same order,
 //! Typst's own sin, cos and asin (the libm crate, at Typst's version), its powi, its round: the
 //! page the same to the last digit. The answer is Typst code (lengths as Typst keeps them, raw,
-//! written with every digit), read back with `eval`: the page's points never cast one by one in
-//! Typst.
+//! written with every digit), read back with `eval`, or CBOR (`project`'s floats): the page's
+//! points never cast one by one in Typst.
 
 mod answer;
 mod calc;
 mod cbor;
 mod clip;
+mod lines;
 mod map;
+mod page;
 mod projection;
 mod seams;
+mod shapes;
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use wasm_minimal_protocol::*;
 
-use answer::{length, number};
+use answer::{cbor_points, line, lines as write_lines, number, spot};
 use cbor::{Reader, V};
 use clip::moved;
 use map::{Map, Plane};
+use seams::unseamed;
+use shapes::Ring;
 
 initiate_protocol!();
 
@@ -37,7 +44,6 @@ struct Item {
     points: Vec<P>,
     b: Option<[f64; 4]>,
     group: Option<String>,
-    sides: Option<Vec<P>>,
     least: f64,
 }
 
@@ -50,20 +56,12 @@ fn read_items(bytes: &[u8]) -> Result<Vec<Item>, String> {
             points: Vec::new(),
             b: None,
             group: None,
-            sides: None,
             least: 0.0,
         };
         for _ in 0..r.map()? {
             match r.text()? {
                 "p" => item.points = r.points()?,
-                "b" => {
-                    if !r.null() {
-                        if r.array()? != 4 {
-                            return Err("a box is (x0, y0, x1, y1)".into());
-                        }
-                        item.b = Some([r.num()?, r.num()?, r.num()?, r.num()?]);
-                    }
-                }
+                "b" => item.b = r.bounds()?,
                 "g" => {
                     if !r.null() {
                         item.group = Some(match r.value()? {
@@ -71,11 +69,6 @@ fn read_items(bytes: &[u8]) -> Result<Vec<Item>, String> {
                             V::Num(v) => v.to_string(),
                             _ => return Err("a group is a string or a number".into()),
                         });
-                    }
-                }
-                "sd" => {
-                    if !r.null() {
-                        item.sides = Some(r.points()?);
                     }
                 }
                 "l" => item.least = r.num()?,
@@ -89,10 +82,10 @@ fn read_items(bytes: &[u8]) -> Result<Vec<Item>, String> {
 
 /// Rings as `ring` draws them, a layer's at once: `config` the map (map-clip's), `items` the
 /// rings (p: points, b: box or none, g: its group, whose rings' sides along the 180th meridian
-/// are its own (meridian-sides), or sd: those sides, or neither: its own; l: the least it is
-/// drawn from, raw). For each, its parts (wrapped's: the ring itself, but on Equal Earth
-/// across the 180th meridian), each (drawn: ((d, points on the page), ...), seams: each seam's
-/// index, its points when not the ring's own and it has seams, else none)
+/// are its own (meridian-sides), or none: its own; l: the least it is drawn from, raw). For each,
+/// its parts (wrapped's: the ring itself, but on Equal Earth across the 180th meridian), each
+/// (drawn: each copy seen (d, its points on the page, its seams' sides as lines, its sides but
+/// its seams as lines), seams: each seam's index)
 #[wasm_func]
 pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     let map = Map::read(config)?;
@@ -111,7 +104,6 @@ pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     out.push('(');
     for item in &items {
         let parts = map.wrapped(&item.points);
-        let own = parts.is_none();
         let parts: Vec<&[P]> = match &parts {
             None => vec![item.points.as_slice()],
             Some(p) => p.iter().map(|p| p.as_slice()).collect(),
@@ -119,19 +111,25 @@ pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
         out.push('(');
         for part in parts {
             let mut own_sides = Vec::new();
-            let sides: &[P] = if let Some(sd) = &item.sides {
-                sd
-            } else if let Some(g) = &item.group {
+            let sides: &[P] = if let Some(g) = &item.group {
                 &groups[g.as_str()]
             } else {
                 map.meridian_sides(std::iter::once(part), &mut own_sides);
                 &own_sides
             };
             let seams = map.seams(part, sides);
+            // (its seams' sides and its sides but the seams, as lines: one-ring's)
+            let n = part.len();
+            let seam_sides: Vec<Vec<P>> = seams.iter().map(|&i| vec![part[i], part[(i + 1) % n]]).collect();
+            let pieces = if seams.is_empty() {
+                Vec::new()
+            } else {
+                unseamed(part, &seams)
+            };
             out.push_str("((");
             for d in map.copies(item.b) {
                 let kept = if map.plane != Plane::Flat {
-                    map.thinned(&map.clipped(&map.flats(&map.densified(&map.before(part)))))
+                    map.thinned(&map.clipped(&map.flats(&map.densified(&map.before(part), true))))
                 } else {
                     map.thinned(&map.clipped(&moved(part, d)))
                 };
@@ -149,36 +147,197 @@ pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
                 if kept.len() >= 3 && seen {
                     out.push('(');
                     number(&mut out, d);
-                    out.push_str(", (");
-                    for (x, y) in kept {
-                        out.push('(');
-                        length(&mut out, x);
-                        out.push(',');
-                        length(&mut out, y);
-                        out.push_str("),");
-                    }
-                    out.push_str(")),");
+                    out.push(',');
+                    line(&mut out, &kept);
+                    let cover: Vec<Vec<P>> = seam_sides
+                        .iter()
+                        .flat_map(|side| map.stroked(&map.on_plane(side, d)))
+                        .collect();
+                    write_lines(&mut out, &cover);
+                    let drawn: Vec<Vec<P>> = pieces
+                        .iter()
+                        .flat_map(|piece| map.stroked(&map.on_plane(piece, d)))
+                        .collect();
+                    write_lines(&mut out, &drawn);
+                    out.push_str("),");
                 }
             }
             out.push_str("), (");
             for i in &seams {
                 let _ = write!(out, "{i},");
             }
-            out.push_str("), ");
-            if own || seams.is_empty() {
-                out.push_str("none");
-            } else {
-                out.push('(');
-                for &(x, y) in part {
-                    out.push('(');
-                    number(&mut out, x);
-                    out.push(',');
-                    number(&mut out, y);
-                    out.push_str("),");
-                }
-                out.push(')');
+            out.push_str(")),");
+        }
+        out.push_str("),");
+    }
+    out.push(')');
+    Ok(out.into_bytes())
+}
+
+/// Points through the projection (plane-of's flats): `config` the projection (its plane, its
+/// constants), `points` ((x, y), ...); the points on its plane, as CBOR (floats)
+#[wasm_func]
+pub fn project(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
+    let map = Map::read(config)?;
+    let points = Reader::new(points).points()?;
+    Ok(cbor_points(&map.flats(&points)))
+}
+
+/// Shapes' points on the page, shape-page's (on a plane each point through the projection, as
+/// `page` puts it): `config` the projection and the page (map-projection's), `items` each (p: its
+/// points, d: each side cut every degree first, 1 a ring's (densified's closed), 2 a line's, 0 not)
+#[wasm_func]
+pub fn paged(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
+    let map = Map::read(config)?;
+    let mut r = Reader::new(items);
+    let mut out = String::from("(");
+    for _ in 0..r.array()? {
+        let (mut points, mut dense) = (Vec::new(), 0.0);
+        for _ in 0..r.map()? {
+            match r.text()? {
+                "p" => points = r.points()?,
+                "d" => dense = r.num()?,
+                other => return Err(format!("a shape has no {other}")),
             }
-            out.push_str("),");
+        }
+        if dense != 0.0 {
+            points = map.densified(&points, dense == 1.0);
+        }
+        line(&mut out, &map.shape_page(&points));
+    }
+    out.push(')');
+    Ok(out.into_bytes())
+}
+
+/// Points of the atlas within the frame or not (map-projection's inside): `config` the projection
+/// and the page; `(true, false, ...)`
+#[wasm_func]
+pub fn inside(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
+    let map = Map::read(config)?;
+    let points = Reader::new(points).points()?;
+    let mut out = String::from("(");
+    for i in map.inside(&points) {
+        out.push_str(if i { "true," } else { "false," });
+    }
+    out.push(')');
+    Ok(out.into_bytes())
+}
+
+/// Where names go (map-page's place-of and river-place): `config` the map (map-clip's), `items`
+/// each (at: a region's, relief's or water's places) or (l: a river's lines); each its point, or
+/// none
+#[wasm_func]
+pub fn places(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
+    let map = Map::read(config)?;
+    let mut r = Reader::new(items);
+    let mut out = String::from("(");
+    for _ in 0..r.array()? {
+        if r.map()? != 1 {
+            return Err("a place is (at: ...) or (l: ...)".into());
+        }
+        let found = match r.text()? {
+            "at" => map.place_of(&r.points()?),
+            "l" => map.river_place(&r.lines()?),
+            other => return Err(format!("a place has no {other}")),
+        };
+        match found {
+            Some(q) => spot(&mut out, q),
+            None => out.push_str("none"),
+        }
+        out.push(',');
+    }
+    out.push(')');
+    Ok(out.into_bytes())
+}
+
+/// Lines drawn on the page, thinned: `config` the map (map-clip's), `groups` each (k: "runs"
+/// their runs within the frame, through the plane or a turn east or west too (line-runs'), "cut"
+/// their runs within the frame as they are, "flat" each through the plane whole; l: its lines);
+/// each group's lines on the page, of two points or more ("flat": all of them)
+#[wasm_func]
+pub fn lines(config: &[u8], groups: &[u8]) -> Result<Vec<u8>, String> {
+    let map = Map::read(config)?;
+    let mut r = Reader::new(groups);
+    let mut out = String::from("(");
+    for _ in 0..r.array()? {
+        let (mut lines, mut kind) = (Vec::new(), String::new());
+        for _ in 0..r.map()? {
+            match r.text()? {
+                "k" => kind = r.text()?.to_string(),
+                "l" => lines = r.lines()?,
+                other => return Err(format!("lines have no {other}")),
+            }
+        }
+        let drawn = match kind.as_str() {
+            "runs" => map.stroked(&map.line_runs(&lines, false)),
+            "cut" => map.stroked(&lines.iter().flat_map(|p| map.runs(p)).collect::<Vec<_>>()),
+            "flat" => lines.iter().map(|p| map.thinned(&map.flats(p))).collect(),
+            other => return Err(format!("no lines of the kind {other}")),
+        };
+        write_lines(&mut out, &drawn);
+    }
+    out.push(')');
+    Ok(out.into_bytes())
+}
+
+/// Routes' ways (draw-routes'): `config` the map (map-clip's), `items` each (p: a way, or on a
+/// plane a piece of it, d: its move a turn east or west); each (its number of points on the
+/// plane, its points on the page, thinned, its end's place last; none when it misses the frame)
+#[wasm_func]
+pub fn ways(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
+    let map = Map::read(config)?;
+    let mut r = Reader::new(items);
+    let mut out = String::from("(");
+    for _ in 0..r.array()? {
+        let (mut points, mut d) = (Vec::new(), 0.0);
+        for _ in 0..r.map()? {
+            match r.text()? {
+                "p" => points = r.points()?,
+                "d" => d = r.num()?,
+                other => return Err(format!("a way has no {other}")),
+            }
+        }
+        let (n, kept) = map.way(&points, d);
+        let _ = write!(out, "({n},");
+        match kept {
+            Some(kept) => line(&mut out, &kept),
+            None => out.push_str("none,"),
+        }
+        out.push_str("),");
+    }
+    out.push(')');
+    Ok(out.into_bytes())
+}
+
+/// Polygons with their holes on the page (map-clip's shape-paths): `config` the map (map-clip's),
+/// `items` each (k: true when its rings are stored by delta, b: its box or none, r: its rings,
+/// the outer one first; in that order); each its copies seen, each its rings on the page
+#[wasm_func]
+pub fn shapes(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
+    let map = Map::read(config)?;
+    let mut r = Reader::new(items);
+    let mut out = String::from("(");
+    for _ in 0..r.array()? {
+        let (mut rings, mut b, mut packed) = (Vec::new(), None, false);
+        for _ in 0..r.map()? {
+            match r.text()? {
+                "k" => packed = r.boolean()?,
+                "b" => b = r.bounds()?,
+                "r" => {
+                    for _ in 0..r.array()? {
+                        rings.push(if packed {
+                            Ring::Packed(r.nums()?)
+                        } else {
+                            Ring::Points(r.points()?)
+                        });
+                    }
+                }
+                other => return Err(format!("a shape has no {other}")),
+            }
+        }
+        out.push('(');
+        for copy in map.shape_paths(&rings, b) {
+            write_lines(&mut out, &copy);
         }
         out.push_str("),");
     }

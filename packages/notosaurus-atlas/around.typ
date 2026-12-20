@@ -94,15 +94,19 @@
   })
 }
 
-// The atlas's points on the page as drawn: on a curved projection, through its plane (`page`);
-// and a box of the atlas's on the page, around its corners as drawn. The locator's corner and
-// the zoom insets' both by these: what they keep clear is where the map draws it
-#let page-point(m) = if m.plane { m.page } else { ((x, y)) => ((m.px)(x), (m.py)(y)) }
-#let page-box(paged, b) = {
-  let corners = ((b.at(0), b.at(1)), (b.at(0), b.at(3)), (b.at(2), b.at(1)), (b.at(2), b.at(3))).map(paged)
+// The atlas's rings (or lines) on the page as drawn, all at once: on a curved projection, through
+// its plane (the geometry plugin's, `plane-pages`); and boxes of the atlas's on the page, each
+// around its corners as drawn. The locator's corner and the zoom insets' both by these: what they
+// keep clear is where the map draws it
+#let page-rings(m, rings) = {
+  let points = rings.join(default: ())
+  split-as(if m.plane { (m.plane-pages)(points) } else { points.map(((x, y)) => ((m.px)(x), (m.py)(y))) }, rings)
+}
+#let page-boxes(m, boxes) = page-rings(m, boxes.map(b => ((b.at(0), b.at(1)), (b.at(0), b.at(3)), (b.at(2), b.at(1)),
+  (b.at(2), b.at(3))))).map(corners => {
   let (xs, ys) = (corners.map(q => q.at(0)), corners.map(q => q.at(1)))
   (calc.min(..xs), calc.min(..ys), calc.max(..xs), calc.max(..ys))
-}
+})
 
 // The locator in the corner the map needs least: the one covering the fewest names and dots,
 // then the least of the regions and groups asked, then the least of the countries shown's
@@ -110,18 +114,14 @@
 #let add-locator(drawn, m) = {
   let (frame, bw, bh, areas, group-areas, sets, shown, year, placed, marks, ..) = m
   let (all, history) = ((m.states)(), (m.borders)())
-  let paged = page-point(m)
   let small = locator-map(frame, calc.min(bw, bh) * 0.3)
-  let m = measure(small)
-  let (lw, lh) = (m.width, m.height)
+  let (lw, lh) = { let size = measure(small); (size.width, size.height) }
   let pad = 4pt
   let corners = ((bw - lw - pad, pad), (bw - lw - pad, bh - lh - pad), (pad, pad), (pad, bh - lh - pad))
   let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
-  let on-page(b) = page-box(paged, b)
-  let picked = (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
+  let picked = page-boxes(m, (areas + group-areas).map(a => region(a).b) + sets.map(g => g.countries).join(default: ()).map(code => all.at(code).f))
   // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
-  let lands = shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ())
-    .map(ring => ring.map(paged))
+  let lands = page-rings(m, shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ()))
   let on-land((x, y)) = lands.any(ring => {
     let inside = false
     for (i, (bx, by)) in ring.enumerate() {
@@ -151,35 +151,31 @@
   let (all, history) = ((m.states)(), (m.borders)())
   let pad = 4pt
   let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
-  let paged = page-point(m)
-  let on-page(b) = page-box(paged, b)
-  // (a point of the atlas on the page, in points)
-  let in-points(q) = paged(q).map(v => v / 1pt)
+  // (rings of the atlas on the page, in points)
+  let in-points(rings) = page-rings(m, rings).map(ring => ring.map(q => q.map(v => v / 1pt)))
   let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h))
   taken += marks.map(((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
   taken += zoom-frames.map(((x, y, w, h)) => (x, y, x + w, y + h))
-  taken += (areas + group-areas).map(a => on-page(region(a).b)) + sets.map(g => g.countries).join(default: ()).map(code => on-page(all.at(code).f))
-  let lands = shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ())
-    .map(ring => ring.map(in-points))
+  taken += page-boxes(m, (areas + group-areas).map(a => region(a).b) + sets.map(g => g.countries).join(default: ()).map(code => all.at(code).f))
+  let lands = in-points(shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ()))
   // What the map was asked to show besides its land, never hidden under an inset: its zones
   // (their outlines, by shape, around, countries or regions, and the cities they span: a point
   // of theirs in a corner, or the corner on them), its lines and rivers (a point of theirs, or
   // of a side, in it), its waters and reliefs (more than half of them under it). An inset hid a
   // zone of one's own whole, its legend left naming nothing seen
-  let to-page(ring) = ring.map(in-points)
   let (zone-sets, zone-areas, zone-towns) = (m.at("zone-sets", default: ()), m.at("zone-areas", default: ()), m.at("zone-towns", default: ()))
-  let zones = zone-sets.zip(zone-areas).map(((z, zas)) => (z.shape.map(polygon => polygon.first())
+  let zones = in-points(zone-sets.zip(zone-areas).map(((z, zas)) => (z.shape.map(polygon => polygon.first())
     + (if z.around.len() >= 3 { (z.around,) } else { () })
     + z.countries.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ())
-    + zas.map(a => region(a).r).join(default: ())).map(to-page)).join(default: ())
-  zones += zone-towns.join(default: ()).map(c => (in-points((c.x, c.y)),))
+    + zas.map(a => region(a).r).join(default: ()))).join(default: ())
+    + zone-towns.join(default: ()).map(c => ((c.x, c.y),)))
   // (a side's points every few points along it: a long one crossing a corner, its ends outside)
   let along(line) = line.windows(2).map(((a, b)) => range(4).map(t => (a.at(0) + (b.at(0) - a.at(0)) * t / 4,
     a.at(1) + (b.at(1) - a.at(1)) * t / 4))).join(default: ()) + line.slice(-1)
   let strokes = m.at("traced-at", default: ()).map(line => along(line.map(((x, y)) => (x / 1pt, y / 1pt))))
-  strokes += m.at("lines", default: ()).map(l => l.item.l.map(to-page).map(along)).join(default: ())
-  let areas-asked = (m.at("seas", default: ()) + m.at("lands", default: ())).filter(w => w.item.at("r", default: ()).len() > 0)
-    .map(w => on-page(w.item.b))
+  strokes += in-points(m.at("lines", default: ()).map(l => l.item.l).join(default: ())).map(along)
+  let areas-asked = page-boxes(m, (m.at("seas", default: ()) + m.at("lands", default: ())).filter(w => w.item.at("r", default: ()).len() > 0)
+    .map(w => w.item.b))
   let used = ()
   for size in sizes {
     let (w, h) = (size.width, size.height)
@@ -304,9 +300,9 @@
     // (on Equal Earth, its scale along the parallel at the map's middle: a degree of longitude
     // there as long on the plane as on the globe, not as at the equator; Europe's bar 11 % off)
     let stretch = if not m.stretched { 1 } else {
-      let (cx, cy, flat, unflat, ..) = m
+      let (cx, cy, flats, unflat, ..) = m
       let (x, y) = unflat((cx, cy))
-      let ((u0, _), (u1, _)) = (flat((x - s / 2, y)), flat((x + s / 2, y)))
+      let ((u0, _), (u1, _)) = flats(((x - s / 2, y), (x + s / 2, y)))
       calc.abs(u1 - u0) / (s * calc.cos(y / s * 1deg))
     }
     let km-per-pt = KM-PER-DEGREE / s / (unit / 1pt) / stretch
@@ -352,13 +348,16 @@
 // The legend under the map, when it has anything to say (add-legend's keys); the map alone else
 #let add-legend(drawn, m) = {
   let (kinds, town-icons, drawable, draw-icon, traced, sets, zone-sets, trips, values, value-unit, most-valued,
-    bubble-r, ink, tint, zone-ink, zone-tint, hatch, lang, past, others, shown, page, bw, bh, approximate, shades, groups-n, room, ..) = m
+    bubble-r, ink, tint, zone-ink, zone-tint, hatch, lang, past, others, shown, page, pages, bw, bh, approximate, shades, groups-n, room, ..) = m
   let all = (m.states)()
   let outlined = others + shown + sets.map(g => g.countries).join(default: ())
   // (the legend's word only when a dashed line is seen: one of them within the frame)
-  let seen(q) = { let (x, y) = page(q); x >= 0pt and x <= bw and y >= 0pt and y <= bh }
-  let approximate-drawn = past and outlined.filter(approximate).any(code =>
-    all.at(code).at("l", default: ()).any(line => line.any(seen)))
+  // (on a plane, their points on the page at once)
+  let seen((x, y)) = x >= 0pt and x <= bw and y >= 0pt and y <= bh
+  let approximate-drawn = past and {
+    let lines = outlined.filter(approximate).map(code => all.at(code).at("l", default: ())).join(default: ())
+    if m.plane { pages(lines.join(default: ())).any(seen) } else { lines.any(line => line.any(q => seen(page(q)))) }
+  }
   let edge-sample = (paint: luma(110), thickness: 0.7pt, dash: "dashed")
   let named-kinds = kinds.enumerate().filter(((_, k)) => k != none)
   // The icons' legend: each label once, its icon
