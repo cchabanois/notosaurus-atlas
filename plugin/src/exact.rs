@@ -45,8 +45,8 @@ fn cut_bits() {
 fn densified_bits() {
     let m = flat_map();
     let points: Vec<P> = PENTAGON.iter().map(|&(x, y)| (x * 271.3, y * 97.1)).collect();
-    let mut got = coords(&m.densified(&points, true));
-    got.extend(coords(&m.densified(&points[1..4], false)));
+    let mut got = coords(&m.densified(&points, true).unwrap());
+    got.extend(coords(&m.densified(&points[1..4], false).unwrap()));
     check_bits("densified", &got, &DENSIFIED);
 }
 
