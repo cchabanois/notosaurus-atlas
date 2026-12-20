@@ -4,6 +4,8 @@
 
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::cbor::Reader;
+
 /// A word a name of a place shares with others of its kind ("détroit", "strait", "mer",
 /// "golfe", "de"): what is left is its own ("ormuz" of "détroit d'Ormuz")
 fn common(word: &str) -> bool {
@@ -165,6 +167,21 @@ impl Measure {
         let last = *row.last().unwrap();
         if last > most { None } else { Some(last) }
     }
+}
+
+/// The places' keys `nearest` is given: each place's, folded
+pub(crate) fn read_places<'a>(r: &mut Reader<'a>) -> Result<Vec<Vec<&'a str>>, String> {
+    let n = r.array()?;
+    let mut all = Vec::with_capacity(r.room(n));
+    for _ in 0..n {
+        let m = r.array()?;
+        let mut keys = Vec::with_capacity(r.room(m));
+        for _ in 0..m {
+            keys.push(r.text()?);
+        }
+        all.push(keys);
+    }
+    Ok(all)
 }
 
 /// Each place near `key` (its keys `places`, in their order): its index, its least distance

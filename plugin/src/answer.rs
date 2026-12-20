@@ -5,62 +5,109 @@ use std::fmt::Write;
 /// What an answer holding a number not finite is refused with
 pub(crate) const NOT_FINITE: &str = "a number not finite (NaN or infinite) in the answer";
 
-/// The answer, as bytes; refused when a number in it is not finite (written `NaN`, `inf`: Typst's
-/// eval would stop on a name it lacks, saying nothing of the call)
-pub(crate) fn finite(out: String) -> Result<Vec<u8>, String> {
-    if out.contains("NaN") || out.contains("inf") {
-        return Err(NOT_FINITE.into());
-    }
-    Ok(out.into_bytes())
+/// An answer as Typst code, written as it is worked out: a tuple of tuples, its numbers checked
+/// as they are written (one not finite, written `NaN` or `inf`, refused at the end: Typst's eval
+/// would stop on a name it lacks, saying nothing of the call)
+pub(crate) struct Answer {
+    out: String,
+    finite: bool,
 }
 
-/// A length of the page, its raw value `v`: `v * r`, `r` a raw unit (`1pt / 127`), Typst's length
-/// exactly (a literal in points, `v / 127` pt, would be multiplied by 127 again, an ulp off)
-pub(crate) fn length(out: &mut String, v: f64) {
-    let _ = write!(out, "{v}*r");
-}
-
-pub(crate) fn number(out: &mut String, v: f64) {
-    if v == v.trunc() && v.abs() < 1e15 {
-        let _ = write!(out, "{}", v as i64);
-    } else {
-        let _ = write!(out, "{v}");
-    }
-}
-
-/// Points of the page, a line: `((x*r,y*r),...)`, then a comma
-pub(crate) fn line(out: &mut String, points: &[(f64, f64)]) {
-    out.push('(');
-    for &(x, y) in points {
+impl Answer {
+    /// An answer, its outer tuple open; `room` the bytes it is likely to take
+    pub(crate) fn new(room: usize) -> Self {
+        let mut out = String::with_capacity(room);
         out.push('(');
-        length(out, x);
-        out.push(',');
-        length(out, y);
-        out.push_str("),");
+        Self { out, finite: true }
     }
-    out.push_str("),");
-}
 
-/// Lines of the page: `(line, ...)`, then a comma
-pub(crate) fn lines(out: &mut String, lines: &[Vec<(f64, f64)>]) {
-    out.push('(');
-    for l in lines {
-        line(out, l);
+    /// Its outer tuple closed: the answer, as bytes; refused when a number in it is not finite
+    pub(crate) fn end(mut self) -> Result<Vec<u8>, String> {
+        if !self.finite {
+            return Err(NOT_FINITE.into());
+        }
+        self.out.push(')');
+        Ok(self.out.into_bytes())
     }
-    out.push_str("),");
-}
 
-/// A point of the atlas, its numbers as given: `(x,y)`
-pub(crate) fn spot(out: &mut String, (x, y): (f64, f64)) {
-    out.push('(');
-    number(out, x);
-    out.push(',');
-    number(out, y);
-    out.push(')');
+    /// Code as it is (punctuation, `none`, `true,`)
+    pub(crate) fn text(&mut self, text: &str) {
+        self.out.push_str(text);
+    }
+
+    /// A tuple opened
+    pub(crate) fn open(&mut self) {
+        self.out.push('(');
+    }
+
+    /// A tuple closed, then a comma
+    pub(crate) fn close(&mut self) {
+        self.out.push_str("),");
+    }
+
+    /// A whole number of the plugin's own (a count, an index), then a comma
+    pub(crate) fn count(&mut self, n: usize) {
+        let _ = write!(self.out, "{n},");
+    }
+
+    /// A whole number of the plugin's own (a distance), then a comma
+    pub(crate) fn whole(&mut self, n: i64) {
+        let _ = write!(self.out, "{n},");
+    }
+
+    /// A length of the page, its raw value `v`: `v * r`, `r` a raw unit (`1pt / 127`), Typst's
+    /// length exactly (a literal in points, `v / 127` pt, would be multiplied by 127 again, an
+    /// ulp off)
+    pub(crate) fn length(&mut self, v: f64) {
+        self.finite &= v.is_finite();
+        let _ = write!(self.out, "{v}*r");
+    }
+
+    /// A number: whole up to 1e15 written as an integer (Typst reads an integer back), else as a
+    /// float, Rust's way (no exponent)
+    pub(crate) fn number(&mut self, v: f64) {
+        self.finite &= v.is_finite();
+        if v == v.trunc() && v.abs() < 1e15 {
+            let _ = write!(self.out, "{}", v as i64);
+        } else {
+            let _ = write!(self.out, "{v}");
+        }
+    }
+
+    /// Points of the page, a line: `((x*r,y*r),...)`, then a comma
+    pub(crate) fn line(&mut self, points: &[(f64, f64)]) {
+        self.open();
+        for &(x, y) in points {
+            self.open();
+            self.length(x);
+            self.out.push(',');
+            self.length(y);
+            self.close();
+        }
+        self.close();
+    }
+
+    /// Lines of the page: `(line, ...)`, then a comma
+    pub(crate) fn lines<L: AsRef<[(f64, f64)]>>(&mut self, lines: impl IntoIterator<Item = L>) {
+        self.open();
+        for l in lines {
+            self.line(l.as_ref());
+        }
+        self.close();
+    }
+
+    /// A point of the atlas, its numbers as given: `(x,y)`
+    pub(crate) fn spot(&mut self, (x, y): (f64, f64)) {
+        self.out.push('(');
+        self.number(x);
+        self.out.push(',');
+        self.number(y);
+        self.out.push(')');
+    }
 }
 
 /// A CBOR head: its major type and its argument, in the shortest width
-fn head(out: &mut Vec<u8>, major: u8, n: u64) {
+pub(crate) fn head(out: &mut Vec<u8>, major: u8, n: u64) {
     let m = major << 5;
     match n {
         0..=23 => out.push(m | n as u8),
@@ -113,10 +160,18 @@ mod tests {
     use super::*;
     use crate::cbor::Reader;
 
+    /// What `write` writes in an answer, between its outer tuple's parentheses
+    fn written(write: impl FnOnce(&mut Answer)) -> String {
+        let mut out = Answer::new(0);
+        write(&mut out);
+        let answer = String::from_utf8(out.end().unwrap()).unwrap();
+        answer[1..answer.len() - 1].to_string()
+    }
+
     fn numbered(v: f64) -> String {
-        let mut out = String::new();
-        number(&mut out, v);
-        out
+        let mut out = Answer::new(0);
+        out.number(v);
+        out.out[1..].to_string()
     }
 
     #[test]
@@ -139,18 +194,39 @@ mod tests {
 
     #[test]
     fn lengths_lines_spots() {
-        let mut out = String::new();
-        length(&mut out, 12.7);
-        assert_eq!(out, "12.7*r");
-        let mut out = String::new();
-        line(&mut out, &[(1.0, -2.5), (0.1, 3.0)]);
-        assert_eq!(out, "((1*r,-2.5*r),(0.1*r,3*r),),");
-        let mut out = String::new();
-        lines(&mut out, &[vec![(0.0, 0.0)], vec![]]);
-        assert_eq!(out, "(((0*r,0*r),),(),),");
-        let mut out = String::new();
-        spot(&mut out, (180.0, -0.25));
-        assert_eq!(out, "(180,-0.25)");
+        assert_eq!(written(|a| a.length(12.7)), "12.7*r");
+        assert_eq!(
+            written(|a| a.line(&[(1.0, -2.5), (0.1, 3.0)])),
+            "((1*r,-2.5*r),(0.1*r,3*r),),"
+        );
+        assert_eq!(written(|a| a.lines(&[vec![(0.0, 0.0)], vec![]])), "(((0*r,0*r),),(),),");
+        assert_eq!(written(|a| a.spot((180.0, -0.25))), "(180,-0.25)");
+        assert_eq!(written(|a| a.count(7)), "7,");
+        assert_eq!(written(|a| a.whole(-2)), "-2,");
+        assert_eq!(
+            written(|a| {
+                a.open();
+                a.text("none,");
+                a.close();
+            }),
+            "(none,),"
+        );
+    }
+
+    /// A number not finite, a length or a number, anywhere in the answer: the answer refused
+    #[test]
+    fn a_number_not_finite_refuses_the_answer() {
+        for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let mut out = Answer::new(0);
+            out.line(&[(0.0, 0.0), (1.0, v)]);
+            assert_eq!(out.end().err().unwrap(), NOT_FINITE);
+            let mut out = Answer::new(0);
+            out.number(v);
+            out.spot((0.0, 0.0));
+            assert_eq!(out.end().err().unwrap(), NOT_FINITE);
+        }
+        // (text of its own: no number, written as it is)
+        assert_eq!(written(|a| a.text("none,")), "none,");
     }
 
     #[test]

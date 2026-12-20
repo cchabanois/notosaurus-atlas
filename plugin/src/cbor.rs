@@ -272,11 +272,36 @@ pub(crate) fn flag(map: &[(String, V)], key: &str) -> Result<bool, String> {
     }
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
     /// Lines: points each
     pub(crate) fn lines(&mut self) -> Result<Vec<Vec<P>>, String> {
         let n = self.array()?;
         (0..n).map(|_| self.points()).collect()
+    }
+
+    /// An array's items, each read by `item`
+    pub(crate) fn each(&mut self, mut item: impl FnMut(&mut Self) -> Result<(), String>) -> Result<(), String> {
+        for _ in 0..self.array()? {
+            item(self)?;
+        }
+        Ok(())
+    }
+
+    /// A dictionary's entries, each read by `entry` (its key, the reader at its value), which
+    /// answers whether it knows the key: one it doesn't, refused, `none` then the key (`"a shape
+    /// has no"`: "a shape has no x")
+    pub(crate) fn dict(
+        &mut self,
+        none: &str,
+        mut entry: impl FnMut(&'a str, &mut Self) -> Result<bool, String>,
+    ) -> Result<(), String> {
+        for _ in 0..self.map()? {
+            let key = self.text()?;
+            if !entry(key, self)? {
+                return Err(format!("{none} {key}"));
+            }
+        }
+        Ok(())
     }
 
     /// A box (x0, y0, x1, y1) or none

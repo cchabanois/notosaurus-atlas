@@ -4,6 +4,7 @@
 
 use crate::P;
 use crate::calc::{max2, min2, pow_int};
+use crate::cbor::Reader;
 use crate::map::{Map, Plane};
 
 /// Rings of the atlas, each with its lowest and highest y: a point above or below one crosses
@@ -51,6 +52,34 @@ pub(crate) fn within(ring: &[P], (x, y): P) -> bool {
         a = b;
     }
     inside
+}
+
+/// A name's spots `spots_on_land` is given: its width (w), its height (h), each spot's top left
+/// (at); raw lengths
+pub(crate) struct Spots {
+    pub(crate) w: f64,
+    pub(crate) h: f64,
+    pub(crate) at: Vec<P>,
+}
+
+impl Spots {
+    pub(crate) fn read(bytes: &[u8]) -> Result<Self, String> {
+        let mut spots = Self {
+            w: 0.0,
+            h: 0.0,
+            at: Vec::new(),
+        };
+        Reader::new(bytes).dict("spots have no", |key, r| {
+            match key {
+                "w" => spots.w = r.num()?,
+                "h" => spots.h = r.num()?,
+                "at" => spots.at = r.points()?,
+                _ => return Ok(false),
+            }
+            Ok(true)
+        })?;
+        Ok(spots)
+    }
 }
 
 impl Map {

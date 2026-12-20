@@ -1,9 +1,10 @@
 //! The tests' own: projections and maps as frame.typ's plane-of and map-projection make them, CBOR
 //! as Typst's cbor.encode writes it, and the snapshots' check (exact bits)
 
-use crate::P;
+use crate::answer::head;
 use crate::calc::{max2, pow_int};
 use crate::map::{Map, Plane, Projection};
+use crate::{P, PT};
 
 /// A degree of the atlas: the tests' scale (atlas units a degree)
 pub(crate) const S: f64 = 100.0;
@@ -118,36 +119,23 @@ pub(crate) fn coords(points: &[P]) -> Vec<f64> {
     points.iter().flat_map(|&(x, y)| [x, y]).collect()
 }
 
-/// CBOR as Typst's cbor.encode writes it (definite lengths; a float in f64 here: the reader
-/// takes any width)
+/// CBOR as Typst's cbor.encode writes it (definite lengths, heads in their shortest width; a
+/// float in f64 here: the reader takes any width), and what Typst never writes, for the plugin to
+/// refuse
 pub(crate) enum C {
     F(f64),
     I(i64),
+    /// (a positive integer of CBOR's, beyond Typst's 64 bits signed too)
+    Pos(u64),
+    /// (a negative integer of CBOR's, -1 - n, beyond Typst's 64 bits signed too)
+    Neg(u64),
     B(bool),
     Null,
     T(&'static str),
     A(Vec<C>),
     M(Vec<(&'static str, C)>),
-}
-
-fn head(out: &mut Vec<u8>, major: u8, n: u64) {
-    let m = major << 5;
-    match n {
-        0..=23 => out.push(m | n as u8),
-        24..=0xff => out.extend([m | 24, n as u8]),
-        0x100..=0xffff => {
-            out.push(m | 25);
-            out.extend((n as u16).to_be_bytes());
-        }
-        0x1_0000..=0xffff_ffff => {
-            out.push(m | 26);
-            out.extend((n as u32).to_be_bytes());
-        }
-        _ => {
-            out.push(m | 27);
-            out.extend(n.to_be_bytes());
-        }
-    }
+    /// (bytes as they are: a head of a length no input holds, a value cut short)
+    Raw(Vec<u8>),
 }
 
 impl C {
@@ -165,6 +153,8 @@ impl C {
             }
             C::I(v) if *v >= 0 => head(out, 0, *v as u64),
             C::I(v) => head(out, 1, (-1 - *v) as u64),
+            C::Pos(n) => head(out, 0, *n),
+            C::Neg(n) => head(out, 1, *n),
             C::B(v) => out.push(if *v { 0xf5 } else { 0xf4 }),
             C::Null => out.push(0xf6),
             C::T(t) => {
@@ -184,8 +174,74 @@ impl C {
                     v.write(out);
                 }
             }
+            C::Raw(b) => out.extend(b),
         }
     }
+}
+
+/// A map's config as frame.typ hands it (map-clip's): `projection`'s plane and constants, a page
+/// of the whole world, a point a degree, its frame the world (equirectangular's), its copies
+/// none; `more` the keys changed or added
+pub(crate) fn config(projection: &Projection, more: Vec<(&'static str, C)>) -> Vec<u8> {
+    let p = projection;
+    let name = match p.plane {
+        Plane::Flat => "equirectangular",
+        Plane::Earth => "equal-earth",
+        Plane::Albers => "albers",
+        Plane::Lambert => "lambert",
+        Plane::Polar => "azimuthal",
+    };
+    let s = p.s;
+    let consts = C::M(vec![
+        ("rad", C::F(p.rad)),
+        ("deg", C::F(p.deg)),
+        ("big", C::F(p.big)),
+        ("n", C::F(p.n)),
+        ("c", C::F(p.c)),
+        ("r0", C::F(p.r0)),
+        ("middle", C::F(p.middle)),
+        ("lon0", C::F(p.lon0)),
+        ("sin1", C::F(p.sin1)),
+        ("cos1", C::F(p.cos1)),
+        ("a1", C::F(p.a[0])),
+        ("a2", C::F(p.a[1])),
+        ("a3", C::F(p.a[2])),
+        ("a4", C::F(p.a[3])),
+        ("mm", C::F(p.mm)),
+    ]);
+    let mut m: Vec<(&'static str, C)> = vec![
+        ("plane", C::B(p.plane != Plane::Flat)),
+        ("projection", C::T(name)),
+        (
+            "curved",
+            C::B(matches!(p.plane, Plane::Earth | Plane::Albers | Plane::Lambert)),
+        ),
+        ("sign", C::F(p.sign)),
+        ("s", C::F(s)),
+        ("consts", consts),
+        ("k", C::F(1.0)),
+        ("x0", C::F(-180.0 * s)),
+        ("y0", C::F(90.0 * s)),
+        ("unit", C::F(PT / s)),
+        ("step", C::F(1.0)),
+        ("left", C::F(-180.0 * s)),
+        ("right", C::F(180.0 * s)),
+        ("bottom", C::F(-90.0 * s)),
+        ("top", C::F(90.0 * s)),
+        ("fx0", C::F(-180.0 * s)),
+        ("fx1", C::F(180.0 * s)),
+        ("fy0", C::F(-90.0 * s)),
+        ("fy1", C::F(90.0 * s)),
+        ("spans", C::A(vec![C::F(0.0)])),
+        ("full", C::F(360.0 * s)),
+        ("edge", C::F(180.0 * s)),
+        ("before-cell", C::F(0.5 * s)),
+    ];
+    for (k, v) in more {
+        m.retain(|(key, _)| *key != k);
+        m.push((k, v));
+    }
+    C::M(m).bytes()
 }
 
 /// Points as CBOR: ((x, y), ...)

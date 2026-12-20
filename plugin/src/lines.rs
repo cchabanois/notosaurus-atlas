@@ -2,9 +2,61 @@
 //! drawn thinned on the page (map-clip's runs, line-runs and stroked; one-ring's on-plane, a
 //! seam's side or an outline's piece), a route's way (draw-routes')
 
+use std::borrow::Cow;
+
 use crate::P;
+use crate::cbor::Reader;
 use crate::clip::moved;
 use crate::map::{Map, Plane};
+
+/// A group of lines `lines` draws: its kind (k), its lines (l)
+pub(crate) struct Group<'a> {
+    kind: &'a str,
+    lines: Vec<Vec<P>>,
+}
+
+impl<'a> Group<'a> {
+    pub(crate) fn read(r: &mut Reader<'a>) -> Result<Self, String> {
+        let mut group = Self {
+            kind: "",
+            lines: Vec::new(),
+        };
+        r.dict("lines have no", |key, r| {
+            match key {
+                "k" => group.kind = r.text()?,
+                "l" => group.lines = r.lines()?,
+                _ => return Ok(false),
+            }
+            Ok(true)
+        })?;
+        Ok(group)
+    }
+}
+
+/// A route's way `ways` draws: its points (p: a way, or on a plane a piece of it), its move a turn
+/// east or west (d)
+pub(crate) struct Way {
+    pub(crate) points: Vec<P>,
+    pub(crate) d: f64,
+}
+
+impl Way {
+    pub(crate) fn read(r: &mut Reader) -> Result<Self, String> {
+        let mut way = Self {
+            points: Vec::new(),
+            d: 0.0,
+        };
+        r.dict("a way has no", |key, r| {
+            match key {
+                "p" => way.points = r.points()?,
+                "d" => way.d = r.num()?,
+                _ => return Ok(false),
+            }
+            Ok(true)
+        })?;
+        Ok(way)
+    }
+}
 
 impl Map {
     /// map-clip's runs: a line's runs of points within the frame (a little beyond), one point
@@ -34,37 +86,63 @@ impl Map {
     /// map-clip's line-runs: lines as their runs within the frame: through the plane (each side
     /// cut every degree first, `densify`), or each seen a turn east or west too (spans)
     pub(crate) fn line_runs(&self, lines: &[Vec<P>], densify: bool) -> Result<Vec<Vec<P>>, String> {
+        let mut out = Vec::new();
         if self.plane != Plane::Flat {
-            let mut out = Vec::new();
             for p in lines {
-                let p = if densify { self.densified(p, false)? } else { p.clone() };
-                out.extend(self.runs(&self.flats(&p)));
+                self.plane_runs(p, densify, &mut out)?;
             }
-            Ok(out)
         } else {
-            let mut out = Vec::new();
             for &d in &self.spans {
                 for p in lines {
                     out.extend(self.runs(&moved(p, d)));
                 }
             }
-            Ok(out)
         }
+        Ok(out)
+    }
+
+    /// A line's runs within the frame through the plane (each side cut every degree first,
+    /// `densify`), after `out`'s
+    fn plane_runs(&self, points: &[P], densify: bool, out: &mut Vec<Vec<P>>) -> Result<(), String> {
+        let flats = if densify {
+            self.flats(&self.densified(points, false)?)
+        } else {
+            self.flats(points)
+        };
+        out.extend(self.runs(&flats));
+        Ok(())
     }
 
     /// one-ring's on-plane: a ring's points as lines on the page's plane, its copy moved by `d`
     /// (its sides cut to the frame)
     pub(crate) fn on_plane(&self, points: &[P], d: f64) -> Result<Vec<Vec<P>>, String> {
         if self.plane != Plane::Flat {
-            self.line_runs(&[points.to_vec()], true)
+            let mut out = Vec::new();
+            self.plane_runs(points, true, &mut out)?;
+            Ok(out)
         } else {
             Ok(self.runs(&moved(points, d)))
         }
     }
 
+    /// `lines`' group of lines on the page, as its kind draws them ("runs": their runs within the
+    /// frame, through the plane or a turn east or west too; "cut": their runs within the frame
+    /// as they are; "flat": each through the plane whole), of two points or more ("flat": all)
+    pub(crate) fn drawn(&self, group: &Group) -> Result<Vec<Vec<P>>, String> {
+        let lines = &group.lines;
+        Ok(match group.kind {
+            "runs" => self.stroked(self.line_runs(lines, false)?).collect(),
+            "cut" => self.stroked(lines.iter().flat_map(|p| self.runs(p))).collect(),
+            "flat" => lines.iter().map(|p| self.thinned(&self.flats(p))).collect(),
+            other => return Err(format!("no lines of the kind {other}")),
+        })
+    }
+
     /// map-clip's stroked: runs drawn thinned on the page, those of two points or more
-    pub(crate) fn stroked(&self, runs: &[Vec<P>]) -> Vec<Vec<P>> {
-        runs.iter().map(|r| self.thinned(r)).filter(|l| l.len() >= 2).collect()
+    pub(crate) fn stroked<R: AsRef<[P]>>(&self, runs: impl IntoIterator<Item = R>) -> impl Iterator<Item = Vec<P>> {
+        runs.into_iter()
+            .map(|r| self.thinned(r.as_ref()))
+            .filter(|l| l.len() >= 2)
     }
 
     /// draw-routes' way: on a plane, a piece of it through the projection (each side cut every
@@ -73,7 +151,7 @@ impl Map {
     /// after them when thinning left it out
     pub(crate) fn way(&self, points: &[P], d: f64) -> Result<(usize, Option<Vec<P>>), String> {
         let way = if self.plane != Plane::Flat {
-            self.flats(&self.densified(points, false)?)
+            Cow::Owned(self.flats(&self.densified(points, false)?))
         } else {
             moved(points, d)
         };

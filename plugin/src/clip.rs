@@ -1,6 +1,8 @@
 //! The page: rings cut to the frame, put on the page and thinned, wrapped round the 180th
 //! meridian, copied a turn east or west (map-clip)
 
+use std::borrow::Cow;
+
 use crate::calc::{max2, min2};
 use crate::map::{Map, Plane};
 use crate::{P, PT};
@@ -31,16 +33,17 @@ impl Map {
         kept
     }
 
+    /// map-clip's clipped: a ring cut to the frame (a little beyond), side after side, each cut
+    /// into the buffer the one before read from
     pub(crate) fn clipped(&self, points: &[P]) -> Vec<P> {
         let mut p = cut(points, 0, self.fx0, true);
-        if !p.is_empty() {
-            p = cut(&p, 0, self.fx1, false);
-        }
-        if !p.is_empty() {
-            p = cut(&p, 1, self.fy0, true);
-        }
-        if !p.is_empty() {
-            p = cut(&p, 1, self.fy1, false);
+        let mut spare = Vec::new();
+        for (axis, bound, low) in [(0, self.fx1, false), (1, self.fy0, true), (1, self.fy1, false)] {
+            if p.is_empty() {
+                break;
+            }
+            cut_into(&p, axis, bound, low, &mut spare);
+            std::mem::swap(&mut p, &mut spare);
         }
         p
     }
@@ -64,8 +67,8 @@ impl Map {
         if !inner.is_empty() {
             inner = cut(&inner, 0, edge, false);
         }
-        let west = moved(&cut(points, 0, edge, true), -2.0 * edge);
-        let east = moved(&cut(points, 0, -edge, false), 2.0 * edge);
+        let west = moved(&cut(points, 0, edge, true), -2.0 * edge).into_owned();
+        let east = moved(&cut(points, 0, -edge, false), 2.0 * edge).into_owned();
         Some([inner, west, east].into_iter().filter(|p| p.len() >= 3).collect())
     }
 
@@ -87,8 +90,16 @@ impl Map {
 
 /// map-clip's cut: a ring cut to one side of the frame (Sutherland-Hodgman)
 pub(crate) fn cut(points: &[P], axis: usize, bound: f64, low: bool) -> Vec<P> {
+    let mut out = Vec::new();
+    cut_into(points, axis, bound, low, &mut out);
+    out
+}
+
+/// `cut`, into `out` (emptied first: a buffer used again)
+fn cut_into(points: &[P], axis: usize, bound: f64, low: bool, out: &mut Vec<P>) {
     let n = points.len();
-    let mut out = Vec::with_capacity(n + 4);
+    out.clear();
+    out.reserve(n + 4);
     let get = |p: P| if axis == 0 { p.0 } else { p.1 };
     let at = |a: P, b: P| {
         if axis == 0 {
@@ -115,14 +126,15 @@ pub(crate) fn cut(points: &[P], axis: usize, bound: f64, low: bool) -> Vec<P> {
             out.push(at(a, b));
         }
     }
-    out
 }
 
-pub(crate) fn moved(points: &[P], d: f64) -> Vec<P> {
+/// Points moved `d` east (a turn east or west); by nothing, the points themselves (a -0 kept: `x +
+/// 0` would make it 0)
+pub(crate) fn moved(points: &[P], d: f64) -> Cow<'_, [P]> {
     if d == 0.0 {
-        return points.to_vec();
+        return Cow::Borrowed(points);
     }
-    points.iter().map(|&(x, y)| (x + d, y)).collect()
+    Cow::Owned(points.iter().map(|&(x, y)| (x + d, y)).collect())
 }
 
 #[cfg(test)]
@@ -243,7 +255,7 @@ mod tests {
         assert!(parts[1].iter().all(|&(x, _)| x >= edge - 100.0 && x <= edge));
         // (beyond it whole: the part moved alone)
         let beyond = [(edge + 10.0, 0.0), (edge + 20.0, 0.0), (edge + 20.0, 10.0)];
-        assert_eq!(m.wrapped(&beyond).unwrap(), [moved(&beyond, -2.0 * edge)]);
+        assert_eq!(m.wrapped(&beyond).unwrap(), [moved(&beyond, -2.0 * edge).into_owned()]);
         // (a part of fewer than three points left out: a ring touching beyond by a point)
         let touching = [(edge - 100.0, 0.0), (edge + 100.0, 50.0), (edge - 100.0, 100.0)];
         let parts = m.wrapped(&touching).unwrap();
@@ -281,7 +293,9 @@ mod tests {
 
     #[test]
     fn moved_by_nothing() {
-        assert_eq!(moved(&SQUARE, 0.0), SQUARE);
-        assert_eq!(moved(&[(1.0, 2.0)], 3.0), [(4.0, 2.0)]);
+        assert!(matches!(moved(&SQUARE, 0.0), Cow::Borrowed(p) if p == SQUARE));
+        assert_eq!(*moved(&[(1.0, 2.0)], 3.0), [(4.0, 2.0)]);
+        // (-0 kept as it is)
+        assert_eq!(moved(&[(-0.0, 1.0)], 0.0)[0].0.to_bits(), (-0.0f64).to_bits());
     }
 }
