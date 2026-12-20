@@ -143,7 +143,8 @@ def test_a_border_two_countries_share_drawn_once_on_the_same_points():
     left out (a page 0.02pt an atlas unit)."""
     kept = internals(
         """
-#let page(code) = country-rings(atlas.countries.at(code)).map(ring => ring.map(((x, y)) => (x * 0.02pt, -y * 0.02pt)))
+#let page(code) = country-rings(atlas.countries.at(code)).map(ring => points-of(ring).map(((x, y)) =>
+  (x * 0.02pt, -y * 0.02pt)))
 #let common = page("IRN").join().filter(q => page("IRQ").join().contains(q))
 #let config = cbor.encode((plane: false, projection: "equirectangular", sign: 1, s: atlas-scale,
   consts: (rad: 0, deg: 0, big: 0, n: 0, c: 0, r0: 0, middle: 0, lon0: 0, sin1: 0, cos1: 0, a1: 0, a2: 0, a3: 0,

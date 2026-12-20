@@ -1,6 +1,6 @@
-"""Outlines stored by delta (tools/atlas.py's delta, encoded; lib.typ's unring): a ring or a
-line flat, its first point, then each point's difference to the one before; read back, the
-same points, the same maps."""
+"""Outlines stored by delta (tools/atlas.py's delta, encoded; data.typ's points-of, the geometry
+plugin's own reading): a ring or a line flat, its first point, then each point's difference to
+the one before; read back, the same points, the same maps."""
 
 import sys
 from pathlib import Path
@@ -55,9 +55,9 @@ def test_the_packages_ship_their_outlines_by_delta():
 def test_lib_reads_a_ring_back_as_the_build_wrote_it():
     ring = [[948, 4281], [945, 4266], [953, 4255], [-17900, -50]]
     flat = ", ".join(map(str, atlas_archives.delta(ring)))
-    assert internals(f"#metadata(unring(({flat},))) <found>") == ring
+    assert internals(f"#metadata(points-of(({flat},))) <found>") == ring
     # (the atlas's own: France as a map draws it, its first point the one stored first)
-    first = internals('#metadata(country-rings(atlas.countries.at("FRA")).first().first()) <found>')
+    first = internals('#metadata(points-of(country-rings(atlas.countries.at("FRA")).first()).first()) <found>')
     stored = cbor2.loads((atlas_folder() / "atlas.cbor").read_bytes())["countries"]["FRA"]["r"][0][:2]
     assert first == stored
 
@@ -89,3 +89,30 @@ def test_the_packages_ship_their_data_in_cbor():
         for path in data:
             if path.suffix == ".cbor":
                 assert isinstance(cbor2.loads(path.read_bytes()), (dict, list)), path
+
+
+def test_the_geometry_plugin_reads_a_ring_by_delta_as_its_points():
+    """A ring by delta handed to the geometry plugin as stored (Typst never reading it back): the
+    plugin's answers the same as for its points, whatever it is asked (points within it, its
+    size for the largest first, its lines on the page); a size the box of some 24 of its points,
+    every n / 24th (draw.typ's largest-first)."""
+    ring = [[(i * 37) % 101 - 50, (i * i * 13) % 89 - 40] for i in range(60)] + [[948, 4281], [-17900, -50]]
+    flat = "(" + ", ".join(map(str, atlas_archives.delta(ring))) + ",)"
+    points = "(" + ", ".join(f"({x}, {y})" for x, y in ring) + ",)"
+    found = internals(
+        f"""
+#let config = cbor.encode((plane: false, projection: "equirectangular", sign: 1, s: atlas-scale,
+  consts: (rad: 0, deg: 0, big: 0, n: 0, c: 0, r0: 0, middle: 0, lon0: 0, sin1: 0, cos1: 0, a1: 0, a2: 0, a3: 0,
+  a4: 0, mm: 0), k: 1, x0: 0, y0: 0, unit: 1pt / RAW, step: 1, fx0: -1e9, fx1: 1e9, fy0: -1e9, fy1: 1e9))
+#let asked(ring) = (
+  within-rings((ring,), ((0, 0), (10, 10), (-30, 5), (500, 2000))),
+  eval(str(geometry.sizes(cbor.encode((ring,))))),
+  repr(eval(str(geometry.lines(config, cbor.encode(((k: "cut", l: (ring,)),)))), scope: (r: RAW))),
+)
+#metadata((asked({flat}), asked({points}))) <found>
+"""
+    )
+    assert found[0] == found[1]
+    some = ring[:: len(ring) // 24]
+    xs, ys = [x for x, _ in some], [y for _, y in some]
+    assert found[0][1][0] == -(max(xs) - min(xs)) * (max(ys) - min(ys))

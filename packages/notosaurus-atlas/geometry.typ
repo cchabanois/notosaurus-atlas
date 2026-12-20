@@ -101,15 +101,12 @@
 
 // A country's rings without its copies of its far parts (their boxes): those within one of
 // them, a tenth of a degree around (France's La Réunion within La Réunion's)
-#let without-copies(rings, boxes) = rings.filter(points => not boxes.any(((x0, y0, x1, y1)) =>
-  points.all(((x, y)) => x >= x0 - 10 and x <= x1 + 10 and y >= y0 - 10 and y <= y1 + 10)))
+#let without-copies(rings, boxes) = rings.filter(ring => { let points = points-of(ring); not boxes.any(((x0, y0, x1, y1)) =>
+  points.all(((x, y)) => x >= x0 - 10 and x <= x1 + 10 and y >= y0 - 10 and y <= y1 + 10)) })
 
-// The geometry plugin (plugin/: Rust, built to WebAssembly): the map's points through its
-// projection and on its page, a layer at once (its rings, its lines, its shapes, its names' places)
-#let geometry = plugin("geometry.wasm")
-
-// Points within rings, many at once (the atlas's or the page's, as given; even-odd, each: a ray
-// to its east crossing its sides an odd number of times): for each, whether it is within one
+// Points within rings, many at once (the atlas's or the page's, as given, a ring stored by
+// delta too; even-odd, each: a ray to its east crossing its sides an odd number of times): for
+// each, whether it is within one
 #let within-rings(rings, points) = if rings.len() == 0 or points.len() == 0 { points.map(_ => false) } else {
   array(geometry.on_land(cbor.encode(rings), cbor.encode(points))).map(b => b == 1)
 }

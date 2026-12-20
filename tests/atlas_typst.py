@@ -209,16 +209,19 @@ def _points(flat: list) -> list:
     return out
 
 
-def _unpacked(data, outlines: bool = False):
+def unpacked(data, outlines: bool = False):
+    """Data whose rings ("r") and lines ("l") are stored by delta (the packages' files, and the
+    map as it keeps them: data.typ, the geometry plugin reading them back), their points again;
+    `outlines`: rings by code (coarse.cbor)."""
     if outlines:
         return {code: [_points(r) for r in rings] for code, rings in data.items()}
     if isinstance(data, dict):
         return {
-            k: [_points(p) for p in v] if k in ("r", "l") and isinstance(v, list) else _unpacked(v)
+            k: [_points(p) for p in v] if k in ("r", "l") and isinstance(v, list) else unpacked(v)
             for k, v in data.items()
         }
     if isinstance(data, list):
-        return [_unpacked(v) for v in data]
+        return [unpacked(v) for v in data]
     return data
 
 
@@ -306,4 +309,4 @@ def read_data(path: Path):
         return data
     if isinstance(data, dict) and "arcs" in data:
         return _read_arced(data)
-    return _unpacked(data, outlines=path.name.endswith("coarse.cbor"))
+    return unpacked(data, outlines=path.name.endswith("coarse.cbor"))

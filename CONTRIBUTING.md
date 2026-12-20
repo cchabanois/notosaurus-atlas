@@ -132,10 +132,15 @@ turn east or west too: `map-page`'s `spots-on-land`), `on_land` points within ri
 (`within-rings`: a country's place on its largest land, a zoom's title's region, a zoom inset's
 corner, a veil's enclaves, a past year's states on a country of today), `nearest` the names nearest one
 the atlas lacks (`names.typ`'s `nearest-names`: every key of every place measured against it at
-once, its letters Typst's `clusters`, unicode-segmentation at Typst's version). It answers Typst code,
+once, its letters Typst's `clusters`, unicode-segmentation at Typst's version), `sizes` rings' sizes for
+the largest first (`largest-first`), `arced` rings stored in arcs put back (data.typ's `arced`: a
+country's regions, its fine outlines, a past year's states). Each reads a ring or a line as its
+points or by delta, as the atlas's files store it (`cbor.rs`'s `points`): the atlas's rings stay
+so in Typst, read back there only where Typst reads their points (data.typ's `points-of`: a
+locator, a zone's sides, a frame's fitting). It answers Typst code,
 its lengths raw (`v*r`, `r` a 127th of a point: as Typst keeps a length), read with `eval`;
 `project` answers CBOR, floats, read with `cbor`; `on_land` and `spots_on_land` a byte a point or
-a spot (1: on land), read with `array`. Everything else stays in Typst: what is shown and framed,
+a spot (1: on land), read with `array`; `arced` CBOR, each ring by delta, read with `cbor`. Everything else stays in Typst: what is shown and framed,
 the projection's choice and frame (`pick-projection`, `fitted`, the inverse `unflat`: the
 plugin's own copy for names' spots alone), the labels' placement and `measure`, the options and
 their refusals, the equirectangular page's points (`px`, `py`, `seen-x`: no projection), a
@@ -157,11 +162,11 @@ on-plane, draw-routes' ways), `shapes.rs` polygons with their holes (map-clip's 
 `page.rs` the atlas's points on the page and where a name goes (map-page's page, shape-page,
 place-of and river-place, map-projection's inside), `land.rs` points on land (on-land, once
 `geometry.typ`'s; place-names' spots back on the atlas, plane-of's unflat), `names.rs` the names
-nearest one the atlas lacks (`geometry.typ`'s distance and `names.typ`'s own-words, once), `calc.rs` Typst's own arithmetic (`calc.pow`,
+nearest one the atlas lacks (`geometry.typ`'s distance and `names.typ`'s own-words, once), `arcs.rs` rings stored in arcs put back (data.typ's arced, once), `calc.rs` Typst's own arithmetic (`calc.pow`,
 `round`, `min`, `max`), `cbor.rs` what Typst sends, `answer.rs` what it is answered.
 
 To change it: edit `plugin/src/` (and the Typst that calls it: `frame.typ`'s `map-projection`,
-`map-clip` and `map-page`, `geometry.typ`'s `within-rings`, `names.typ`'s `nearest-names`), build it with `tools/plugin.sh`
+`map-clip` and `map-page`, `geometry.typ`'s `within-rings`, `names.typ`'s `nearest-names`, `data.typ`'s `arced`, `draw.typ`'s `largest-first`), build it with `tools/plugin.sh`
 (rustup's toolchain of `plugin/rust-toolchain.toml`: `rustup toolchain install 1.100.1 --target
 wasm32-unknown-unknown`), try it (`pytest -n auto`, the SVGs).
 The committed `geometry.wasm` is CI's build: the `plugin` job of `tests.yml` builds it again with

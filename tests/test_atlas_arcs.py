@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import cbor2
-from atlas_typst import PAST, arced, atlas_folder, internals, read_data
+from atlas_typst import PAST, _points, arced, atlas_folder, internals, read_data, unpacked
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import atlas_archives
@@ -64,11 +64,12 @@ def test_the_atlas_rings_read_back_from_their_arcs():
 
 def test_typst_reads_a_regions_file_as_python_does():
     """A country's regions as the map reads them (data.typ's regions-file: its arcs read
-    back in Typst) are the ones read back here, the arcs gone (the outline its rings); the file
-    ships them in arcs."""
+    back by the geometry plugin, each ring by delta) are the ones read back here, the arcs gone
+    (the outline its rings); the file ships them in arcs."""
     shipped = cbor2.loads((atlas_folder() / "regions" / "FRA.cbor").read_bytes())
     assert "arcs" in shipped and all(isinstance(r, list) for r in shipped["units"][0]["r"])
     drawn = internals('#metadata(regions-file("FRA")) <found>')
+    drawn = unpacked(drawn) | {"outline": [_points(r) for r in drawn["outline"]]}
     read = read_data(atlas_folder() / "regions" / "FRA.cbor")
     assert drawn == read | {"outline": read["outline"]["r"]}
 
@@ -154,16 +155,18 @@ def test_each_fine_file_stores_each_border_once():
 
 def test_typst_reads_a_fine_file_as_python_does():
     """A country's fine outlines as the map reads them (data.typ's fine-outline and
-    fine-regions: their arcs read back in Typst, only those a map needs) are the ones read back
-    here: Denmark's own rings, its regions' fine rings, outline and closed waters; on a frame
-    around Bornholm, the region it meets (the Capital's) fine, the others regions/DNK.cbor's."""
+    fine-regions: their arcs read back by the geometry plugin, only those a map needs, each ring
+    by delta) are the ones read back here: Denmark's own rings, its regions' fine rings, outline
+    and closed waters; on a frame around Bornholm, the region it meets (the Capital's) fine, the
+    others regions/DNK.cbor's."""
     fine = read_data(atlas_folder() / "fine" / "DNK.cbor")
     regions = read_data(atlas_folder() / "regions" / "DNK.cbor")
     drawn = internals('#metadata((fine-outline("DNK"), fine-regions("DNK"))) <found>')
-    assert drawn[0] == fine["r"]
-    assert [u["r"] for u in drawn[1]["units"]] == [u["r"] for u in fine["u"]]
-    assert (drawn[1]["outline"], drawn[1]["holes"]) == (fine["o"]["r"], fine["h"]["r"])
-    near = internals('#metadata(fine-regions("DNK", near: (1460, 5490, 1520, 5520))) <found>')
+    assert [_points(r) for r in drawn[0]] == fine["r"]
+    assert [unpacked(u)["r"] for u in drawn[1]["units"]] == [u["r"] for u in fine["u"]]
+    back = [[_points(r) for r in drawn[1][k]] for k in ("outline", "holes")]
+    assert back == [fine["o"]["r"], fine["h"]["r"]]
+    near = unpacked(internals('#metadata(fine-regions("DNK", near: (1460, 5490, 1520, 5520))) <found>'))
     met = [i for i, u in enumerate(regions["units"]) if "hovedstaden" in u["k"]]
     assert [u["r"] for u in near["units"]] == [
         own["r"] if i in met else back["r"]

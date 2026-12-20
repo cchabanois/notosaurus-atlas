@@ -113,7 +113,7 @@
   )
   let (mx, my) = ((around.at(0) + around.at(2)) / 2, (around.at(1) + around.at(3)) / 2)
   let within((x, y)) = x >= around.at(0) and x <= around.at(2) and y >= around.at(1) and y <= around.at(3)
-  let candidates = seas.map(w => w.item.at) + lands.map(l => l.item.at) + lines.map(l => l.item.l.flatten().chunks(2))
+  let candidates = seas.map(w => w.item.at) + lands.map(l => l.item.at) + lines.map(l => l.item.l.map(points-of).join(default: ()))
   for places in if framed { () } else { candidates } {
     if places.len() > 0 and not places.any(within) {
       let (x, y) = places.sorted(key: ((x, y)) => calc.abs(x - mx) + calc.abs(y - my)).first()
@@ -413,7 +413,7 @@
       // (and the regions asked or grouped: Maine in the United States' Northeast)
       let rings = (m.shown + m.grouped).dedup().map(code => if code in outlines { outlines.at(code) } else { country-rings(all.at(code)) }).join(default: ())
       rings += (m.areas + m.group-areas).map(a => region(a).r).join(default: ())
-      rings.join(default: ()).filter(((x, y)) => boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3)))
+      rings.map(points-of).join(default: ()).filter(((x, y)) => boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3)))
     }
     // (a frame asked, on either plane, whatever else is shown (Europe, France in it), or an
     // azimuthal continent's, its countries none shown: the countries whose middle it holds, their
@@ -425,7 +425,7 @@
       let outlines = coarse-outlines(m.year, (m.borders)())
       let within((x, y)) = boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3))
       let held = all.pairs().filter(((_, c)) => "t" not in c and within(((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)))
-      let held = held.map(((code, _)) => if code in outlines { outlines.at(code) } else { country-rings(all.at(code)) }).join(default: ()).join(default: ()).filter(within)
+      let held = held.map(((code, _)) => if code in outlines { outlines.at(code) } else { country-rings(all.at(code)) }).join(default: ()).map(points-of).join(default: ()).filter(within)
       lands + held + (if m.framed { m.towns.map(t => (t.city.x, t.city.y)).filter(within) } else { () })
     }
     (cx, cy, w, h, geo-frame) = fit-conic(boxes, moving, geo-frame, lands, calc.max(along, up) < SMALL-PLANE, w0, h0, flats, unflat)
@@ -503,7 +503,7 @@
     fy1: fy1, spans: spans, full: full, edge: edge, world-edge: m.world-edge, before-cell: before-cell, antipode: antipode)
   let config-bytes = cbor.encode(config)
   let answer(call, items) = if items.len() == 0 { () } else { eval(str(call(config-bytes, cbor.encode(items))), scope: (r: RAW)) }
-  // Rings drawn: `items`, each ring as (p: its points, b: its box or none, g: its group, the
+  // Rings drawn: `items`, each ring as (p: its points or by delta, b: its box or none, g: its group, the
   // rings whose sides along the meridian are its sides (the plugin's meridian_sides: a side
   // beside another is a seam, drawn as no border), l: the least it is drawn from, raw): for each
   // its parts, each (drawn: ((d, its points on the page, its seams' sides as lines, its sides but
@@ -537,7 +537,7 @@
       (now, after)
     }
   }
-  // A layer's rings at once: each (p: its points, b: its box or none, g: its group or none, l: the
+  // A layer's rings at once: each (p: its points or by delta, b: its box or none, g: its group or none, l: the
   // least it is drawn from, a length: a lake, a land around, one too small to see left out, the
   // figure light; a place asked always drawn); each ring's parts, in their order, for `ring`
   let prepare(items) = prepared(items.map(i => (p: i.p, b: i.at("b", default: none), g: i.at("g", default: none),
@@ -560,15 +560,14 @@
   // last; none when it misses the frame)
   let ways-of(items) = answer(geometry.ways, items)
   // Polygons with their holes (their rings, the outer one first: an elevation class's, a veil
-  // with an enclave left out), each (r: its rings, b: its box or none, packed: its rings stored by
-  // delta, the atlas's files'), as a path's pieces on the page, each ring as `ring` draws it (cut
+  // with an enclave left out), each (r: its rings, of points or stored by delta, b: its box or
+  // none), as a path's pieces on the page, each ring as `ring` draws it (cut
   // to the frame, thinned, a turn east or west, Equal Earth's edge), for one curve filled
   // even-odd: each copy of it seen its own pieces, none when nothing of it is. Its points first
   // thinned on the atlas's grid by a cell of the page (as a conic's before, on any projection: a
   // fill's edge needs no finer, a continent's tints a fraction of their points put through the
   // rest), then cut to the frame only when it crosses it
-  let shape-paths(items) = answer(geometry.shapes, items.map(i => (k: i.at("packed", default: false), b: i.at("b", default: none),
-    r: i.r))).map(copies => copies.map(rings => rings.map(kept =>
+  let shape-paths(items) = answer(geometry.shapes, items.map(i => (b: i.at("b", default: none), r: i.r))).map(copies => copies.map(rings => rings.map(kept =>
       (curve.move(kept.first()), ..kept.slice(1).map(curve.line), curve.close())).join()))
   (fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, full: full, spans: spans, ring: ring, ring-parts: ring-parts, prepare: prepare,
     lines-of: lines-of, ways-of: ways-of, shape-paths: shape-paths, geometry-config: config-bytes)
@@ -703,7 +702,7 @@
     found.map(f => {
       let index = f.item.at("index", default: none)
       if index == none { return f }
-      let own(i) = unpack(fine.at(i)).at(key, default: all.at(i).at(key, default: ()))
+      let own(i) = fine.at(i).at(key, default: all.at(i).at(key, default: ()))
       let item = f.item
       item.insert(key, if type(index) == array { index.map(own).join(default: ()) } else { own(index) })
       f + (item: item)

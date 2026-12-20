@@ -7,12 +7,14 @@
 #let KM-PER-DEGREE = 111.2
 
 // Every outline is stored by delta (tools/atlas.py's delta: a ring or a line flat, its first
-// point, then each point's difference to the one before): read back once, as its file is read
-// (each function below called again with the same file: Typst's memo, no second reading)
-#let unring(flat) = {
+// point, then each point's difference to the one before), and kept so: the geometry plugin reads
+// it back itself, as it draws it (plugin/src/cbor.rs's points); Typst only where it reads the
+// points itself (a box, a locator, a zone's sides), each ring once (Typst's memo). A ring of
+// points (one's own shapes, a zone's) as it is
+#let points-of(ring) = if ring.len() == 0 or type(ring.first()) == array { ring } else {
   let (x, y) = (0, 0)
   let out = ()
-  for p in flat.chunks(2) {
+  for p in ring.chunks(2) {
     x += p.at(0)
     y += p.at(1)
     out.push((x, y))
@@ -20,68 +22,30 @@
   out
 }
 
-// A place with its rings ("r") and lines ("l") read back; a river's course through its
-// reservoirs ("h": each a year and its lines) too
-#let unpack(item) = {
-  if "r" in item { item.r = item.r.map(unring) }
-  if "l" in item { item.l = item.l.map(unring) }
-  if "h" in item { item.h = item.h.map(under => (y: under.y, l: under.l.map(unring))) }
-  item
-}
+// The geometry plugin (plugin/: Rust, built to WebAssembly): the map's points through its
+// projection and on its page, a layer at once (its rings, its lines, its shapes, its names'
+// places), the rings stored in arcs read back (`arced`)
+#let geometry = plugin("geometry.wasm")
 
-// A file of places (rivers.cbor, reliefs.cbor, waters.cbor), read back
-#let places-file(name) = cbor(name).enumerate().map(((i, item)) => unpack(item) + (index: i))
+// A file of places (rivers.cbor, reliefs.cbor, waters.cbor), each its place in it (`index`); its
+// rings ("r") and lines ("l"), a river's course through its reservoirs ("h": each a year and its
+// lines) by delta, as stored
+#let places-file(name) = cbor(name).enumerate().map(((i, item)) => item + (index: i))
 
 // A file of places' lines and rings for a regional map (fine/rivers.cbor…: tools/atlas.py's):
-// each place's, by its place in its own file (`index`), empty when it has none finer; read back
-// one by one (`unpack`), only those a map draws (the world's rivers unpacked took half a second)
+// each place's, by its place in its own file (`index`), empty when it has none finer
 #let fine-places-file(name) = cbor("fine/" + name)
 
 // Places whose rings are stored in arcs (tools/atlas.py's arced: a border two rings share, one
-// arc, stored once), read back: the arcs' points (each by delta from the one before, the arcs
-// one after the other), then each ring ("r": its arcs, ~i arc i backwards) its arcs' points,
-// each arc's first (the one before's last) once, its last (its first again) left out; their
-// lines ("l", a past state's) by delta, as unpack reads them. Only the arcs up to the last one
-// the items name read (each by delta from the one before: those after it are not needed), so
-// that a file's first rings come back alone (fine-outline: a country's own, its regions' after)
-// (one call for a file's places, loops within: a function called for each ring, or a closure,
-// given the arcs, would have Typst hash them all at each call)
+// arc, stored once), read back by the geometry plugin (plugin/src/arcs.rs): each ring ("r": its
+// arcs, ~i arc i backwards) its arcs' points, each arc's first (the one before's last) once, its
+// last (its first again) left out, then stored by delta as the atlas's other rings; only the
+// arcs up to the last one the items name read, so that a file's first rings come back alone
+// (fine-outline: a country's own, its regions' after). Their lines ("l", a past state's) by
+// delta, as stored
 #let arced(items, flat) = {
-  let needed = 0
-  for item in items {
-    for refs in item.at("r", default: ()) {
-      for i in refs { needed = calc.max(needed, if i >= 0 { i + 1 } else { -i }) }
-    }
-  }
-  let arcs = ()
-  let (x, y) = (0, 0)
-  for arc in flat.slice(0, needed) {
-    let points = ()
-    for p in arc.chunks(2) {
-      x += p.at(0)
-      y += p.at(1)
-      points.push((x, y))
-    }
-    arcs.push(points)
-  }
-  let out = ()
-  for item in items {
-    if "r" in item {
-      let rings = ()
-      for refs in item.r {
-        let points = ()
-        for i in refs {
-          let arc = if i >= 0 { arcs.at(i) } else { arcs.at(-1 - i).rev() }
-          points += if points.len() == 0 { arc } else { arc.slice(1) }
-        }
-        rings.push(points.slice(0, -1))
-      }
-      item.r = rings
-    }
-    if "l" in item { item.l = item.l.map(unring) }
-    out.push(item)
-  }
-  out
+  let rings = cbor(geometry.arced(cbor.encode(flat), cbor.encode(items.map(item => item.at("r", default: ())))))
+  items.zip(rings).map(((item, r)) => if "r" in item { item + (r: r) } else { item })
 }
 
 // A country's regions (regions/<code>.cbor), read back; its outline as they draw it (their
@@ -96,19 +60,13 @@
   file
 }
 
-// Outlines by code (coarse.cbor, a past layer's coarse), read back
-#let unpacked-outlines(data) = data.pairs().map(((code, rings)) => (code, rings.map(unring))).to-dict()
-
-// The atlas: its countries as stored, their rings ("r") by delta, read back only where a map
-// draws or measures one (`country-rings`: all the world's read back with the atlas took a third
-// of a second a map, a regional or a past one reading few or none); the lakes, a thousand, read
-// back only those a map's frame meets (draw.typ's)
+// The atlas: its countries as stored, their rings ("r") by delta; the lakes, a thousand, drawn
+// only those a map's frame meets (draw.typ's)
 #let atlas = cbor("atlas.cbor")
 
-// A country's rings, read back: today's (atlas.countries') stored by delta, each ring read back
-// once (unring's memo); a past state's read back already (year-borders: `arced`), as they are
-// (the country given, never the atlas: a function naming `atlas` hashes it whole at each call)
-#let country-rings(c) = c.r.map(ring => if type(ring.first()) == array { ring } else { unring(ring) })
+// A country's rings: today's (atlas.countries') or a past state's (year-borders: `arced`), by
+// delta both, as stored (points-of where Typst reads their points)
+#let country-rings(c) = c.r
 
 // A country's outlines for a regional map (fine/<code>.cbor, tools/atlas.py's: simplified
 // finer, a border two share one line as ever): its own rings (`r`); its regions' units' and
@@ -183,9 +141,9 @@
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or
 // those of the layer a year draws; read only by a map that draws them
 #let coarse-outlines(year, history) = {
-  if year == none or year >= today-from { return unpacked-outlines(cbor("coarse.cbor")) }
+  if year == none or year >= today-from { return cbor("coarse.cbor") }
   let found = history.years.find(((_, from, to)) => year >= from and year <= to)
-  unpacked-outlines((history.coarse)(found.first()))
+  (history.coarse)(found.first())
 }
 
 // The map's own icons (`icon-set: auto`): Maki's (Mapbox, CC0 1.0; tools/icons.py), each by the

@@ -47,26 +47,31 @@ pub(crate) fn spot(out: &mut String, (x, y): (f64, f64)) {
     out.push(')');
 }
 
-/// Points as CBOR, each (x, y) in f64: Typst's floats exactly, read with `cbor`
-pub(crate) fn cbor_points(points: &[(f64, f64)]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(points.len() * 19 + 9);
-    let n = points.len() as u64;
+/// A CBOR head: its major type and its argument, in the shortest width
+fn head(out: &mut Vec<u8>, major: u8, n: u64) {
+    let m = major << 5;
     match n {
-        0..=23 => out.push(0x80 | n as u8),
-        24..=0xff => out.extend([0x98, n as u8]),
+        0..=23 => out.push(m | n as u8),
+        24..=0xff => out.extend([m | 24, n as u8]),
         0x100..=0xffff => {
-            out.push(0x99);
+            out.push(m | 25);
             out.extend((n as u16).to_be_bytes());
         }
         0x1_0000..=0xffff_ffff => {
-            out.push(0x9a);
+            out.push(m | 26);
             out.extend((n as u32).to_be_bytes());
         }
         _ => {
-            out.push(0x9b);
+            out.push(m | 27);
             out.extend(n.to_be_bytes());
         }
     }
+}
+
+/// Points as CBOR, each (x, y) in f64: Typst's floats exactly, read with `cbor`
+pub(crate) fn cbor_points(points: &[(f64, f64)]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(points.len() * 19 + 9);
+    head(&mut out, 4, points.len() as u64);
     for &(x, y) in points {
         out.push(0x82);
         out.push(0xfb);
@@ -75,4 +80,18 @@ pub(crate) fn cbor_points(points: &[(f64, f64)]) -> Vec<u8> {
         out.extend(y.to_bits().to_be_bytes());
     }
     out
+}
+
+/// An array's head, as CBOR
+pub(crate) fn cbor_array(out: &mut Vec<u8>, n: usize) {
+    head(out, 4, n as u64);
+}
+
+/// A whole number, as CBOR (Typst reads an integer back)
+pub(crate) fn cbor_int(out: &mut Vec<u8>, v: i64) {
+    if v >= 0 {
+        head(out, 0, v as u64);
+    } else {
+        head(out, 1, (-1 - v) as u64);
+    }
 }
