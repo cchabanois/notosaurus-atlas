@@ -147,7 +147,7 @@ def test_a_border_two_countries_share_drawn_once_on_the_same_points():
   (x * 0.02pt, -y * 0.02pt)))
 #let common = page("IRN").join().filter(q => page("IRQ").join().contains(q))
 #let config = cbor.encode({plugin_config(unit="0.02pt / RAW")})
-#let thinned(rings) = eval(str(geometry.lines(config, cbor.encode(((k: "cut", l: rings),)))), scope: (r: RAW)).first()
+#let thinned(rings) = plugin-lines(((kind: "cut", l: rings),), config: config).first()
 #let kept(code) = thinned(atlas().countries.at(code).r).join().filter(q => common.contains(q))
 #metadata((common.len(), kept("IRN").filter(q => q not in kept("IRQ")).len(), kept("IRN").len())) <found>
 """

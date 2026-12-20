@@ -10,7 +10,7 @@ use crate::cbor::Reader;
 use crate::clip::moved;
 use crate::map::{Map, Plane};
 
-/// A group of lines `lines` draws: its kind (k), its lines (l)
+/// A group of lines `lines` draws: its kind (`kind`: "runs", "cut", "flat"), its lines (l)
 pub(crate) struct Group<'a> {
     kind: &'a str,
     lines: Vec<Vec<P>>,
@@ -24,7 +24,7 @@ impl<'a> Group<'a> {
         };
         r.dict("lines have no", |key, r| {
             match key {
-                "k" => group.kind = r.text()?,
+                "kind" => group.kind = r.text()?,
                 "l" => group.lines = r.lines()?,
                 _ => return Ok(false),
             }
@@ -35,22 +35,22 @@ impl<'a> Group<'a> {
 }
 
 /// A route's way `ways` draws: its points (p: a way, or on a plane a piece of it), its move a turn
-/// east or west (d)
+/// east or west (`shift`)
 pub(crate) struct Way {
     pub(crate) points: Vec<P>,
-    pub(crate) d: f64,
+    pub(crate) shift: f64,
 }
 
 impl Way {
     pub(crate) fn read(r: &mut Reader) -> Result<Self, String> {
         let mut way = Self {
             points: Vec::new(),
-            d: 0.0,
+            shift: 0.0,
         };
         r.dict("a way has no", |key, r| {
             match key {
                 "p" => way.points = r.points()?,
-                "d" => way.d = r.num()?,
+                "shift" => way.shift = r.num()?,
                 _ => return Ok(false),
             }
             Ok(true)

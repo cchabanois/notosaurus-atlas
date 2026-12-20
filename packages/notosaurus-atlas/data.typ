@@ -2,6 +2,8 @@
 // the files of places, the atlas itself, a past year's borders (the history package's), the
 // map's own icons. Read by the other files (internal.typ: in what order).
 
+#import "plugin.typ": *
+
 // A degree of latitude in kilometres (the Earth's mean, a meridian's degree): the scale bar's,
 // the zoom insets' finest scale
 #let KM-PER-DEGREE = 111.2
@@ -21,11 +23,6 @@
   }
   out
 }
-
-// The geometry plugin (plugin/: Rust, built to WebAssembly): the map's points through its
-// projection and on its page, a layer at once (its rings, its lines, its shapes, its names'
-// places), the rings stored in arcs read back (`arced`)
-#let geometry = plugin("geometry.wasm")
 
 // A file of places (rivers.cbor, reliefs.cbor, waters.cbor), each its place in it (`index`); its
 // rings ("r") and lines ("l"), a river's course through its reservoirs ("h": each a year and its
@@ -48,7 +45,7 @@
 // (fine-outline: a country's own, its regions' after). Their lines ("l", a past state's) by
 // delta, as stored
 #let arced(items, flat) = {
-  let rings = cbor(geometry.arced(cbor.encode(flat), cbor.encode(items.map(item => item.at("r", default: ())))))
+  let rings = plugin-arced(arcs: flat, items: items.map(item => item.at("r", default: ())))
   items.zip(rings).map(((item, r)) => if "r" in item { item + (r: r) } else { item })
 }
 

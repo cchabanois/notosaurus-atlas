@@ -75,7 +75,7 @@ fn a_shape_without_a_box_needs_points() {
 
 #[test]
 fn a_shape_on_the_page_needs_spans() {
-    let items = C::A(vec![C::M(vec![("p", square()), ("d", C::F(0.0))])]).bytes();
+    let items = C::A(vec![C::M(vec![("p", square()), ("densify", C::Null)])]).bytes();
     refused(
         paged(&page(vec![("page.spans", C::A(vec![]))]), &items),
         "paged: config: page: spans is a list of numbers",
@@ -135,7 +135,7 @@ fn arced_reads_what_it_is_told() {
 
 #[test]
 fn a_projection_is_one_of_the_plugin() {
-    let items = C::A(vec![C::M(vec![("p", square()), ("d", C::F(0.0))])]).bytes();
+    let items = C::A(vec![C::M(vec![("p", square()), ("densify", C::Null)])]).bytes();
     refused(
         paged(&page(vec![("projection.name", C::T("mercator"))]), &items),
         "paged: config: projection: no projection mercator (equirectangular, equal-earth, albers, lambert, azimuthal)",
@@ -223,7 +223,7 @@ fn a_setting_missing_or_unknown_is_refused() {
 
 #[test]
 fn a_number_not_finite_is_refused() {
-    let items = |x: f64| C::A(vec![C::M(vec![("p", C::A(vec![pt(x, 0.0)])), ("d", C::F(0.0))])]).bytes();
+    let items = |x: f64| C::A(vec![C::M(vec![("p", C::A(vec![pt(x, 0.0)])), ("densify", C::Null)])]).bytes();
     refused(paged(&page(vec![]), &items(f64::NAN)), "paged: a number not finite");
     refused(
         paged(&page(vec![]), &items(f64::INFINITY)),
@@ -364,7 +364,7 @@ fn a_value_nested_too_deep_is_refused() {
 /// cut in no pieces, or in endless ones (0: a loop never ending)
 #[test]
 fn a_scale_is_more_than_0() {
-    let items = C::A(vec![C::M(vec![("p", square()), ("d", C::F(1.0))])]).bytes();
+    let items = C::A(vec![C::M(vec![("p", square()), ("densify", C::T("ring"))])]).bytes();
     for s in [-1.0, f64::NAN, f64::INFINITY, 0.0] {
         refused(
             paged(&page(vec![("projection.s", C::F(s))]), &items),
@@ -383,7 +383,7 @@ fn a_side_beyond_the_world_is_refused() {
             page(vec![("projection.s", C::F(s))]),
             C::A(vec![C::M(vec![
                 ("p", C::A(vec![pt(0.0, 0.0), pt(x, 0.0)])),
-                ("d", C::F(2.0)),
+                ("densify", C::T("line")),
             ])])
             .bytes(),
         )

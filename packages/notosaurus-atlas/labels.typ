@@ -756,7 +756,7 @@
     strokes += ((x - 1pt, y - 1pt, w + 2pt, 2pt), (x - 1pt, y + h - 1pt, w + 2pt, 2pt),
       (x - 1pt, y - 1pt, 2pt, h + 2pt), (x + w - 1pt, y - 1pt, 2pt, h + 2pt))
   }
-  let traced-at = shape-pages(traced.map(l => (p: l.at, d: 2)))
+  let traced-at = shape-pages(traced.map(l => (p: l.at, densify: "line")))
   for (l, pts) in traced.zip(traced-at) {
     let r = line-styles.at(l.style).thickness / 2 + 1pt
     for (a, b) in pts.windows(2) {

@@ -8,23 +8,44 @@ use crate::cbor::Reader;
 use crate::clip::moved;
 use crate::map::{Map, Plane};
 
-/// A shape `paged` puts on the page: its points (p), each side cut every degree first (d: 1 a
-/// ring's, `densified`'s closed, 2 a line's, 0 not)
+/// How `paged` cuts a shape's sides every degree first (`densify`): not (none), a ring's (`"ring"`:
+/// `densified`'s closed, the last point's side to the first too), a line's (`"line"`)
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Densify {
+    No,
+    Ring,
+    Line,
+}
+
+/// A shape `paged` puts on the page: its points (p), each side cut every degree first or not
+/// (`densify`)
 pub(crate) struct Paged {
     points: Vec<P>,
-    dense: f64,
+    densify: Densify,
 }
 
 impl Paged {
     pub(crate) fn read(r: &mut Reader) -> Result<Self, String> {
         let mut shape = Self {
             points: Vec::new(),
-            dense: 0.0,
+            densify: Densify::No,
         };
         r.dict("a shape has no", |key, r| {
             match key {
                 "p" => shape.points = r.points()?,
-                "d" => shape.dense = r.num()?,
+                "densify" => {
+                    shape.densify = if r.null() {
+                        Densify::No
+                    } else {
+                        match r.text()? {
+                            "ring" => Densify::Ring,
+                            "line" => Densify::Line,
+                            other => {
+                                return Err(format!("a shape's densify is \"ring\", \"line\" or none, not {other}"));
+                            }
+                        }
+                    }
+                }
                 _ => return Ok(false),
             }
             Ok(true)
@@ -57,10 +78,10 @@ impl<C> Map<C> {
     /// `paged`'s shape on the page: its sides cut every degree first, as it asks, then
     /// `shape_page`'s
     pub(crate) fn paged(&self, shape: Paged) -> Result<Vec<P>, String> {
-        let points = if shape.dense != 0.0 {
-            self.projection.densified(&shape.points, shape.dense == 1.0)?
-        } else {
-            shape.points
+        let points = match shape.densify {
+            Densify::No => shape.points,
+            Densify::Ring => self.projection.densified(&shape.points, true)?,
+            Densify::Line => self.projection.densified(&shape.points, false)?,
         };
         self.shape_page(&points)
     }

@@ -139,7 +139,7 @@
 // ("Hormuz", "Ormuz"); at most three, the nearest first. Every key measured by the plugin, at
 // once (its `nearest`): each place near, its least distance and its keys at it
 #let nearest-names(items, key) = {
-  let near = eval(str(geometry.nearest(bytes(key), cbor.encode(items.map(item => item.k)))))
+  let near = plugin-nearest(key: key, places: items.map(item => item.k))
   let found = ()
   for (i, d, at) in near {
     let item = items.at(i)

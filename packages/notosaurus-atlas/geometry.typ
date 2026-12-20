@@ -121,9 +121,7 @@
 // Points within rings, many at once (the atlas's or the page's, as given, a ring stored by
 // delta too; even-odd, each: a ray to its east crossing its sides an odd number of times): for
 // each, whether it is within one
-#let within-rings(rings, points) = if rings.len() == 0 or points.len() == 0 { points.map(_ => false) } else {
-  array(geometry.on_land(cbor.encode(rings), cbor.encode(points))).map(b => b == 1)
-}
+#let within-rings(rings, points) = plugin-on-land(rings: rings, points: points)
 
 // A round number for a legend: 1, 2 or 5 times a power of ten, the largest not above v
 #let round-below(v) = {

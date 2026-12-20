@@ -87,7 +87,7 @@
 // of them made a heavy map some 15 % slower; a ring around another stays the larger read so),
 // all worked out at once by the geometry plugin (its `sizes`: the rings read back there)
 #let largest-first(rings) = if rings.len() == 0 { () } else {
-  let sizes = eval(str(geometry.sizes(cbor.encode(rings.map(r => r.p)))))
+  let sizes = plugin-sizes(rings.map(r => r.p))
   rings.zip(sizes).sorted(key: ((_, size)) => size).map(((r, _)) => r)
 }
 
@@ -321,7 +321,7 @@
   let (sets, groups-n, shape-pages, tint, ..) = m
   // (every ring's sides cut every degree, on the page at once)
   let shapes = range(groups-n, sets.len()).map(i => sets.at(i).at("shapes", default: ()).map(polygon => (i, polygon))).join(default: ())
-  let paged = each-through(shape-pages, shapes.map(((_, polygon)) => polygon.map(r => (p: r, d: 1))))
+  let paged = each-through(shape-pages, shapes.map(((_, polygon)) => polygon.map(r => (p: r, densify: "ring"))))
   for ((i, _), rings) in shapes.zip(paged) {
     place(curve(fill: tint(i), fill-rule: "even-odd", stroke: 0.4pt + luma(110),
       ..rings.map(r => (curve.move(r.first()), ..r.slice(1).map(curve.line), curve.close())).join()))
@@ -348,8 +348,8 @@
     // (its rings, around and shape on the page at once: each ring on one side of the world, never
     // a stroke across the page; around's and the shape's sides cut every degree)
     let around = z.around.len() >= 3
-    let paged = shape-pages(rings.map(points => (p: points, d: 0)) + (if around { ((p: z.around, d: 1),) } else { () })
-      + z.shape.join(default: ()).map(r => (p: r, d: 1)))
+    let paged = shape-pages(rings.map(points => (p: points, densify: none)) + (if around { ((p: z.around, densify: "ring"),) } else { () })
+      + z.shape.join(default: ()).map(r => (p: r, densify: "ring")))
     let shape-paged = split-as(paged.slice(rings.len() + if around { 1 } else { 0 }), z.shape)
     for (points, on-page) in rings.zip(paged.slice(0, rings.len())) {
       let run = ()
@@ -390,7 +390,7 @@
   (m.rings)(units, stroke: 0.4pt + luma(170))
   let fine-rivers = if fine { fine-places-file("rivers.cbor") } else { () }
   // (their runs within the frame, all at once)
-  let rivers = places-file("rivers.cbor").filter(r => near-frame(r.b)).map(river => (k: "cut",
+  let rivers = places-file("rivers.cbor").filter(r => near-frame(r.b)).map(river => (kind: "cut",
     l: if fine and "l" in fine-rivers.at(river.index) { fine-rivers.at(river.index).l } else { river.l }))
   for lines in (m.lines-of)(rivers) {
     for line in lines { polyline(line, (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round")) }
@@ -424,7 +424,7 @@
   // Centred on a pole: its polar circle, dashed
   if pole != none {
     let circle = PARALLELS.find(p => p.at > 60).at
-    let circle-points = (m.lines-of)(((k: "flat", l: (range(181).map(i => (i * 2 * s - 180 * s, sign * circle * s)),)),)).first().first()
+    let circle-points = (m.lines-of)(((kind: "flat", l: (range(181).map(i => (i * 2 * s - 180 * s, sign * circle * s)),)),)).first().first()
     polyline(circle-points, (paint: rgb("#1f5a8f"), thickness: 0.6pt, dash: "dashed"))
   }
 }
@@ -505,7 +505,7 @@
   (m.rings)(lakes, fill: rgb("#b5d2ec"), stroke: 0.3pt + luma(160))
   // (a past map: a river's course through the reservoirs not filled yet too; every river's runs
   // within the frame at once)
-  let courses = lines.map(l => (k: "runs", l: l.item.l + if past {
+  let courses = lines.map(l => (kind: "runs", l: l.item.l + if past {
     l.item.at("h", default: ()).filter(under => under.y > year).map(under => under.l).join(default: ())
   } else { () }))
   for (l, drawn) in lines.zip((m.lines-of)(courses)) {
@@ -624,7 +624,7 @@
   // first; centred on a pole, the way as drawn: the clip of the page cuts it), on the page, thinned,
   // its end's place last; none where it misses the frame: all at once)
   let moves = if plane { (0,) } else { range(-2, 3).map(j => j * full) }
-  let asked = trips.map(t => moves.map(d => (if plane { pieces(t.way) } else { (t.way,) }).map(p => (p: p, d: d)))).join(default: ())
+  let asked = trips.map(t => moves.map(d => (if plane { pieces(t.way) } else { (t.way,) }).map(p => (p: p, shift: d)))).join(default: ())
   let found = each-through(m.ways-of, asked)
   for (i, t) in trips.enumerate() {
     let colour = ink(i)

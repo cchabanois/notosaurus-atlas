@@ -256,14 +256,12 @@ def test_a_copy_round_the_world_left_out_when_it_misses_the_frame():
     plugin's, each copy drawn its move."""
     full = 36000
     (middle, east_edge, east_frame) = internals(
-        "#let drawn(b, frame) = eval(str(geometry.rings(cbor.encode("
+        "#let drawn(b, frame) = plugin-rings(((p: ((b.at(0), b.at(1)), (b.at(2), b.at(1)), (b.at(2), b.at(3)),"
+        " (b.at(0), b.at(3))), b: b),), config: cbor.encode("
         + plugin_config(
             fx0="frame.at(0)", fy0="frame.at(1)", fx1="frame.at(2)", fy1="frame.at(3)", spans=f"(0, {full}, -{full})"
         )
-        + "),"
-        " cbor.encode(((p: ((b.at(0), b.at(1)), (b.at(2), b.at(1)), (b.at(2), b.at(3)), (b.at(0), b.at(3))),"
-        " b: b),)))),"
-        " scope: (r: RAW)).first().first().first().map(copy => copy.first())\n"
+        + ")).first().first().first().map(copy => copy.first())\n"
         "#metadata((\n"
         "  drawn((-1000, 0, 1000, 500), (-18900, -9000, 18900, 9000)),\n"
         "  drawn((17000, 0, 18000, 500), (-18900, -9000, 18900, 9000)),\n"
@@ -379,8 +377,9 @@ def test_an_outline_across_the_180th_meridian_drawn_without_its_seam():
     config = plugin_config()
     found = internals(
         f"#let (half, other, beyond) = ({half}, {other}, {beyond})\n"
-        "#let seams(ring, rings) = eval(str(geometry.rings(cbor.encode(" + config + "),"
-        " cbor.encode(rings.map(r => (p: r, g: 0, l: 0))))), scope: (r: RAW))"
+        "#let seams(ring, rings) = plugin-rings(rings.map(r => (p: r, g: 0, l: 0)), config: cbor.encode("
+        + config
+        + "))"
         ".at(rings.position(r => r == ring)).first().at(1).len()\n"
         "#metadata((seams(half, (half, other)), seams(other, (half, other)), seams(half, (half,)),"
         " seams(beyond, (beyond, half)))) <found>"
