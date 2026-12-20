@@ -71,10 +71,9 @@
   let height = (t - b) * unit
   let at((x, y)) = ((x - l) * k * unit, (t - y) * unit)
   box(width: width, height: height, clip: true, fill: rgb("#dbe9f6"), stroke: 0.6pt + luma(90), {
-    let outlines = cbor("coarse.cbor")
     for (code, c) in atlas().countries {
       if "t" in c or not touches(c.b, (l, b, r, t)) { continue }
-      for ring in if code in outlines { outlines.at(code) } else { country-rings(c) } {
+      for ring in country-outline(code, none, none) {
         // (a point less than half a point from the last kept skipped: a locator is small)
         let kept = ()
         for q in points-of(ring) {
@@ -100,11 +99,12 @@
 // The atlas's rings (or lines; by delta read back) on the page as drawn, all at once: on a curved projection, through
 // its plane (the geometry plugin's, `plane-pages`); and boxes of the atlas's on the page, each
 // around its corners as drawn. The locator's corner and the zoom insets' both by these: what they
-// keep clear is where the map draws it
+// keep clear is where the map draws it. Not map-page's `pages`, each point where it is seen (a
+// turn east or west: seen-x): a ring across the 180th meridian would have its points on both
+// edges of the page, its sides across it, and a corner within it
 #let page-rings(m, rings) = {
-  let rings = rings.map(points-of)
-  let points = rings.join(default: ())
-  split-as(if m.plane { (m.plane-pages)(points) } else { points.map(((x, y)) => ((m.px)(x), (m.py)(y))) }, rings)
+  let (plane, plane-pages, px, py, ..) = m
+  each-through(if plane { plane-pages } else { points => points.map(((x, y)) => (px(x), py(y))) }, rings.map(points-of))
 }
 #let page-boxes(m, boxes) = page-rings(m, boxes.map(b => ((b.at(0), b.at(1)), (b.at(0), b.at(3)), (b.at(2), b.at(1)),
   (b.at(2), b.at(3))))).map(corners => {
@@ -124,24 +124,20 @@
   let corners = ((bw - lw - pad, pad), (bw - lw - pad, bh - lh - pad), (pad, pad), (pad, bh - lh - pad))
   let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
   let picked = page-boxes(m, (areas + group-areas).map(a => region(a).b) + sets.map(g => g.countries).join(default: ()).map(code => states().at(code).f))
-  // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
-  let lands = page-rings(m, shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(states().at(code)) } }).join(default: ()))
-  let on-land((x, y)) = lands.any(ring => {
-    let inside = false
-    for (i, (bx, by)) in ring.enumerate() {
-      let (ax, ay) = ring.at(i - 1)
-      if (ay > y) != (by > y) and x < ax + (bx - ax) * ((y - ay) / (by - ay)) { inside = not inside }
-    }
-    inside
-  })
-  let cost((x, y)) = {
+  // (the countries shown's land: their coarse outlines on the page, in points; each corner's
+  // points on it, all the corners' at once)
+  let lands = page-rings(m, shown.map(code => country-outline(code, year, history)).join(default: ()))
+    .map(ring => ring.map(q => q.map(v => v / 1pt)))
+  let samples = corners.map(((x, y)) => range(5).map(i => range(4).map(j => ((x + lw * (i + 0.5) / 5) / 1pt,
+    (y + lh * (j + 0.5) / 4) / 1pt))).join())
+  let on-land = each-through(points => within-rings(lands, points), samples).map(on => on.filter(v => v).len())
+  let cost(((x, y), on)) = {
     let here = (x - pad, y - pad, x + lw + pad, y + lh + pad)
     let names = placed.filter(((at, _, _, (w, h))) => overlap(here, (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) > 0).len()
     let dots = marks.filter(((mx, my)) => mx >= here.at(0) and mx <= here.at(2) and my >= here.at(1) and my <= here.at(3)).len()
-    let samples = range(5).map(i => range(4).map(j => (x + lw * (i + 0.5) / 5, y + lh * (j + 0.5) / 4))).join()
-    (names + dots, picked.map(c => overlap(here, c)).sum(default: 0), samples.filter(on-land).len())
+    (names + dots, picked.map(c => overlap(here, c)).sum(default: 0), on)
   }
-  let (x, y) = corners.sorted(key: cost).first()
+  let (x, y) = corners.zip(on-land).sorted(key: cost).first().first()
   box(width: bw, height: bh, { place(top, drawn); place(top, dx: x, dy: y, small) })
 }
 
@@ -161,7 +157,7 @@
   taken += marks.map(((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
   taken += zoom-frames.map(((x, y, w, h)) => (x, y, x + w, y + h))
   taken += page-boxes(m, (areas + group-areas).map(a => region(a).b) + sets.map(g => g.countries).join(default: ()).map(code => states().at(code).f))
-  let lands = in-points(shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(states().at(code)) } }).join(default: ()))
+  let lands = in-points(shown.map(code => country-outline(code, year, history)).join(default: ()))
   // What the map was asked to show besides its land, never hidden under an inset: its zones
   // (their outlines, by shape, around, countries or regions, and the cities they span: a point
   // of theirs in a corner, or the corner on them), its lines and rivers (a point of theirs, or
@@ -170,7 +166,7 @@
   let (zone-sets, zone-areas, zone-towns) = (m.at("zone-sets", default: ()), m.at("zone-areas", default: ()), m.at("zone-towns", default: ()))
   let zones = in-points(zone-sets.zip(zone-areas).map(((z, zas)) => (z.shape.map(polygon => polygon.first())
     + (if z.around.len() >= 3 { (z.around,) } else { () })
-    + z.countries.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(states().at(code)) } }).join(default: ())
+    + z.countries.map(code => country-outline(code, year, history)).join(default: ())
     + zas.map(a => region(a).r).join(default: ()))).join(default: ())
     + zone-towns.join(default: ()).map(c => ((c.x, c.y),)))
   // (a side's points every few points along it: a long one crossing a corner, its ends outside)
@@ -180,24 +176,31 @@
   strokes += in-points(m.at("lines", default: ()).map(l => l.item.l).join(default: ())).map(along)
   let areas-asked = page-boxes(m, (m.at("seas", default: ()) + m.at("lands", default: ())).filter(w => w.item.at("r", default: ()).len() > 0)
     .map(w => w.item.b))
+  // (each inset's corners, and each corner's middle within the zones and on the land: all of them
+  // at once, the geometry plugin given the rings once)
+  let corners-of((w, h)) = ((bw - w - pad, pad), (bw - w - pad, bh - h - pad), (pad, pad), (pad, bh - h - pad))
+  let middles = sizes.map(size => corners-of((size.width, size.height)).map(((x, y)) => (
+    ((x - pad) / 1pt + (x + size.width + pad) / 1pt) / 2, ((y - pad) / 1pt + (y + size.height + pad) / 1pt) / 2)))
+  let zone-rings = zones.filter(ring => ring.len() >= 3)
+  let (in-zones, on-land) = (each-through(points => within-rings(zone-rings, points), middles),
+    each-through(points => within-rings(lands, points), middles))
   let used = ()
-  for size in sizes {
+  for (k, size) in sizes.enumerate() {
     let (w, h) = (size.width, size.height)
-    let corners = ((bw - w - pad, pad), (bw - w - pad, bh - h - pad), (pad, pad), (pad, bh - h - pad)).filter(c => c not in used)
-    let free = corners.filter(((x, y)) => w + 2 * pad <= bw and h + 2 * pad <= bh
-      and taken.all(t => overlap((x - pad, y - pad, x + w + pad, y + h + pad), t) == 0)).map(((x, y)) => {
+    let corners = corners-of((w, h)).zip(in-zones.at(k), on-land.at(k)).filter(((c, ..)) => c not in used)
+    let free = corners.filter((((x, y), ..)) => w + 2 * pad <= bw and h + 2 * pad <= bh
+      and taken.all(t => overlap((x - pad, y - pad, x + w + pad, y + h + pad), t) == 0)).map((((x, y), in-zone, landed)) => {
       // (a point of their outlines within it, or its middle on their land)
       let (x0, y0, x1, y1) = ((x - pad) / 1pt, (y - pad) / 1pt, (x + w + pad) / 1pt, (y + h + pad) / 1pt)
       let within((qx, qy)) = qx >= x0 and qx <= x1 and qy >= y0 and qy <= y1
       let edge = lands.any(ring => ring.any(within))
-      let middle = ((x0 + x1) / 2, (y0 + y1) / 2)
-      let asked = (zones.any(ring => ring.any(within)) or within-rings(zones.filter(ring => ring.len() >= 3), (middle,)).first()
+      let asked = (zones.any(ring => ring.any(within)) or in-zone
         or strokes.any(line => line.any(within))
         or areas-asked.any(b => {
           let size = (b.at(2) - b.at(0)) / 1pt * (b.at(3) - b.at(1)) / 1pt
           size > 0 and overlap((x - pad, y - pad, x + w + pad, y + h + pad), b) > size / 2
         }))
-      (x, y, edge or asked or within-rings(lands, (middle,)).first())
+      (x, y, edge or asked or landed)
     }).filter(c => not c.at(2))
     if free.len() == 0 { return none }
     let corner = free.first().slice(0, 2)

@@ -130,7 +130,7 @@ within the frame (`insides`), `places` where a name goes (`places-of`, `river-pl
 each spot's corners and sides' middles back on the atlas, through a curved plane's inverse, a
 turn east or west too: `map-page`'s `spots-on-land`), `on_land` points within rings
 (`within-rings`: a country's place on its largest land, a zoom's title's region, a zoom inset's
-corner, a veil's enclaves, a past year's states on a country of today), `nearest` the names nearest one
+corner, a locator's corner, a veil's enclaves, a past year's states on a country of today), `nearest` the names nearest one
 the atlas lacks (`names.typ`'s `nearest-names`: every key of every place measured against it at
 once, its letters Typst's `clusters`, unicode-segmentation at Typst's version), `sizes` rings' sizes for
 the largest first (`largest-first`), `arced` rings stored in arcs put back (data.typ's `arced`: a

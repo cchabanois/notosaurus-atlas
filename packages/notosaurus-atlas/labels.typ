@@ -59,7 +59,7 @@
 #let joined-by = " – "
 
 #let zoom-areas(m, zoom, inset-size) = {
-  let (towns, town-icons, lands, draw-icon, pages, places-of, unit, bw, bh, ..) = m
+  let (towns, town-icons, lands, draw-icon, pages, places-of, unit, bw, bh, plane, s, k, past, lang, ..) = m
   let none-zoomed = (zooms: (), zoom-frames: (), zoom-icons: ())
   if zoom == false { return none-zoomed }
   let left = ()
@@ -165,7 +165,7 @@
     // (on a conic's, Lambert's or Equal Earth's plane, whose `k` is 1, the shortening at the
     // group's own latitude, as an equirectangular map's: an inset of Paris on Europe's conic was
     // stretched east–west half again, Versailles far west of Paris)
-    let k = if m.plane { calc.cos(q.map(p => p.xy.at(1)).sum() / q.len() / m.s * 1deg) } else { m.k }
+    let k = if plane { calc.cos(q.map(p => p.xy.at(1)).sum() / q.len() / s * 1deg) } else { k }
     let flat = q.map(p => (p.xy.at(0) * k, p.xy.at(1)))
     let (x0, x1) = (calc.min(..flat.map(p => p.at(0))), calc.max(..flat.map(p => p.at(0))))
     let (y0, y1) = (calc.min(..flat.map(p => p.at(1))), calc.max(..flat.map(p => p.at(1))))
@@ -249,20 +249,20 @@
     let names = (z.towns.map(i => towns.at(i).name) + z.peaks.map(j => lands.at(j).name)).filter(n => type(n) == str).map(fold)
     let holds(r) = (points.all(((x, y)) => x >= r.b.at(0) and x <= r.b.at(2) and y >= r.b.at(1) and y <= r.b.at(3))
       and within-rings(r.r, points).all(on => on))
-    if not m.past {
+    if not past {
       for code in homes {
         let file = regions-file(code)
         let unit = file.units.find(r => holds(r) and r.k.all(k => k not in names))
-        if unit != none { return name-in(unit, m.lang) }
+        if unit != none { return name-in(unit, lang) }
         let group = file.groups.find(holds)
-        if group != none { return name-in(group, m.lang) }
+        if group != none { return name-in(group, lang) }
       }
     }
     let named = z.towns.filter(i => type(towns.at(i).name) == str)
     if named.len() > 0 {
       let i = named.sorted(key: i => -towns.at(i).city.at("p", default: 0)).first()
-      label-of(towns.at(i).name, towns.at(i).city, m.lang)
-    } else if z.peaks.len() > 0 { label-of(lands.at(z.peaks.first()).name, lands.at(z.peaks.first()).item, m.lang) } else { none }
+      label-of(towns.at(i).name, towns.at(i).city, lang)
+    } else if z.peaks.len() > 0 { label-of(lands.at(z.peaks.first()).name, lands.at(z.peaks.first()).item, lang) } else { none }
   }
   // (each zoom's towns and peaks themselves, for its inset; their legend's icons on the map's)
   let zooms = zooms.map(z => z + (title: title(z), towns: z.towns.map(i => towns.at(i)),
@@ -271,8 +271,7 @@
   (zooms: zooms,
     // (the inset's extent, its proportions; too small to see (Naples's on Italy's map), grown
     // whole to 6pt across its narrower side: seen around the dot in it)
-    zoom-frames: zooms.zip(split-as(pages(zooms.map(z => ((z.frame.at(0), z.frame.at(3)), (z.frame.at(2), z.frame.at(1)))).join(default: ())),
-      zooms.map(z => (none, none)))).map(((z, ((ax, ay), (zx, zy)))) => {
+    zoom-frames: zooms.zip(each-through(pages, zooms.map(z => ((z.frame.at(0), z.frame.at(3)), (z.frame.at(2), z.frame.at(1)))))).map(((z, ((ax, ay), (zx, zy)))) => {
       let grow = calc.max(1, 6pt / calc.min(zx - ax, zy - ay))
       let (w, h) = ((zx - ax) * grow, (zy - ay) * grow)
       ((ax + zx - w) / 2, (ay + zy - h) / 2, w, h)
@@ -517,7 +516,7 @@
   // seas' found at once)
   let spots-of(p, toward) = p.spots.map(((sx, sy)) => (toward.at(0) + east(sx - toward.at(0)), sy))
   let seas = passed.filter(((p, at, _)) => p.kind == "water" and at != none).map(((p, _, toward)) => spots-of(p, toward))
-  let seas-seen = split-as(insides(seas.join(default: ()).map(((sx, sy)) => (seen-x(sx), sy))), seas)
+  let seas-seen = each-through(spots => insides(spots.map(((sx, sy)) => (seen-x(sx), sy))), seas)
   let sea = 0
   // (each name's point, on the page at once after)
   let found = ()
@@ -613,7 +612,7 @@
     let points-at = pages(points)
     let edges = if plane {
       let around = to-name.map(((_, code, _)) => if "f" in states().at(code) { edge-points(states().at(code).f, 4) } else { () })
-      split-as(pages(around.join()), around)
+      each-through(pages, around)
     }
     for (n, (name, code, asked)) in to-name.enumerate() {
       if asked and quiet("countries", name) { continue }
@@ -643,7 +642,7 @@
         // (on its largest land: an island of it there, Elba on a map of Corsica, would name it
         // in the frame's corner)
         let surface(r) = calc.abs(r.enumerate().map(((i, (x, y))) => { let (u, v) = r.at(i - 1); u * y - x * v }).sum())
-        if not within-rings((country-rings(c).map(points-of).sorted(key: r => -surface(r)).first(),), (at,)).first() { continue }
+        if not within-rings((c.r.map(points-of).sorted(key: r => -surface(r)).first(),), (at,)).first() { continue }
       }
       // (its main part's box on the page: on a conic, around its corners and sides as drawn)
       let (tl, br) = if not plane { (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1)))) } else {
@@ -673,7 +672,7 @@
         bodies = bodies.filter(body => { let m = measure(body); m.width <= pw and m.height <= ph })
       }
       // (its land's rings, for the geometry plugin: encoded once, for its names on one line and on two)
-      let land = if pole == none and bodies.len() > 0 { cbor.encode(if asked { country-rings(c) } else { outline(code) }) }
+      let land = if pole == none and bodies.len() > 0 { cbor.encode(if asked { c.r } else { outline(code) }) }
       for body in bodies {
         wanted.push((at: at-page, dot: false, optional: true, country: code, within: if pole == none { (..tl, ..br) } else { none },
           land: land, body: body,
@@ -935,7 +934,7 @@
 // fewest names and dots, each on its circle; one that would hide a name or a dot, or another
 // label, left out (grid-labels: each its spot, body, none, size, as `placed`'s; none on another map)
 #let grid-labels(m) = {
-  let (grid, pole, placed, marks, bw, bh, lang, ..) = m
+  let (grid, pole, placed, marks, bw, bh, lang, sign, ..) = m
   if grid == none or pole == none { return (grid-labels: ()) }
   let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h)) + marks.map(
     ((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
@@ -943,7 +942,7 @@
   let bodies = grid.lats.map(p => haloed(grid-label(degrees(p.at, "lat", lang))))
   let sizes = bodies.map(measure)
   let along(v) = {
-    let (dx, dy) = (calc.sin(v * 1deg), m.sign * calc.cos(v * 1deg))
+    let (dx, dy) = (calc.sin(v * 1deg), sign * calc.cos(v * 1deg))
     let (kept, hidden) = ((), 0)
     for (p, (body, size)) in grid.lats.zip(bodies.zip(sizes)) {
       let (x, y) = (ox + dx * p.r - size.width / 2, oy + dy * p.r - size.height / 2)

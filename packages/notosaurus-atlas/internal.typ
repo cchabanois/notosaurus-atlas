@@ -54,9 +54,10 @@
   // map), else today's countries; handed to each stage by a function, `states`, as the past's
   // borders are (data.typ's atlas: an argument, a function's captures, hashed at each call or
   // each function, a function once), the stages naming `states()`, given on as `states`
-  let all = year-borders(year, borders)
-  // (the past's borders with the map's year: a refusal tells a state of then from one of another)
+  // (the past's borders with the map's year: a refusal tells a state of then from one of another;
+  // the states read with them, as data.typ's country-outline reads them again, Typst's memo once)
   let history = if borders == none { none } else { borders + (year: year) }
+  let all = year-borders(year, history)
   // (the values' unit, `value-unit`: the map's own `unit` is the length of an atlas unit; the map's
   // own icons, unless a function of the document's draws them)
   let m = (lang: lang, zoomed: zoomed, quiet: quiet, number-of: number-of, numbered: numbered, shades: shades, year: year, pole: pole,
@@ -111,18 +112,20 @@
   // far lands' and half the map at most (it may lie in a corner of it), its height three
   // quarters of that, two fifths of the map's at most, their number found first
   let gutter = 4pt
-  // (an inset's width with its frame, and its map's height)
+  // (an inset's width with its frame, and its map's height; the map's size named first, never
+  // `m`: data.typ's atlas)
+  let (bw, bh) = (m.bw, m.bh)
   let inset-size(n) = {
     let columns = calc.min(n, 3)
     let iw = (outer - gutter * (columns - 1)) / calc.max(columns, 2)
-    (iw, calc.min((iw - 4pt) * 0.75, m.bh / 2))
+    (iw, calc.min((iw - 4pt) * 0.75, bh / 2))
   }
   // (on a conic's, Lambert's or Equal Earth's plane too, the inset its own, equirectangular: Europe
   // on its conic, Paris, Versailles and Saint-Denis in an inset; never centred on a pole)
   let zoom = if zoomed != none or pole != none or m.moving or values != (:) { false } else { zoom }
   let zoom-size(n) = {
-    let iw = calc.min(inset-size(n).at(0), m.bw / 2) - 4pt
-    (iw, calc.min(iw * 0.75, m.bh * 0.4))
+    let iw = calc.min(inset-size(n).at(0), bw / 2) - 4pt
+    (iw, calc.min(iw * 0.75, bh * 0.4))
   }
   let zoom-sized = zoom-size(far.len() + 1)
   let found = zoom-areas(m, zoom, zoom-sized)

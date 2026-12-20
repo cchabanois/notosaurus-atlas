@@ -143,7 +143,7 @@ def test_a_border_two_countries_share_drawn_once_on_the_same_points():
     left out (a page 0.02pt an atlas unit)."""
     kept = internals(
         """
-#let page(code) = country-rings(atlas().countries.at(code)).map(ring => points-of(ring).map(((x, y)) =>
+#let page(code) = atlas().countries.at(code).r.map(ring => points-of(ring).map(((x, y)) =>
   (x * 0.02pt, -y * 0.02pt)))
 #let common = page("IRN").join().filter(q => page("IRQ").join().contains(q))
 #let config = cbor.encode((plane: false, projection: "equirectangular", sign: 1, s: atlas-scale,
@@ -151,7 +151,7 @@ def test_a_border_two_countries_share_drawn_once_on_the_same_points():
   a4: 0, mm: 0), k: 1, x0: 0, y0: 0,
   unit: 0.02pt / RAW, step: 1, fx0: -1e9, fx1: 1e9, fy0: -1e9, fy1: 1e9))
 #let thinned(rings) = eval(str(geometry.lines(config, cbor.encode(((k: "cut", l: rings),)))), scope: (r: RAW)).first()
-#let kept(code) = thinned(country-rings(atlas().countries.at(code))).join().filter(q => common.contains(q))
+#let kept(code) = thinned(atlas().countries.at(code).r).join().filter(q => common.contains(q))
 #metadata((common.len(), kept("IRN").filter(q => q not in kept("IRQ")).len(), kept("IRN").len())) <found>
 """
     )
