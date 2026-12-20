@@ -218,7 +218,7 @@ that hold the rest, each importing only those before it:
    across the Pacific), Equal Earth, centred on Greenwich, the world's longitudes, its inverse by
    Newton's method, a ring the atlas keeps beyond the 180th meridian (Chukotka's) cut there and
    its part beyond drawn at the other edge (`wrapped`), the oval's edge drawn, white beyond
-   (`draw-world-edge`). Points are projected by the geometry plugin (`plugin/src/`: CONTRIBUTING.md, The geometry plugin), a layer's in one call (`flats`, `pages`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
+   (`draw-world-edge`). Points are projected by the geometry plugin (`plugin/src/`: [its README](../plugin/README.md)), a layer's in one call (`flats`, `pages`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
    page `map-page`, the countries' outlines `map-outlines`). The plugin is told the map by
    levels, each built by `plugin.typ`: the projection (`map-projection`'s, `project`'s), the page
