@@ -57,7 +57,7 @@ def test_lib_reads_a_ring_back_as_the_build_wrote_it():
     flat = ", ".join(map(str, atlas_archives.delta(ring)))
     assert internals(f"#metadata(unring(({flat},))) <found>") == ring
     # (the atlas's own: France as a map draws it, its first point the one stored first)
-    first = internals('#metadata(atlas.countries.at("FRA").r.first().first()) <found>')
+    first = internals('#metadata(country-rings(atlas.countries.at("FRA")).first().first()) <found>')
     stored = cbor2.loads((atlas_folder() / "atlas.cbor").read_bytes())["countries"]["FRA"]["r"][0][:2]
     assert first == stored
 

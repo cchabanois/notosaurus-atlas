@@ -577,7 +577,7 @@
         // (on its largest land: an island of it there, Elba on a map of Corsica, would name it
         // in the frame's corner)
         let surface(r) = calc.abs(r.enumerate().map(((i, (x, y))) => { let (u, v) = r.at(i - 1); u * y - x * v }).sum())
-        if not on-land(c.r.sorted(key: r => -surface(r)).first(), at) { continue }
+        if not on-land(country-rings(c).sorted(key: r => -surface(r)).first(), at) { continue }
       }
       // (its main part's box on the page: on a conic, around its corners and sides as drawn)
       let (tl, br) = if not plane { (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1)))) } else {
@@ -608,7 +608,7 @@
       }
       for body in bodies {
         wanted.push((at: page(at), dot: false, optional: true, country: code, within: if pole == none { (..tl, ..br) } else { none },
-          land: if pole == none { if asked { c.r } else { outline(code) } } else { none }, body: body,
+          land: if pole == none { if asked { country-rings(c) } else { outline(code) } } else { none }, body: body,
           chosen: not asked))
       }
       if asked { wanted.push((at: page(at), dot: false, country: code, far: true, body: if number != none { numbered(number, "countries") } else { text(7pt, fill: luma(55), name) })) }

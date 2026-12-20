@@ -99,15 +99,16 @@
 // Outlines by code (coarse.cbor, a past layer's coarse), read back
 #let unpacked-outlines(data) = data.pairs().map(((code, rings)) => (code, rings.map(unring))).to-dict()
 
-// A layer's states or today's countries, by code, read back
-#let unpacked-states(data) = data.pairs().map(((code, state)) => (code, unpack(state))).to-dict()
+// The atlas: its countries as stored, their rings ("r") by delta, read back only where a map
+// draws or measures one (`country-rings`: all the world's read back with the atlas took a third
+// of a second a map, a regional or a past one reading few or none); the lakes, a thousand, read
+// back only those a map's frame meets (draw.typ's)
+#let atlas = cbor("atlas.cbor")
 
-#let atlas = {
-  let data = cbor("atlas.cbor")
-  data.countries = unpacked-states(data.countries)
-  // (the lakes, a thousand, read back only those a map's frame meets: draw.typ's)
-  data
-}
+// A country's rings, read back: today's (atlas.countries') stored by delta, each ring read back
+// once (unring's memo); a past state's read back already (year-borders: `arced`), as they are
+// (the country given, never the atlas: a function naming `atlas` hashes it whole at each call)
+#let country-rings(c) = c.r.map(ring => if type(ring.first()) == array { ring } else { unring(ring) })
 
 // A country's outlines for a regional map (fine/<code>.cbor, tools/atlas.py's: simplified
 // finer, a border two share one line as ever): its own rings (`r`); its regions' units' and

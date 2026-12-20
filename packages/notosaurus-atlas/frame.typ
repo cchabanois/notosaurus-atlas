@@ -445,7 +445,7 @@
     let lands = if moving { () } else {
       let outlines = coarse-outlines(m.year, (m.borders)())
       // (and the regions asked or grouped: Maine in the United States' Northeast)
-      let rings = (m.shown + m.grouped).dedup().map(code => outlines.at(code, default: all.at(code).r)).join(default: ())
+      let rings = (m.shown + m.grouped).dedup().map(code => if code in outlines { outlines.at(code) } else { country-rings(all.at(code)) }).join(default: ())
       rings += (m.areas + m.group-areas).map(a => region(a).r).join(default: ())
       rings.join(default: ()).filter(((x, y)) => boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3)))
     }
@@ -459,7 +459,7 @@
       let outlines = coarse-outlines(m.year, (m.borders)())
       let within((x, y)) = boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3))
       let held = all.pairs().filter(((_, c)) => "t" not in c and within(((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)))
-      let held = held.map(((code, c)) => outlines.at(code, default: c.r)).join(default: ()).join(default: ()).filter(within)
+      let held = held.map(((code, _)) => if code in outlines { outlines.at(code) } else { country-rings(all.at(code)) }).join(default: ()).join(default: ()).filter(within)
       lands + held + (if m.framed { m.towns.map(t => (t.city.x, t.city.y)).filter(within) } else { () })
     }
     (cx, cy, w, h, geo-frame) = fit-conic(boxes, moving, geo-frame, lands, calc.max(along, up) < SMALL-PLANE, w0, h0, flats, unflat)
@@ -829,7 +829,7 @@
     let own = if code in regioned { regions-of(code).outline } else { () }
     if own.len() > 0 { own } else {
       let found = fine-of(code)
-      if found.len() > 0 { found } else { coarse-of.at(code, default: all.at(code).r) }
+      if found.len() > 0 { found } else if code in coarse-of { coarse-of.at(code) } else { country-rings(all.at(code)) }
     }
   }
   // (a regioned country's waters its regions surround, fine: drawn as water over its outline)
