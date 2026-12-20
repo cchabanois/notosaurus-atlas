@@ -13,10 +13,11 @@ use crate::cbor::Reader;
 /// left out; written by delta (x, y, dx, dy, ...), each place its rings, as CBOR
 pub(crate) fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     let mut r = Reader::new(items);
-    let mut places: Vec<Vec<Vec<i64>>> = Vec::with_capacity(r.array()?);
-    for _ in 0..places.capacity() {
+    let n = r.array()?;
+    let mut places: Vec<Vec<Vec<i64>>> = Vec::with_capacity(r.room(n));
+    for _ in 0..n {
         let n = r.array()?;
-        let mut rings = Vec::with_capacity(n);
+        let mut rings = Vec::with_capacity(r.room(n));
         for _ in 0..n {
             let m = r.array()?;
             rings.push((0..m).map(|_| r.int()).collect::<Result<Vec<_>, _>>()?);
@@ -37,11 +38,15 @@ pub(crate) fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     }
     let mut xs: Vec<i64> = Vec::new();
     let mut ys: Vec<i64> = Vec::new();
-    let mut starts = Vec::with_capacity(needed + 1);
+    let mut starts = Vec::with_capacity(r.room(needed) + 1);
     let (mut x, mut y) = (0, 0);
     for _ in 0..needed {
         starts.push(xs.len());
-        for _ in 0..r.array()? / 2 {
+        let n = r.array()?;
+        if n % 2 != 0 {
+            return Err("arced: an arc by delta is (dx, dy, ...): an even length".into());
+        }
+        for _ in 0..n / 2 {
             x += r.int()?;
             y += r.int()?;
             xs.push(x);

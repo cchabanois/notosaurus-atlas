@@ -33,16 +33,19 @@ impl Map {
 
     /// map-clip's shape-paths: a polygon's rings on the page, for one path filled even-odd, each
     /// copy of it seen (a turn east or west; on Equal Earth, its parts either side of the 180th
-    /// meridian) its own rings, none when nothing of it is; `b` its box or none. Its points first
-    /// thinned on the atlas's grid, then cut to the frame only when it crosses it
-    pub(crate) fn shape_paths(&self, rings: &[Vec<P>], b: Option<[f64; 4]>) -> Vec<Vec<Vec<P>>> {
+    /// meridian) its own rings, none when nothing of it is; `b` its box or none (then its outer
+    /// ring's points give its sides: none, refused). Its points first thinned on the atlas's
+    /// grid, then cut to the frame only when it crosses it
+    pub(crate) fn shape_paths(&self, rings: &[Vec<P>], b: Option<[f64; 4]>) -> Result<Vec<Vec<Vec<P>>>, String> {
         let rings: Vec<Vec<P>> = rings.iter().map(|r| self.gridded(r)).collect();
         let (x0, x1) = match b {
             Some(b) => (b[0], b[2]),
             None => {
-                let first = &rings[0];
-                let (mut lo, mut hi) = (first[0].0, first[0].0);
-                for &(x, _) in &first[1..] {
+                let Some((&(lo, _), rest)) = rings.first().and_then(|first| first.split_first()) else {
+                    return Err("shapes: a shape without a box has no points".into());
+                };
+                let (mut lo, mut hi) = (lo, lo);
+                for &(x, _) in rest {
                     if x < lo {
                         lo = x;
                     }
@@ -115,6 +118,6 @@ impl Map {
                 }
             }
         }
-        out
+        Ok(out)
     }
 }

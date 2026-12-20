@@ -104,7 +104,12 @@ impl Projection {
                 "equal-earth" => Plane::Earth,
                 "albers" => Plane::Albers,
                 "lambert" => Plane::Lambert,
-                _ => Plane::Polar,
+                "azimuthal" => Plane::Polar,
+                other => {
+                    return Err(format!(
+                        "config: no projection {other} on a plane (equal-earth, albers, lambert, azimuthal)"
+                    ));
+                }
             }
         };
         Ok(Self {
@@ -153,11 +158,12 @@ impl Map {
             None
         } else {
             match field(&m, "antipode")? {
-                V::Arr(a) if a.len() == 2 => match (&a[0], &a[1]) {
-                    (V::Num(x), V::Num(y)) => Some((*x, *y)),
-                    _ => return Err("config: antipode".into()),
+                V::Null => None,
+                V::Arr(a) => match a.as_slice() {
+                    [V::Num(x), V::Num(y)] => Some((*x, *y)),
+                    _ => return Err("config: antipode is (x, y) or none".into()),
                 },
-                _ => None,
+                _ => return Err("config: antipode is (x, y) or none".into()),
             }
         };
         Ok(Self {
