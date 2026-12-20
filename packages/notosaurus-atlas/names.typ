@@ -6,7 +6,9 @@
 #import "geometry.typ": *
 
 #let fold(name) = {
-  let plain = lower(name).clusters().map(c => letters.at(c, default: c)).join(default: "")
+  // (by a loop, never a function naming the letters, made at each call: data.typ's atlas)
+  let plain = ""
+  for c in lower(name).clusters() { plain += letters.at(c, default: c) }
   plain.replace(regex("[-'’.]"), " ").replace(regex("\s+"), " ").trim()
 }
 
@@ -15,7 +17,7 @@
 // Typst's memo), never the seven thousand cities gone through for each name
 #let city-keys() = {
   let keys = (:)
-  for (i, c) in atlas.cities.enumerate() {
+  for (i, c) in atlas().cities.enumerate() {
     for k in c.k {
       let had = keys.at(k, default: ())
       if had.len() == 0 or had.last() != i { keys.insert(k, had + (i,)) }
@@ -24,7 +26,8 @@
   keys
 }
 
-#let country-code(name, all: atlas.countries) = {
+#let country-code(name, states: none) = {
+  let all = if states == none { atlas().countries } else { states() }
   let key = fold(name)
   for (code, country) in all {
     if key in country.k { return code }
@@ -36,7 +39,7 @@
 // countries' codes; none when the name is no part's
 #let area-codes(name) = {
   let key = fold(name)
-  let found = atlas.at("areas", default: ()).find(a => key in a.k)
+  let found = atlas().at("areas", default: ()).find(a => key in a.k)
   if found == none { none } else { found.c }
 }
 
@@ -48,9 +51,9 @@
   let quoted = "\"" + name + "\""
   let code = if asked == "country" { none } else { country-code(name) }
   if code != none {
-    let c = atlas.countries.at(code)
+    let c = atlas().countries.at(code)
     if "t" in c {
-      return quoted + " is a part of " + atlas.countries.at(c.o).n.first() + " the atlas draws as a country: in countries"
+      return quoted + " is a part of " + atlas().countries.at(c.o).n.first() + " the atlas draws as a country: in countries"
     }
     return quoted + " is a country: in countries"
   }
@@ -60,10 +63,10 @@
   let names = cbor("names.cbor")
   let held = names.regions.at(key, default: ())
   if held.len() > 0 {
-    let countries = held.map(code => atlas.countries.at(code, default: (n: (code,))).n.first())
+    let countries = held.map(code => atlas().countries.at(code, default: (n: (code,))).n.first())
     return quoted + " is a region of " + countries.join(", ") + ": that country in countries, it in regions"
   }
-  let years = if history == none { () } else { history.states.at(key, default: ()) }
+  let years = if history == none { () } else { (history.states)().at(key, default: ()) }
   // (a state of the map's own year: asked where a state is not taken, a point's at, a city)
   let drawn = if history == none or history.at("year", default: none) == none { none } else {
     history.years.find(((_, from, to)) => history.year >= from and history.year <= to)
@@ -127,7 +130,7 @@
 
 // A city's country as a name says it best: its two-letter code (ISO 3166-1), else its three
 #let short-code(code) = {
-  let two = atlas.countries.at(code, default: (k: ())).k.find(k => k.len() == 2 and k.match(regex("^[a-z]{2}$")) != none)
+  let two = atlas().countries.at(code, default: (k: ())).k.find(k => k.len() == 2 and k.match(regex("^[a-z]{2}$")) != none)
   if two == none { code } else { upper(two) }
 }
 

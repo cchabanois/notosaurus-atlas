@@ -22,10 +22,10 @@ def _query(function: str, items: tuple[str, ...], what: str) -> list:
     """What the atlas's `function` (read-routes, read-flows) finds for `items`, `what` taken
     from each (a Typst expression of `r`)."""
     data = f"preview/notosaurus-atlas/{VERSION}/"
+    # (the files by functions, as read-moving gives them)
+    files = ", ".join(f'{{ let read = cbor("{data}{n}.cbor"); () => read }}' for n in ("ways", "waters", "reliefs"))
     return internals(
-        f"#let found = {function}(("
-        + "".join(r + "," for r in items)
-        + f'), (), cbor("{data}ways.cbor"), cbor("{data}waters.cbor"), cbor("{data}reliefs.cbor"))\n'
+        f"#let found = {function}((" + "".join(r + "," for r in items) + f"), (), {files})\n"
         f"#metadata(found.at(0).map(r => {what})) <found>\n"
     )
 

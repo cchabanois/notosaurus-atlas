@@ -15,25 +15,24 @@
 // name the atlas lacks refused: each box or its refusal
 #let asked-frame-lookup(m, frame) = {
   let (past, about, ..) = m
-  let atlas = atlas-of()
-  let all = (m.states)()
+  let states = m.states
   let asked = if type(frame) == str { (frame,) } else { frame }
   let (reliefs-all, waters-all) = (places-file("reliefs.cbor"), places-file("waters.cbor"))
   asked.map(name => {
     let key = fold(name)
-    let code = country-code(name, all: all)
+    let code = country-code(name, states: states)
     // (a region of the map's own countries before a country elsewhere of its name: Georgia,
     // the state, on a map of the United States)
     let own = if past or (code != none and code in about) { none } else { region-of(name, about) }
     if own != none { return region((at: own)).b }
-    if code != none { return all.at(code).f }
+    if code != none { return states().at(code).f }
     let found = reliefs-all.filter(x => key in x.k) + waters-all.filter(x => key in x.k)
     let r = if past or found.len() > 0 { none } else { region-of(name, about) }
     if r != none { return region((at: r)).b }
     // (a part of the world: its countries, today's, as when shown, Russia cut to its part
     // nearest the others)
     let part = if found.len() == 0 { area-codes(name) } else { none }
-    if part != none { return union(trimmed(part.map(c => atlas.countries.at(c).f), false)) }
+    if part != none { return union(trimmed(part.map(c => atlas().countries.at(c).f), false)) }
     if found.len() == 0 {
       return refusal("no place called \"" + name + "\" to frame the map on (a continent or a part of one, a country, a region of a country shown, a sea): another, or leave the frame out")
     }
@@ -46,15 +45,15 @@
 #let frame-boxes(m, frame) = {
   let (lenient, shown, areas, towns, sets, grouped, group-areas, zone-sets, zone-areas, zone-towns, traced, trips, arrows,
     lines, lands, seas, s, ..) = m
-  let all = (m.states)()
-  let boxes = shown.map(code => all.at(code).f) + areas.map(a => region(a).b)
+  let states = m.states
+  let boxes = shown.map(code => states().at(code).f) + areas.map(a => region(a).b)
   let points = towns.map(t => (t.city.x, t.city.y, t.city.x, t.city.y))
   // (with groups, the cities weighed with the areas, as ever; shown countries alone weighed
   // against each other only: a country is never cut to its cities)
   let weighed = sets.len() > 0 or shown.len() + areas.len() > 1
   if sets.len() > 0 {
     boxes += points
-    boxes += grouped.filter(code => code not in shown).map(code => all.at(code).f)
+    boxes += grouped.filter(code => code not in shown).map(code => states().at(code).f)
     boxes += group-areas.map(a => region(a).b)
   }
   if weighed { boxes = trimmed(boxes, sets.len() > 0) }
@@ -63,7 +62,7 @@
   boxes += sets.map(g => g.at("shapes", default: ()).map(polygon => bounds(polygon))).join(default: ())
   // Zones framed whole
   for (z, (zas, zts)) in zone-sets.zip(zone-areas.zip(zone-towns)) {
-    boxes += z.countries.map(code => all.at(code).f) + zas.map(a => region(a).b)
+    boxes += z.countries.map(code => states().at(code).f) + zas.map(a => region(a).b)
     boxes += zts.map(c => (c.x, c.y, c.x, c.y))
     boxes += z.around.map(((x, y)) => (x, y, x, y))
     boxes += z.shape.map(polygon => bounds(polygon))
@@ -407,11 +406,11 @@
     // (the countries shown or grouped whole, their coarse outlines' points within what is
     // framed: Russia's islands and Chukotka in its map, never cut off; Russia beside Europe's
     // groups its part near them only, as framed)
-    let all = (m.states)()
+    let states = m.states
     let lands = if moving { () } else {
       let outlines = coarse-outlines(m.year, (m.borders)())
       // (and the regions asked or grouped: Maine in the United States' Northeast)
-      let rings = (m.shown + m.grouped).dedup().map(code => if code in outlines { outlines.at(code) } else { country-rings(all.at(code)) }).join(default: ())
+      let rings = (m.shown + m.grouped).dedup().map(code => if code in outlines { outlines.at(code) } else { country-rings(states().at(code)) }).join(default: ())
       rings += (m.areas + m.group-areas).map(a => region(a).r).join(default: ())
       rings.map(points-of).join(default: ()).filter(((x, y)) => boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3)))
     }
@@ -424,8 +423,14 @@
     let lands = if moving or not (m.framed or (projection == "lambert" and lands.len() == 0)) { lands } else {
       let outlines = coarse-outlines(m.year, (m.borders)())
       let within((x, y)) = boxes.any(b => x >= b.at(0) and x <= b.at(2) and y >= b.at(1) and y <= b.at(3))
-      let held = all.pairs().filter(((_, c)) => "t" not in c and within(((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)))
-      let held = held.map(((code, _)) => if code in outlines { outlines.at(code) } else { country-rings(all.at(code)) }).join(default: ()).map(points-of).join(default: ()).filter(within)
+      // (by a loop, never a function given each state: data.typ's atlas)
+      let held = ()
+      for (code, c) in states() {
+        if "t" not in c and within(((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)) {
+          held.push(if code in outlines { outlines.at(code) } else { country-rings(c) })
+        }
+      }
+      let held = held.join(default: ()).map(points-of).join(default: ()).filter(within)
       lands + held + (if m.framed { m.towns.map(t => (t.city.x, t.city.y)).filter(within) } else { () })
     }
     (cx, cy, w, h, geo-frame) = fit-conic(boxes, moving, geo-frame, lands, calc.max(along, up) < SMALL-PLANE, w0, h0, flats, unflat)
@@ -622,7 +627,7 @@
 // (`others`: their codes), a past state's approximate borders (approximate, dashed)
 #let map-outlines(m) = {
   let (pole, plane, fx0, fx1, s, past, year, areas, group-areas, about, near-frame, unit, ..) = m
-  let (all, history) = ((m.states)(), (m.borders)())
+  let (states, history) = (m.states, (m.borders)())
   // A country's outline at the frame's scale: on a wide frame (a continent or more), its
   // coarse one ("q": simplified for a world map, its specks left out), the same borders as
   // its neighbours'; its full one else (a country, a region, an inset). A conic's or Equal
@@ -641,16 +646,16 @@
   // (a regional map: each country's fine outline and regions, those it has; FINE-FROM)
   let fine = (not past and not coarse and not plane and TOLERANCE-UNITS * unit >= FINE-FROM
     and calc.max(m.w, m.h) <= FINE-SPAN * s)
-  let fine-codes = if fine { atlas-of().at("fine", default: ()) } else { () }
+  let fine-codes = if fine { atlas().at("fine", default: ()) } else { () }
   let regions-of = if fine { code => fine-regions(code, near: (m.fx0, m.fy0, m.fx1, m.fy1)) } else { regions-file }
   // (a country's fine outline only where the frame meets it, its file's other rings left packed:
   // Canada, the United States, Russia and China shown on a map of Nova Scotia read Canada's alone)
-  let fine-of(code) = if code in fine-codes and near-frame(all.at(code).b) { fine-outline(code) } else { () }
+  let fine-of(code) = if code in fine-codes and near-frame(states().at(code).b) { fine-outline(code) } else { () }
   let outline(code) = {
     let own = if code in regioned { regions-of(code).outline } else { () }
     if own.len() > 0 { own } else {
       let found = fine-of(code)
-      if found.len() > 0 { found } else if code in coarse-of { coarse-of.at(code) } else { country-rings(all.at(code)) }
+      if found.len() > 0 { found } else if code in coarse-of { coarse-of.at(code) } else { country-rings(states().at(code)) }
     }
   }
   // (a regioned country's waters its regions surround, fine: drawn as water over its outline)
@@ -661,27 +666,29 @@
   // each such island drawn once, on its finer outline, whatever the map (today's only)
   let parts-of = if past { (:) } else {
     let found = (:)
-    for (code, c) in all.pairs().filter(((_, c)) => "t" in c and "o" in c) {
-      found.insert(c.o, found.at(c.o, default: ()) + (code,))
+    for (code, c) in states() {
+      if "t" in c and "o" in c { found.insert(c.o, found.at(c.o, default: ()) + (code,)) }
     }
     found
   }
   let drawn-of(code) = {
     let parts = parts-of.at(code, default: ())
     if parts.len() == 0 { return outline(code) }
-    without-copies(outline(code), parts.map(p => all.at(p).b)) + parts.map(outline).join(default: ())
+    without-copies(outline(code), parts.map(p => states().at(p).b)) + parts.map(outline).join(default: ())
   }
-  // (a country's far part drawn with it: its rings are its country's)
-  let others = all.pairs().filter(((code, c)) => code not in about and "t" not in c and near-frame(c.b))
-    .map(((code, _)) => code)
+  // (a country's far part drawn with it: its rings are its country's; by a loop, as parts-of)
+  let others = ()
+  for (code, c) in states() {
+    if code not in about and "t" not in c and near-frame(c.b) { others.push(code) }
+  }
   // A past state whose borders are approximate ("a": made of today's divisions, the history's
   // tools/atlas-past-fills.json): the part of its outline they make ("l": not its coast, nor a
   // border of a state known) drawn dashed over its outline, over a line of its own colour that
   // hides it there; the legend says so. `dashed`: such states' (`codes`, each with its fill, its
   // thickness and its paint), their lines worked out at once; each its lines drawn
-  let approximate(code) = all.at(code).at("a", default: 0) == 1
+  let approximate(code) = states().at(code).at("a", default: 0) == 1
   let dashed(codes) = {
-    let drawn = (m.lines-of)(codes.map(((code, ..)) => (k: "runs", l: all.at(code).at("l", default: ()))))
+    let drawn = (m.lines-of)(codes.map(((code, ..)) => (k: "runs", l: states().at(code).at("l", default: ()))))
     codes.zip(drawn).map((((_, fill, thickness, paint), lines)) => for kept in lines {
       let path = (curve.move(kept.first()), ..kept.slice(1).map(curve.line))
       if fill != none { place(curve(stroke: (paint: fill, thickness: thickness * 3, cap: "round"), ..path)) }
@@ -697,16 +704,25 @@
 // box and places as ever; none on another map
 #let fine-places(m) = {
   if not m.fine { return (:) }
+  // (by loops, never a function naming the files: data.typ's atlas)
   let swapped(found, file, key) = if found.len() == 0 { found } else {
     let (fine, all) = (fine-places-file(file), places-file(file))
-    found.map(f => {
+    let out = ()
+    for f in found {
       let index = f.item.at("index", default: none)
-      if index == none { return f }
-      let own(i) = fine.at(i).at(key, default: all.at(i).at(key, default: ()))
+      if index == none {
+        out.push(f)
+        continue
+      }
+      let own = ()
+      for i in (if type(index) == array { index } else { (index,) }) {
+        own.push(fine.at(i).at(key, default: all.at(i).at(key, default: ())))
+      }
       let item = f.item
-      item.insert(key, if type(index) == array { index.map(own).join(default: ()) } else { own(index) })
-      f + (item: item)
-    })
+      item.insert(key, if type(index) == array { own.join(default: ()) } else { own.first() })
+      out.push(f + (item: item))
+    }
+    out
   }
   let (lines, lands, seas, ..) = m
   (lines: swapped(lines, "rivers.cbor", "l"), lands: swapped(lands, "reliefs.cbor", "r"), seas: swapped(seas, "waters.cbor", "r"))

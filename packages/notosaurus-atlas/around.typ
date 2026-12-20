@@ -36,7 +36,7 @@
     if code == none {
       let key = fold(bare)
       let homes = ()
-      for i in city-keys().at(key, default: ()) { homes.push(atlas.cities.at(i).c) }
+      for i in city-keys().at(key, default: ()) { homes.push(atlas().cities.at(i).c) }
       homes = homes.dedup()
       if homes.len() > 1 {
         panic("several cities called \"" + name + "\" in the atlas: population needs the one meant, " + homes.map(h => "\"" + bare + ", " + short-code(h) + "\"").join(" or ") + " (written so in circles' values, the map draws that one)")
@@ -54,7 +54,7 @@
 #let LOCATOR-RED = rgb("#d62f2f")
 
 #let locator-map(frame, width) = {
-  let s = atlas.scale
+  let s = atlas-scale
   let (x0, y0, x1, y1) = frame
   let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2)
   // (its own projection: equirectangular around its middle latitude, as a map's; the world's
@@ -72,7 +72,8 @@
   let at((x, y)) = ((x - l) * k * unit, (t - y) * unit)
   box(width: width, height: height, clip: true, fill: rgb("#dbe9f6"), stroke: 0.6pt + luma(90), {
     let outlines = cbor("coarse.cbor")
-    for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and touches(c.b, (l, b, r, t))) {
+    for (code, c) in atlas().countries {
+      if "t" in c or not touches(c.b, (l, b, r, t)) { continue }
       for ring in if code in outlines { outlines.at(code) } else { country-rings(c) } {
         // (a point less than half a point from the last kept skipped: a locator is small)
         let kept = ()
@@ -116,15 +117,15 @@
 // land (top right, bottom right, top left, bottom left on a tie); none centred on a pole
 #let add-locator(drawn, m) = {
   let (frame, bw, bh, areas, group-areas, sets, shown, year, placed, marks, ..) = m
-  let (all, history) = ((m.states)(), (m.borders)())
+  let (states, history) = (m.states, (m.borders)())
   let small = locator-map(frame, calc.min(bw, bh) * 0.3)
   let (lw, lh) = { let size = measure(small); (size.width, size.height) }
   let pad = 4pt
   let corners = ((bw - lw - pad, pad), (bw - lw - pad, bh - lh - pad), (pad, pad), (pad, bh - lh - pad))
   let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
-  let picked = page-boxes(m, (areas + group-areas).map(a => region(a).b) + sets.map(g => g.countries).join(default: ()).map(code => all.at(code).f))
+  let picked = page-boxes(m, (areas + group-areas).map(a => region(a).b) + sets.map(g => g.countries).join(default: ()).map(code => states().at(code).f))
   // (the countries shown's land: their coarse outlines on the page, a corner's points in them)
-  let lands = page-rings(m, shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ()))
+  let lands = page-rings(m, shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(states().at(code)) } }).join(default: ()))
   let on-land((x, y)) = lands.any(ring => {
     let inside = false
     for (i, (bx, by)) in ring.enumerate() {
@@ -151,7 +152,7 @@
 // corner (all under the map)
 #let zoom-corners(m, sizes) = {
   let (bw, bh, areas, group-areas, sets, shown, year, placed, marks, zoom-frames, ..) = m
-  let (all, history) = ((m.states)(), (m.borders)())
+  let (states, history) = (m.states, (m.borders)())
   let pad = 4pt
   let overlap(a, b) = calc.max(0pt, calc.min(a.at(2), b.at(2)) - calc.max(a.at(0), b.at(0))) / 1pt * calc.max(0pt, calc.min(a.at(3), b.at(3)) - calc.max(a.at(1), b.at(1))) / 1pt
   // (rings of the atlas on the page, in points)
@@ -159,8 +160,8 @@
   let taken = placed.map(((at, _, _, (w, h))) => (at.at(0), at.at(1), at.at(0) + w, at.at(1) + h))
   taken += marks.map(((x, y)) => (x - 3pt, y - 3pt, x + 3pt, y + 3pt))
   taken += zoom-frames.map(((x, y, w, h)) => (x, y, x + w, y + h))
-  taken += page-boxes(m, (areas + group-areas).map(a => region(a).b) + sets.map(g => g.countries).join(default: ()).map(code => all.at(code).f))
-  let lands = in-points(shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ()))
+  taken += page-boxes(m, (areas + group-areas).map(a => region(a).b) + sets.map(g => g.countries).join(default: ()).map(code => states().at(code).f))
+  let lands = in-points(shown.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(states().at(code)) } }).join(default: ()))
   // What the map was asked to show besides its land, never hidden under an inset: its zones
   // (their outlines, by shape, around, countries or regions, and the cities they span: a point
   // of theirs in a corner, or the corner on them), its lines and rivers (a point of theirs, or
@@ -169,7 +170,7 @@
   let (zone-sets, zone-areas, zone-towns) = (m.at("zone-sets", default: ()), m.at("zone-areas", default: ()), m.at("zone-towns", default: ()))
   let zones = in-points(zone-sets.zip(zone-areas).map(((z, zas)) => (z.shape.map(polygon => polygon.first())
     + (if z.around.len() >= 3 { (z.around,) } else { () })
-    + z.countries.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(all.at(code)) } }).join(default: ())
+    + z.countries.map(code => { let coarse = coarse-outlines(year, history); if code in coarse { coarse.at(code) } else { country-rings(states().at(code)) } }).join(default: ())
     + zas.map(a => region(a).r).join(default: ()))).join(default: ())
     + zone-towns.join(default: ()).map(c => ((c.x, c.y),)))
   // (a side's points every few points along it: a long one crossing a corner, its ends outside)
@@ -352,13 +353,13 @@
 #let add-legend(drawn, m) = {
   let (kinds, town-icons, drawable, draw-icon, traced, sets, zone-sets, trips, values, value-unit, most-valued,
     bubble-r, ink, tint, zone-ink, zone-tint, hatch, lang, past, others, shown, page, pages, bw, bh, approximate, shades, groups-n, room, ..) = m
-  let all = (m.states)()
+  let states = m.states
   let outlined = others + shown + sets.map(g => g.countries).join(default: ())
   // (the legend's word only when a dashed line is seen: one of them within the frame)
   // (on a plane, their points on the page at once)
   let seen((x, y)) = x >= 0pt and x <= bw and y >= 0pt and y <= bh
   let approximate-drawn = past and {
-    let lines = outlined.filter(approximate).map(code => all.at(code).at("l", default: ())).join(default: ()).map(points-of)
+    let lines = outlined.filter(approximate).map(code => states().at(code).at("l", default: ())).join(default: ()).map(points-of)
     if m.plane { pages(lines.join(default: ())).any(seen) } else { lines.any(line => line.any(q => seen(page(q)))) }
   }
   let edge-sample = (paint: luma(110), thickness: 0.7pt, dash: "dashed")

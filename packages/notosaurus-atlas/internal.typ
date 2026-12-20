@@ -51,8 +51,9 @@
     text(7pt, weight: "bold", fill: mark-inks.at(kind), str(n)))
   let lang = map-language(lang)
   // The states drawn: a past year's (the past's borders, given by notosaurus-atlas-history's
-  // map), else today's countries; handed to each stage by a function, as the past's borders are
-  // (an argument is hashed at each call, a function's captures once: never the whole atlas)
+  // map), else today's countries; handed to each stage by a function, `states`, as the past's
+  // borders are (data.typ's atlas: an argument, a function's captures, hashed at each call or
+  // each function, a function once), the stages naming `states()`, given on as `states`
   let all = year-borders(year, borders)
   // (the past's borders with the map's year: a refusal tells a state of then from one of another)
   let history = if borders == none { none } else { borders + (year: year) }
@@ -289,15 +290,15 @@
   // land it holds ("o") whose frame lies farther than 3° from the country's (the Faroes, not
   // Jersey), the country shown too; asked in countries, or in regions (Guadeloupe among France's)
   let far-from(code) = {
-    let c = atlas.countries.at(code)
+    let c = atlas().countries.at(code)
     let of = c.at("o", default: none)
     if of == none or of not in held { return false }
-    let (a, b) = (c.f, atlas.countries.at(of).f)
+    let (a, b) = (c.f, atlas().countries.at(of).f)
     if "t" in c {
       let grown(i, j) = (calc.max(a.at(j), b.at(j)) - calc.min(a.at(i), b.at(i))) / calc.max(b.at(j) - b.at(i), 1)
       return grown(0, 2) > 1.1 or grown(1, 3) > 1.1
     }
-    calc.max(a.at(0) - b.at(2), b.at(0) - a.at(2), a.at(1) - b.at(3), b.at(1) - a.at(3)) > 3 * atlas.scale
+    calc.max(a.at(0) - b.at(2), b.at(0) - a.at(2), a.at(1) - b.at(3), b.at(1) - a.at(3)) > 3 * atlas-scale
   }
   // (a region of a country shown stays one, coloured among the others: Hawaii among the states;
   // one the atlas has as a country, a part or a land of one shown, is far as it would be among
@@ -306,43 +307,43 @@
   let far = asked.filter(n => type(n) == str and country-code(n) != none and far-from(country-code(n)))
   // (and a far part drawn whenever its country is ("w": a part like its main land, Alaska and
   // Hawaii among the states), asked or not, as a school atlas draws the United States)
-  for (code, c) in atlas.countries.pairs() {
+  for (code, c) in atlas().countries.pairs() {
     if "w" in c and far-from(code) and not far.any(n => country-code(n) == code) { far.push(name-in(c, "en")) }
   }
   // (and a far part a city asked is in, a degree around it: Cayenne's French Guiana beside
   // France, never the main map stretched across the ocean to it)
-  let within-of(c, code) = within((c.x, c.y), atlas.countries.at(code).b, dx: atlas.scale)
-  let parts = if held.len() == 0 or cities.len() == 0 { () } else { atlas.countries.keys().filter(far-from) }
+  let within-of(c, code) = within((c.x, c.y), atlas().countries.at(code).b, dx: atlas-scale)
+  let parts = if held.len() == 0 or cities.len() == 0 { () } else { atlas().countries.keys().filter(far-from) }
   for name in cities.filter(n => type(n) == str) {
     let i = city-index(name, held)
     if i == none { continue }
-    let part = parts.find(code => within-of(atlas.cities.at(i), code))
-    if part != none and not far.any(n => country-code(n) == part) { far.push(name-in(atlas.countries.at(part), "en")) }
+    let part = parts.find(code => within-of(atlas().cities.at(i), code))
+    if part != none and not far.any(n => country-code(n) == part) { far.push(name-in(atlas().countries.at(part), "en")) }
   }
   if far.len() == 0 { return whole() }
   // Each city in the inset whose land holds it (a degree around), else the main map's
   let home(name) = {
     let i = city-index(name, held)
     if i == none { return none }
-    far.find(n => within-of(atlas.cities.at(i), country-code(n)))
+    far.find(n => within-of(atlas().cities.at(i), country-code(n)))
   }
   let homes = cities.map(home)
   // Each river, relief or water in the inset whose land holds it (its box within the land's, a
   // degree around: the Yukon in Alaska's), else the main map's: an inset given the main map's
   // (the Mississippi) was framed on them, its land a speck
-  let near = union(held.map(code => atlas.countries.at(code).b))
+  let near = union(held.map(code => atlas().countries.at(code).b))
   let place-homes(names, file, what) = {
     if names.len() == 0 { return () }
-    let all = places-file(file)
+    let file-places = { let read = places-file(file); () => read }
     names.map(name => if type(name) != str { none } else {
-      let found = in-lookup(all, name, what, near)
+      let found = in-lookup(file-places, name, what, near)
       // (lenient: one the atlas lacks left out on the main map, said there)
       if refused(found) and lenient { return none }
       let b = sure(found).b
       far.find(n => {
-        let l = atlas.countries.at(country-code(n)).b
-        (b.at(0) >= l.at(0) - atlas.scale and b.at(2) <= l.at(2) + atlas.scale
-          and b.at(1) >= l.at(1) - atlas.scale and b.at(3) <= l.at(3) + atlas.scale)
+        let l = atlas().countries.at(country-code(n)).b
+        (b.at(0) >= l.at(0) - atlas-scale and b.at(2) <= l.at(2) + atlas-scale
+          and b.at(1) >= l.at(1) - atlas-scale and b.at(3) <= l.at(3) + atlas-scale)
       })
     })
   }
@@ -358,7 +359,7 @@
   let far-inset(n) = (iw, ih) => block(stroke: 0.5pt + luma(110), inset: 2pt, breakable: false, stack(spacing: 2pt,
     context {
       let lang = if lang == auto { text.lang } else { lang }
-      text(7.5pt, weight: "bold", label-of(n, atlas.countries.at(country-code(n)), if lang in languages { lang }))
+      text(7.5pt, weight: "bold", label-of(n, atlas().countries.at(country-code(n)), if lang in languages { lang }))
     },
     one(countries: (n,), cities: cities.zip(homes).filter(((_, h)) => h == n).map(((c, _)) => c),
       rivers: in-place(rivers, river-homes, n), reliefs: in-place(reliefs, relief-homes, n),
@@ -368,5 +369,5 @@
     cities: cities.zip(homes).filter(((_, h)) => h == none).map(((c, _)) => c), width: width, height: height,
     locator: locator, scale: scale, north: north, grid: grid, rivers: in-place(rivers, river-homes, none),
     reliefs: in-place(reliefs, relief-homes, none), waters: in-place(waters, water-homes, none),
-    zoom: zoom, far: far.map(far-inset), far-ice: elevation and far.any(n => ice-within(atlas.countries.at(country-code(n)).b)))
+    zoom: zoom, far: far.map(far-inset), far-ice: elevation and far.any(n => ice-within(atlas().countries.at(country-code(n)).b)))
 }

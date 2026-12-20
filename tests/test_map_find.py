@@ -481,7 +481,8 @@ def test_a_peak_two_share_the_name_of_is_the_higher():
     from atlas_typst import internals
 
     found = lambda name, near="none": internals(  # noqa: E731
-        f'#let r = places-file("reliefs.cbor")\n#metadata(in-lookup(r, "{name}", "relief", {near}).at) <found>'
+        '#let r = { let read = places-file("reliefs.cbor"); () => read }\n'
+        f'#metadata(in-lookup(r, "{name}", "relief", {near}).at) <found>'
     )
     assert found("La Soufrière") == [[-6166, 1604]]  # (Guadeloupe's, 1,467 m)
     assert found("mont Olympe") == [[2235, 4008]]  # (Greece's, 2,917 m)

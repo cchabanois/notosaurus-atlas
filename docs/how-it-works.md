@@ -150,8 +150,10 @@ that hold the rest, each importing only those before it:
 | `draw.typ` | the shapes: `hatched` (black-and-white patterns), `map-styles`, `draw-land` (with the elevation's `draw-elevation`, `elevation-level`, `elevation-tiles`) … `draw-marks` |
 | `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-grid`, `add-scale`, `add-legend` |
 
-1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
-   memo for the others, a country's rings left by delta (`country-rings`: the geometry plugin
+1. **The data read.** `atlas.cbor` is read with the first map and kept by Typst's memo for
+   the others, handed out by a function, `atlas()` (Typst hashes a function once, a dictionary
+   each time it hashes a function naming it: the map's functions, the states (`states()`), the
+   sea ways and the places' files handed on so too), a country's rings left by delta (`country-rings`: the geometry plugin
    reads them back as it draws them); every other file only when a map needs it: `regions/FRA.cbor` for
    France's regions (`regions-file`), `ways.cbor` for a route or a country's name, `coarse.cbor`
    for a wide frame, `fine/FRA.cbor` for a regional map of France (`fine-outline`, `fine-regions`: only the regions the frame meets read back, their arcs and those before them),

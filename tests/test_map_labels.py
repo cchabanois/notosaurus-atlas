@@ -182,7 +182,7 @@ def test_a_country_the_map_names_is_written_in_the_pages_language():
     first of the six that has one."""
     found = internals(
         '#let names(lang) = ("COD", "FSM", "ATF", "CHN").map(c => {\n'
-        "  let item = atlas.countries.at(c)\n"
+        "  let item = atlas().countries.at(c)\n"
         '  label-of(name-in(item, "en"), item, lang) })\n'
         '#metadata(("en", "fr", "de").map(names)) <found>'
     )

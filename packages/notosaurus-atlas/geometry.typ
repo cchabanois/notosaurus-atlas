@@ -65,7 +65,7 @@
 }
 
 // A difference of longitude the short way round (the Pacific crossed, not the world)
-#let east(dx) = calc.rem-euclid(dx + 180 * atlas.scale, 360 * atlas.scale) - 180 * atlas.scale
+#let east(dx) = calc.rem-euclid(dx + 180 * atlas-scale, 360 * atlas-scale) - 180 * atlas-scale
 
 // Points drawn one after the other: each on the side of the 180th meridian nearest the one
 // before (a way across the Pacific in one piece)
@@ -81,7 +81,7 @@
 // The longitudes boxes span on the world's circle: from the end of the widest gap between
 // them round to its start (across the 180th meridian when the gap is elsewhere)
 #let spread(boxes) = {
-  let full = 360 * atlas.scale
+  let full = 360 * atlas-scale
   let spans = boxes.map(b => {
     let turns = calc.floor((b.at(0) + full / 2) / full)
     (b.at(0) - turns * full, b.at(2) - turns * full)

@@ -242,8 +242,8 @@
   // département, a province) whose name is none of theirs (Naples's province is « Naples »:
   // Campania said instead), else their group (Île-de-France); none holds them all (Brazzaville
   // and Kinshasa, two countries), its most populated town's name, else its first place's
-  let all = (m.states)()
-  let homes = (m.shown + towns.map(t => t.city.at("c", default: none))).filter(c => type(c) == str and c in all and "t" not in all.at(c)).dedup()
+  let states = m.states
+  let homes = (m.shown + towns.map(t => t.city.at("c", default: none))).filter(c => type(c) == str and c in states() and "t" not in states().at(c)).dedup()
   let title(z) = {
     let points = z.towns.map(i => (towns.at(i).city.x, towns.at(i).city.y)) + places-of(z.peaks.map(j => lands.at(j).item))
     let names = (z.towns.map(i => towns.at(i).name) + z.peaks.map(j => lands.at(j).name)).filter(n => type(n) == str).map(fold)
@@ -557,7 +557,7 @@
 // `labels: (countries: true)`, the grouped ones too): (name, code, asked) each
 #let countries-to-name(m, countries, names) = {
   let (shown-by, shown, sets, zone-sets, past, as-country, quiet, number-of, frame, ..) = m
-  let all = (m.states)()
+  let states = m.states
   let to-name = if names == false { () } else {
     // (a part of the world: each of its countries by its own name)
     // (each with whether it was asked by itself: a country listed alone, or every one with
@@ -565,21 +565,25 @@
     // of the world only where its name fits on its land)
     let listed = countries.zip(shown-by).map(((n, codes)) => if codes.len() == 1 { ((n, codes.first()),) } else {
       // (by its English name: written in the page's language, label-of)
-      codes.map(c => (name-in(all.at(c), "en"), c, names == true))
+      codes.map(c => (name-in(states().at(c), "en"), c, names == true))
     }).join(default: ()).map(t => if t.len() == 2 { (..t, true) } else { t })
     if names == true {
       // (the shorter of the description's name and the atlas's: "France", not a past year's
       // official "Troisième République française"; "Tchéquie", not "République tchèque")
       listed += sets.map(g => g.countries.zip(g.names).filter(((c, _)) => c not in g.ruled and c not in shown)
-        .map(((c, n)) => ((n, all.at(c).n.first(default: n)).sorted(key: m => m.len()).first(), c, true))).join(default: ())
-      listed += zone-sets.map(z => z.countries).join(default: ()).filter(c => c not in shown).map(c => (if past { all.at(c).n.first() } else { name-in(all.at(c), "en") }, c, true))
+        .map(((c, n)) => ((n, states().at(c).n.first(default: n)).sorted(key: m => m.len()).first(), c, true))).join(default: ())
+      listed += zone-sets.map(z => z.countries).join(default: ()).filter(c => c not in shown).map(c => (if past { states().at(c).n.first() } else { name-in(states().at(c), "en") }, c, true))
       // (no country asked, grouped or in a zone, a map framed on a part of the world or a past
       // year's: the states within the frame, each where its name fits, as a part of the world's)
       if shown.len() == 0 and sets.len() == 0 and zone-sets.len() == 0 {
         // (the frame's latitudes and longitudes: on a conic, those its edges reach)
         let (left, y0, right, y1) = frame
-        listed += all.pairs().filter(((c, x)) => "f" in x and x.n.len() > 0 and x.f.at(0) < right and x.f.at(2) > left and x.f.at(1) < y1 and x.f.at(3) > y0)
-          .map(((c, x)) => (if past { x.n.first() } else { name-in(x, "en") }, c, false))
+        // (by a loop, never a function given each state: data.typ's atlas)
+        for (c, x) in states() {
+          if "f" in x and x.n.len() > 0 and x.f.at(0) < right and x.f.at(2) > left and x.f.at(1) < y1 and x.f.at(3) > y0 {
+            listed.push((if past { x.n.first() } else { name-in(x, "en") }, c, false))
+          }
+        }
       }
     }
     // (`auto`: the countries asked, two or more, a part of the world counting its own)
@@ -597,23 +601,23 @@
 #let country-labels(m, to-name) = {
   let (wanted, past, pole, plane, page, pages, bw, bh, k, unit, outline, quiet, number-of, numbered, lang, frame,
     ..) = m
-  let all = (m.states)()
+  let states = m.states
   if to-name.len() > 0 {
     // (its name's point: atlas.cbor's, a past state's alike; ways.cbor, three times larger, read
     // only for routes and flows)
     let points = to-name.map(((_, code, _)) => {
-      let c = all.at(code)
+      let c = states().at(code)
       if "at" in c { c.at } else if "f" in c { ((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2) } else { (0, 0) }
     })
     // (each one's point and, on a plane, its main part's box's corners and sides, on the page at once)
     let points-at = pages(points)
     let edges = if plane {
-      let around = to-name.map(((_, code, _)) => if "f" in all.at(code) { edge-points(all.at(code).f, 4) } else { () })
+      let around = to-name.map(((_, code, _)) => if "f" in states().at(code) { edge-points(states().at(code).f, 4) } else { () })
       split-as(pages(around.join()), around)
     }
     for (n, (name, code, asked)) in to-name.enumerate() {
       if asked and quiet("countries", name) { continue }
-      let c = all.at(code)
+      let c = states().at(code)
       let number = if asked { number-of("countries", name) }
       let name = label-of(name, c, lang)
       // (a past state's name, as Wikidata's French writes it, "royaume de Saxe": on the map
