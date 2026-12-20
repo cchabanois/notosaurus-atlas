@@ -183,7 +183,7 @@ def test_a_countrys_copies_of_its_far_parts_found():
     for owner, codes in parts.items():
         boxes = [countries[c]["b"] for c in codes]
         typst_boxes = "(" + "".join(f"({x0}, {y0}, {x1}, {y1})," for x0, y0, x1, y1 in boxes) + ")"
-        rings = f'cbor("preview/notosaurus-atlas/{VERSION}/atlas.cbor").countries.at("{owner}").r.map(unring)'
+        rings = f'cbor("preview/notosaurus-atlas/{VERSION}/atlas.cbor").countries.at("{owner}").r'
         kept = internals(f"#metadata(without-copies({rings}, {typst_boxes}).len()) <found>")
         left[owner] = (len(countries[owner]["r"]) - kept, kept)
     copied = {o for o, (gone, _) in left.items() if gone}

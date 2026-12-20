@@ -149,9 +149,25 @@ impl<'a> Reader<'a> {
         })
     }
 
-    /// Points ((x, y), ...)
+    /// Points ((x, y), ...), or a ring or a line as the atlas's files store it, by delta (x, y,
+    /// dx, dy, ...: its first point, then each point's difference to the one before), read back
+    /// here (data.typ's points-of, the same sums: Typst never reads back what only the plugin
+    /// reads)
     pub(crate) fn points(&mut self) -> Result<Vec<P>, String> {
         let n = self.array()?;
+        if n > 0 && self.b.get(self.i).is_some_and(|b| b >> 5 != 4) {
+            if n % 2 != 0 {
+                return Err("a ring stored by delta is (x, y, dx, dy, ...)".into());
+            }
+            let mut out = Vec::with_capacity(n / 2);
+            let (mut x, mut y) = (0.0, 0.0);
+            for _ in 0..n / 2 {
+                x += self.num()?;
+                y += self.num()?;
+                out.push((x, y));
+            }
+            return Ok(out);
+        }
         let mut out = Vec::with_capacity(n);
         for _ in 0..n {
             if self.array()? != 2 {
@@ -160,6 +176,34 @@ impl<'a> Reader<'a> {
             out.push((self.num()?, self.num()?));
         }
         Ok(out)
+    }
+
+    /// A whole number (an arc's, a ring's arcs: CBOR's integers)
+    pub(crate) fn int(&mut self) -> Result<i64, String> {
+        // (most of them a byte or two: read here, the head's general way the rest)
+        if let Some(&first) = self.b.get(self.i) {
+            match first {
+                0x00..=0x17 => {
+                    self.i += 1;
+                    return Ok(first as i64);
+                }
+                0x20..=0x37 => {
+                    self.i += 1;
+                    return Ok(-1 - (first - 0x20) as i64);
+                }
+                0x18 | 0x38 if self.i + 1 < self.b.len() => {
+                    let v = self.b[self.i + 1] as i64;
+                    self.i += 2;
+                    return Ok(if first == 0x18 { v } else { -1 - v });
+                }
+                _ => {}
+            }
+        }
+        match self.head()? {
+            (0, _, v) => Ok(v as i64),
+            (1, _, v) => Ok(-1 - v as i64),
+            (m, _, _) => Err(format!("cbor: a whole number expected, not major type {m}")),
+        }
     }
 }
 
@@ -185,12 +229,6 @@ pub(crate) fn flag(map: &[(String, V)], key: &str) -> Result<bool, String> {
 }
 
 impl Reader<'_> {
-    /// Numbers (x, dx, ...)
-    pub(crate) fn nums(&mut self) -> Result<Vec<f64>, String> {
-        let n = self.array()?;
-        (0..n).map(|_| self.num()).collect()
-    }
-
     /// Lines: points each
     pub(crate) fn lines(&mut self) -> Result<Vec<Vec<P>>, String> {
         let n = self.array()?;
@@ -206,12 +244,5 @@ impl Reader<'_> {
             return Err("a box is (x0, y0, x1, y1)".into());
         }
         Ok(Some([self.num()?, self.num()?, self.num()?, self.num()?]))
-    }
-
-    pub(crate) fn boolean(&mut self) -> Result<bool, String> {
-        match self.value()? {
-            V::Bool(b) => Ok(b),
-            _ => Err("cbor: a boolean expected".into()),
-        }
     }
 }

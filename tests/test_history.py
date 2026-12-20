@@ -24,6 +24,7 @@ from atlas_typst import (
     land,
     read_data,
     to_png,
+    unpacked,
 )
 from map_helpers import _apart, _atlas_value, _labels
 from PIL import Image
@@ -728,12 +729,12 @@ def test_the_history_gives_the_present_each_layer_as_it_was():
 
 def test_the_present_reads_a_layers_rings_back_from_their_arcs():
     """A past year's states as the present's map draws them (year-borders: their rings rebuilt
-    from the period's arcs, in Typst) are the points the build gave them (read back in Python,
-    `read_data`), each ring from its first point, the same way round; a state's lines ("l":
-    the part of its outline its fills make) read back by delta, as before."""
+    from the period's arcs by the geometry plugin, each by delta) are the points the build gave
+    them (read back in Python, `read_data`), each ring from its first point, the same way round;
+    a state's lines ("l": the part of its outline its fills make) by delta, as stored."""
     folder = atlas_folder(PAST)
     for year in (1815, 1914, 1972):
-        drawn = _past_value(f"year-borders({year}, past-borders)")
+        drawn = unpacked(_past_value(f"year-borders({year}, past-borders)"))
         assert drawn == read_data(folder / "borders" / f"{year}.cbor")["countries"], year
         stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())["countries"]
         lines = {code: s["l"] for code, s in stored.items() if "l" in s}

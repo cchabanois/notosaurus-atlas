@@ -11,6 +11,7 @@
 //! points never cast one by one in Typst.
 
 mod answer;
+mod arcs;
 mod calc;
 mod cbor;
 mod clip;
@@ -34,7 +35,6 @@ use clip::moved;
 use land::Rings;
 use map::{Map, Plane};
 use seams::unseamed;
-use shapes::Ring;
 
 initiate_protocol!();
 
@@ -313,28 +313,19 @@ pub fn ways(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// Polygons with their holes on the page (map-clip's shape-paths): `config` the map (map-clip's),
-/// `items` each (k: true when its rings are stored by delta, b: its box or none, r: its rings,
-/// the outer one first; in that order); each its copies seen, each its rings on the page
+/// `items` each (b: its box or none, r: its rings, the outer one first, of points or stored by
+/// delta); each its copies seen, each its rings on the page
 #[wasm_func]
 pub fn shapes(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     let map = Map::read(config)?;
     let mut r = Reader::new(items);
     let mut out = String::from("(");
     for _ in 0..r.array()? {
-        let (mut rings, mut b, mut packed) = (Vec::new(), None, false);
+        let (mut rings, mut b) = (Vec::new(), None);
         for _ in 0..r.map()? {
             match r.text()? {
-                "k" => packed = r.boolean()?,
                 "b" => b = r.bounds()?,
-                "r" => {
-                    for _ in 0..r.array()? {
-                        rings.push(if packed {
-                            Ring::Packed(r.nums()?)
-                        } else {
-                            Ring::Points(r.points()?)
-                        });
-                    }
-                }
+                "r" => rings = r.lines()?,
                 other => return Err(format!("a shape has no {other}")),
             }
         }
@@ -406,4 +397,37 @@ pub fn nearest(key: &[u8], places: &[u8]) -> Result<Vec<u8>, String> {
     }
     out.push(')');
     Ok(out.into_bytes())
+}
+
+/// Rings' sizes, for the largest first (draw.typ's largest-first: a ring lying in another drawn
+/// over it): `rings` the rings, of points or stored by delta; for each, its box's area read on
+/// some 24 of its points (every n / 24th, n its points: the first, then each so many after),
+/// negated, the largest the least
+#[wasm_func]
+pub fn sizes(rings: &[u8]) -> Result<Vec<u8>, String> {
+    let rings = Reader::new(rings).lines()?;
+    let mut out = String::from("(");
+    for ring in &rings {
+        let step = (ring.len() / 24).max(1);
+        let (mut x0, mut x1, mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
+        for &(x, y) in ring.iter().step_by(step) {
+            x0 = x0.min(x);
+            x1 = x1.max(x);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
+        }
+        number(&mut out, if ring.is_empty() { 0.0 } else { -(x1 - x0) * (y1 - y0) });
+        out.push(',');
+    }
+    out.push(')');
+    Ok(out.into_bytes())
+}
+
+/// Places whose rings are stored in arcs (data.typ's arced): `arcs` their file's arcs (each its
+/// points by delta from the one before, the arcs one after the other), `items` each place's
+/// rings, each its arcs (~i: arc i backwards); each place's rings, each by delta (x, y, dx, dy,
+/// ...: as the atlas's files store a ring), as CBOR
+#[wasm_func]
+pub fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
+    arcs::arced(arcs, items)
 }

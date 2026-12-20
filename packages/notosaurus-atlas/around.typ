@@ -71,12 +71,12 @@
   let height = (t - b) * unit
   let at((x, y)) = ((x - l) * k * unit, (t - y) * unit)
   box(width: width, height: height, clip: true, fill: rgb("#dbe9f6"), stroke: 0.6pt + luma(90), {
-    let outlines = unpacked-outlines(cbor("coarse.cbor"))
+    let outlines = cbor("coarse.cbor")
     for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and touches(c.b, (l, b, r, t))) {
       for ring in if code in outlines { outlines.at(code) } else { country-rings(c) } {
         // (a point less than half a point from the last kept skipped: a locator is small)
         let kept = ()
-        for q in ring {
+        for q in points-of(ring) {
           let (x, y) = at(q)
           if kept.len() == 0 or calc.abs((x - kept.last().at(0)) / 1pt) + calc.abs((y - kept.last().at(1)) / 1pt) >= 0.5 {
             kept.push((x, y))
@@ -96,11 +96,12 @@
   })
 }
 
-// The atlas's rings (or lines) on the page as drawn, all at once: on a curved projection, through
+// The atlas's rings (or lines; by delta read back) on the page as drawn, all at once: on a curved projection, through
 // its plane (the geometry plugin's, `plane-pages`); and boxes of the atlas's on the page, each
 // around its corners as drawn. The locator's corner and the zoom insets' both by these: what they
 // keep clear is where the map draws it
 #let page-rings(m, rings) = {
+  let rings = rings.map(points-of)
   let points = rings.join(default: ())
   split-as(if m.plane { (m.plane-pages)(points) } else { points.map(((x, y)) => ((m.px)(x), (m.py)(y))) }, rings)
 }
@@ -357,7 +358,7 @@
   // (on a plane, their points on the page at once)
   let seen((x, y)) = x >= 0pt and x <= bw and y >= 0pt and y <= bh
   let approximate-drawn = past and {
-    let lines = outlined.filter(approximate).map(code => all.at(code).at("l", default: ())).join(default: ())
+    let lines = outlined.filter(approximate).map(code => all.at(code).at("l", default: ())).join(default: ()).map(points-of)
     if m.plane { pages(lines.join(default: ())).any(seen) } else { lines.any(line => line.any(q => seen(page(q)))) }
   }
   let edge-sample = (paint: luma(110), thickness: 0.7pt, dash: "dashed")

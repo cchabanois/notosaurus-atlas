@@ -82,17 +82,14 @@
   (tints: tints, water: water, tint: tint, zone-ink: zone-ink, zone-tint: zone-tint)
 }
 
-// Rings to fill, (points, ..) each, the largest first: by the area of their bounds (one lying in
-// another has smaller bounds), read on some 24 of their points (all of them made a heavy map
-// some 15 % slower; a ring around another stays the larger read so)
-#let largest-first(rings) = rings.sorted(key: r => {
-  let points = r.at(0)
-  let step = calc.max(1, calc.div-euclid(points.len(), 24))
-  let some = range(0, points.len(), step: step).map(i => points.at(i))
-  let xs = some.map(p => p.at(0))
-  let ys = some.map(p => p.at(1))
-  -(calc.max(..xs) - calc.min(..xs)) * (calc.max(..ys) - calc.min(..ys))
-})
+// Rings to fill, (ring, ..) each (its points, or by delta), the largest first: by the area of
+// their bounds (one lying in another has smaller bounds), read on some 24 of their points (all
+// of them made a heavy map some 15 % slower; a ring around another stays the larger read so),
+// all worked out at once by the geometry plugin (its `sizes`: the rings read back there)
+#let largest-first(rings) = if rings.len() == 0 { () } else {
+  let sizes = eval(str(geometry.sizes(cbor.encode(rings.map(r => r.at(0))))))
+  rings.zip(sizes).sorted(key: ((_, size)) => size).map(((r, _)) => r)
+}
 
 // The land's elevation (`elevation: true`, tools/atlas_elevation.py's elevation/<level>.cbor):
 // its classes' lower bounds in metres (the file's "t"), each class's tint from the lowlands'
@@ -144,7 +141,7 @@
       if near-frame(p.b) { seen.push((fill, p)) }
     }
   }
-  for ((fill, _), copies) in seen.zip(shape-paths(seen.map(((_, p)) => (r: p.r, b: p.b, packed: true)))) {
+  for ((fill, _), copies) in seen.zip(shape-paths(seen.map(((_, p)) => (r: p.r, b: p.b)))) {
     for pieces in copies { place(curve(fill: fill, fill-rule: "even-odd", stroke: 0.25pt + fill, ..pieces)) }
   }
 }
@@ -174,7 +171,7 @@
   // A past year: today's land under its states, grey, unoutlined (a land its sources leave
   // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
   if past {
-    let today = if coarse { unpacked-outlines(cbor("coarse.cbor")) } else { (:) }
+    let today = if coarse { cbor("coarse.cbor") } else { (:) }
     let lands = atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)).map(((code, c)) => {
       let rings = if code in today { today.at(code) } else { country-rings(c) }
       rings.map(points => (p: points, b: c.b, g: code, l: UNSEEN))
@@ -196,14 +193,14 @@
   // country's around is the same land, never veiled: a far land's inset, French Guiana, has
   // France around, its rings French Guiana's too
   let shown-rings = if veiled {
-    shown.map(code => drawn-of(code).filter(points => points.len() >= 3).map(points => {
+    shown.map(code => drawn-of(code).map(ring => (ring, points-of(ring))).filter(((_, points)) => points.len() >= 3).map(((ring, points)) => {
       let step = calc.max(1, calc.div-euclid(points.len(), 24))
-      (points, bounds((points,)), range(0, points.len(), step: step).map(i => points.at(i)))
+      (ring, bounds((points,)), range(0, points.len(), step: step).map(i => points.at(i)))
     })).join(default: ())
   } else { () }
   let within-box(c, b) = c.at(0) >= b.at(0) and c.at(2) <= b.at(2) and c.at(1) >= b.at(1) and c.at(3) <= b.at(3)
   let enclaves-in(points, near) = {
-    let b = bounds((points,))
+    let b = bounds((points-of(points),))
     let boxed = near.filter(((_, c, _)) => within-box(c, b))
     // (their points within it, all at once)
     let some = boxed.map(((_, _, some)) => some)
@@ -338,7 +335,7 @@
   for (i, (z, (zas, zts))) in zone-sets.zip(zone-areas.zip(zone-towns)).enumerate() {
     let colour = zone-ink(i)
     let line = (paint: colour, thickness: 1.3pt, dash: "dashed", join: "round")
-    let rings = z.countries.map(drawn-of).join(default: ()) + zas.map(a => regions-of(a.at.code).at(a.at.level).at(a.at.index).r).join(default: ())
+    let rings = (z.countries.map(drawn-of).join(default: ()) + zas.map(a => regions-of(a.at.code).at(a.at.level).at(a.at.index).r).join(default: ())).map(points-of)
     if not m.elevation {
       let tinted = rings.map(points => (p: points))
       for (r, pre) in tinted.zip((m.prepare)(tinted)) { ring(r.p, zone-tint(i), none, pre: pre) }
@@ -395,7 +392,7 @@
   let fine-rivers = if fine { fine-places-file("rivers.cbor") } else { () }
   // (their runs within the frame, all at once)
   let rivers = places-file("rivers.cbor").filter(r => near-frame(r.b)).map(river => (k: "cut",
-    l: if fine and "l" in fine-rivers.at(river.index) { fine-rivers.at(river.index).l.map(unring) } else { river.l }))
+    l: if fine and "l" in fine-rivers.at(river.index) { fine-rivers.at(river.index).l } else { river.l }))
   for lines in (m.lines-of)(rivers) {
     for line in lines { polyline(line, (paint: rgb("#8db8e0"), thickness: 0.7pt, join: "round", cap: "round")) }
   }
@@ -459,7 +456,7 @@
   // (a country's main part and those near it, its frame: not its far islands)
   let grouped-parts = sets.enumerate().map(((i, g)) => g.countries.filter(c => c not in g.ruled).map(code => (all.at(code).f, i))).join(default: ())
   grouped-parts += group-areas.map(a => {
-    let largest = region(a).r.first()
+    let largest = points-of(region(a).r.first())
     ((calc.min(..largest.map(p => p.at(0))), calc.min(..largest.map(p => p.at(1))),
       calc.max(..largest.map(p => p.at(0))), calc.max(..largest.map(p => p.at(1)))), a.group)
   })
@@ -488,7 +485,7 @@
   for (r, pre) in reliefs.zip((m.prepare)(reliefs)) { ring(r.p, tints.at(r.c), none, pre: pre) }
   // (a lake a river drawn ends at, its course cut there: drawn as that river's water, its
   // outline the river's blue, a reservoir as thin as the river read as its course, not a gap)
-  let river-ends = lines.map(l => l.item.l.map(p => (p.first(), p.last())).join()).join(default: ())
+  let river-ends = lines.map(l => l.item.l.map(points-of).map(p => (p.first(), p.last())).join()).join(default: ())
   // (a reservoir filled after a past map's year: not there, its river's course drawn instead)
   let filled(lake) = not past or lake.at("y", default: 0) <= year
   // (a regional map's lakes, each its fine rings, those it has)
@@ -499,7 +496,7 @@
     if near-frame(lake.b) and filled(lake) {
       let (x0, y0, x1, y1) = lake.b
       let fed = river-ends.any(((x, y)) => x >= x0 - 5 and x <= x1 + 5 and y >= y0 - 5 and y <= y1 + 5)
-      let rings = if fine and "r" in fine-lakes.at(j) { fine-lakes.at(j).r.map(unring) } else { lake.r.map(unring) }
+      let rings = if fine and "r" in fine-lakes.at(j) { fine-lakes.at(j).r } else { lake.r }
       lake-rings += rings.map(points => (p: points, l: UNSEEN, fed: fed))
     }
   }

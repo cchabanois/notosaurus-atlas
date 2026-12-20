@@ -58,7 +58,9 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      one line, on the same points.
    - Every point is on the atlas's grid, a hundredth of a degree (`SCALE`), each outline kept
      valid (`set_precision`, `on_grid`: rounding each point alone made rings cross themselves).
-   - Rings are stored by delta (`delta`): each point as its difference to the one before.
+   - Rings are stored by delta (`delta`): each point as its difference to the one before. The
+     map keeps them so: the geometry plugin reads them back itself as it draws them, Typst only
+     where it reads the points itself (`points-of`: a locator, a zone's sides, a frame's fitting).
    - A past layer's rings are stored once for several years (`shared_rings`): each in its
      period's table (`borders/rings-<first year>.cbor`, a state's outline unchanged from one
      year to the next once), the layer giving its index there; the history's `layer` and
@@ -68,9 +70,9 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      a regional map (`fine/<code>.cbor`: its own, its regions' units, groups, outline and the
      waters it closes, `arced_fine`) and of a past period's table are cut where the rings
      passing by change, each stretch, an arc, stored once, each ring the arcs it is made of
-     (`~i`: arc `i` backwards); the map puts each ring back as its file is read (`arced`), the
-     same points from the same first one, the same way round, reading the arcs only up to the
-     last one its rings name. A past period's table holds half as many points so (a border
+     (`~i`: arc `i` backwards); the map puts each ring back as its file is read (`arced`: the
+     geometry plugin's, each ring then by delta as the others), the same points from the same
+     first one, the same way round, reading the arcs only up to the last one its rings name. A past period's table holds half as many points so (a border
      between two states, a state's outline from one year to the next where it did not move), a
      country's regions a sixth fewer, its fine outlines some 60 % fewer (a border between two
      départements is their régions' too, often the country's: the countries' `fine/<code>.cbor`
@@ -137,8 +139,8 @@ that hold the rest, each importing only those before it:
 
 | File | What it holds |
 |---|---|
-| `data.typ` | the archive's files read back (`atlas`, `country-rings`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
-| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `geo`, `region`, `union`, `within`, `within-rings` (points on land: the geometry plugin's, loaded here), `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
+| `data.typ` | the archive's files read back (`atlas`, `country-rings`, `regions-file`, `arced`, `places-file`; a ring's points where Typst reads them, `points-of`), the geometry plugin (`geometry`, loaded here), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
+| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `geo`, `region`, `union`, `within`, `within-rings` (points on land: the geometry plugin's), `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
 | `names.typ` | names: `fold`, `city-keys`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
 | `find.typ` | places by their names: `not-found`, `city-lookup`, `country-lookup`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
@@ -149,12 +151,12 @@ that hold the rest, each importing only those before it:
 | `around.typ` | around the map: `atlas-icon`, `population`, `locator-map`, `add-locator`, `zoom-corners`, `zoom-leads`, `add-grid`, `add-scale`, `add-legend` |
 
 1. **The data read.** `atlas.cbor` is read with the first map (`atlas`) and kept by Typst's
-   memo for the others, a country's rings read back only where a map draws or measures them
-   (`country-rings`); every other file only when a map needs it: `regions/FRA.cbor` for
+   memo for the others, a country's rings left by delta (`country-rings`: the geometry plugin
+   reads them back as it draws them); every other file only when a map needs it: `regions/FRA.cbor` for
    France's regions (`regions-file`), `ways.cbor` for a route or a country's name, `coarse.cbor`
-   for a wide frame, `fine/FRA.cbor` for a regional map of France (`fine-outline`, `fine-regions`: only the regions the frame meets unpacked, their arcs and those before them),
+   for a wide frame, `fine/FRA.cbor` for a regional map of France (`fine-outline`, `fine-regions`: only the regions the frame meets read back, their arcs and those before them),
    `fine/rivers.cbor` for its rivers (`fine-places`: the places found keep their names, boxes
-   and places, their lines and rings the fine ones, read one by one).
+   and places, their lines and rings the fine ones).
 2. **`map` puts its parameters in shape.** A single place becomes a list (`countries:
    "France"`); places asked as `(name: …, label: false)` are read (`read-labels`); its options
    are checked (`read-options`, `read-circles`, `read-shades`). It decides on insets: a country

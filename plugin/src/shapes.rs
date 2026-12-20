@@ -6,13 +6,6 @@ use crate::P;
 use crate::clip::{cut, moved};
 use crate::map::{Map, Plane};
 
-/// A ring as shape-paths is given it: its points, or stored by delta (`packed`, the atlas's
-/// files': x, y, dx, dy, ...)
-pub(crate) enum Ring {
-    Points(Vec<P>),
-    Packed(Vec<f64>),
-}
-
 #[derive(Clone, Copy, PartialEq)]
 enum Side {
     Whole,
@@ -22,32 +15,17 @@ enum Side {
 }
 
 impl Map {
-    /// shape-paths' gridded and unpacked: a ring thinned on the atlas's grid by a cell of the page
-    /// (as `before`, on any projection: a fill's edge needs no finer), read back first when packed
-    fn gridded(&self, ring: &Ring) -> Vec<P> {
+    /// shape-paths' gridded: a ring thinned on the atlas's grid by a cell of the page (as
+    /// `before`, on any projection: a fill's edge needs no finer)
+    fn gridded(&self, ring: &[P]) -> Vec<P> {
         let fill_cell = 2.0 * self.before_cell;
         let mut kept = Vec::new();
         let mut cell: Option<(f64, f64)> = None;
-        let mut keep = |x: f64, y: f64| {
+        for &(x, y) in ring {
             let here = ((x / fill_cell).floor(), (y / fill_cell).floor());
             if cell != Some(here) {
                 kept.push((x, y));
                 cell = Some(here);
-            }
-        };
-        match ring {
-            Ring::Points(points) => {
-                for &(x, y) in points {
-                    keep(x, y);
-                }
-            }
-            Ring::Packed(flat) => {
-                let (mut x, mut y) = (0.0, 0.0);
-                for p in flat.chunks(2) {
-                    x += p[0];
-                    y += p[1];
-                    keep(x, y);
-                }
             }
         }
         kept
@@ -57,7 +35,7 @@ impl Map {
     /// copy of it seen (a turn east or west; on Equal Earth, its parts either side of the 180th
     /// meridian) its own rings, none when nothing of it is; `b` its box or none. Its points first
     /// thinned on the atlas's grid, then cut to the frame only when it crosses it
-    pub(crate) fn shape_paths(&self, rings: &[Ring], b: Option<[f64; 4]>) -> Vec<Vec<Vec<P>>> {
+    pub(crate) fn shape_paths(&self, rings: &[Vec<P>], b: Option<[f64; 4]>) -> Vec<Vec<Vec<P>>> {
         let rings: Vec<Vec<P>> = rings.iter().map(|r| self.gridded(r)).collect();
         let (x0, x1) = match b {
             Some(b) => (b[0], b[2]),

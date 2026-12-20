@@ -354,7 +354,7 @@
   // island far from its country): a circle around it, its name beside the circle (each its
   // circle's place on the page, or none)
   let centre(a) = {
-    let largest = region(a).r.first()  // its largest part (an archipelago's main island)
+    let largest = points-of(region(a).r.first())  // its largest part (an archipelago's main island)
     let b = (calc.min(..largest.map(p => p.at(0))), calc.min(..largest.map(p => p.at(1))),
              calc.max(..largest.map(p => p.at(0))), calc.max(..largest.map(p => p.at(1))))
     if near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt {
@@ -542,7 +542,7 @@
     let style = if p.kind in ("country", "relief") { n => text(7.5pt, fill: luma(40), n) } else { water-style }
     // (a strait or a canal too small to see: a ring at its place, as waters' are, its name
     // beside it, not over the way)
-    let small = p.kind == "canal" or (p.kind == "water" and small-water((r: p.rings, b: bounds(p.rings))))
+    let small = p.kind == "canal" or (p.kind == "water" and small-water((r: p.rings, b: bounds(p.rings.map(points-of)))))
     found.push(((x, y), small, p.kind == "cape", style(label-of(p.name, p.at("item", default: none), lang))))
   }
   for ((_, small, cape, body), at) in found.zip(pages(found.map(f => f.first()))) {
@@ -639,7 +639,7 @@
         // (on its largest land: an island of it there, Elba on a map of Corsica, would name it
         // in the frame's corner)
         let surface(r) = calc.abs(r.enumerate().map(((i, (x, y))) => { let (u, v) = r.at(i - 1); u * y - x * v }).sum())
-        if not within-rings((country-rings(c).sorted(key: r => -surface(r)).first(),), (at,)).first() { continue }
+        if not within-rings((country-rings(c).map(points-of).sorted(key: r => -surface(r)).first(),), (at,)).first() { continue }
       }
       // (its main part's box on the page: on a conic, around its corners and sides as drawn)
       let (tl, br) = if not plane { (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1)))) } else {
