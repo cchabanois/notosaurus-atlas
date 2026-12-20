@@ -75,6 +75,9 @@ impl Deref for Map {
     }
 }
 
+/// What `spans` is, refused
+const SPANS: &str = "config: spans is a list of numbers, each move a shape is seen at (0, a turn east, a turn west)";
+
 fn has(m: &[(String, V)], key: &str) -> bool {
     m.iter().any(|(k, _)| k == key)
 }
@@ -91,11 +94,11 @@ fn opt_flag(m: &[(String, V)], key: &str) -> Result<bool, String> {
 impl Projection {
     fn read(m: &[(String, V)]) -> Result<Self, String> {
         let V::Map(k) = field(m, "consts")?.clone() else {
-            return Err("config: consts".into());
+            return Err("config: consts is a dictionary, the projection's constants".into());
         };
         let projection = match field(m, "projection")? {
             V::Text(t) => t.clone(),
-            _ => return Err("config: projection".into()),
+            _ => return Err("config: projection is a name, a string".into()),
         };
         let plane = if !flag(m, "plane")? {
             Plane::Flat
@@ -112,10 +115,17 @@ impl Projection {
                 }
             }
         };
+        // (the atlas's units a degree: every side cut by it, a degree each, densified's)
+        let s = num(m, "s")?;
+        if !(s > 0.0 && s.is_finite()) {
+            return Err(format!(
+                "config: s is the atlas's units a degree, a number more than 0, not {s}"
+            ));
+        }
         Ok(Self {
             plane,
             sign: num(m, "sign")?,
-            s: num(m, "s")?,
+            s,
             rad: num(&k, "rad")?,
             deg: num(&k, "deg")?,
             big: num(&k, "big")?,
@@ -135,7 +145,7 @@ impl Projection {
 impl Map {
     pub(crate) fn read(bytes: &[u8]) -> Result<Self, String> {
         let V::Map(m) = Reader::new(bytes).value()? else {
-            return Err("config: a dictionary".into());
+            return Err("config: a dictionary expected".into());
         };
         let spans = if !has(&m, "spans") {
             vec![0.0]
@@ -147,11 +157,11 @@ impl Map {
                         if let V::Num(x) = v {
                             Ok(*x)
                         } else {
-                            Err("config: spans".to_string())
+                            Err(SPANS.to_string())
                         }
                     })
                     .collect::<Result<_, _>>()?,
-                _ => return Err("config: spans".into()),
+                _ => return Err(SPANS.into()),
             }
         };
         let antipode = if !has(&m, "antipode") {

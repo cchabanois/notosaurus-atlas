@@ -83,7 +83,7 @@
 // "colour" or "bw", projection: as asked, "equirectangular" when a zoom is asked by its places)
 #let read-options(year: none, pole: none, north: false, locator: false, scale: false, parallels: false,
   print: "color", detail: 1pt, lenient: false, grid: false, projection: auto, insets: true, zoom: auto, routes: (),
-  flows: (), circles: none, elevation: false, groups: (), shades: none) = {
+  flows: (), circles: none, elevation: false, groups: (), shades: none, width: 8cm, height: 7cm) = {
   if year != none and type(year) != int {
     panic("year is a whole number, year: 1914, not " + repr(year))
   }
@@ -99,6 +99,13 @@
   // (the least distance between two points of an outline on the page: finer, heavier)
   if type(detail) != length or detail.em != 0 or detail.abs <= 0pt {
     panic("detail is a length on the page, the least between two points of an outline: 1pt by default, 2pt lighter (coasts a little smoother), not " + repr(detail))
+  }
+  // (the most the map takes: a length on the page, more than 0pt; one-map refuses one its grid's
+  // labels or its insets' frames leave no room within)
+  for (key, way, most, default) in (("width", "across", width, "8cm"), ("height", "down", height, "7cm")) {
+    if type(most) != length or most.em != 0 or most.abs <= 0pt {
+      panic(key + " is a length on the page, the most the map takes " + way + ", more than 0pt: " + default + " by default, not " + repr(most))
+    }
   }
   if print not in ("colour", "bw") {
     panic("print is \"color\" (or \"colour\") or \"bw\" (a page printed in black and white: each group and zone a black pattern), not " + repr(print))

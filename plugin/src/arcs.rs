@@ -24,31 +24,40 @@ pub(crate) fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
         }
         places.push(rings);
     }
-    let needed = places
-        .iter()
-        .flatten()
-        .flatten()
-        .map(|&i| if i >= 0 { i + 1 } else { -i })
-        .max()
-        .unwrap_or(0) as usize;
+    // (the arcs read: up to the last one the items name; an index beyond them refused, by its
+    // own number, never negated: ~i64::MIN, arc i64::MAX)
+    let last = places.iter().flatten().flatten().map(|&i| arc(i)).max();
     // (the arcs' points one after the other, each arc from its start: `starts`, and the end)
     let mut r = Reader::new(arcs);
-    if r.array()? < needed {
-        return Err(format!("no arc {needed}"));
-    }
+    let held = r.array()?;
+    let needed = match last {
+        None => 0,
+        Some(last) => match usize::try_from(last) {
+            Ok(last) if last < held => last + 1,
+            _ => {
+                return Err(match held.checked_sub(1) {
+                    Some(top) => format!("no arc {last}: the arcs given are 0 to {top}"),
+                    None => format!("no arc {last}: no arcs given"),
+                });
+            }
+        },
+    };
     let mut xs: Vec<i64> = Vec::new();
     let mut ys: Vec<i64> = Vec::new();
     let mut starts = Vec::with_capacity(r.room(needed) + 1);
-    let (mut x, mut y) = (0, 0);
+    let (mut x, mut y) = (0i64, 0i64);
     for _ in 0..needed {
         starts.push(xs.len());
         let n = r.array()?;
         if n % 2 != 0 {
-            return Err("arced: an arc by delta is (dx, dy, ...): an even length".into());
+            return Err("an arc by delta is (dx, dy, ...): an even length".into());
         }
         for _ in 0..n / 2 {
-            x += r.int()?;
-            y += r.int()?;
+            // (a sum beyond 64 bits refused, never wrapped round)
+            (x, y) = match (x.checked_add(r.int()?), y.checked_add(r.int()?)) {
+                (Some(x), Some(y)) => (x, y),
+                _ => return Err("a point of the arcs beyond 64 bits".into()),
+            };
             xs.push(x);
             ys.push(y);
         }
@@ -65,15 +74,19 @@ pub(crate) fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
             cbor_array(&mut out, 2 * n);
             let (mut x0, mut y0, mut left) = (0, 0, n);
             for (j, &i) in refs.iter().enumerate() {
-                let (a, b) = (starts[arc(i)], starts[arc(i) + 1]);
+                let (a, b) = (starts[arc_at(i)], starts[arc_at(i) + 1]);
                 let from = if j == 0 { 0 } else { 1 };
                 for k in from..b - a {
                     if left == 0 {
                         break;
                     }
                     let at = if i >= 0 { a + k } else { b - 1 - k };
-                    cbor_int(&mut out, xs[at] - x0);
-                    cbor_int(&mut out, ys[at] - y0);
+                    // (a difference beyond 64 bits refused, never wrapped round)
+                    let (Some(dx), Some(dy)) = (xs[at].checked_sub(x0), ys[at].checked_sub(y0)) else {
+                        return Err("a point's difference to the one before beyond 64 bits".into());
+                    };
+                    cbor_int(&mut out, dx);
+                    cbor_int(&mut out, dy);
                     (x0, y0, left) = (xs[at], ys[at], left - 1);
                 }
             }
@@ -82,14 +95,19 @@ pub(crate) fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// An arc's index (~i: arc i backwards)
-fn arc(i: i64) -> usize {
-    if i >= 0 { i as usize } else { (-1 - i) as usize }
+/// An arc's index (~i: arc i backwards), whatever its number (~i64::MIN: i64::MAX)
+fn arc(i: i64) -> u64 {
+    (if i >= 0 { i } else { !i }).unsigned_abs()
+}
+
+/// An arc's index among those read (each one named is, its index a `usize` then)
+fn arc_at(i: i64) -> usize {
+    usize::try_from(arc(i)).unwrap_or(usize::MAX)
 }
 
 /// An arc's number of points
 fn arc_len(starts: &[usize], i: i64) -> usize {
-    starts[arc(i) + 1] - starts[arc(i)]
+    starts[arc_at(i) + 1] - starts[arc_at(i)]
 }
 
 #[cfg(test)]
@@ -170,5 +188,7 @@ mod tests {
         assert_eq!(arc(3), 3);
         assert_eq!(arc(-1), 0);
         assert_eq!(arc(-4), 3);
+        assert_eq!(arc(i64::MIN), i64::MAX.unsigned_abs());
+        assert_eq!(arc_at(-4), 3);
     }
 }

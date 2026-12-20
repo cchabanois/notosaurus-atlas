@@ -6,7 +6,7 @@ import io
 import re
 
 import pytest
-from atlas_typst import VERSION, atlas_folder, compile_svg, internals, read_data, to_png
+from atlas_typst import VERSION, Refused, atlas_folder, compile_svg, internals, read_data, to_png
 from map_helpers import _atlas_folder, _dashed_length, _height, _labels, _width
 
 
@@ -147,6 +147,35 @@ def test_an_inset_at_a_sensible_size():
     main = _height(compile_svg(_US.format("", ", insets: false")))
     honolulu = _height(compile_svg('#map(countries: "United States", cities: ("Washington", "Honolulu"))'))
     assert honolulu - main < main * 0.75, (honolulu, main)
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    ["0pt", "-2cm", "auto", "50%", "50% + 1cm", "10em", "1fr", "8", '"8cm"'],
+)
+def test_a_width_or_a_height_not_a_length_on_the_page_said(wrong):
+    """width and height are lengths on the page, more than 0pt: 0pt divided by zero, a negative
+    one drew the map mirrored, auto, a ratio, a fraction, a number or a length of the font (em)
+    stopped on Typst's own errors, saying nothing of the option."""
+    for key, way in (("width", "across"), ("height", "down")):
+        with pytest.raises(Refused, match=f"{key} is a length on the page, the most the map takes {way}"):
+            compile_svg(f'#map(countries: "France", {key}: {wrong})')
+
+
+def test_a_width_or_a_height_its_grid_or_its_insets_leave_no_room_in_said():
+    """The grid's labels around the map take their room within width and height, the insets
+    under it theirs (each framed, a gutter between them): a size they leave nothing of drew the
+    map mirrored, or its insets so; refused, the room they take said. A small one they leave room
+    in, drawn."""
+    with pytest.raises(Refused, match=r"its grid's labels around it: [\d.]+pt across, [\d.]+pt down"):
+        compile_svg('#map(countries: "Italy", grid: true, width: 30pt)')
+    with pytest.raises(Refused, match=r"its grid's labels around it: .* not 226\.77pt × 10pt"):
+        compile_svg('#map(countries: "Italy", grid: true, height: 10pt)')
+    compile_svg('#map(countries: "Italy", grid: true, width: 60pt, height: 40pt)')
+    with pytest.raises(Refused, match=r"its insets under it side by side, .* more than 12pt for 2 insets, not 10pt"):
+        compile_svg('#map(countries: "United States", width: 10pt)')
+    compile_svg('#map(countries: "United States", width: 13pt)')
+    compile_svg('#map(countries: "France", width: 2pt, height: 2pt)')
 
 
 def test_a_city_of_a_far_state_in_its_inset_the_map_not_stretched():

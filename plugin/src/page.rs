@@ -32,7 +32,7 @@ impl Map {
         let middle = (self.left + self.right) / 2.0;
         // (the first of the nearest: Typst's sort keeps their order)
         let Some((&first, rest)) = self.spans.split_first() else {
-            return Err("paged: no spans, not even 0".into());
+            return Err("config: no spans, not even 0".into());
         };
         let mut d = first;
         for &e in rest {
