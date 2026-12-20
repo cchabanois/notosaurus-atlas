@@ -1,5 +1,7 @@
 //! Typst's arithmetic where it is its own
 
+use crate::P;
+
 /// calc.pow(a, b) of a float by an int: typst_utils::Scalar::powi (LLVM's powidf2), E and 2 by
 /// libm's exp and exp2
 pub(crate) fn pow_int(a: f64, b: i32) -> f64 {
@@ -45,6 +47,37 @@ pub(crate) fn max2(a: f64, b: f64) -> f64 {
 /// calc.min(a, b): b only when less
 pub(crate) fn min2(a: f64, b: f64) -> f64 {
     if b < a { b } else { a }
+}
+
+/// The least and the greatest of `values` from (lo, hi), as calc.min and calc.max fold them:
+/// each value taken only when less (greater), a NaN never
+pub(crate) fn range(from: (f64, f64), values: impl IntoIterator<Item = f64>) -> (f64, f64) {
+    values.into_iter().fold(from, |(lo, hi), v| (min2(lo, v), max2(hi, v)))
+}
+
+/// Points' least and greatest x, from the first's (`range`); none of none
+pub(crate) fn x_range(points: &[P]) -> Option<(f64, f64)> {
+    let (&(x, _), rest) = points.split_first()?;
+    Some(range((x, x), rest.iter().map(|q| q.0)))
+}
+
+/// Points' box (x0, y0, x1, y1), from the first's (`bounds_from`); none of none
+pub(crate) fn bounds(points: &[P]) -> Option<[f64; 4]> {
+    let (&(x, y), rest) = points.split_first()?;
+    Some(bounds_from([x, y, x, y], rest.iter().copied()))
+}
+
+/// Points' box (x0, y0, x1, y1) from `from`'s, as calc.min and calc.max fold it (`range`'s,
+/// both axes at once)
+pub(crate) fn bounds_from(from: [f64; 4], points: impl IntoIterator<Item = P>) -> [f64; 4] {
+    let [mut x0, mut y0, mut x1, mut y1] = from;
+    for (x, y) in points {
+        x0 = min2(x0, x);
+        x1 = max2(x1, x);
+        y0 = min2(y0, y);
+        y1 = max2(y1, y);
+    }
+    [x0, y0, x1, y1]
 }
 
 #[cfg(test)]

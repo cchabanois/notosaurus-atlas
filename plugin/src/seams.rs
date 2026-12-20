@@ -1,30 +1,33 @@
 //! The seams: a ring's sides along the 180th meridian or round the pole, drawn as no border
-//! (geometry.typ's meridian-sides and seam-side)
+//! (geometry.typ's meridian-sides and seam-side, once)
 
 use crate::P;
 use crate::calc::{max2, min2};
 use crate::map::Map;
 
 impl Map {
+    /// A point's x on the 180th meridian, east or west, within a hundredth of a degree (frame.typ's
+    /// `edge`, 180 * s)
     fn on_meridian(&self, x: f64) -> bool {
         (x.abs() - 180.0 * self.s).abs() <= 0.01 * self.s
     }
 
-    /// geometry.typ's meridian-sides
+    /// A ring's sides along the 180th meridian, each its lowest and highest y, after `out`'s:
+    /// those of no length left out
     pub(crate) fn meridian_sides<'r>(&self, rings: impl Iterator<Item = &'r [P]>, out: &mut Vec<P>) {
-        let (edge, near) = (180.0 * self.s, 0.01 * self.s);
         for points in rings {
             let n = points.len();
             for i in 0..n {
                 let (a, b) = (points[i], points[(i + 1) % n]);
-                if ((a.0.abs() - edge).abs() <= near) && ((b.0.abs() - edge).abs() <= near) && a.1 != b.1 {
+                if self.on_meridian(a.0) && self.on_meridian(b.0) && a.1 != b.1 {
                     out.push((min2(a.1, b.1), max2(a.1, b.1)));
                 }
             }
         }
     }
 
-    /// geometry.typ's seam-side
+    /// A side from `a` to `b` a seam: along the 180th meridian, its length covered by two of the
+    /// sides along it (`sides`, its own and another ring's), or round the pole on a polar map
     fn seam_side(&self, a: P, b: P, sides: &[P]) -> bool {
         let side = (min2(a.1, b.1), max2(a.1, b.1));
         (self.on_meridian(a.0)
@@ -34,23 +37,17 @@ impl Map {
             || (self.pole && self.sign * a.1 >= 89.9 * self.s && self.sign * b.1 >= 89.9 * self.s)
     }
 
-    /// one-ring's seams: each side's index
+    /// A ring's seams (one-ring's, once): each one's index, the side from that point to the next
     pub(crate) fn seams(&self, points: &[P], sides: &[P]) -> Vec<usize> {
-        let (near, n, edge) = (0.01 * self.s, points.len(), self.edge);
-        let mut out = Vec::new();
-        for i in 0..n {
-            let (a, b) = (points[i], points[(i + 1) % n]);
-            let both = (a.0.abs() - edge).abs() <= near && (b.0.abs() - edge).abs() <= near;
-            if (self.pole || both) && self.seam_side(a, b, sides) {
-                out.push(i);
-            }
-        }
-        out
+        let n = points.len();
+        (0..n)
+            .filter(|&i| self.seam_side(points[i], points[(i + 1) % n], sides))
+            .collect()
     }
 }
 
-/// one-ring's unseamed: a ring's sides but its seams (`seams`, each seam's index: the side from
-/// that point to the next), as lines, each run from one seam to the next; the last on into the
+/// A ring's sides but its seams (`seams`, each seam's index: the side from that point to the next),
+/// as lines (one-ring's unseamed, once), each run from one seam to the next; the last on into the
 /// first when the ring's start is no seam
 pub(crate) fn unseamed(points: &[P], seams: &[usize]) -> Vec<Vec<P>> {
     let mut pieces: Vec<Vec<P>> = vec![vec![points[0]]];

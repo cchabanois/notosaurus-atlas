@@ -170,21 +170,25 @@ the answers now in `target/answer-snapshots/`, to compare). The `plugin` job run
 fixes rewrite a float's arithmetic (`mul_add`, `hypot`, `midpoint`, `clamp`).
 
 Its files, as the Typst's: `lib.rs` the functions Typst calls (each reads what it is given,
-calls the module it serves, writes its answer: each item's keys read beside the code using them), `map.rs`
-the map (its projection, page, frame and clip, as `frame.typ` hands them: a call is given what it
-needs), `rings.rs` a layer's rings as `ring` draws them (map-clip's prepare and ring, one-ring's) and their sizes
-(largest-first), `projection.rs` points through the projection (plane-of's flats, map-projection's
-densified, map-clip's before), `clip.rs` cut to the frame, put on the page and thinned, wrapped
-round the 180th meridian, copied a turn east or west (map-clip's), `seams.rs` a ring's sides along
-the 180th meridian (meridian-sides and seam-side, once `geometry.typ`'s) and its sides but the
-seams (one-ring's unseamed), `lines.rs` lines (map-clip's runs, line-runs and stroked, one-ring's
-on-plane, draw-routes' ways), `shapes.rs` polygons with their holes (map-clip's shape-paths),
-`page.rs` the atlas's points on the page and where a name goes (map-page's page, shape-page,
-place-of and river-place, map-projection's inside), `land.rs` points on land (on-land, once
-`geometry.typ`'s; place-names' spots back on the atlas, plane-of's unflat), `names.rs` the names
-nearest one the atlas lacks (`geometry.typ`'s distance and `names.typ`'s own-words, once), `arcs.rs` rings stored in arcs put back (data.typ's arced, once), `calc.rs` Typst's own arithmetic (`calc.pow`,
-`round`, `min`, `max`), `cbor.rs` what Typst sends, `answer.rs` what it is answered (written as it is worked out, its
-numbers checked finite as they are written).
+calls the module it serves, writes its answer: each item's keys read beside the code using them),
+`map.rs` the map (its projection, page, frame and clip, as `frame.typ` hands them: a call is given
+what it needs; a point on the page and back, a point or a box against the frame), `rings.rs` a
+layer's rings as map-clip's `rings` and `ring-parts` draw them (map-clip's prepare and ring and
+one-ring's, once) and their sizes (largest-first), `projection.rs` points through the projection
+and a curved plane's back (map-projection's flats, plane-of's unflat; map-projection's densified
+and map-clip's before, once), `clip.rs` cut to the frame, put on the page and thinned, wrapped
+round the 180th meridian, copied a turn east or west (map-clip's, once), `seams.rs` a ring's sides
+along the 180th meridian (meridian-sides and seam-side, once `geometry.typ`'s) and its sides but
+the seams (one-ring's unseamed, once), `lines.rs` lines (map-clip's runs, line-runs and stroked,
+one-ring's on-plane, draw-routes' ways, once), `shapes.rs` polygons with their holes (map-clip's
+shape-paths), `page.rs` the atlas's points on the page and where a name goes (map-page's pages,
+shape-pages, place-of and river-places; map-projection's insides), `land.rs` points on land
+(`geometry.typ`'s within-rings, map-page's spots-on-land: a name's spots back on the atlas),
+`names.rs` the names nearest one the atlas lacks (`geometry.typ`'s distance and `names.typ`'s
+own-words, once), `arcs.rs` rings stored in arcs put back (data.typ's arced, once), `calc.rs`
+Typst's own arithmetic (`calc.pow`, `round`, `min`, `max`, a box as they find it), `cbor.rs` what
+Typst sends (a config's dictionary read by key), `answer.rs` what it is answered (written as it is
+worked out, its numbers checked finite as they are written).
 
 To change it: edit `plugin/src/` (and the Typst that calls it: `frame.typ`'s `map-projection`,
 `map-clip` and `map-page`, `geometry.typ`'s `within-rings`, `names.typ`'s `nearest-names`, `data.typ`'s `arced`, `draw.typ`'s `largest-first`), build it with `tools/plugin.sh`
