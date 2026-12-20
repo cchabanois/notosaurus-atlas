@@ -131,46 +131,21 @@
   if two == none { code } else { upper(two) }
 }
 
-// The words a name of a place shares with others of its kind ("détroit", "strait", "mer",
-// "golfe", "de"): what is left is its own ("ormuz" of "détroit d'Ormuz")
-#let common-words = ("detroit", "detroits", "strait", "straits", "channel", "passage", "pas", "canal", "canale",
-  "canals", "kanal", "strasse", "stretto", "estrecho", "estreito", "golfe", "gulf", "golfo", "baie", "bay", "bahia",
-  "bucht", "mer", "sea", "mar", "mare", "meer", "see", "ocean", "oceano", "lac", "lake", "lago", "fleuve", "river",
-  "riviere", "rio", "fluss", "fiume", "mont", "monts", "mount", "mountains", "montagne", "montagnes", "massif",
-  "monte", "montes", "monti", "gebirge", "desert", "deserto", "desierto", "wuste", "plaine", "plain", "ile", "iles",
-  "island", "islands", "isla", "isola", "insel", "ilha", "peninsule", "peninsula", "of", "the", "de", "du", "des",
-  "d", "la", "le", "les", "l", "di", "del", "della", "dei", "do", "da", "dos", "das", "von", "der", "die")
-
-#let own-words(key) = key.split(" ").filter(w => w not in common-words).join(" ", default: "")
-
 // The places the atlas has nearest a name it lacks, each by its name nearest it: a letter or
-// two apart, or its own words a letter or two from theirs ("Hormuz", "Ormuz"); at most three,
-// the nearest first
+// two apart, or its own words (but "détroit", "golfe", "de") a letter or two from theirs
+// ("Hormuz", "Ormuz"); at most three, the nearest first. Every key measured by the plugin, at
+// once (its `nearest`): each place near, its least distance and its keys at it
 #let nearest-names(items, key) = {
-  let own = own-words(key)
-  let (whole, part) = (calc.max(1, calc.div-euclid(key.len(), 6)), calc.max(1, calc.div-euclid(own.len(), 4)))
+  let near = eval(str(geometry.nearest(bytes(key), cbor.encode(items.map(item => item.k)))))
   let found = ()
-  for item in items {
-    // (its keys, folded already: a name folded again only when it is kept; a key too long or
-    // too short to be near never measured)
-    let best = none
-    for k in item.k {
-      let d = if calc.abs(k.len() - key.len()) > whole { none } else { distance(key, k, whole) }
-      if d == none and own.len() >= 4 and k.len() + part >= own.len() {
-        let o = own-words(k)
-        if o.len() > 0 and calc.abs(o.len() - own.len()) <= part { d = distance(own, o, part) }
-      }
-      if d != none and (best == none or d < best.at(0)) { best = (d, (k,)) } else if d != none and d == best.at(0) {
-        best.at(1).push(k)
-      }
-    }
-    if best != none {
-      // the first of its names (the page's languages first) folded to one of the nearest
-      // keys; else its first
-      let name = item.n.find(n => fold(n) in best.at(1))
-      let name = if name == none { item.n.first() } else { name }
-      if found.all(((_, m)) => m != name) { found.push((best.at(0), name)) }
-    }
+  for (i, d, at) in near {
+    let item = items.at(i)
+    let best = at.map(j => item.k.at(j))
+    // the first of its names (the page's languages first) folded to one of the nearest keys;
+    // else its first
+    let name = item.n.find(n => fold(n) in best)
+    let name = if name == none { item.n.first() } else { name }
+    if found.all(((_, m)) => m != name) { found.push((d, name)) }
   }
   found.sorted(key: ((d, _)) => d).slice(0, calc.min(3, found.len())).map(((_, n)) => n)
 }

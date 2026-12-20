@@ -120,7 +120,7 @@ released: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Licences
 
 - The code (both packages' `lib.typ` and `internal.typ`, `plugin/`, `tools/`, `tests/`): MIT License ([LICENSE](LICENSE)).
-  The geometry plugin built from `plugin/` holds Rust's standard library and libm, MIT too
+  The geometry plugin built from `plugin/` holds Rust's standard library, libm and unicode-segmentation, MIT too
   ([LICENSE-Rust](packages/notosaurus-atlas/LICENSE-Rust)).
   Versions up to 0.19.0 were released under the GNU Affero General Public License v3.0 or
   later; they stay so.

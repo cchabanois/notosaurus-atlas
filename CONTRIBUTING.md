@@ -130,7 +130,9 @@ within the frame (`insides`), `places` where a name goes (`places-of`, `river-pl
 each spot's corners and sides' middles back on the atlas, through a curved plane's inverse, a
 turn east or west too: `map-page`'s `spots-on-land`), `on_land` points within rings
 (`within-rings`: a country's place on its largest land, a zoom's title's region, a zoom inset's
-corner, a veil's enclaves, a past year's states on a country of today). It answers Typst code,
+corner, a veil's enclaves, a past year's states on a country of today), `nearest` the names nearest one
+the atlas lacks (`names.typ`'s `nearest-names`: every key of every place measured against it at
+once, its letters Typst's `clusters`, unicode-segmentation at Typst's version). It answers Typst code,
 its lengths raw (`v*r`, `r` a 127th of a point: as Typst keeps a length), read with `eval`;
 `project` answers CBOR, floats, read with `cbor`; `on_land` and `spots_on_land` a byte a point or
 a spot (1: on land), read with `array`. Everything else stays in Typst: what is shown and framed,
@@ -154,11 +156,12 @@ seams (one-ring's unseamed), `lines.rs` lines (map-clip's runs, line-runs and st
 on-plane, draw-routes' ways), `shapes.rs` polygons with their holes (map-clip's shape-paths),
 `page.rs` the atlas's points on the page and where a name goes (map-page's page, shape-page,
 place-of and river-place, map-projection's inside), `land.rs` points on land (on-land, once
-`geometry.typ`'s; place-names' spots back on the atlas, plane-of's unflat), `calc.rs` Typst's own arithmetic (`calc.pow`,
+`geometry.typ`'s; place-names' spots back on the atlas, plane-of's unflat), `names.rs` the names
+nearest one the atlas lacks (`geometry.typ`'s distance and `names.typ`'s own-words, once), `calc.rs` Typst's own arithmetic (`calc.pow`,
 `round`, `min`, `max`), `cbor.rs` what Typst sends, `answer.rs` what it is answered.
 
 To change it: edit `plugin/src/` (and the Typst that calls it: `frame.typ`'s `map-projection`,
-`map-clip` and `map-page`, `geometry.typ`'s `within-rings`), build it with `tools/plugin.sh`
+`map-clip` and `map-page`, `geometry.typ`'s `within-rings`, `names.typ`'s `nearest-names`), build it with `tools/plugin.sh`
 (rustup's toolchain of `plugin/rust-toolchain.toml`: `rustup toolchain install 1.100.1 --target
 wasm32-unknown-unknown`), try it (`pytest -n auto`, the SVGs).
 The committed `geometry.wasm` is CI's build: the `plugin` job of `tests.yml` builds it again with

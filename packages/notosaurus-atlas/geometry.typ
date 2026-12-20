@@ -64,23 +64,6 @@
   ), parts: parts)
 }
 
-// How many letters one name differs from another by (Levenshtein's distance), at most `most`
-// (more: none)
-#let distance(a, b, most) = {
-  let (a, b) = (a.clusters(), b.clusters())
-  if calc.abs(a.len() - b.len()) > most { return none }
-  let row = range(b.len() + 1)
-  for (i, ca) in a.enumerate() {
-    let next = (i + 1,)
-    for (j, cb) in b.enumerate() {
-      next.push(calc.min(row.at(j + 1) + 1, next.at(j) + 1, row.at(j) + if ca == cb { 0 } else { 1 }))
-    }
-    if calc.min(..next) > most { return none }
-    row = next
-  }
-  if row.last() > most { none } else { row.last() }
-}
-
 // A difference of longitude the short way round (the Pacific crossed, not the world)
 #let east(dx) = calc.rem-euclid(dx + 180 * atlas.scale, 360 * atlas.scale) - 180 * atlas.scale
 
