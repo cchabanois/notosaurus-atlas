@@ -1,4 +1,4 @@
-//! The map's settings, as frame.typ's builders hand them (`projection-config`, `page-config`,
+//! The map's settings, as plugin.typ's builders make them (`projection-config`, `page-config`,
 //! `clip-config`), each level read strictly (`Settings`): a call reads the levels it needs, each
 //! whole, and nothing else (`project` the projection; `paged` and `inside` the page too; the
 //! rest the clip too)

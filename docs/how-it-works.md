@@ -208,9 +208,9 @@ that hold the rest, each importing only those before it:
    frame's latitudes in from its edges, its middle meridian the frame's, framed on each box's
    middle parallel and meridian as drawn (a frame asked, Europe, on the coarse outlines of the
    countries whose middle it holds and the cities asked in it too: Portugal and Lisbon, its
-   western edge's meridian further west the further south), its inverse (`unflat`) giving a name's place on its land
-   and the frame's latitudes and longitudes (`frame`: what is near the frame, the locator, the
-   grid's lines); on another continent the conic leaves (`LAMBERT`: what is shown 30° by 30°
+   western edge's meridian further west the further south), its inverse (`unflat`) giving the frame's latitudes and
+   longitudes (`frame`: what is near the frame, the locator, the grid's lines; a name's spots on
+   its land the plugin's own copy); on another continent the conic leaves (`LAMBERT`: what is shown 30° by 30°
    at least, less than the world), Lambert's azimuthal equal-area centred on the frame, framed
    as the conic's (a frame asked, Asia, on the coarse outlines of the countries whose middle it
    holds), a ring round the point opposite its middle left out (`before`), the grid's
@@ -218,7 +218,7 @@ that hold the rest, each importing only those before it:
    across the Pacific), Equal Earth, centred on Greenwich, the world's longitudes, its inverse by
    Newton's method, a ring the atlas keeps beyond the 180th meridian (Chukotka's) cut there and
    its part beyond drawn at the other edge (`wrapped`), the oval's edge drawn, white beyond
-   (`draw-world-edge`). Points are projected by the geometry plugin (`plugin/src/`, CONTRIBUTING.md), a layer's in one call (`flats`, `pages`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
+   (`draw-world-edge`). Points are projected by the geometry plugin (`plugin/src/`: CONTRIBUTING.md, The geometry plugin), a layer's in one call (`flats`, `pages`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
    page `map-page`, the countries' outlines `map-outlines`). The plugin is told the map by
    levels, each built by `plugin.typ`: the projection (`map-projection`'s, `project`'s), the page

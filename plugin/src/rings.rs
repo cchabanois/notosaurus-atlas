@@ -1,4 +1,4 @@
-//! Rings as map-clip draws them, a layer's at once (its prepare and ring, once, one-ring's): each
+//! Rings as map-clip's `rings` and `ring-parts` draw them, a layer's at once (one-ring's): each
 //! ring's parts (wrapped round the 180th meridian on Equal Earth), each copy seen on the page,
 //! its seams' sides and its sides but its seams as lines, written as they are worked out; and
 //! rings' sizes, for the largest first (draw.typ's largest-first)

@@ -290,8 +290,9 @@
   // longitude as the atlas keeps it, Chukotka's beyond 180° cut at the edge by the ring that
   // draws it, the geometry plugin's `wrapped`)
   let (a1, a2, a3, a4, mm) = (EQUAL-EARTH.a1, EQUAL-EARTH.a2, EQUAL-EARTH.a3, EQUAL-EARTH.a4, EQUAL-EARTH.m)
-  // (a point of the conic's plane back to the atlas's: a name's place on a land, the frame's
-  // latitudes and longitudes for the locator)
+  // (a point of the conic's plane back to the atlas's: the frame's latitudes and longitudes,
+  // its fitting, the locator's, the scale's; a name's spots on its land through the plugin's own
+  // copy, projection.rs's)
   let unflat = if earth {
     // (its parametric latitude found again by Newton's method, a few steps)
     ((u, v)) => {
@@ -325,8 +326,8 @@
       ((lon0 + lon / rad) * s, lat / rad * s)
     }
   }
-  // (its constants, for the geometry plugin: its points through the plane (plane-of's flats, the
-  // plugin's projection.rs), the same numbers through the same formulas)
+  // (its constants, for the geometry plugin: its points through the plane (map-projection's
+  // flats, the plugin's projection.rs), the same numbers through the same formulas)
   let consts = (rad: rad, deg: 1deg / 1rad, big: big, n: n, c: c, r0: r0, middle: middle, lon0: lon0, sin1: sin1, cos1: cos1,
     a1: a1, a2: a2, a3: a3, a4: a4, mm: mm)
   (unflat: unflat, consts: consts)

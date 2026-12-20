@@ -148,7 +148,7 @@ impl<C> Map<C> {
             .collect()
     }
 
-    /// Where a name goes (map-page's place-of), of a region's, relief's or water's places (`at`):
+    /// Where a name goes (map-page's `places-of`), of a region's, relief's or water's places (`at`):
     /// the first in the frame nearest its middle, a turn east or west too
     pub(crate) fn place_of(&self, at: &[P]) -> Option<P> {
         let mut found: Vec<P> = Vec::with_capacity(at.len() * self.page.spans.len());
