@@ -1,5 +1,5 @@
 //! Shapes: a polygon with its holes (its rings, the outer one first: an elevation class's, a
-//! veil with an enclave left out) as a path's pieces on the page, each ring as `ring` draws it
+//! veil with an enclave left out) as a path's pieces on the page, each ring as `rings` draws it
 //! (map-clip's shape-paths)
 
 use crate::P;

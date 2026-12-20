@@ -188,7 +188,7 @@ pub(crate) fn name(plane: Plane) -> &'static str {
     PLANES.iter().find(|(_, p)| *p == plane).unwrap().0
 }
 
-/// A config's levels as frame.typ's builders make them (`projection-config`, `page-config`,
+/// A config's levels as plugin.typ's builders make them (`projection-config`, `page-config`,
 /// `clip-config`): `projection`'s name and constants; a page of the whole world, a point a
 /// degree, seen at no turn; its clip the world (equirectangular's)
 pub(crate) fn levels(projection: &Projection) -> [(&'static str, Vec<(&'static str, C)>); 3] {
