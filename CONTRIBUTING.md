@@ -111,32 +111,48 @@ the images again and commit them.
 
 ## The geometry plugin
 
-The map's per-point geometry runs in a WebAssembly plugin (`plugin/src/`, loaded by
-`frame.typ` as `geometry`): each ring a map fills or outlines through the projection (Equal Earth,
-Albers, Lambert, polar), its long sides cut every degree, thinned on the atlas's grid, cut to the
-frame, a copy a turn east or west, Equal Earth's cut at the 180th meridian, put on the page and
-thinned there, its seams along the meridian found. `map-clip`'s `prepare` hands it a layer's rings
-at once (`draw.typ`'s lands, seas, regions, borders, outlines), `ring` one alone; it answers Typst
-code, its lengths raw (`v*r`, `r` a 127th of a point: as Typst keeps a length), read with `eval`.
-Everything else stays in Typst: what is shown and framed, the projection's choice and frame, the
-labels and `measure`, the options and their refusals, the elevation's tints (`shape-paths`), the
-rivers' and dashed borders' lines (`line-runs`).
+The map's geometry runs in a WebAssembly plugin (`plugin/src/`, loaded by `frame.typ` as
+`geometry`): every point the map puts through its projection (Equal Earth, Albers, Lambert,
+polar) or on a projection's page. A call works out a layer at once, never a point (the crossing
+costs some 0.1 ms a call): `rings` each ring a map fills or outlines (its long sides cut every
+degree, thinned on the atlas's grid, cut to the frame, a copy a turn east or west, Equal Earth's
+cut at the 180th meridian, put on the page and thinned there, its seams along the meridian found,
+its sides but the seams as lines: `map-clip`'s `prepare` and `ring`, `draw.typ`'s lands, seas,
+regions, borders, outlines, lakes), `shapes` polygons with their holes for one path each (the
+elevation's tints, a veil: `shape-paths`), `lines` lines' runs within the frame, through the
+plane or a turn east or west, thinned (rivers, dashed borders, a zoom inset's rivers, the polar
+circle: `lines-of`), `ways` routes' ways (`ways-of`), `project` points on the projection's plane
+(the frame's fitting, the scale bar: `flats`), `paged` points on the page, a shape's all on one
+side of the world (cities, names, the grid, the parallels, zones, lines: `map-page`'s `pages` and
+`shape-pages`, `map-projection`'s `plane-pages`), `inside` points within the frame (`insides`),
+`places` where a name goes (`places-of`, `river-places`). It answers Typst code, its lengths raw
+(`v*r`, `r` a 127th of a point: as Typst keeps a length), read with `eval`; `project` answers
+CBOR, floats, read with `cbor`. Everything else stays in Typst: what is shown and framed, the
+projection's choice and frame (`pick-projection`, `fitted`, the inverse `unflat`), the labels'
+placement and `measure`, the options and their refusals, the equirectangular page's points (`px`,
+`py`, `seen-x`: no projection), a route's pieces across the meridian (`seam-pieces`).
 
 Its numbers are Typst's to the last digit: f64 in the same order as the Typst it replaced,
 Typst's own `libm` (the version Typst's `Cargo.lock` has: `calc.sin`, `cos`, `asin`), its `powi`
 and `round`. A change keeps them so: the maps' SVG the same, byte for byte, before and after
 (compile the examples and a few maps of each projection on both, `cmp`).
 
-Its files, as the Typst's: `lib.rs` the function Typst calls (`rings`) and the rings it is given,
-`map.rs` the map (its projection, page and frame, map-clip's), `projection.rs` a ring through the
-projection (map-projection's densified, plane-of's flats), `clip.rs` cut to the frame, put on the
-page and thinned (map-clip's), `seams.rs` its sides along the 180th meridian (geometry.typ's
-meridian-sides and seam-side), `calc.rs` Typst's own arithmetic (`calc.pow`, `round`, `min`,
-`max`), `cbor.rs` what Typst sends, `answer.rs` what it is answered.
+Its files, as the Typst's: `lib.rs` the functions Typst calls and what each is given, `map.rs`
+the map (its projection, page, frame and clip, as `frame.typ` hands them: a call is given what it
+needs), `projection.rs` points through the projection (plane-of's flats, map-projection's
+densified, map-clip's before), `clip.rs` cut to the frame, put on the page and thinned, wrapped
+round the 180th meridian, copied a turn east or west (map-clip's), `seams.rs` a ring's sides along
+the 180th meridian (meridian-sides and seam-side, once `geometry.typ`'s) and its sides but the
+seams (one-ring's unseamed), `lines.rs` lines (map-clip's runs, line-runs and stroked, one-ring's
+on-plane, draw-routes' ways), `shapes.rs` polygons with their holes (map-clip's shape-paths),
+`page.rs` the atlas's points on the page and where a name goes (map-page's page, shape-page,
+place-of and river-place, map-projection's inside), `calc.rs` Typst's own arithmetic (`calc.pow`,
+`round`, `min`, `max`), `cbor.rs` what Typst sends, `answer.rs` what it is answered.
 
-To change it: edit `plugin/src/` (and the Typst that calls it, `frame.typ`'s `map-clip`),
-build it with `tools/plugin.sh` (rustup's toolchain of `plugin/rust-toolchain.toml`: `rustup
-toolchain install 1.100.1 --target wasm32-unknown-unknown`), try it (`pytest -n auto`, the SVGs).
+To change it: edit `plugin/src/` (and the Typst that calls it: `frame.typ`'s `map-projection`,
+`map-clip` and `map-page`), build it with `tools/plugin.sh` (rustup's toolchain of
+`plugin/rust-toolchain.toml`: `rustup toolchain install 1.100.1 --target wasm32-unknown-unknown`),
+try it (`pytest -n auto`, the SVGs).
 The committed `geometry.wasm` is CI's build: the `plugin` job of `tests.yml` builds it again with
 that toolchain and fails when it differs from the committed one; its artifact `geometry-wasm` is the
 build to commit (`gh run download <run id> --name geometry-wasm --dir packages/notosaurus-atlas`).

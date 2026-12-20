@@ -138,13 +138,19 @@ def test_a_border_two_countries_share_drawn_once_on_the_same_points():
     """Two neighbours' common border was thinned by each on its own (a point within a point of
     the last one kept skipped, from wherever its ring starts): each kept other points, the
     border drawn twice a little apart, as if gone over again. Thinned now by the page's cells
-    (thin), the same point kept in a cell whoever draws it, whichever way: of their common
-    points, those one keeps the other keeps too, at a scale where most are left out."""
+    (the geometry plugin's thinned), the same point kept in a cell whoever draws it, whichever
+    way: of their common points, those one keeps the other keeps too, at a scale where most are
+    left out (a page 0.02pt an atlas unit)."""
     kept = internals(
         """
 #let page(code) = country-rings(atlas.countries.at(code)).map(ring => ring.map(((x, y)) => (x * 0.02pt, -y * 0.02pt)))
 #let common = page("IRN").join().filter(q => page("IRQ").join().contains(q))
-#let kept(code) = page(code).map(ring => thin(ring, 1)).join().filter(q => common.contains(q))
+#let config = cbor.encode((plane: false, projection: "equirectangular", sign: 1, s: atlas-scale,
+  consts: (rad: 0, deg: 0, big: 0, n: 0, c: 0, r0: 0, middle: 0, lon0: 0, sin1: 0, cos1: 0, a1: 0, a2: 0, a3: 0,
+  a4: 0, mm: 0), k: 1, x0: 0, y0: 0,
+  unit: 0.02pt / RAW, step: 1, fx0: -1e9, fx1: 1e9, fy0: -1e9, fy1: 1e9))
+#let thinned(rings) = eval(str(geometry.lines(config, cbor.encode(((k: "cut", l: rings),)))), scope: (r: RAW)).first()
+#let kept(code) = thinned(country-rings(atlas.countries.at(code))).join().filter(q => common.contains(q))
 #metadata((common.len(), kept("IRN").filter(q => q not in kept("IRQ")).len(), kept("IRN").len())) <found>
 """
     )

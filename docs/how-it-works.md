@@ -138,7 +138,7 @@ that hold the rest, each importing only those before it:
 | File | What it holds |
 |---|---|
 | `data.typ` | the archive's files read back (`atlas`, `country-rings`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
-| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `thin`, `geo`, `region`, `union`, `within`, `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
+| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `geo`, `region`, `union`, `within`, `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
 | `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
 | `find.typ` | places by their names: `not-found`, `city-lookup`, `country-lookup`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |
@@ -212,7 +212,7 @@ that hold the rest, each importing only those before it:
    across the Pacific), Equal Earth, centred on Greenwich, the world's longitudes, its inverse by
    Newton's method, a ring the atlas keeps beyond the 180th meridian (Chukotka's) cut there and
    its part beyond drawn at the other edge (`wrapped`), the oval's edge drawn, white beyond
-   (`draw-world-edge`). Many points are projected in one loop (`flats`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
+   (`draw-world-edge`). Points are projected by the geometry plugin (`plugin/src/`, CONTRIBUTING.md), a layer's in one call (`flats`, `pages`), never a call a point. One scale, points per atlas unit, fits the frame in `width` × `height`
    (`map-projection`; the outlines' clipping and thinning `map-clip`, a point's place on the
    page `map-page`, the countries' outlines `map-outlines`). `pick-projection` says which
    (`projection`, pure: what is shown's boxes and what is asked, no data read) and its family,
@@ -221,8 +221,8 @@ that hold the rest, each importing only those before it:
    what one projection asks of the rest is a field, not its name tested (`world-edge`,
    `stretched`, `antipode`): equirectangular, a point's
    longitude shortened by `k`, the world drawn a turn east or west too where routes cross it
-   (`spans`); a projection of its own (`plane`), each point put on its plane by `flat`, a long
-   side cut every degree first (`densified`: a parallel, a border along one, drawn as the curve it
+   (`spans`); a projection of its own (`plane`), each point put on its plane (`flats`), a long
+   side cut every degree first (the plugin's `densified`: a parallel, a border along one, drawn as the curve it
    is there), the outlines cut to the frame on that plane, never copied round the world. What
    is the pole's own (its distance, its circles, `sign`) asks `pole`. The spans the rule weighs
    are what is shown's, across the 180th meridian the short way round (`spread`); what reaches a
@@ -247,7 +247,7 @@ that hold the rest, each importing only those before it:
    `draw-regions`, `draw-shaded-shapes`, `draw-zones`, `draw-outlines`, `draw-circles`, `draw-waters`,
    `draw-grid`, `draw-parallels`, `draw-routes`, `draw-flows`, `draw-marks`). Every outline:
    - cut to the frame, a little beyond (what isn't seen isn't drawn);
-   - thinned (`thin`): one point for each point-square cell of the page, the same whoever
+   - thinned (the plugin's `thinned`): one point for each point-square cell of the page, the same whoever
      draws it, so that two neighbours' common border is drawn on the same points;
    - the right one: the coarse outline on a frame of 120° or more (`COARSE`); the fine one (and
      the regions' fine rings) on a regional map, the atlas's tolerance, 0.03°, at least

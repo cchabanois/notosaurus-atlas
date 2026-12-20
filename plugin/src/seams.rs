@@ -48,3 +48,28 @@ impl Map {
         out
     }
 }
+
+/// one-ring's unseamed: a ring's sides but its seams (`seams`, each seam's index: the side from
+/// that point to the next), as lines, each run from one seam to the next; the last on into the
+/// first when the ring's start is no seam
+pub(crate) fn unseamed(points: &[P], seams: &[usize]) -> Vec<Vec<P>> {
+    let mut pieces: Vec<Vec<P>> = vec![vec![points[0]]];
+    let n = points.len();
+    for i in 0..n {
+        let b = points[(i + 1) % n];
+        if seams.contains(&i) {
+            pieces.push(vec![b]);
+        } else {
+            pieces.last_mut().unwrap().push(b);
+        }
+    }
+    if pieces.len() > 1 && pieces.last().unwrap().len() >= 2 {
+        let mut last = pieces.pop().unwrap();
+        last.extend_from_slice(&pieces[0][1..]);
+        let mut joined = vec![last];
+        joined.extend(pieces.drain(1..));
+        pieces = joined;
+    }
+    pieces.retain(|p| p.len() >= 2);
+    pieces
+}

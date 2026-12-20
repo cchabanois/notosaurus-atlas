@@ -59,7 +59,7 @@
 #let joined-by = " – "
 
 #let zoom-areas(m, zoom, inset-size) = {
-  let (towns, town-icons, lands, draw-icon, page, place-of, unit, bw, bh, ..) = m
+  let (towns, town-icons, lands, draw-icon, pages, places-of, unit, bw, bh, ..) = m
   let none-zoomed = (zooms: (), zoom-frames: (), zoom-icons: ())
   if zoom == false { return none-zoomed }
   let left = ()
@@ -70,14 +70,17 @@
     let spec = town-icons.at(i, default: none)
     if spec == none or draw-icon == none { none } else { draw-icon(spec.word, size: icon-size) }
   }
+  // (their places on the page at once)
+  let towns-at = pages(towns.map(t => (t.city.x, t.city.y)))
   let marks = towns.enumerate().map(((i, t)) => {
     let g = glyph(i)
-    (town: i, name: t.name, xy: (t.city.x, t.city.y), at: page((t.city.x, t.city.y)),
+    (town: i, name: t.name, xy: (t.city.x, t.city.y), at: towns-at.at(i),
       r: if g != none and measure(g).width > 0pt { icon-size / 2 } else { dot })
   })
-  for (j, l) in lands.enumerate().filter(((_, l)) => l.item.c in ("peak", "volcano")) {
-    let p = place-of(l.item)
-    if p != none { marks.push((land: j, name: l.name, xy: p, at: page(p), r: peak-size)) }
+  let peaks = lands.enumerate().filter(((_, l)) => l.item.c in ("peak", "volcano"))
+  let peaks = peaks.zip(places-of(peaks.map(((_, l)) => l.item))).filter(((_, p)) => p != none)
+  for (((j, l), p), at) in peaks.zip(pages(peaks.map(((_, p)) => p))) {
+    marks.push((land: j, name: l.name, xy: p, at: at, r: peak-size))
   }
   // (those the frame holds: one out of it is not drawn)
   marks = marks.filter(q => q.at.at(0) >= 0pt and q.at.at(0) <= bw and q.at.at(1) >= 0pt and q.at.at(1) <= bh)
@@ -242,7 +245,7 @@
   let all = (m.states)()
   let homes = (m.shown + towns.map(t => t.city.at("c", default: none))).filter(c => type(c) == str and c in all and "t" not in all.at(c)).dedup()
   let title(z) = {
-    let points = z.towns.map(i => (towns.at(i).city.x, towns.at(i).city.y)) + z.peaks.map(j => place-of(lands.at(j).item))
+    let points = z.towns.map(i => (towns.at(i).city.x, towns.at(i).city.y)) + places-of(z.peaks.map(j => lands.at(j).item))
     let names = (z.towns.map(i => towns.at(i).name) + z.peaks.map(j => lands.at(j).name)).filter(n => type(n) == str).map(fold)
     let holds(r) = points.all(((x, y)) => x >= r.b.at(0) and x <= r.b.at(2) and y >= r.b.at(1) and y <= r.b.at(3)
       and r.r.any(ring => on-land(ring, (x, y))))
@@ -268,8 +271,8 @@
   (zooms: zooms,
     // (the inset's extent, its proportions; too small to see (Naples's on Italy's map), grown
     // whole to 6pt across its narrower side: seen around the dot in it)
-    zoom-frames: zooms.map(z => {
-      let ((ax, ay), (zx, zy)) = (page((z.frame.at(0), z.frame.at(3))), page((z.frame.at(2), z.frame.at(1))))
+    zoom-frames: zooms.zip(split-as(pages(zooms.map(z => ((z.frame.at(0), z.frame.at(3)), (z.frame.at(2), z.frame.at(1)))).join(default: ())),
+      zooms.map(z => (none, none)))).map(((z, ((ax, ay), (zx, zy)))) => {
       let grow = calc.max(1, 6pt / calc.min(zx - ax, zy - ay))
       let (w, h) = ((zx - ax) * grow, (zy - ay) * grow)
       ((ax + zx - w) / 2, (ay + zy - h) / 2, w, h)
@@ -283,8 +286,8 @@
 // bubble-r, bubbles: the proportional circles, glyphs: the icons, drawable, wanted: the names to
 // place, the towns' first)
 #let town-labels(m) = {
-  let (towns, town-icons, values, valued, draw-icon, page, quiet, number-of, numbered, lang, ..) = m
-  let marks = towns.map(t => page((t.city.x, t.city.y)))
+  let (towns, town-icons, values, valued, draw-icon, pages, quiet, number-of, numbered, lang, ..) = m
+  let marks = pages(towns.map(t => (t.city.x, t.city.y)))
   // Proportional circles: the largest value's 11pt its radius, each other's area as
   // its value (its radius as the root of its share), never smaller than a dot
   let most-valued = if values.len() == 0 { none } else { calc.max(..values.values()) }
@@ -327,62 +330,91 @@
 // circles round regions too small to see, rings-at: the rings at waters too small, peaks-at: the
 // peaks' marks, small-water)
 #let area-labels(m) = {
-  let (areas, lands, seas, lines, wanted, quiet, number-of, numbered, lang, page, place-of, river-place, near-frame, k, unit, ..) = m
+  let (areas, lands, seas, lines, wanted, quiet, number-of, numbered, lang, pages, places-of, river-places, near-frame, k, unit, ..) = m
   // (`yields`: a name left out where its least covering spot would lie over another name,
   // never laid on it: a relief's, a river's, a sea's, whose place is seen without it; over a
   // line or a dot as ever; a city's, a region's, a country's asked always written)
   // (`kind`: its places' numbers, `numbers`', in place of their names: never left out)
-  let named(items, find, style, kind, yields: false) = items.map(it => (it, find(it), number-of(kind, it.name))).filter(((_, p, _)) => p != none).map(((it, p, n)) => (
-    at: page(p), dot: false, yields: yields and n == none, marked: n != none,
-    body: if n != none { numbered(n, kind) } else { style(label-of(it.name, it.at("item", default: none), lang)) },
-  ))
+  // (`places`: each item's, found at once; each item's name wanted, none where it has no place)
+  let named(items, places, style, kind, yields: false) = {
+    let found = items.zip(places).filter(((_, p)) => p != none)
+    let at = pages(found.map(((_, p)) => p))
+    let out = ()
+    let i = 0
+    for (it, p) in items.zip(places) {
+      if p == none { out.push(none); continue }
+      let n = number-of(kind, it.name)
+      out.push((at: at.at(i), dot: false, yields: yields and n == none, marked: n != none,
+        body: if n != none { numbered(n, kind) } else { style(label-of(it.name, it.at("item", default: none), lang)) }))
+      i += 1
+    }
+    out
+  }
   // A region asked too small to see at this scale (Hawaii beside the United States, an
-  // island far from its country): a circle around it, its name beside the circle
-  let circled(a) = {
+  // island far from its country): a circle around it, its name beside the circle (each its
+  // circle's place on the page, or none)
+  let centre(a) = {
     let largest = region(a).r.first()  // its largest part (an archipelago's main island)
     let b = (calc.min(..largest.map(p => p.at(0))), calc.min(..largest.map(p => p.at(1))),
              calc.max(..largest.map(p => p.at(0))), calc.max(..largest.map(p => p.at(1))))
     if near-frame(b) and calc.max((b.at(2) - b.at(0)) * k * unit, (b.at(3) - b.at(1)) * unit) < 10pt {
-      page(((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2))
+      ((b.at(0) + b.at(2)) / 2, (b.at(1) + b.at(3)) / 2)
     } else { none }
   }
-  let circles-at = areas.map(circled).filter(c => c != none)
-  for a in areas.filter(a => not quiet("regions", a.name)) {
-    let c = circled(a)
+  let centres = areas.map(centre)
+  let centres-at = pages(centres.filter(c => c != none))
+  let circled = ()
+  let i = 0
+  for c in centres {
+    if c == none { circled.push(none) } else { circled.push(centres-at.at(i)); i += 1 }
+  }
+  let circles-at = circled.filter(c => c != none)
+  let regions-named = areas.zip(circled).filter(((a, _)) => not quiet("regions", a.name))
+  let regions-placed = regions-named.filter(((_, c)) => c == none).map(((a, _)) => (name: a.name, item: region(a), at: a.at))
+  let regions-placed = named(regions-placed, places-of(regions-placed.map(a => a.item)), n => text(7.5pt, fill: luma(40), n), "regions")
+  let i = 0
+  for (a, c) in regions-named {
     if c != none {
       let n = number-of("regions", a.name)
       wanted.push((at: c, dot: true, mark: circle-size, crowd: true, body: if n != none { numbered(n, "regions") } else { text(7.5pt, fill: luma(40), label-of(a.name, region(a), lang)) }))
     } else {
-      wanted += named(((name: a.name, item: region(a), at: a.at),), a => place-of(a.item), n => text(7.5pt, fill: luma(40), n), "regions")
+      let found = regions-placed.at(i)
+      i += 1
+      if found != none { wanted.push(found) }
     }
   }
   let relief-style(n) = text(8pt, style: "italic", fill: rgb("#6b4a1f"), n)
-  let outlined = lands.filter(l => l.item.r.len() > 0)
-  wanted += named(outlined.filter(l => not quiet("reliefs", l.name)), l => place-of(l.item), relief-style, "reliefs", yields: true)
+  let outlined = lands.filter(l => l.item.r.len() > 0).filter(l => not quiet("reliefs", l.name))
+  wanted += named(outlined, places-of(outlined.map(l => l.item)), relief-style, "reliefs", yields: true).filter(w => w != none)
   // A relief at a point (no outline): a peak's ▲ there (a volcano's apart: peaks-at), its name
   // beside it; a landform's name alone there. Always written: no tint shows it without
-  let peak-places = lands.filter(l => l.item.c in ("peak", "volcano")).map(l => (l, place-of(l.item))).filter(((_, p)) => p != none)
-  let peaks-at = peak-places.map(((l, p)) => (at: page(p), volcano: l.item.c == "volcano"))
-  wanted += peak-places.filter(((l, _)) => not quiet("reliefs", l.name)).map(((l, p)) => {
+  let peak-lands = lands.filter(l => l.item.c in ("peak", "volcano"))
+  let peak-places = peak-lands.zip(places-of(peak-lands.map(l => l.item))).filter(((_, p)) => p != none)
+  let peak-places = peak-places.zip(pages(peak-places.map(((_, p)) => p)))
+  let peaks-at = peak-places.map((((l, _), at)) => (at: at, volcano: l.item.c == "volcano"))
+  wanted += peak-places.filter((((l, _), _)) => not quiet("reliefs", l.name)).map((((l, _), at)) => {
     let n = number-of("reliefs", l.name)
-    (at: page(p), dot: true, mark: peak-size, crowd: true, marked: n != none,
+    (at: at, dot: true, mark: peak-size, crowd: true, marked: n != none,
       body: if n != none { numbered(n, "reliefs") } else { relief-style(label-of(l.name, l.item, lang)) })
   })
-  wanted += named(lands.filter(l => l.item.c == "landform" and not quiet("reliefs", l.name)), l => place-of(l.item), relief-style, "reliefs")
+  let landforms = lands.filter(l => l.item.c == "landform" and not quiet("reliefs", l.name))
+  wanted += named(landforms, places-of(landforms.map(l => l.item)), relief-style, "reliefs").filter(w => w != none)
   // A water too small to see at this scale (a strait, a canal, a lake on a world map: less
   // than 10pt across), or a point (a passage the atlas has no area for): a ring at its place,
   // its name beside it, further off if need be, a line leading to it
   let small-water(item) = item.r.len() == 0 or calc.max((item.b.at(2) - item.b.at(0)) * k * unit, (item.b.at(3) - item.b.at(1)) * unit) < 10pt
-  let sea-places = seas.map(w => (w, place-of(w.item))).filter(((_, p)) => p != none)
-  let rings-at = sea-places.filter(((w, _)) => small-water(w.item)).map(((_, p)) => page(p))
-  wanted += sea-places.filter(((w, _)) => not quiet("waters", w.name)).map(((w, p)) => {
+  let sea-places = seas.zip(places-of(seas.map(w => w.item))).filter(((_, p)) => p != none)
+  let sea-places = sea-places.zip(pages(sea-places.map(((_, p)) => p)))
+  let rings-at = sea-places.filter((((w, _), _)) => small-water(w.item)).map(((_, at)) => at)
+  wanted += sea-places.filter((((w, _), _)) => not quiet("waters", w.name)).map((((w, _), at)) => {
     let small = small-water(w.item)
     // (a water too small to see: its ring's name always written, the ring alone names nothing)
     let n = number-of("waters", w.name)
-    (at: page(p), dot: small, mark: if small { ring-size } else { dot }, crowd: small, yields: not small and n == none, marked: n != none,
+    (at: at, dot: small, mark: if small { ring-size } else { dot }, crowd: small, yields: not small and n == none, marked: n != none,
       body: if n != none { numbered(n, "waters") } else { text(8pt, style: "italic", fill: rgb("#1f5a8f"), label-of(w.name, w.item, lang)) })
   })
-  wanted += named(lines.filter(l => not quiet("rivers", l.name)), l => river-place(l.item), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), "rivers", yields: true)
+  let rivers = lines.filter(l => not quiet("rivers", l.name))
+  wanted += named(rivers, river-places(rivers.map(l => l.item)), n => text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n), "rivers", yields: true).filter(w => w != none)
   (wanted: wanted, circles-at: circles-at, rings-at: rings-at, peaks-at: peaks-at, small-water: small-water)
 }
 
@@ -390,15 +422,17 @@
 // its middle is seen; as wide as its value ranks among theirs (the least the thinnest, the
 // largest the widest: told apart at a glance); never shorter than its arrowhead's reach
 #let flow-curves(m) = {
-  let (arrows, trips, kinds, ink, plane, page, px, py, seen-x, ..) = m
+  let (arrows, trips, kinds, ink, plane, pages, px, py, seen-x, ..) = m
   let flowing = arrows.filter(f => f.value != none).map(f => f.value)
   let (least, most) = if flowing.len() == 0 { (none, none) } else { (calc.min(..flowing), calc.max(..flowing)) }
   let shortest = 22pt
-  let curves = arrows.map(f => {
+  // (on a plane, their ends on the page at once)
+  let ends = if plane { pages(arrows.map(f => (f.from.at, f.to.at)).join(default: ())) }
+  let curves = arrows.enumerate().map(((i, f)) => {
     let (ax, ay) = f.from.at
     let (bx, by) = (ax + east(f.to.at.at(0) - ax), f.to.at.at(1))
     let d = seen-x((ax + bx) / 2) - (ax + bx) / 2
-    let (a, b) = if plane { (page(f.from.at), page(f.to.at)) } else { ((px(ax + d), py(ay)), (px(bx + d), py(by))) }
+    let (a, b) = if plane { (ends.at(2 * i), ends.at(2 * i + 1)) } else { ((px(ax + d), py(ay)), (px(bx + d), py(by))) }
     let (dx, dy) = (b.at(0) - a.at(0), b.at(1) - a.at(1))
     let length = calc.sqrt(calc.pow(dx / 1pt, 2) + calc.pow(dy / 1pt, 2)) * 1pt
     let (ux, uy) = if length > 0pt { (dx / length, dy / length) } else { (1, 0) }
@@ -425,7 +459,7 @@
 // The flows' names wanted, and those of the regions several places make: (wanted, flow-zones:
 // those regions, each its places and its flow's colour)
 #let flow-labels(m) = {
-  let (arrows, curves, wanted, page, ..) = m
+  let (arrows, curves, wanted, pages, ..) = m
   // A long name (a region's, a flow's) on two lines: a world map is narrow for it
   let wrapped(body) = {
     let wide = measure(body).width
@@ -438,16 +472,20 @@
   // A region several places make: tinted in its flow's colour, named at its places' middle,
   // each weighed by its size (a country's main part; another place a little)
   let zones = ()
+  let middles = ()
   for (f, c) in arrows.zip(curves) {
     for s in (f.from, f.to).filter(s => s.name != none) {
       if zones.any(z => z.name == s.name) { continue }
       let points = unwrapped(s.places.map(p => p.xy))
       let weights = s.places.map(p => if p.kind == "country" { size(p.f) } else { 0 } + 1)
       let total = weights.sum()
-      let (x, y) = range(2).map(e => points.zip(weights).map(((q, w)) => q.at(e) * w).sum() / total)
+      middles.push(range(2).map(e => points.zip(weights).map(((q, w)) => q.at(e) * w).sum() / total))
       zones.push((name: s.name, places: s.places, colour: c.colour))
-      wanted.push((at: page((x, y)), dot: false, body: wrapped(text(7.5pt, weight: "bold", fill: c.colour.darken(35%), s.name))))
     }
+  }
+  // (their names at their middles, on the page at once)
+  for (z, at) in zones.zip(pages(middles)) {
+    wanted.push((at: at, dot: false, body: wrapped(text(7.5pt, weight: "bold", fill: z.colour.darken(35%), z.name))))
   }
   (wanted: wanted, flow-zones: zones)
 }
@@ -455,7 +493,7 @@
 // The names of the places routes and flows pass wanted: (wanted, rings-at, ticks: the capes'
 // dots)
 #let passed-labels(m, cities, waters, reliefs) = {
-  let (regions, towns, trips, arrows, rings-at, wanted, inside, seen-x, page, small-water, lang, ..) = m
+  let (regions, towns, trips, arrows, rings-at, wanted, insides, seen-x, pages, small-water, lang, ..) = m
   // The places routes and flows pass, named when they aren't already (a city by its dot):
   // a cape, a canal, a sea or strait where the way goes, a country or a part of the world
   let said = cities + regions + waters + reliefs + towns.map(t => t.name)
@@ -475,7 +513,20 @@
   passed += arrows.map(f => (f.from, f.to).filter(e => e.places.len() == 1).map(e => (e.places.first(), e.at, e.at))).join(default: ())
   let water-style(n) = text(7.5pt, style: "italic", fill: rgb("#1f5a8f"), n)
   let ticks = ()  // a cape's small dot
+  // (a sea's spots, the nearest turn to where the way meets it: those the frame holds, all the
+  // seas' found at once)
+  let spots-of(p, toward) = p.spots.map(((sx, sy)) => (toward.at(0) + east(sx - toward.at(0)), sy))
+  let seas = passed.filter(((p, at, _)) => p.kind == "water" and at != none).map(((p, _, toward)) => spots-of(p, toward))
+  let seas-seen = split-as(insides(seas.join(default: ()).map(((sx, sy)) => (seen-x(sx), sy))), seas)
+  let sea = 0
+  // (each name's point, on the page at once after)
+  let found = ()
   for (p, at, toward) in passed {
+    let seen-here = none
+    if p.kind == "water" and at != none {
+      seen-here = seas-seen.at(sea)
+      sea += 1
+    }
     if p.kind == "city" or p.name in said or at == none { continue }
     said.push(p.name)
     // (a sea or an ocean named on itself: its own place nearest that point, in the frame; a
@@ -485,18 +536,19 @@
     let (x, y) = if p.kind == "relief" and p.at("spots", default: ()).len() > 1 {
       p.spots.sorted(key: q => far(q, toward)).first()
     } else if p.kind in ("country", "relief") { p.xy } else if p.kind == "water" {
-      let spots = p.spots.map(((sx, sy)) => (toward.at(0) + east(sx - toward.at(0)), sy))
-      let seen = spots.filter(((sx, sy)) => inside((seen-x(sx), sy)))
+      let seen = spots-of(p, toward).zip(seen-here).filter(((_, i)) => i).map(((q, _)) => q)
       (if seen.len() > 0 { seen } else { (at,) }).sorted(key: q => far(q, toward)).first()
     } else { at }
     let style = if p.kind in ("country", "relief") { n => text(7.5pt, fill: luma(40), n) } else { water-style }
     // (a strait or a canal too small to see: a ring at its place, as waters' are, its name
     // beside it, not over the way)
     let small = p.kind == "canal" or (p.kind == "water" and small-water((r: p.rings, b: bounds(p.rings))))
-    if small { rings-at.push(page((x, y))) }
-    wanted.push((at: page((x, y)), dot: p.kind == "cape" or small, mark: if small { ring-size } else { dot }, crowd: small,
-      body: style(label-of(p.name, p.at("item", default: none), lang))))
-    if p.kind == "cape" { ticks.push(page((x, y))) }
+    found.push(((x, y), small, p.kind == "cape", style(label-of(p.name, p.at("item", default: none), lang))))
+  }
+  for ((_, small, cape, body), at) in found.zip(pages(found.map(f => f.first()))) {
+    if small { rings-at.push(at) }
+    wanted.push((at: at, dot: cape or small, mark: if small { ring-size } else { dot }, crowd: small, body: body))
+    if cape { ticks.push(at) }
   }
   (wanted: wanted, rings-at: rings-at, ticks: ticks)
 }
@@ -543,11 +595,23 @@
 
 // The countries' names wanted: on their land, else beside it with a line
 #let country-labels(m, to-name) = {
-  let (wanted, past, pole, plane, page, bw, bh, k, unit, outline, quiet, number-of, numbered, lang, frame,
+  let (wanted, past, pole, plane, page, pages, bw, bh, k, unit, outline, quiet, number-of, numbered, lang, frame,
     ..) = m
   let all = (m.states)()
   if to-name.len() > 0 {
-    for (name, code, asked) in to-name {
+    // (its name's point: atlas.cbor's, a past state's alike; ways.cbor, three times larger, read
+    // only for routes and flows)
+    let points = to-name.map(((_, code, _)) => {
+      let c = all.at(code)
+      if "at" in c { c.at } else if "f" in c { ((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2) } else { (0, 0) }
+    })
+    // (each one's point and, on a plane, its main part's box's corners and sides, on the page at once)
+    let points-at = pages(points)
+    let edges = if plane {
+      let around = to-name.map(((_, code, _)) => if "f" in all.at(code) { edge-points(all.at(code).f, 4) } else { () })
+      split-as(pages(around.join()), around)
+    }
+    for (n, (name, code, asked)) in to-name.enumerate() {
       if asked and quiet("countries", name) { continue }
       let c = all.at(code)
       let number = if asked { number-of("countries", name) }
@@ -555,16 +619,13 @@
       // (a past state's name, as Wikidata's French writes it, "royaume de Saxe": on the map
       // with a capital, as every name there)
       let name = if past and name.len() > 0 { let cs = name.clusters(); upper(cs.first()) + cs.slice(1).join(default: "") } else { name }
-      // (its name's point: atlas.cbor's, a past state's alike; ways.cbor, three times larger, read
-      // only for routes and flows)
-      let at = if "at" in c { c.at } else {
-        ((c.f.at(0) + c.f.at(2)) / 2, (c.f.at(1) + c.f.at(3)) / 2)
-      }
+      let at = points.at(n)
+      let at-page = points-at.at(n)
       // (its place out of the frame, a frame cut on another place or a map centred on a pole:
       // named at the middle of its part the frame holds when that is its land, a sprawling
       // empire cut to the others; else not named, as a city out of it; its name moved in would
       // name another land)
-      let (ax, ay) = page(at)
+      let (ax, ay) = at-page
       if ax < 0pt or ax > bw or ay < 0pt or ay > bh {
         if pole != none { continue }
         // (on a conic, the frame's latitudes and longitudes; its middle there on the page too)
@@ -573,7 +634,8 @@
         let (x1, y1) = (calc.min(c.f.at(2), fr), calc.min(c.f.at(3), ft))
         if x0 >= x1 or y0 >= y1 { continue }
         at = ((x0 + x1) / 2, (y0 + y1) / 2)
-        if plane { let (ax, ay) = page(at); if ax < 0pt or ax > bw or ay < 0pt or ay > bh { continue } }
+        at-page = page(at)
+        if plane { let (ax, ay) = at-page; if ax < 0pt or ax > bw or ay < 0pt or ay > bh { continue } }
         // (on its largest land: an island of it there, Elba on a map of Corsica, would name it
         // in the frame's corner)
         let surface(r) = calc.abs(r.enumerate().map(((i, (x, y))) => { let (u, v) = r.at(i - 1); u * y - x * v }).sum())
@@ -581,7 +643,7 @@
       }
       // (its main part's box on the page: on a conic, around its corners and sides as drawn)
       let (tl, br) = if not plane { (page((c.f.at(0), c.f.at(3))), page((c.f.at(2), c.f.at(1)))) } else {
-        let around = edge-points(c.f, 4).map(page)
+        let around = edges.at(n)
         let (xs, ys) = (around.map(q => q.at(0)), around.map(q => q.at(1)))
         ((calc.min(..xs), calc.min(..ys)), (calc.max(..xs), calc.max(..ys)))
       }
@@ -607,11 +669,11 @@
         bodies = bodies.filter(body => { let m = measure(body); m.width <= pw and m.height <= ph })
       }
       for body in bodies {
-        wanted.push((at: page(at), dot: false, optional: true, country: code, within: if pole == none { (..tl, ..br) } else { none },
+        wanted.push((at: at-page, dot: false, optional: true, country: code, within: if pole == none { (..tl, ..br) } else { none },
           land: if pole == none { if asked { country-rings(c) } else { outline(code) } } else { none }, body: body,
           chosen: not asked))
       }
-      if asked { wanted.push((at: page(at), dot: false, country: code, far: true, body: if number != none { numbered(number, "countries") } else { text(7pt, fill: luma(55), name) })) }
+      if asked { wanted.push((at: at-page, dot: false, country: code, far: true, body: if number != none { numbered(number, "countries") } else { text(7pt, fill: luma(55), name) })) }
     }
   }
   wanted
@@ -673,7 +735,7 @@
 // to if any, its size; traced-at: the lines by their points on the page)
 #let place-names(m, labels) = {
   let (wanted, marks, drawable, traced, curves, rings-at, circles-at, peaks-at, moving, bw, bh, unit, cx, cy, w, h, k,
-    spans, shape-page, densified, unflat, family, full, ..) = m
+    spans, shape-pages, unflat, family, full, ..) = m
   // (a peak's ▲ kept clear of the names as a small water's ring, as large)
   let rings-at = rings-at + peaks-at.map(p => p.at)
   let placed = ()
@@ -689,7 +751,7 @@
     strokes += ((x - 1pt, y - 1pt, w + 2pt, 2pt), (x - 1pt, y + h - 1pt, w + 2pt, 2pt),
       (x - 1pt, y - 1pt, 2pt, h + 2pt), (x + w - 1pt, y - 1pt, 2pt, h + 2pt))
   }
-  let traced-at = traced.map(l => shape-page(densified(l.at, closed: false)))
+  let traced-at = shape-pages(traced.map(l => (p: l.at, d: 2)))
   for (l, pts) in traced.zip(traced-at) {
     let r = line-styles.at(l.style).thickness / 2 + 1pt
     for (a, b) in pts.windows(2) {

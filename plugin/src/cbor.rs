@@ -183,3 +183,35 @@ pub(crate) fn flag(map: &[(String, V)], key: &str) -> Result<bool, String> {
         _ => Err(format!("config: {key} is no boolean")),
     }
 }
+
+impl Reader<'_> {
+    /// Numbers (x, dx, ...)
+    pub(crate) fn nums(&mut self) -> Result<Vec<f64>, String> {
+        let n = self.array()?;
+        (0..n).map(|_| self.num()).collect()
+    }
+
+    /// Lines: points each
+    pub(crate) fn lines(&mut self) -> Result<Vec<Vec<P>>, String> {
+        let n = self.array()?;
+        (0..n).map(|_| self.points()).collect()
+    }
+
+    /// A box (x0, y0, x1, y1) or none
+    pub(crate) fn bounds(&mut self) -> Result<Option<[f64; 4]>, String> {
+        if self.null() {
+            return Ok(None);
+        }
+        if self.array()? != 4 {
+            return Err("a box is (x0, y0, x1, y1)".into());
+        }
+        Ok(Some([self.num()?, self.num()?, self.num()?, self.num()?]))
+    }
+
+    pub(crate) fn boolean(&mut self) -> Result<bool, String> {
+        match self.value()? {
+            V::Bool(b) => Ok(b),
+            _ => Err("cbor: a boolean expected".into()),
+        }
+    }
+}

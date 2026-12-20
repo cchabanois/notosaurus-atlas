@@ -255,7 +255,7 @@ def test_a_frame_asked_on_a_conic_shows_its_lands_whole():
         " borders: () => none, shown: (), grouped: (), areas: (), group-areas: (), zoomed: none, year: none,"
         " framed: true, towns: ())\n"
         "#let p = map-projection(m, 300pt, 250pt)\n"
-        f"#metadata((p.projection, (p.inside)(({x0} * s, 38.78 * s)))) <found>"
+        f"#metadata((p.projection, (p.insides)((({x0} * s, 38.78 * s),)).first())) <found>"
     )
     assert projection == "albers" and inside
     for body in (

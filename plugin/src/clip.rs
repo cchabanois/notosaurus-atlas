@@ -10,11 +10,11 @@ impl Map {
     /// it: its raw value, a point 127 of them (`unit`, a length per atlas unit, raw); in points
     /// (`x / 1pt`) its raw value divided by 127, as Typst divides it
     pub(crate) fn thinned(&self, points: &[P]) -> Vec<P> {
-        let (k, x0, y0, unit, step) = (self.k, self.x0, self.y0, self.unit, self.step);
+        let step = self.step;
         let mut kept: Vec<P> = Vec::new();
         let mut cell: Option<(f64, f64)> = None;
-        for &(qx, qy) in points {
-            let (x, y) = ((qx * k - x0) * unit, (y0 - qy) * unit);
+        for &q in points {
+            let (x, y) = self.on_page(q);
             let (xp, yp) = (x / PT, y / PT);
             let here = ((xp / step).floor(), (yp / step).floor());
             if cell != Some(here) {
