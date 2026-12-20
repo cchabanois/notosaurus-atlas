@@ -42,7 +42,10 @@ impl Map {
     pub(crate) fn shape_paths(&self, rings: &[Vec<P>], b: Option<[f64; 4]>) -> Result<Vec<Vec<Vec<P>>>, String> {
         // (a ring thinned on the atlas's grid by a cell of the page: as `before`, on any
         // projection, a fill's edge needing no finer)
-        let rings: Vec<Vec<P>> = rings.iter().map(|r| grid_thinned(r, 2.0 * self.before_cell)).collect();
+        let rings: Vec<Vec<P>> = rings
+            .iter()
+            .map(|r| grid_thinned(r, 2.0 * self.clip.before_cell))
+            .collect();
         let (x0, x1) = match b {
             Some(b) => (b[0], b[2]),
             None => rings
@@ -50,13 +53,13 @@ impl Map {
                 .and_then(|first| x_range(first))
                 .ok_or("a shape without a box has no points")?,
         };
-        let edge = self.edge;
-        let sides: &[Side] = if !self.world_edge || (x0 >= -edge && x1 <= edge) {
+        let edge = self.clip.edge;
+        let sides: &[Side] = if !self.clip.world_edge || (x0 >= -edge && x1 <= edge) {
             &[Side::Whole]
         } else {
             &[Side::In, Side::West, Side::East]
         };
-        let plane = self.plane != Plane::Flat;
+        let plane = self.projection.plane != Plane::Flat;
         let mut out = Vec::new();
         for &which in sides {
             for d in self.copies(b) {
@@ -67,13 +70,13 @@ impl Map {
                         Vec::new()
                     } else if plane {
                         let before;
-                        let points: &[P] = if self.antipode.is_some() {
+                        let points: &[P] = if self.clip.antipode.is_some() {
                             before = self.before(&points);
                             &before
                         } else {
                             &points
                         };
-                        self.thinned(&self.clipped(&self.flats(&self.densified(points, true)?)))
+                        self.thinned(&self.clipped(&self.projection.flats(&self.projection.densified(points, true)?)))
                     } else {
                         let inside = b.is_some_and(|b| which == Side::Whole && self.holds(turned(b, d)));
                         let moved = moved(&points, d);

@@ -9,7 +9,7 @@ impl Map {
     /// A point's x on the 180th meridian, east or west, within a hundredth of a degree (frame.typ's
     /// `edge`, 180 * s)
     fn on_meridian(&self, x: f64) -> bool {
-        (x.abs() - 180.0 * self.s).abs() <= 0.01 * self.s
+        (x.abs() - 180.0 * self.projection.s).abs() <= 0.01 * self.projection.s
     }
 
     /// A ring's sides along the 180th meridian, each its lowest and highest y, after `out`'s:
@@ -34,7 +34,9 @@ impl Map {
             && self.on_meridian(b.0)
             && side.0 < side.1
             && sides.iter().filter(|(lo, hi)| *lo < side.1 && side.0 < *hi).count() >= 2)
-            || (self.pole && self.sign * a.1 >= 89.9 * self.s && self.sign * b.1 >= 89.9 * self.s)
+            || (self.clip.pole
+                && self.projection.sign * a.1 >= 89.9 * self.projection.s
+                && self.projection.sign * b.1 >= 89.9 * self.projection.s)
     }
 
     /// A ring's seams (one-ring's, once): each one's index, the side from that point to the next
@@ -130,7 +132,7 @@ mod tests {
         let mut m = flat_map();
         let ring = deg(&[(0.0, 80.0), (90.0, 89.95), (-90.0, 90.0), (-90.0, 85.0)]);
         assert!(m.seams(&ring, &[]).is_empty());
-        m.pole = true;
+        m.clip.pole = true;
         assert_eq!(m.seams(&ring, &[]), [1]);
         // (the south pole's: its sign)
         m.projection.sign = -1.0;

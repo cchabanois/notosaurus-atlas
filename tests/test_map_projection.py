@@ -6,7 +6,7 @@ import math
 import re
 
 import pytest
-from atlas_typst import Refused, compile_svg, internals
+from atlas_typst import FOLDERS, PRESENT, Refused, compile_svg, internals
 from map_helpers import _labels, _marks
 
 
@@ -446,3 +446,30 @@ def test_a_way_cut_at_the_seam_each_piece_on_its_side():
     )
     assert across == [[[170, 10], [180, 15]], [[-180, 15], [-170, 20], [-160, 30]]]
     assert whole == [[[10, 10], [20, 20]]]
+
+
+def test_every_projection_typst_picks_is_one_the_plugin_reads():
+    """Each projection a map may ask (read.typ's) or be given (pick-projection's: azimuthal
+    centred on a pole) is one the geometry plugin reads: its config, as plugin.typ builds it,
+    answered (a name it lacks refused, named)."""
+    read = (FOLDERS[PRESENT] / "read.typ").read_text(encoding="utf-8")
+    asked = re.search(r"if projection not in \(auto, ([^)]*)\)", read)
+    frame = (FOLDERS[PRESENT] / "frame.typ").read_text(encoding="utf-8")
+    picked = re.search(r"let \(projection, family\) = (.*?)\n  \(projection:", frame, re.S)
+    assert asked and picked
+    names = set(re.findall(r'"([a-z-]+)"', asked.group(1)))
+    assert names < set(re.findall(r'\("([a-z-]+)", "', picked.group(1))) == names | {"azimuthal"}
+    listed = "(" + "".join(f'"{name}", ' for name in sorted(names | {"azimuthal"})) + ")"
+    found = internals(
+        "#let flats(name) = cbor(geometry.project(cbor.encode(projection-config(name, 1, atlas-scale,\n"
+        "  plane-of(name, 1, atlas-scale, 30, 60, 45, 10).consts)),\n"
+        "  cbor.encode(((10 * atlas-scale, 45 * atlas-scale),))))\n"
+        f"#metadata({listed}.map(flats)) <found>"
+    )
+    assert [len(flats) for flats in found] == [1] * 5, found
+    with pytest.raises(Refused, match="config: projection: no projection mercator"):
+        internals(
+            '#let consts = plane-of("albers", 1, atlas-scale, 30, 60, 45, 10).consts\n'
+            '#metadata(geometry.project(cbor.encode(projection-config("mercator", 1, atlas-scale, consts)),'
+            " cbor.encode(((0, 0),)))) <found>"
+        )

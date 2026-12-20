@@ -7,12 +7,13 @@
 // routes and flows asked (else the rivers, reliefs and waters); what is around drawn grey,
 // cut to it.
 
-// The files, each reading only those before it: data.typ (the atlas's files read back),
-// geometry.typ, names.typ, find.typ (places by their names), ways.typ (sea routes), read.typ
+// The files, each reading only those before it: plugin.typ (the geometry plugin's settings),
+// data.typ (the atlas's files read back), geometry.typ, names.typ, find.typ (places by their names), ways.typ (sea routes), read.typ
 // (the map's parameters), frame.typ, labels.typ, draw.typ, around.typ (locator, scale,
 // legend); here one map's stages in their order, and map. Each imported whole: lib.typ takes
 // what a document uses from here, the tests everything.
 
+#import "plugin.typ": *
 #import "data.typ": *
 #import "geometry.typ": *
 #import "names.typ": *

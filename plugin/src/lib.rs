@@ -40,7 +40,7 @@ use answer::{Answer, NOT_FINITE, cbor_points};
 use cbor::Reader;
 use land::{Rings, Spots};
 use lines::{Group, Way};
-use map::Map;
+use map::{Clip, Map, Projection};
 use page::{Paged, Place};
 use rings::Item;
 use shapes::Shape;
@@ -63,28 +63,29 @@ fn called(call: &str, answer: impl FnOnce() -> Result<Vec<u8>, String>) -> Resul
     answer().map_err(|e| format!("{call}: {e} {BUG}"))
 }
 
-/// Rings as map-clip's `rings` and `ring-parts` draw them, a layer's at once: `config` the map
-/// (map-clip's), `items` the rings (p: points, b: box or none, g: its group, whose rings' sides
-/// along the 180th meridian are its own (`meridian_sides`), or none: its own; l: the least it is
-/// drawn from, raw). For each, its parts (`wrapped`'s: the ring itself, but on Equal Earth across
+/// Rings as map-clip's `rings` and `ring-parts` draw them, a layer's at once: `config` the clip's
+/// (plugin.typ's clip-config: the projection, the page, the clip), `items` the rings (p: points,
+/// b: box or none, g: its group, whose rings' sides along the 180th meridian are its own
+/// (`meridian_sides`), or none: its own; l: the least it is drawn from, raw). For each, its parts (`wrapped`'s: the ring itself, but on Equal Earth across
 /// the 180th meridian), each (drawn: each copy seen (d, its points on the page, its seams' sides as
 /// lines, its sides but its seams as lines), seams: each seam's index)
 #[wasm_func]
 pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("rings", || {
-        let (map, items) = (Map::read(config)?, Item::read_all(items)?);
+        let (map, items) = (Map::<Clip>::read(config)?, Item::read_all(items)?);
         let mut out = Answer::new(items.iter().map(|i| i.points.len()).sum::<usize>() * 24 + 16);
         map.rings(&items, &mut out)?;
         out.end()
     })
 }
 
-/// Points through the projection (map-projection's `flats`): `config` the projection (its plane,
-/// its constants), `points` ((x, y), ...); the points on its plane, as CBOR (floats)
+/// Points through the projection (map-projection's `flats`): `config` the projection's
+/// (plugin.typ's projection-config: its plane, its constants), `points` ((x, y), ...); the points
+/// on its plane, as CBOR (floats)
 #[wasm_func]
 pub fn project(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
     called("project", || {
-        let flats = Map::read(config)?.flats(&Reader::new(points).points()?);
+        let flats = Projection::read(config)?.flats(&Reader::new(points).points()?);
         // (Typst's cbor reads NaN and infinities: refused here, as the other calls' answers are)
         if flats.iter().any(|&(x, y)| !x.is_finite() || !y.is_finite()) {
             return Err(NOT_FINITE.into());
@@ -94,13 +95,13 @@ pub fn project(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// Shapes' points on the page (map-page's `shape-pages`, map-projection's `plane-pages`: on a
-/// plane each point through the projection, as map-page's `page` puts it): `config` the
-/// projection and the page (map-projection's), `items` each (p: its points, d: each side cut
-/// every degree first, 1 a ring's (`densified`'s closed), 2 a line's, 0 not)
+/// plane each point through the projection, as map-page's `page` puts it): `config` the page's
+/// (plugin.typ's page-config: the projection and the page), `items` each (p: its points, d: each
+/// side cut every degree first, 1 a ring's (`densified`'s closed), 2 a line's, 0 not)
 #[wasm_func]
 pub fn paged(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("paged", || {
-        let (map, mut out) = (Map::read(config)?, Answer::new(items.len() * 2));
+        let (map, mut out) = (Map::<()>::read(config)?, Answer::new(items.len() * 2));
         Reader::new(items).each(|r| {
             out.line(&map.paged(Paged::read(r)?)?);
             Ok(())
@@ -109,12 +110,12 @@ pub fn paged(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Points of the atlas within the frame or not (map-projection's `insides`): `config` the
-/// projection and the page; `(true, false, ...)`
+/// Points of the atlas within the frame or not (map-projection's `insides`): `config` the page's;
+/// `(true, false, ...)`
 #[wasm_func]
 pub fn inside(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
     called("inside", || {
-        let (map, mut out) = (Map::read(config)?, Answer::new(points.len() / 2));
+        let (map, mut out) = (Map::<()>::read(config)?, Answer::new(points.len() / 2));
         for i in map.inside(&Reader::new(points).points()?) {
             out.text(if i { "true," } else { "false," });
         }
@@ -122,13 +123,13 @@ pub fn inside(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Where names go (map-page's `places-of` and `river-places`): `config` the map (map-clip's),
+/// Where names go (map-page's `places-of` and `river-places`): `config` the clip's,
 /// `items` each (at: a region's, relief's or water's places) or (l: a river's lines); each its
 /// point, or none
 #[wasm_func]
 pub fn places(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("places", || {
-        let (map, mut out) = (Map::read(config)?, Answer::new(64));
+        let (map, mut out) = (Map::<Clip>::read(config)?, Answer::new(64));
         Reader::new(items).each(|r| {
             match map.place(&Place::read(r)?) {
                 Some(q) => out.spot(q),
@@ -141,14 +142,14 @@ pub fn places(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Lines drawn on the page, thinned: `config` the map (map-clip's), `groups` each (k: "runs"
+/// Lines drawn on the page, thinned: `config` the clip's, `groups` each (k: "runs"
 /// their runs within the frame, through the plane or a turn east or west too (`line_runs`), "cut"
 /// their runs within the frame as they are, "flat" each through the plane whole; l: its lines);
 /// each group's lines on the page, of two points or more ("flat": all of them)
 #[wasm_func]
 pub fn lines(config: &[u8], groups: &[u8]) -> Result<Vec<u8>, String> {
     called("lines", || {
-        let (map, mut out) = (Map::read(config)?, Answer::new(groups.len() * 2));
+        let (map, mut out) = (Map::<Clip>::read(config)?, Answer::new(groups.len() * 2));
         Reader::new(groups).each(|r| {
             out.lines(map.drawn(&Group::read(r)?)?);
             Ok(())
@@ -157,14 +158,14 @@ pub fn lines(config: &[u8], groups: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Routes' ways (map-clip's `ways-of`, draw-routes'): `config` the map (map-clip's), `items` each
+/// Routes' ways (map-clip's `ways-of`, draw-routes'): `config` the clip's, `items` each
 /// (p: a way, or on a plane a piece of it, d: its move a turn east or west); each (its number of
 /// points on the plane, its points on the page, thinned, its end's place last; none when it misses
 /// the frame)
 #[wasm_func]
 pub fn ways(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("ways", || {
-        let (map, mut out) = (Map::read(config)?, Answer::new(items.len() * 2));
+        let (map, mut out) = (Map::<Clip>::read(config)?, Answer::new(items.len() * 2));
         Reader::new(items).each(|r| {
             let way = Way::read(r)?;
             let (n, kept) = map.way(&way.points, way.d)?;
@@ -181,13 +182,13 @@ pub fn ways(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Polygons with their holes on the page (map-clip's `shape-paths`): `config` the map (map-clip's),
+/// Polygons with their holes on the page (map-clip's `shape-paths`): `config` the clip's,
 /// `items` each (b: its box or none, r: its rings, the outer one first, of points or stored by
 /// delta); each its copies seen, each its rings on the page
 #[wasm_func]
 pub fn shapes(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("shapes", || {
-        let (map, mut out) = (Map::read(config)?, Answer::new(items.len() * 2));
+        let (map, mut out) = (Map::<Clip>::read(config)?, Answer::new(items.len() * 2));
         Reader::new(items).each(|r| {
             let shape = Shape::read(r)?;
             out.open();
@@ -214,13 +215,13 @@ pub fn on_land(rings: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// A name's spots on its country's land (map-page's `spots-on-land`, place-names'): `config` the
-/// map (map-clip's), `rings` the land's rings, `spots` (w: the name's width, h: its height, at:
+/// clip's, `rings` the land's rings, `spots` (w: the name's width, h: its height, at:
 /// each spot's top left; raw lengths); for each spot a byte, 1 when its corners and its sides'
 /// middles are all on the land, else 0
 #[wasm_func]
 pub fn spots_on_land(config: &[u8], rings: &[u8], spots: &[u8]) -> Result<Vec<u8>, String> {
     called("spots_on_land", || {
-        let (map, rings) = (Map::read(config)?, Rings::new(Reader::new(rings).lines()?));
+        let (map, rings) = (Map::<Clip>::read(config)?, Rings::new(Reader::new(rings).lines()?));
         let Spots { w, h, at } = Spots::read(spots)?;
         Ok(map.on_land(&rings, w, h, &at).into_iter().map(|b| b as u8).collect())
     })
@@ -277,7 +278,7 @@ pub fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
 mod tests {
     use super::*;
     use crate::map::Plane;
-    use crate::testing::{C, cbor_points, config, deg, projection};
+    use crate::testing::{C, cbor_points, config_of, deg, projection};
 
     /// The pattern of a test through a call as Typst makes it: its arguments as CBOR, its answer
     /// as Typst code
@@ -304,12 +305,15 @@ mod tests {
     #[test]
     fn project_through_cbor() {
         let p = projection(Plane::Lambert, 1.0, 30.0, 60.0, 45.0, 10.0);
-        let config = config(&p, vec![]);
+        let config = config_of(&p, 1, vec![]);
         let points = deg(&[(10.0, 45.0), (-30.5, 60.25)]);
         let answer = project(&config, &cbor_points(&points).bytes()).unwrap();
         assert_eq!(answer, answer::cbor_points(&p.flats(&points)));
-        // (a config without its constants: refused, its key named)
-        let refused = project(&C::M(vec![("plane", C::B(true))]).bytes(), &answer);
-        assert_eq!(refused.err().unwrap(), format!("project: config: no consts {BUG}"));
+        // (a config without one of its constants: refused, its key named)
+        let refused = project(&config_of(&p, 1, vec![("projection.mm", C::Raw(vec![]))]), &answer);
+        assert_eq!(
+            refused.err().unwrap(),
+            format!("project: config: projection: no mm {BUG}")
+        );
     }
 }
