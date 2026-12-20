@@ -435,6 +435,10 @@ pub fn arced(arcs: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 #[cfg(test)]
+mod exact;
+#[cfg(test)]
+mod snapshots;
+#[cfg(test)]
 mod testing;
 
 #[cfg(test)]
