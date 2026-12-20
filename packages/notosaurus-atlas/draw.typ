@@ -166,19 +166,19 @@
   let all = (m.states)()
   let raised = m.elevation
   let low = if raised { elevation-tints(m.hatch).first() }
-  for w in seas {
-    let sides = meridian-sides(w.item.r)
-    for points in w.item.r { ring(points, rgb("#b5d2ec"), none, sides: sides) }
-  }
+  // (each layer's rings worked out at once, `prepare`: each water's sides along the meridian
+  // its own rings', its group)
+  let sea-rings = seas.enumerate().map(((j, w)) => w.item.r.map(points => (p: points, g: j))).join(default: ())
+  for (r, pre) in sea-rings.zip((m.prepare)(sea-rings)) { ring(r.p, rgb("#b5d2ec"), none, pre: pre) }
   // A past year: today's land under its states, grey, unoutlined (a land its sources leave
   // to no state, the Gold Coast's inland in 1900, drawn as land, never as the sea)
   if past {
     let today = if coarse { unpacked-outlines(cbor("coarse.cbor")) } else { (:) }
-    for (code, c) in atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)) {
+    let lands = atlas.countries.pairs().filter(((_, c)) => "t" not in c and near-frame(c.b)).map(((code, c)) => {
       let rings = if code in today { today.at(code) } else { country-rings(c) }
-      let sides = meridian-sides(rings)
-      for points in rings { ring(points, if raised { low } else { luma(228) }, none, b: c.b, sides: sides, least: UNSEEN) }
-    }
+      rings.map(points => (p: points, b: c.b, g: code, l: UNSEEN))
+    }).join(default: ())
+    for (r, pre) in lands.zip((m.prepare)(lands)) { ring(r.p, if raised { low } else { luma(228) }, none, pre: pre) }
   }
   // The countries around grey, those shown white, each group's in its colour, their borders seen:
   // every ring the largest first, whatever its kind or its group's place, so that one lying in
@@ -208,7 +208,7 @@
   let filled = ()
   for code in others {
     let rings = drawn-of(code)
-    let sides = meridian-sides(rings)
+    let sides = "o" + code
     let b = all.at(code).b
     let near = shown-rings.filter(((_, c, _)) => within-box(c, b))
     for points in rings {
@@ -223,7 +223,7 @@
   }
   for code in shown {
     let rings = drawn-of(code)
-    let sides = meridian-sides(rings)
+    let sides = "s" + code
     for points in rings { filled.push((points, if raised { low } else { white }, none, all.at(code).b, sides, 0pt, none)) }
   }
   // (with the elevation, a zone's countries neither shown nor around in their lowest class's
@@ -234,13 +234,13 @@
   } else { () }
   for code in zoned {
     let rings = drawn-of(code)
-    let sides = meridian-sides(rings)
+    let sides = "z" + code
     for points in rings { filled.push((points, low, none, all.at(code).b, sides, 0pt, none)) }
   }
   for (i, g) in sets.enumerate() {
     for code in g.countries {
       let rings = drawn-of(code)
-      let sides = meridian-sides(rings)
+      let sides = "g" + str(i) + code
       for points in rings { filled.push((points, tint(i), none, all.at(code).b, sides, 0pt, none)) }
     }
   }
@@ -250,9 +250,12 @@
     for points in holes(code) { filled.push((points, water, none, all.at(code).b, none, 0pt, none)) }
   }
   let afters = ()
-  for (points, fill, stroke, b, sides, least, later) in largest-first(filled) {
-    if later == none { ring(points, fill, stroke, b: b, sides: sides, least: least) } else {
-      let (now, after) = (m.ring-parts)(points, low, stroke, later: later.veil, b: b, sides: sides, least: least)
+  // (`sides` a ring's group: its country's rings, whose sides along the meridian are its own)
+  let filled = largest-first(filled)
+  let pres = (m.prepare)(filled.map(((points, _, _, b, sides, least, _)) => (p: points, b: b, g: sides, l: least)))
+  for ((points, fill, stroke, b, sides, least, later), pre) in filled.zip(pres) {
+    if later == none { ring(points, fill, stroke, pre: pre) } else {
+      let (now, after) = (m.ring-parts)(points, low, stroke, later: later.veil, pre: pre)
       now
       let veil = if "enclaves" in later {
         for pieces in (m.shape-paths)((points, ..later.enclaves), b: b) { place(curve(fill: ELEVATION-VEIL, fill-rule: "even-odd", ..pieces)) }
@@ -269,13 +272,9 @@
     afters.join()
   }
   // (the groups' borders drawn last, seen over the smaller lands' around them, as before)
-  for g in sets {
-    for code in g.countries {
-      let rings = drawn-of(code)
-      let sides = meridian-sides(rings)
-      for points in rings { ring(points, none, 0.4pt + luma(110), b: all.at(code).b, sides: sides) }
-    }
-  }
+  let borders = sets.enumerate().map(((i, g)) => g.countries.map(code => drawn-of(code)
+    .map(points => (p: points, b: all.at(code).b, g: str(i) + code))).join(default: ())).join(default: ())
+  for (r, pre) in borders.zip((m.prepare)(borders)) { ring(r.p, none, 0.4pt + luma(110), pre: pre) }
   // (an approximate border dashed over them all)
   for code in others.filter(approximate) { dashed(code, if raised { none } else { luma(228) }, 0.4pt, luma(160)) }
   for (i, g) in sets.enumerate() {
@@ -301,11 +300,12 @@
           let found = in-group.find(a => a.at.index == i)
           if found == none { none } else { tint(found.group) }
         }
-        let sides = meridian-sides(r.r)
-        for points in r.r { filled.push((points, fill, r.b, sides)) }
+        for points in r.r { filled.push((points, fill, r.b, i)) }
       }
     }
-    for (points, fill, b, sides) in largest-first(filled) { ring(points, fill, 0.4pt + luma(150), b: b, sides: sides) }
+    let filled = largest-first(filled)
+    let pres = (m.prepare)(filled.map(((points, _, b, i)) => (p: points, b: b, g: i)))
+    for ((points, fill, ..), pre) in filled.zip(pres) { ring(points, fill, 0.4pt + luma(150), pre: pre) }
     if m.elevation {
       for i in picked {
         let r = file.at(level).at(i)
@@ -411,10 +411,10 @@
       for points in p.rings { ring(points, fill, stroke) }
     }
   }
+  let outlines = shown.map(code => drawn-of(code).map(points => (p: points, b: all.at(code).b, g: code))).join(default: ())
+  let pres = (m.prepare)(outlines)
   for code in shown {
-    let rings = drawn-of(code)
-    let sides = meridian-sides(rings)
-    for points in rings { ring(points, none, 0.7pt + black, b: all.at(code).b, sides: sides) }
+    for (r, pre) in outlines.zip(pres).filter(((r, _)) => r.g == code) { ring(r.p, none, 0.7pt + black, pre: pre) }
     if approximate(code) { dashed(code, white, 0.7pt, black) }
   }
   // Centred on a pole: its polar circle, dashed
@@ -475,10 +475,8 @@
   let (lands, lines, seas, past, year, tints, water, ring, near-frame, fine, ..) = m
   let atlas = atlas-of()
   // (with the elevation, a relief's name alone: the land's tints show it)
-  for l in if m.elevation { () } else { lands } {
-    let sides = meridian-sides(l.item.r)
-    for points in l.item.r { ring(points, tints.at(l.item.c), none, sides: sides) }
-  }
+  let reliefs = if m.elevation { () } else { lands.enumerate().map(((j, l)) => l.item.r.map(points => (p: points, g: j, c: l.item.c))).join(default: ()) }
+  for (r, pre) in reliefs.zip((m.prepare)(reliefs)) { ring(r.p, tints.at(r.c), none, pre: pre) }
   // (a lake a river drawn ends at, its course cut there: drawn as that river's water, its
   // outline the river's blue, a reservoir as thin as the river read as its course, not a gap)
   let river-ends = lines.map(l => l.item.l.map(p => (p.first(), p.last())).join()).join(default: ())

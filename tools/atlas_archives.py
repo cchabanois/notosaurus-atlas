@@ -29,7 +29,8 @@ VERSION = tomllib.loads(TOMLS[PRESENT])["package"]["version"]
 # What each archive ships beside its data: its lib.typ, its README.md, its LICENSE (the repository's: MIT), its
 # NOTICE (which file is under what), the licences' texts its data's sources ask to go with them
 # (LICENSE-CLDR: CLDR_LICENCE's), committed
-# in its folder; the present's code, internal.typ and the files it imports (in their order)
+# in its folder; the present's code, internal.typ and the files it imports (in their order), and
+# its geometry plugin (geometry.wasm, built from plugin/ by tools/plugin.sh, committed)
 PRESENT_CODE = (
     "data.typ",
     "geometry.typ",
@@ -44,7 +45,16 @@ PRESENT_CODE = (
     "internal.typ",
 )
 SHIPPED = {
-    PRESENT: ("lib.typ", *PRESENT_CODE, "README.md", "NOTICE", "LICENSE-CLDR", "icons.json", "LICENSE-Maki"),
+    PRESENT: (
+        "lib.typ",
+        *PRESENT_CODE,
+        "geometry.wasm",
+        "README.md",
+        "NOTICE",
+        "LICENSE-CLDR",
+        "icons.json",
+        "LICENSE-Maki",
+    ),
     PAST: ("lib.typ", "internal.typ", "README.md", "NOTICE", "LICENSE-CC-BY-4.0", "LICENSE-CC-BY-3.0-IGO"),
 }
 
@@ -78,10 +88,11 @@ def write_archive(path: Path, contents: dict[str, str | bytes]) -> None:
             tar.addfile(info, io.BytesIO(data))
 
 
-def shipped(name: str) -> dict[str, str]:
-    """A package's own files, its typst.toml first."""
+def shipped(name: str) -> dict[str, str | bytes]:
+    """A package's own files, its typst.toml first (text; the plugin's bytes)."""
     licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
-    files = {file: (PACKAGES[name] / file).read_text(encoding="utf-8") for file in SHIPPED[name]}
+    read = lambda path: path.read_bytes() if path.suffix == ".wasm" else path.read_text(encoding="utf-8")  # noqa: E731
+    files = {file: read(PACKAGES[name] / file) for file in SHIPPED[name]}
     return {"typst.toml": TOMLS[name], "LICENSE": licence, **files}
 
 

@@ -18,6 +18,11 @@ whole suite) must pass before it is merged.
   `LICENSE-CC-BY-3.0-IGO`, `README.md`, `examples/`.
 - Both typst.toml at one version, the history's `internal.typ` importing the present's at it
   (tools/atlas.py checks it).
+- `plugin/`: the present's geometry plugin, in Rust (`src/lib.rs`: a layer's rings through the
+  projection, cut to the frame, put on the page and thinned, the same numbers as Typst's to the
+  last digit), built to `packages/notosaurus-atlas/geometry.wasm` by `tools/plugin.sh` (the
+  toolchain of `plugin/rust-toolchain.toml`, `rustup target add wasm32-unknown-unknown`),
+  committed and shipped.
 - `tools/atlas.py`: builds the data and writes `dist/notosaurus-atlas-<version>.tar.gz` and
   `dist/notosaurus-atlas-history-<version>.tar.gz` (its docstring and its constants' comments: every source, every step);
   the code its steps run in `tools/atlas_*.py`, by concern (its docstring says which holds what);

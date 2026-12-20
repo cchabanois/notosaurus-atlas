@@ -1,0 +1,23 @@
+[package]
+name = "notosaurus-atlas-geometry"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "notosaurus-atlas's geometry plugin: rings through the projection, cut to the frame, thinned on the page"
+repository = "https://github.com/cchabanois/notosaurus-atlas"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# (Typst's own maths, its calc's sin, cos and asin: the same digits as Typst draws)
+libm = "=0.2.11"
+wasm-minimal-protocol = "=0.2.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

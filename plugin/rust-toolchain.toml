@@ -1,0 +1,5 @@
+# (the toolchain geometry.wasm is built with: the same compiler, the same bytes; rustup reads it)
+[toolchain]
+channel = "1.100.1"
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"
