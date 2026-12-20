@@ -227,11 +227,12 @@ def test_a_copy_round_the_world_left_out_when_it_misses_the_frame():
     plugin's, each copy drawn its move."""
     full = 36000
     (middle, east_edge, east_frame) = internals(
-        "#let drawn(b, frame) = eval(str(geometry.rings(cbor.encode((plane: false, projection: \"equirectangular\","
+        '#let drawn(b, frame) = eval(str(geometry.rings(cbor.encode((plane: false, projection: "equirectangular",'
         " sign: 1, s: atlas-scale, consts: (rad: 0, deg: 0, big: 0, n: 0, c: 0, r0: 0, middle: 0, lon0: 0, sin1: 0,"
         " cos1: 0, a1: 0, a2: 0, a3: 0, a4: 0, mm: 0), k: 1, x0: 0, y0: 0, unit: 1, step: 1, fx0: frame.at(0),"
         f" fy0: frame.at(1), fx1: frame.at(2), fy1: frame.at(3), spans: (0, {full}, -{full}))),"
-        " cbor.encode(((p: ((b.at(0), b.at(1)), (b.at(2), b.at(1)), (b.at(2), b.at(3)), (b.at(0), b.at(3))), b: b),)))),"
+        " cbor.encode(((p: ((b.at(0), b.at(1)), (b.at(2), b.at(1)), (b.at(2), b.at(3)), (b.at(0), b.at(3))),"
+        " b: b),)))),"
         " scope: (r: RAW)).first().first().first().map(copy => copy.first())\n"
         "#metadata((\n"
         "  drawn((-1000, 0, 1000, 500), (-18900, -9000, 18900, 9000)),\n"
