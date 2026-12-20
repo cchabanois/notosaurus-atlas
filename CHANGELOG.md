@@ -38,6 +38,7 @@ Versions up to 0.21.0: their release notes on GitHub.
 - A year written as text, or a pole other than "north" or "south", refused with its own message whatever else the map asks (it gave "cannot compare string and integer").
 - Groups, zones, routes, flows, points, lines, cities, and an item's countries, regions or places given as something other than a list or one item refused with their form, no longer a raw Typst error.
 - A flow whose legend is content (`legend: [Oil]`) drawn, as a route's already was.
+- `width` and `height` other than a length on the page more than 0pt (`0pt`, a negative length, `auto`, a ratio, `em`), or leaving no room within the grid's labels or for the insets under the map, refused with their own message (it gave "cannot divide by zero", or drew the map mirrored).
 
 ## [0.26.1]
 

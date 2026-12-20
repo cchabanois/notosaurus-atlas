@@ -42,7 +42,7 @@ impl Map {
             Some(b) => (b[0], b[2]),
             None => {
                 let Some((&(lo, _), rest)) = rings.first().and_then(|first| first.split_first()) else {
-                    return Err("shapes: a shape without a box has no points".into());
+                    return Err("a shape without a box has no points".into());
                 };
                 let (mut lo, mut hi) = (lo, lo);
                 for &(x, _) in rest {
@@ -92,7 +92,7 @@ impl Map {
                         } else {
                             points
                         };
-                        self.thinned(&self.clipped(&self.flats(&self.densified(&points, true))))
+                        self.thinned(&self.clipped(&self.flats(&self.densified(&points, true)?)))
                     } else {
                         let inside = match b {
                             Some(b) => {

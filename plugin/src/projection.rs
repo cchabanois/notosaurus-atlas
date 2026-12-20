@@ -5,6 +5,10 @@ use crate::P;
 use crate::calc::{max2, min2, pow_int, round0};
 use crate::map::{Map, Plane, Projection};
 
+/// The longest side `densified` cuts, in degrees: ten turns of the world (a side of the atlas's
+/// spans one at most, or a turn more seen east or west)
+const LONGEST_SIDE: f64 = 3600.0;
+
 impl Projection {
     /// plane-of's flats: points on the projection's plane
     pub(crate) fn flats(&self, points: &[P]) -> Vec<P> {
@@ -57,8 +61,9 @@ impl Projection {
     }
 
     /// map-projection's densified: a long side cut every degree (`closed`: the last point's to
-    /// the first too, a ring's)
-    pub(crate) fn densified(&self, points: &[P], closed: bool) -> Vec<P> {
+    /// the first too, a ring's); a side of more than `LONGEST_SIDE` degrees (a point beyond the
+    /// world, or not finite) refused, never cut into more points than memory holds
+    pub(crate) fn densified(&self, points: &[P], closed: bool) -> Result<Vec<P>, String> {
         let s = self.s;
         let mut out = Vec::with_capacity(points.len());
         let n_pts = points.len();
@@ -70,6 +75,11 @@ impl Projection {
             }
             let a = points[(i + n_pts - 1) % n_pts];
             let n = (max2((b.0 - a.0).abs(), (b.1 - a.1).abs()) / s).ceil();
+            if n > LONGEST_SIDE {
+                return Err(format!(
+                    "a side of more than {LONGEST_SIDE} degrees, from {a:?} to {b:?}: a point beyond the world"
+                ));
+            }
             let mut j = 1.0;
             while j < n {
                 out.push((a.0 + (b.0 - a.0) * j / n, a.1 + (b.1 - a.1) * j / n));
@@ -77,7 +87,7 @@ impl Projection {
             }
             out.push(b);
         }
-        out
+        Ok(out)
     }
 }
 
@@ -151,7 +161,7 @@ mod tests {
         let ring = deg(&[(0.0, 0.0), (2.5, 0.0), (2.5, 0.5)]);
         // (a ring: the side from the last to the first first, 2.5° in 3 steps; then 2.5° in 3
         // steps, 0.5° in one)
-        let closed = map.densified(&ring, true);
+        let closed = map.densified(&ring, true).unwrap();
         assert_eq!(closed.len(), 3 + 3 + 1);
         assert_eq!(
             closed[0],
@@ -161,11 +171,11 @@ mod tests {
         assert_eq!(closed[3], (0.0 + (250.0 - 0.0) * 1.0 / 3.0, 0.0));
         assert_eq!(*closed.last().unwrap(), ring[2]);
         // (a line: no side from the last back to the first)
-        let open = map.densified(&ring, false);
+        let open = map.densified(&ring, false).unwrap();
         assert_eq!(open.len(), 1 + 3 + 1);
         assert_eq!(open[0], ring[0]);
         assert_eq!(*open.last().unwrap(), ring[2]);
-        assert!(map.densified(&[], true).is_empty());
+        assert!(map.densified(&[], true).unwrap().is_empty());
     }
 
     #[test]

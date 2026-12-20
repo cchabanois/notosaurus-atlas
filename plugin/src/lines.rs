@@ -33,14 +33,14 @@ impl Map {
 
     /// map-clip's line-runs: lines as their runs within the frame: through the plane (each side
     /// cut every degree first, `densify`), or each seen a turn east or west too (spans)
-    pub(crate) fn line_runs(&self, lines: &[Vec<P>], densify: bool) -> Vec<Vec<P>> {
+    pub(crate) fn line_runs(&self, lines: &[Vec<P>], densify: bool) -> Result<Vec<Vec<P>>, String> {
         if self.plane != Plane::Flat {
             let mut out = Vec::new();
             for p in lines {
-                let p = if densify { self.densified(p, false) } else { p.clone() };
+                let p = if densify { self.densified(p, false)? } else { p.clone() };
                 out.extend(self.runs(&self.flats(&p)));
             }
-            out
+            Ok(out)
         } else {
             let mut out = Vec::new();
             for &d in &self.spans {
@@ -48,17 +48,17 @@ impl Map {
                     out.extend(self.runs(&moved(p, d)));
                 }
             }
-            out
+            Ok(out)
         }
     }
 
     /// one-ring's on-plane: a ring's points as lines on the page's plane, its copy moved by `d`
     /// (its sides cut to the frame)
-    pub(crate) fn on_plane(&self, points: &[P], d: f64) -> Vec<Vec<P>> {
+    pub(crate) fn on_plane(&self, points: &[P], d: f64) -> Result<Vec<Vec<P>>, String> {
         if self.plane != Plane::Flat {
             self.line_runs(&[points.to_vec()], true)
         } else {
-            self.runs(&moved(points, d))
+            Ok(self.runs(&moved(points, d)))
         }
     }
 
@@ -71,14 +71,14 @@ impl Map {
     /// degree first), else the way moved by `d`; its number of points, and, when its box meets
     /// the frame (a little beyond), its points on the page, thinned, its last point's place
     /// after them when thinning left it out
-    pub(crate) fn way(&self, points: &[P], d: f64) -> (usize, Option<Vec<P>>) {
+    pub(crate) fn way(&self, points: &[P], d: f64) -> Result<(usize, Option<Vec<P>>), String> {
         let way = if self.plane != Plane::Flat {
-            self.flats(&self.densified(points, false))
+            self.flats(&self.densified(points, false)?)
         } else {
             moved(points, d)
         };
         if way.is_empty() {
-            return (0, None);
+            return Ok((0, None));
         }
         let (mut x0, mut x1, mut y0, mut y1) = (way[0].0, way[0].0, way[0].1, way[0].1);
         for &(x, y) in &way[1..] {
@@ -96,13 +96,13 @@ impl Map {
             }
         }
         if !(x1 >= self.fx0 && x0 <= self.fx1 && y1 >= self.fy0 && y0 <= self.fy1) {
-            return (way.len(), None);
+            return Ok((way.len(), None));
         }
         let mut kept = self.thinned(&way);
         let last = self.on_page(*way.last().unwrap());
         if kept.last() != Some(&last) {
             kept.push(last);
         }
-        (way.len(), Some(kept))
+        Ok((way.len(), Some(kept)))
     }
 }

@@ -5,6 +5,33 @@ use crate::P;
 pub(crate) struct Reader<'a> {
     b: &'a [u8],
     i: usize,
+    // (how deep `value` is within arrays and dictionaries)
+    depth: usize,
+}
+
+/// The most arrays and dictionaries a value lies within (a config's are two or three deep): a
+/// deeper one refused, never read down to the stack's end
+const DEEPEST: usize = 64;
+
+/// The longest an array, a dictionary or a string may be, whatever the target: a length of 2^32
+/// or more refused here as in WebAssembly, where a `usize` is 32 bits (never cut to its low bits,
+/// another length read silently)
+const LONGEST: u64 = u32::MAX as u64;
+
+/// A length read: within `LONGEST`, as a `usize`
+fn length(n: u64) -> Result<usize, String> {
+    if n > LONGEST {
+        return Err(format!("cbor: a length of {n}, more than {LONGEST}"));
+    }
+    usize::try_from(n).map_err(|_| format!("cbor: a length of {n}, more than this machine holds"))
+}
+
+/// A CBOR integer as a whole number of Typst (64 bits, signed): major type 0 `arg`, 1 `-1 - arg`;
+/// one beyond them refused, never wrapped round (2^64 - 1 read as -1)
+fn whole(major: u8, arg: u64) -> Result<i64, String> {
+    let v =
+        i64::try_from(arg).map_err(|_| format!("cbor: a whole number beyond 64 bits (major type {major}, {arg})"))?;
+    Ok(if major == 0 { v } else { -1 - v })
 }
 
 #[derive(Debug, Clone)]
@@ -36,7 +63,7 @@ fn half(bits: u16) -> f64 {
 
 impl<'a> Reader<'a> {
     pub(crate) fn new(b: &'a [u8]) -> Self {
-        Self { b, i: 0 }
+        Self { b, i: 0, depth: 0 }
     }
 
     fn byte(&mut self) -> Result<u8, String> {
@@ -70,8 +97,7 @@ impl<'a> Reader<'a> {
 
     fn num_of(major: u8, ai: u8, arg: u64) -> Result<f64, String> {
         match (major, ai) {
-            (0, _) => Ok(arg as f64),
-            (1, _) => Ok((-1 - arg as i64) as f64),
+            (0 | 1, _) => Ok(whole(major, arg)? as f64),
             (7, 25) => Ok(half(arg as u16)),
             (7, 26) => Ok(f32::from_bits(arg as u32) as f64),
             (7, 27) => Ok(f64::from_bits(arg)),
@@ -92,14 +118,14 @@ impl<'a> Reader<'a> {
 
     pub(crate) fn array(&mut self) -> Result<usize, String> {
         match self.head()? {
-            (4, _, n) => Ok(n as usize),
+            (4, _, n) => length(n),
             (m, _, _) => Err(format!("cbor: an array expected, not major type {m}")),
         }
     }
 
     pub(crate) fn map(&mut self) -> Result<usize, String> {
         match self.head()? {
-            (5, _, n) => Ok(n as usize),
+            (5, _, n) => length(n),
             (m, _, _) => Err(format!("cbor: a dictionary expected, not major type {m}")),
         }
     }
@@ -107,10 +133,10 @@ impl<'a> Reader<'a> {
     pub(crate) fn text(&mut self) -> Result<&'a str, String> {
         match self.head()? {
             (3, _, n) => {
-                let end = self.i.saturating_add(n as usize);
+                let end = self.i.saturating_add(length(n)?);
                 let s = self.b.get(self.i..end).ok_or("cbor: cut short")?;
                 self.i = end;
-                std::str::from_utf8(s).map_err(|e| e.to_string())
+                std::str::from_utf8(s).map_err(|e| format!("cbor: a string not UTF-8 ({e})"))
             }
             (m, _, _) => Err(format!("cbor: a string expected, not major type {m}")),
         }
@@ -140,12 +166,24 @@ impl<'a> Reader<'a> {
                 };
                 V::Text(self.text()?.to_string())
             }
-            4 => V::Arr((0..arg).map(|_| self.value()).collect::<Result<_, _>>()?),
-            5 => V::Map(
-                (0..arg)
-                    .map(|_| Ok((self.text()?.to_string(), self.value()?)))
-                    .collect::<Result<_, String>>()?,
-            ),
+            4 | 5 => {
+                if self.depth == DEEPEST {
+                    return Err(format!("cbor: arrays and dictionaries more than {DEEPEST} deep"));
+                }
+                self.depth += 1;
+                let n = length(arg)?;
+                let v = if major == 4 {
+                    V::Arr((0..n).map(|_| self.value()).collect::<Result<_, _>>()?)
+                } else {
+                    V::Map(
+                        (0..n)
+                            .map(|_| Ok((self.text()?.to_string(), self.value()?)))
+                            .collect::<Result<_, String>>()?,
+                    )
+                };
+                self.depth -= 1;
+                v
+            }
             7 => match ai {
                 20 => V::Bool(false),
                 21 => V::Bool(true),
@@ -207,8 +245,7 @@ impl<'a> Reader<'a> {
             }
         }
         match self.head()? {
-            (0, _, v) => Ok(v as i64),
-            (1, _, v) => Ok(-1 - v as i64),
+            (m @ (0 | 1), _, v) => whole(m, v),
             (m, _, _) => Err(format!("cbor: a whole number expected, not major type {m}")),
         }
     }

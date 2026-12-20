@@ -2,11 +2,14 @@
 
 use std::fmt::Write;
 
-/// The answer, as bytes; refused, naming the call, when a number in it is not finite (written
-/// `NaN`, `inf`: Typst's eval would stop on a name it lacks, saying nothing of the call)
-pub(crate) fn finite(call: &str, out: String) -> Result<Vec<u8>, String> {
+/// What an answer holding a number not finite is refused with
+pub(crate) const NOT_FINITE: &str = "a number not finite (NaN or infinite) in the answer";
+
+/// The answer, as bytes; refused when a number in it is not finite (written `NaN`, `inf`: Typst's
+/// eval would stop on a name it lacks, saying nothing of the call)
+pub(crate) fn finite(out: String) -> Result<Vec<u8>, String> {
     if out.contains("NaN") || out.contains("inf") {
-        return Err(format!("{call}: a number not finite (NaN or infinite) in the answer"));
+        return Err(NOT_FINITE.into());
     }
     Ok(out.into_bytes())
 }
@@ -160,12 +163,18 @@ mod tests {
             (256, 3),
             (65535, 3),
             (65536, 5),
+            (u32::MAX as usize, 5),
             (1 << 32, 9),
         ] {
             let mut out = Vec::new();
             cbor_array(&mut out, n);
             assert_eq!(out.len(), len, "{n}");
-            assert_eq!(Reader::new(&out).array().unwrap(), n);
+            // (read back up to 2^32 - 1: a longer length refused, as in WebAssembly)
+            if n <= u32::MAX as usize {
+                assert_eq!(Reader::new(&out).array().unwrap(), n);
+            } else {
+                assert!(Reader::new(&out).array().is_err());
+            }
         }
         for v in [0, 23, 24, -1, -24, -25, -256, -257, 65536, -65537, i64::MAX, i64::MIN] {
             let mut out = Vec::new();

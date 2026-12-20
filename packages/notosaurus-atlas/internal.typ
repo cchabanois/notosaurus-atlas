@@ -84,6 +84,12 @@
   // (the insets under it as wide as the map asked, its grid's labels' room too)
   let outer = width
   let (width, height) = (width - m.room.left - m.room.right, height - m.room.top - m.room.bottom)
+  // (none left: the map mirrored, or a division by zero)
+  if width <= 0pt or height <= 0pt {
+    panic("width and height are the most the map takes, its grid's labels around it: " + repr(m.room.left + m.room.right)
+      + " across, " + repr(m.room.top + m.room.bottom) + " down; more than them, or grid: false, not " + repr(outer)
+      + " × " + repr(height + m.room.top + m.room.bottom))
+  }
   if zoomed == none {
     m += frame-boxes(m, frame)
     m += frame-extent(m, least)
@@ -202,6 +208,13 @@
   let n = far.len() + under.len()
   if n == 0 { return drawn }
   let iw = inset-size(n).at(0)
+  // (each inset framed in 2pt each side: none left within, its map mirrored)
+  if iw <= 4pt {
+    let columns = calc.min(n, 3)
+    panic("width is the most the map takes, its insets under it side by side, each framed (4pt), " + repr(gutter)
+      + " between them: more than " + repr(4pt * calc.max(columns, 2) + gutter * (columns - 1)) + " for " + str(n)
+      + if n == 1 { " inset" } else { " insets" } + ", not " + repr(outer))
+  }
   let ih = calc.min((iw - 4pt) * 0.75, measure(drawn).height / 2)
   // (the map in a context of its own, as when map laid the far lands' insets out: their pages
   // the same to the pixel)
@@ -252,7 +265,8 @@
     (flows, flow-form), (points, point-form), (lines, line-form)).map(((x, form)) => items(x, form))
   let (print, projection) = read-options(year: year, pole: pole, north: north, locator: locator, scale: scale,
     parallels: parallels, print: print, detail: detail, lenient: lenient, grid: grid, projection: projection, insets: insets,
-    zoom: zoom, routes: routes, flows: flows, circles: circles, elevation: elevation, groups: groups, shades: shades)
+    zoom: zoom, routes: routes, flows: flows, circles: circles, elevation: elevation, groups: groups, shades: shades,
+    width: width, height: height)
   let (values, unit) = read-circles(circles)
   let shades = read-shades(shades, print, lenient)
   // (one place by its name alone, or its dictionary alone: countries: (name: "France", label: 1))
