@@ -7,9 +7,8 @@
 //! Every number is worked out as Typst works it out: f64, the same operations in the same order,
 //! Typst's own sin, cos and asin (the libm crate, at Typst's version), its powi, its round: the
 //! page the same to the last digit. The answer is Typst code (lengths as Typst keeps them, raw,
-//! written with every digit), read back with `eval`; or CBOR (`project`'s floats, `arced`'s
-//! rings); or a byte a point (`on_land`, `spots_on_land`): the page's points never cast one by
-//! one in Typst.
+//! every digit) read with `eval`, CBOR (`project`'s floats, `arced`'s rings) or a byte a point
+//! (`on_land`, `spots_on_land`): the page's points never cast one by one in Typst.
 
 mod answer;
 mod arcs;

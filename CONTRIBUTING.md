@@ -227,7 +227,8 @@ that toolchain and fails when it differs from the committed one; its artifact `g
 the build to commit (`gh run download <run id> --name geometry-wasm --dir
 packages/notosaurus-atlas`). rustup's 1.100.1 builds the same bytes on any machine; another
 install of Rust (a distribution's) the same arithmetic in other bytes: fine to try a change, never
-committed. The job runs `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` too;
+committed. A comment is no change, but a line added or removed is: the panics' locations (file,
+line, column) are in the bytes. The job runs `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` too;
 `Cargo.toml`'s `[lints.clippy]` allows the lints whose fixes rewrite a float's arithmetic
 (`mul_add`, `hypot`, `midpoint`, `clamp`): never take such a fix.
 
