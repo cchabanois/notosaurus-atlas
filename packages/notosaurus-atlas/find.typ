@@ -66,7 +66,12 @@
 #let city-indices(name, shown) = {
   let (bare, code) = qualified(name)
   let key = fold(bare)
-  let found = atlas.cities.enumerate().filter(((_, c)) => key in c.k and (code == none or c.c == code))
+  // (a loop, not a map: a function naming `atlas`, made at each call, is hashed with it)
+  let found = ()
+  for i in city-keys().at(key, default: ()) {
+    let c = atlas.cities.at(i)
+    if code == none or c.c == code { found.push((i, c)) }
+  }
   let theirs = found.filter(((_, c)) => c.c in shown)
   (if theirs.len() > 0 { theirs } else { found }).sorted(key: ((_, c)) => (-c.at("h", default: 0), -c.p)).map(((i, _)) => i)
 }

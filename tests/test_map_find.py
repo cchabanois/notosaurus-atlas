@@ -7,7 +7,7 @@ import re
 
 import pytest
 from atlas_typst import ROOT, Refused, compile_svg, land, read_data
-from map_helpers import _atlas_folder, _query, _ways
+from map_helpers import _atlas_folder, _atlas_value, _query, _ways
 
 
 def test_a_map_finds_its_places_by_any_name():
@@ -427,6 +427,18 @@ def test_a_homonym_afar_is_refused_not_taken():
     assert compile_svg('#map(countries: ("France",), cities: ("Minsk, BY",))').startswith("<svg")
     assert compile_svg('#map(countries: ("France",), cities: ("London",))').startswith("<svg")
     assert compile_svg('#map(cities: ("Minsk",))').startswith("<svg")
+
+
+def test_a_city_found_by_its_names_as_the_file_has_them():
+    """A city asked by name was sought through all the atlas's seven thousand, for each name
+    (a third of a second on a map of Europe's 24 capitals); found by its names' index, made
+    once: each name its cities, all those of that name in the file's order, no other."""
+    folder, _ = _atlas_folder()
+    index: dict[str, list[int]] = {}
+    for i, c in enumerate(read_data(folder / "atlas.cbor")["cities"]):
+        for key in dict.fromkeys(c["k"]):
+            index.setdefault(key, []).append(i)
+    assert _atlas_value("city-keys()") == index
 
 
 def test_a_far_land_asked_as_a_region_is_drawn():
