@@ -336,10 +336,20 @@ def test_an_outline_across_the_180th_meridian_drawn_without_its_seam():
     half = "((18000, 6500), (18000, 6600), (17900, 6600))"
     other = "((-18000, 6600), (-18000, 6500), (-17900, 6500))"
     beyond = "((19000, 6500), (19000, 6600), (19100, 6600))"
+    # (the geometry plugin's seams: each ring with the others of its shape, `g`, on a page as
+    # large as the world, its points as they are)
+    config = (
+        '(plane: false, curved: false, projection: "equirectangular", pole: false, sign: 1, s: atlas-scale,'
+        " k: 1, x0: 0, y0: 0, unit: 1, step: 1, fx0: -1e9, fx1: 1e9, fy0: -1e9, fy1: 1e9, spans: (0,),"
+        " full: 360 * atlas-scale, edge: 180 * atlas-scale, world-edge: false, before-cell: 1, antipode: none,"
+        " consts: (rad: 0, deg: 0, big: 0, n: 0, c: 0, r0: 0, middle: 0, lon0: 0, sin1: 0, cos1: 0, a1: 0,"
+        " a2: 0, a3: 0, a4: 0, mm: 0))"
+    )
     found = internals(
         f"#let (half, other, beyond) = ({half}, {other}, {beyond})\n"
-        "#let seams(ring, rings) = (..ring, ring.first()).windows(2)"
-        ".filter(((a, b)) => seam-side(a, b, meridian-sides(rings))).len()\n"
+        "#let seams(ring, rings) = eval(str(geometry.rings(cbor.encode(" + config + "),"
+        " cbor.encode(rings.map(r => (p: r, g: 0, l: 0))))), scope: (r: RAW))"
+        ".at(rings.position(r => r == ring)).first().at(1).len()\n"
         "#metadata((seams(half, (half, other)), seams(other, (half, other)), seams(half, (half,)),"
         " seams(beyond, (beyond, half)))) <found>"
     )

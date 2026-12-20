@@ -18,11 +18,8 @@ whole suite) must pass before it is merged.
   `LICENSE-CC-BY-3.0-IGO`, `README.md`, `examples/`.
 - Both typst.toml at one version, the history's `internal.typ` importing the present's at it
   (tools/atlas.py checks it).
-- `plugin/`: the present's geometry plugin, in Rust (`src/lib.rs`: a layer's rings through the
-  projection, cut to the frame, put on the page and thinned, the same numbers as Typst's to the
-  last digit), built to `packages/notosaurus-atlas/geometry.wasm` by `tools/plugin.sh` (the
-  toolchain of `plugin/rust-toolchain.toml`, `rustup target add wasm32-unknown-unknown`),
-  committed and shipped.
+- `plugin/`: the present's geometry plugin, in Rust, built to `packages/notosaurus-atlas/geometry.wasm`
+  (committed and shipped, with `LICENSE-Rust`): [The geometry plugin](#the-geometry-plugin).
 - `tools/atlas.py`: builds the data and writes `dist/notosaurus-atlas-<version>.tar.gz` and
   `dist/notosaurus-atlas-history-<version>.tar.gz` (its docstring and its constants' comments: every source, every step);
   the code its steps run in `tools/atlas_*.py`, by concern (its docstring says which holds what);
@@ -111,6 +108,34 @@ the images again and commit them.
 .venv/bin/python tools/docs.py manual notosaurus-atlas manual.pdf  # a package's manual
 .venv/bin/python tools/docs.py site _site       # the documentation site, as Pages serves it
 ```
+
+## The geometry plugin
+
+The map's per-point geometry runs in a WebAssembly plugin (`plugin/src/lib.rs`, loaded by
+`frame.typ` as `geometry`): each ring a map fills or outlines through the projection (Equal Earth,
+Albers, Lambert, polar), its long sides cut every degree, thinned on the atlas's grid, cut to the
+frame, a copy a turn east or west, Equal Earth's cut at the 180th meridian, put on the page and
+thinned there, its seams along the meridian found. `map-clip`'s `prepare` hands it a layer's rings
+at once (`draw.typ`'s lands, seas, regions, borders, outlines), `ring` one alone; it answers Typst
+code, its lengths raw (`v*r`, `r` a 127th of a point: as Typst keeps a length), read with `eval`.
+Everything else stays in Typst: what is shown and framed, the projection's choice and frame, the
+labels and `measure`, the options and their refusals, the elevation's tints (`shape-paths`), the
+rivers' and dashed borders' lines (`line-runs`).
+
+Its numbers are Typst's to the last digit: f64 in the same order as the Typst it replaced,
+Typst's own `libm` (the version Typst's `Cargo.lock` has: `calc.sin`, `cos`, `asin`), its `powi`
+and `round`. A change keeps them so: the maps' SVG the same, byte for byte, before and after
+(compile the examples and a few maps of each projection on both, `cmp`).
+
+To change it: edit `plugin/src/lib.rs` (and the Typst that calls it, `frame.typ`'s `map-clip`),
+build it with `tools/plugin.sh` (rustup's toolchain of `plugin/rust-toolchain.toml`: `rustup
+toolchain install 1.100.1 --target wasm32-unknown-unknown`), try it (`pytest -n auto`, the SVGs).
+The committed `geometry.wasm` is CI's build: the `plugin` job of `tests.yml` builds it again with
+that toolchain and fails when it differs from the committed one; its artifact `geometry-wasm` is the
+build to commit (`gh run download <run id> --name geometry-wasm --dir packages/notosaurus-atlas`).
+rustup's 1.100.1 builds the same bytes on any machine; another install of Rust (a distribution's)
+the same arithmetic in other bytes (its standard library names its sources by its own paths):
+fine to try a change, never committed.
 
 ## Releasing
 

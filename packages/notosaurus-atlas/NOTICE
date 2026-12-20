@@ -2,9 +2,11 @@ notosaurus-atlas: which file is under what.
 
 - lib.typ, internal.typ and the .typ files it imports (the map function): MIT License, its text in LICENSE.
 - geometry.wasm (the map's rings through its projection, cut to its frame): built from plugin/
-  (https://github.com/cchabanois/notosaurus-atlas), MIT License, with the libm crate (MIT; its
-  musl-derived code MIT), wasm-minimal-protocol (Unlicense) and Rust's standard library (MIT OR
-  Apache-2.0).
+  (https://github.com/cchabanois/notosaurus-atlas), MIT License (LICENSE). Compiled into it, each
+  under the MIT License, their notices in LICENSE-Rust beside this file: Rust's standard library
+  and dlmalloc-rs (offered under MIT OR Apache-2.0, taken under MIT), and libm 0.2.11 (MIT, from
+  musl's and FreeBSD's math library). The glue wasm-minimal-protocol's macro writes is under the
+  Unlicense, which asks for nothing.
 - The data (the .cbor files), made by tools/atlas.py (https://github.com/cchabanois/notosaurus-atlas):
   - from Natural Earth (https://www.naturalearthdata.com/), public domain: 1:50m countries (which)
     and lakes; 1:10m countries (their outlines), lakes (of 100 km² or more: the reservoirs), populated places, rivers, geographic

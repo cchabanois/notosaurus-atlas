@@ -8,7 +8,7 @@
 //! written with every digit), read back with `eval`: the page's points never cast one by one in
 //! Typst.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use wasm_minimal_protocol::*;
@@ -733,7 +733,7 @@ pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     let map = Map::read(config)?;
     let items = read_items(items)?;
     // (each group's sides, of all its rings)
-    let mut groups: HashMap<&str, Vec<P>> = HashMap::new();
+    let mut groups: BTreeMap<&str, Vec<P>> = BTreeMap::new();
     for item in &items {
         if let Some(g) = &item.group {
             map.meridian_sides(

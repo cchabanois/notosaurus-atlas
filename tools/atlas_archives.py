@@ -30,7 +30,8 @@ VERSION = tomllib.loads(TOMLS[PRESENT])["package"]["version"]
 # NOTICE (which file is under what), the licences' texts its data's sources ask to go with them
 # (LICENSE-CLDR: CLDR_LICENCE's), committed
 # in its folder; the present's code, internal.typ and the files it imports (in their order), and
-# its geometry plugin (geometry.wasm, built from plugin/ by tools/plugin.sh, committed)
+# its geometry plugin (geometry.wasm, built from plugin/ by tools/plugin.sh, CI's build committed)
+# and the notices of what is compiled into it (LICENSE-Rust)
 PRESENT_CODE = (
     "data.typ",
     "geometry.typ",
@@ -49,6 +50,7 @@ SHIPPED = {
         "lib.typ",
         *PRESENT_CODE,
         "geometry.wasm",
+        "LICENSE-Rust",
         "README.md",
         "NOTICE",
         "LICENSE-CLDR",

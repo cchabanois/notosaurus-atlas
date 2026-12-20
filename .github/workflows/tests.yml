@@ -32,6 +32,32 @@ jobs:
         env:
           ATLAS_QUICK: "1"
 
+  plugin:
+    # The geometry plugin built again (tools/plugin.sh) with its pinned toolchain, rustup's of
+    # plugin/rust-toolchain.toml: the same bytes as the committed geometry.wasm, else the job
+    # fails. Its build kept as the artifact `geometry-wasm` either way: the reference to commit
+    # after a change of plugin/ (a Rust of another install builds other bytes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' plugin/rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --target wasm32-unknown-unknown
+      - run: cp packages/notosaurus-atlas/geometry.wasm "$RUNNER_TEMP/committed.wasm"
+      - run: tools/plugin.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geometry-wasm
+          path: packages/notosaurus-atlas/geometry.wasm
+          retention-days: 30
+      - run: |
+          if ! cmp -s "$RUNNER_TEMP/committed.wasm" packages/notosaurus-atlas/geometry.wasm; then
+            echo "::error file=packages/notosaurus-atlas/geometry.wasm::geometry.wasm is not plugin/'s build. Commit CI's: gh run download <run id> --name geometry-wasm --dir packages/notosaurus-atlas (CONTRIBUTING.md, The geometry plugin)"
+            exit 1
+          fi
+          echo "geometry.wasm is plugin/'s build: $(sha256sum packages/notosaurus-atlas/geometry.wasm)"
+
   build:
     # The checkout's two packages and build tool on the data that build makes (tools/atlas.py,
     # both packages), its sources from the release `sources` (tools/atlas_sources.py: no
@@ -144,14 +170,14 @@ jobs:
       - run: python tools/docs.py site _site
 
   tests:
-    # The check main requires: the lint, the build and every share of the tests passed (a job
-    # failed, cancelled or skipped fails it)
-    needs: [quick, build, shard]
+    # The check main requires: the lint, the plugin's build, the build and every share of the
+    # tests passed (a job failed, cancelled or skipped fails it)
+    needs: [quick, plugin, build, shard]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - env:
-          RESULTS: ${{ needs.quick.result }} ${{ needs.build.result }} ${{ needs.shard.result }}
+          RESULTS: ${{ needs.quick.result }} ${{ needs.plugin.result }} ${{ needs.build.result }} ${{ needs.shard.result }}
         run: |
-          echo "quick, build, shard: $RESULTS"
+          echo "quick, plugin, build, shard: $RESULTS"
           for result in $RESULTS; do [ "$result" = success ] || exit 1; done
