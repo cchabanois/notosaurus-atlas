@@ -6,9 +6,6 @@
 #import "names.typ": *
 #import "find.typ": *
 
-// The geometry plugin (plugin/: Rust, built to WebAssembly): the map's points through its
-// projection and on its page, a layer at once (its rings, its lines, its shapes, its names' places)
-#let geometry = plugin("geometry.wasm")
 // (a length as Typst keeps it, its raw value: a point is 127 of them; the plugin's lengths in it,
 // the page's points the same to the last digit)
 #let RAW = 1pt / 127
@@ -609,8 +606,17 @@
   let places-of(items) = answer(geometry.places, items.map(item => (at: item.at)))
   let place-of(item) = places-of((item,)).first()
   let river-places(items) = answer(geometry.places, items.map(item => (l: item.l)))
+  // A name's spots on a country's land, all at once (place-names'): `land` its rings, encoded
+  // (cbor.encode), `w` and `h` the name's size, `spots` each spot's top left; for each, whether
+  // its corners and its sides' middles are all on the land, back on the atlas (through a curved
+  // plane's inverse), a turn east or west too (on a frame across the 180th meridian, a curved
+  // plane: Alaska's beside Chukotka)
+  let spots-on-land(land, w, h, spots) = if spots.len() == 0 { () } else {
+    let asked = cbor.encode((w: w / RAW, h: h / RAW, at: spots.map(((x, y)) => (x / RAW, y / RAW))))
+    array(geometry.spots_on_land(geometry-config, land, asked)).map(b => b == 1)
+  }
   (near-frame: near-frame, seen-x: seen-x, pages: pages, page: page, shape-pages: shape-pages, places-of: places-of,
-    place-of: place-of, river-places: river-places)
+    place-of: place-of, river-places: river-places, spots-on-land: spots-on-land)
 }
 
 // The countries' outlines as drawn (coarse, outline, drawn-of), the countries around

@@ -138,7 +138,7 @@ that hold the rest, each importing only those before it:
 | File | What it holds |
 |---|---|
 | `data.typ` | the archive's files read back (`atlas`, `country-rings`, `regions-file`, `arced`, `places-file`), a past year's borders (`year-borders`), the icons' words (`map-icons`) |
-| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `geo`, `region`, `union`, `within`, `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
+| `geometry.typ` | boxes and rings: the antimeridian and the copies across it (`joined`, `unwrapped`, `spread`), `split-as`, `geo`, `region`, `union`, `within`, `within-rings` (points on land: the geometry plugin's, loaded here), `edge-points`, `trimmed`, `rounded-hull`, `polyline`, `unit-of`, `head` |
 | `names.typ` | names: `fold`, `country-code`, `what-is`, `qualified`, `name-in`, `label-of`, `nearest-names`, `degrees` (a grid's labels), `map-language` |
 | `find.typ` | places by their names: `not-found`, `city-lookup`, `country-lookup`, `region-of`, `region-lookup`, `in-lookup`, `place-found`, `find-places`, `largest-cities` |
 | `ways.typ` | a sea route's way over the sea ways (`sea-way`, A\*) |

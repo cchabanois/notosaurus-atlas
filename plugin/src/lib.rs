@@ -14,6 +14,7 @@ mod answer;
 mod calc;
 mod cbor;
 mod clip;
+mod land;
 mod lines;
 mod map;
 mod page;
@@ -29,6 +30,7 @@ use wasm_minimal_protocol::*;
 use answer::{cbor_points, line, lines as write_lines, number, spot};
 use cbor::{Reader, V};
 use clip::moved;
+use land::Rings;
 use map::{Map, Plane};
 use seams::unseamed;
 use shapes::Ring;
@@ -343,4 +345,35 @@ pub fn shapes(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     }
     out.push(')');
     Ok(out.into_bytes())
+}
+
+/// Points within rings (geometry.typ's on-land, once; the atlas's or the page's, as given):
+/// `rings` the rings, `points` the points; for each point a byte, 1 when it is within one of the
+/// rings (even-odd), else 0
+#[wasm_func]
+pub fn on_land(rings: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
+    let rings = Rings::new(Reader::new(rings).lines()?);
+    let points = Reader::new(points).points()?;
+    Ok(points.into_iter().map(|q| rings.any(q) as u8).collect())
+}
+
+/// A name's spots on its country's land (place-names' search): `config` the map (map-clip's),
+/// `rings` the land's rings, `spots` (w: the name's width, h: its height, at: each spot's top
+/// left; raw lengths); for each spot a byte, 1 when its corners and its sides' middles are all on
+/// the land, else 0
+#[wasm_func]
+pub fn spots_on_land(config: &[u8], rings: &[u8], spots: &[u8]) -> Result<Vec<u8>, String> {
+    let map = Map::read(config)?;
+    let rings = Rings::new(Reader::new(rings).lines()?);
+    let mut r = Reader::new(spots);
+    let (mut w, mut h, mut at) = (0.0, 0.0, Vec::new());
+    for _ in 0..r.map()? {
+        match r.text()? {
+            "w" => w = r.num()?,
+            "h" => h = r.num()?,
+            "at" => at = r.points()?,
+            other => return Err(format!("spots have no {other}")),
+        }
+    }
+    Ok(map.on_land(&rings, w, h, &at).into_iter().map(|b| b as u8).collect())
 }
