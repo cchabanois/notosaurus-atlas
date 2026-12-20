@@ -1,14 +1,15 @@
-//! The atlas's points on the page: one by one (map-page's page, on a plane), a shape's all on one
-//! side of the world (shape-page), within the frame or not (map-projection's inside), where a
-//! name goes (place-of, river-place)
+//! The atlas's points on the page: one by one (map-page's `page`, on a plane), a shape's all on
+//! one side of the world (map-page's `shape-pages`), within the frame or not (map-projection's
+//! `insides`), where a name goes (map-page's `places-of`, `river-places`)
 
 use crate::P;
+use crate::calc::x_range;
 use crate::cbor::Reader;
 use crate::clip::moved;
 use crate::map::{Map, Plane};
 
 /// A shape `paged` puts on the page: its points (p), each side cut every degree first (d: 1 a
-/// ring's, densified's closed, 2 a line's, 0 not)
+/// ring's, `densified`'s closed, 2 a line's, 0 not)
 pub(crate) struct Paged {
     points: Vec<P>,
     dense: f64,
@@ -53,7 +54,8 @@ impl Place {
 }
 
 impl Map {
-    /// `paged`'s shape on the page: its sides cut every degree first, as it asks, then shape-page's
+    /// `paged`'s shape on the page: its sides cut every degree first, as it asks, then
+    /// `shape_page`'s
     pub(crate) fn paged(&self, shape: Paged) -> Result<Vec<P>, String> {
         let points = if shape.dense != 0.0 {
             self.densified(&shape.points, shape.dense == 1.0)?
@@ -63,7 +65,7 @@ impl Map {
         self.shape_page(&points)
     }
 
-    /// Where a name goes (place-of, river-place), or none
+    /// Where a name goes (`place_of`, `river_place`), or none
     pub(crate) fn place(&self, place: &Place) -> Option<P> {
         match place {
             Place::At(at) => self.place_of(at),
@@ -71,27 +73,22 @@ impl Map {
         }
     }
 
-    /// map-page's page on a plane: through the projection, on the page (raw)
+    /// Points on the page on a plane (map-page's `pages`): through the projection, on the page
+    /// (raw)
     pub(crate) fn pages(&self, points: &[P]) -> Vec<P> {
         self.flats(points).into_iter().map(|q| self.on_page(q)).collect()
     }
 
-    /// map-page's shape-page: a shape's points on the page; but on a plane, all on one side of
-    /// the world (the turn putting its middle nearest the frame's): a line or an outline across
+    /// A shape's points on the page (map-page's shape-page, once); but on a plane, all on one side
+    /// of the world (the turn putting its middle nearest the frame's): a line or an outline across
     /// the 180th meridian never split in two (the turns, `spans`: none, refused)
     pub(crate) fn shape_page(&self, points: &[P]) -> Result<Vec<P>, String> {
-        if self.plane != Plane::Flat || points.is_empty() {
+        if self.plane != Plane::Flat {
             return Ok(self.pages(points));
         }
-        let (mut lo, mut hi) = (points[0].0, points[0].0);
-        for &(x, _) in &points[1..] {
-            if x < lo {
-                lo = x;
-            }
-            if x > hi {
-                hi = x;
-            }
-        }
+        let Some((lo, hi)) = x_range(points) else {
+            return Ok(Vec::new());
+        };
         let mid = (lo + hi) / 2.0;
         let middle = (self.left + self.right) / 2.0;
         // (the first of the nearest: Typst's sort keeps their order)
@@ -107,7 +104,8 @@ impl Map {
         Ok(points.iter().map(|&(x, y)| self.on_page((x + d, y))).collect())
     }
 
-    /// map-projection's inside: a point of the atlas within the frame (as drawn, on a plane)
+    /// Points of the atlas within the frame or not, as drawn, on a plane (map-projection's inside,
+    /// once)
     pub(crate) fn inside(&self, points: &[P]) -> Vec<bool> {
         let seen = if self.plane != Plane::Flat {
             self.flats(points)
@@ -119,20 +117,25 @@ impl Map {
             .collect()
     }
 
-    /// map-page's place-of: where a name goes, of a region's, relief's or water's places (`at`):
+    /// The points within the frame (`inside`), in their order
+    fn framed(&self, points: Vec<P>) -> Vec<P> {
+        let within = self.inside(&points);
+        points
+            .into_iter()
+            .zip(within)
+            .filter(|(_, i)| *i)
+            .map(|(q, _)| q)
+            .collect()
+    }
+
+    /// Where a name goes (map-page's place-of), of a region's, relief's or water's places (`at`):
     /// the first in the frame nearest its middle, a turn east or west too
     pub(crate) fn place_of(&self, at: &[P]) -> Option<P> {
         let mut found: Vec<P> = Vec::with_capacity(at.len() * self.spans.len());
         for &d in &self.spans {
             found.extend_from_slice(&moved(at, d));
         }
-        let within = self.inside(&found);
-        let found: Vec<P> = found
-            .into_iter()
-            .zip(within)
-            .filter(|(_, i)| *i)
-            .map(|(q, _)| q)
-            .collect();
+        let found = self.framed(found);
         if found.is_empty() {
             return None;
         }
@@ -151,29 +154,14 @@ impl Map {
         Some(found[best])
     }
 
-    /// map-page's river-place: a river's middle point within the frame (of its runs in it, a
-    /// turn east or west too; on a plane, of its points)
+    /// Where a river's name goes (map-page's river-place, once): its middle point within the
+    /// frame (of its runs in it, a turn east or west too; on a plane, of its points)
     pub(crate) fn river_place(&self, lines: &[Vec<P>]) -> Option<P> {
-        let pts: Vec<P> = if self.plane != Plane::Flat {
+        let pts = self.framed(if self.plane != Plane::Flat {
             lines.concat()
         } else {
-            let mut out = Vec::new();
-            for &d in &self.spans {
-                for p in lines {
-                    for run in self.runs(&moved(p, d)) {
-                        out.extend(run);
-                    }
-                }
-            }
-            out
-        };
-        let within = self.inside(&pts);
-        let pts: Vec<P> = pts
-            .into_iter()
-            .zip(within)
-            .filter(|(_, i)| *i)
-            .map(|(q, _)| q)
-            .collect();
+            self.turned_runs(lines).concat()
+        });
         if pts.is_empty() { None } else { Some(pts[pts.len() / 2]) }
     }
 }

@@ -1,11 +1,11 @@
-//! The map: its projection (plane-of's plane), its page (map-projection's px, py and frame), its
-//! clip (map-clip's), as frame.typ gives them: a call is given what it needs, the rest left out
+//! The map: its projection (plane-of's constants), its page (map-projection's px, py and frame),
+//! its clip (map-clip's), as frame.typ gives them: a call is given what it needs, the rest left out
 //! (`project` the projection alone; `paged` and `inside` its page too)
 
 use std::ops::Deref;
 
 use crate::P;
-use crate::cbor::{Reader, V, field, flag, num};
+use crate::cbor::{Dict, Reader, V};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Plane {
@@ -16,7 +16,8 @@ pub(crate) enum Plane {
     Polar,
 }
 
-/// The projection's plane (plane-of's): its kind, its constants
+/// The projection's plane (map-projection's `projected`, plane-of's constants): its kind, its
+/// constants
 pub(crate) struct Projection {
     pub(crate) plane: Plane,
     pub(crate) sign: f64,
@@ -45,7 +46,7 @@ pub(crate) struct Map {
     pub(crate) y0: f64,
     pub(crate) unit: f64,
     pub(crate) step: f64,
-    // the frame (map-projection's inside: left, right, bottom, top), its middle and size
+    // the frame (map-projection's: left, right, bottom, top), its middle and size
     pub(crate) left: f64,
     pub(crate) right: f64,
     pub(crate) bottom: f64,
@@ -78,29 +79,17 @@ impl Deref for Map {
 /// What `spans` is, refused
 const SPANS: &str = "config: spans is a list of numbers, each move a shape is seen at (0, a turn east, a turn west)";
 
-fn has(m: &[(String, V)], key: &str) -> bool {
-    m.iter().any(|(k, _)| k == key)
-}
-
-/// A number the call is not given (none of its business): 0
-fn opt(m: &[(String, V)], key: &str) -> Result<f64, String> {
-    if has(m, key) { num(m, key) } else { Ok(0.0) }
-}
-
-fn opt_flag(m: &[(String, V)], key: &str) -> Result<bool, String> {
-    if has(m, key) { flag(m, key) } else { Ok(false) }
-}
-
 impl Projection {
-    fn read(m: &[(String, V)]) -> Result<Self, String> {
-        let V::Map(k) = field(m, "consts")?.clone() else {
+    fn read(m: &Dict) -> Result<Self, String> {
+        let V::Map(k) = m.field("consts")? else {
             return Err("config: consts is a dictionary, the projection's constants".into());
         };
-        let projection = match field(m, "projection")? {
-            V::Text(t) => t.clone(),
+        let k = Dict(k);
+        let projection = match m.field("projection")? {
+            V::Text(t) => t,
             _ => return Err("config: projection is a name, a string".into()),
         };
-        let plane = if !flag(m, "plane")? {
+        let plane = if !m.flag("plane")? {
             Plane::Flat
         } else {
             match projection.as_str() {
@@ -115,8 +104,8 @@ impl Projection {
                 }
             }
         };
-        // (the atlas's units a degree: every side cut by it, a degree each, densified's)
-        let s = num(m, "s")?;
+        // (the atlas's units a degree: every side cut by it, a degree each, `densified`'s)
+        let s = m.num("s")?;
         if !(s > 0.0 && s.is_finite()) {
             return Err(format!(
                 "config: s is the atlas's units a degree, a number more than 0, not {s}"
@@ -124,20 +113,20 @@ impl Projection {
         }
         Ok(Self {
             plane,
-            sign: num(m, "sign")?,
+            sign: m.num("sign")?,
             s,
-            rad: num(&k, "rad")?,
-            deg: num(&k, "deg")?,
-            big: num(&k, "big")?,
-            n: num(&k, "n")?,
-            c: num(&k, "c")?,
-            r0: num(&k, "r0")?,
-            middle: num(&k, "middle")?,
-            lon0: num(&k, "lon0")?,
-            sin1: num(&k, "sin1")?,
-            cos1: num(&k, "cos1")?,
-            a: [num(&k, "a1")?, num(&k, "a2")?, num(&k, "a3")?, num(&k, "a4")?],
-            mm: num(&k, "mm")?,
+            rad: k.num("rad")?,
+            deg: k.num("deg")?,
+            big: k.num("big")?,
+            n: k.num("n")?,
+            c: k.num("c")?,
+            r0: k.num("r0")?,
+            middle: k.num("middle")?,
+            lon0: k.num("lon0")?,
+            sin1: k.num("sin1")?,
+            cos1: k.num("cos1")?,
+            a: [k.num("a1")?, k.num("a2")?, k.num("a3")?, k.num("a4")?],
+            mm: k.num("mm")?,
         })
     }
 }
@@ -147,68 +136,88 @@ impl Map {
         let V::Map(m) = Reader::new(bytes).value()? else {
             return Err("config: a dictionary expected".into());
         };
-        let spans = if !has(&m, "spans") {
-            vec![0.0]
-        } else {
-            match field(&m, "spans")? {
-                V::Arr(a) => a
-                    .iter()
-                    .map(|v| {
-                        if let V::Num(x) = v {
-                            Ok(*x)
-                        } else {
-                            Err(SPANS.to_string())
-                        }
-                    })
-                    .collect::<Result<_, _>>()?,
-                _ => return Err(SPANS.into()),
-            }
+        let m = Dict(&m);
+        let spans = match m.get("spans") {
+            None => vec![0.0],
+            Some(V::Arr(a)) => a
+                .iter()
+                .map(|v| {
+                    if let V::Num(x) = v {
+                        Ok(*x)
+                    } else {
+                        Err(SPANS.to_string())
+                    }
+                })
+                .collect::<Result<_, _>>()?,
+            Some(_) => return Err(SPANS.into()),
         };
-        let antipode = if !has(&m, "antipode") {
-            None
-        } else {
-            match field(&m, "antipode")? {
-                V::Null => None,
-                V::Arr(a) => match a.as_slice() {
-                    [V::Num(x), V::Num(y)] => Some((*x, *y)),
-                    _ => return Err("config: antipode is (x, y) or none".into()),
-                },
-                _ => return Err("config: antipode is (x, y) or none".into()),
-            }
+        let antipode = match m.get("antipode") {
+            None | Some(V::Null) => None,
+            Some(V::Arr(a)) if let [V::Num(x), V::Num(y)] = a.as_slice() => Some((*x, *y)),
+            Some(_) => return Err("config: antipode is (x, y) or none".into()),
         };
         Ok(Self {
             projection: Projection::read(&m)?,
-            curved: opt_flag(&m, "curved")?,
-            pole: opt_flag(&m, "pole")?,
-            k: opt(&m, "k")?,
-            x0: opt(&m, "x0")?,
-            y0: opt(&m, "y0")?,
-            unit: opt(&m, "unit")?,
-            step: opt(&m, "step")?,
-            left: opt(&m, "left")?,
-            right: opt(&m, "right")?,
-            bottom: opt(&m, "bottom")?,
-            top: opt(&m, "top")?,
-            cx: opt(&m, "cx")?,
-            cy: opt(&m, "cy")?,
-            w: opt(&m, "w")?,
-            h: opt(&m, "h")?,
-            fx0: opt(&m, "fx0")?,
-            fx1: opt(&m, "fx1")?,
-            fy0: opt(&m, "fy0")?,
-            fy1: opt(&m, "fy1")?,
+            curved: m.flag_or_false("curved")?,
+            pole: m.flag_or_false("pole")?,
+            k: m.num_or_0("k")?,
+            x0: m.num_or_0("x0")?,
+            y0: m.num_or_0("y0")?,
+            unit: m.num_or_0("unit")?,
+            step: m.num_or_0("step")?,
+            left: m.num_or_0("left")?,
+            right: m.num_or_0("right")?,
+            bottom: m.num_or_0("bottom")?,
+            top: m.num_or_0("top")?,
+            cx: m.num_or_0("cx")?,
+            cy: m.num_or_0("cy")?,
+            w: m.num_or_0("w")?,
+            h: m.num_or_0("h")?,
+            fx0: m.num_or_0("fx0")?,
+            fx1: m.num_or_0("fx1")?,
+            fy0: m.num_or_0("fy0")?,
+            fy1: m.num_or_0("fy1")?,
             spans,
-            full: opt(&m, "full")?,
-            edge: opt(&m, "edge")?,
-            world_edge: opt_flag(&m, "world-edge")?,
-            before_cell: opt(&m, "before-cell")?,
+            full: m.num_or_0("full")?,
+            edge: m.num_or_0("edge")?,
+            world_edge: m.flag_or_false("world-edge")?,
+            before_cell: m.num_or_0("before-cell")?,
             antipode,
         })
     }
 
-    /// A point of the plane on the page, raw (map-projection's px and py, the page's thinned's):
+    /// A point of the plane on the page, raw (map-projection's px and py, `thinned`'s):
     /// a length per atlas unit `unit`, raw, the frame's top left (x0, y0)
     pub(crate) fn on_page(&self, (x, y): P) -> P {
         ((x * self.k - self.x0) * self.unit, (self.y0 - y) * self.unit)
+    }
+
+    /// A point of the page (raw) back on the atlas, `on_page`'s inverse: on a curved plane through
+    /// its own (`unflat`)
+    pub(crate) fn back(&self, (qx, qy): P) -> P {
+        let (u, v) = (
+            qx / self.unit + self.cx - self.w / 2.0,
+            self.cy + self.h / 2.0 - qy / self.unit,
+        );
+        if self.curved {
+            self.unflat((u, v))
+        } else {
+            (u / self.k, v)
+        }
+    }
+
+    /// A point within the frame, a little beyond (`runs`')
+    pub(crate) fn wide(&self, (x, y): P) -> bool {
+        x >= self.fx0 && x <= self.fx1 && y >= self.fy0 && y <= self.fy1
+    }
+
+    /// A box (x0, y0, x1, y1) meeting the frame, a little beyond
+    pub(crate) fn meets(&self, b: [f64; 4]) -> bool {
+        b[2] >= self.fx0 && b[0] <= self.fx1 && b[3] >= self.fy0 && b[1] <= self.fy1
+    }
+
+    /// A box (x0, y0, x1, y1) within the frame, a little beyond
+    pub(crate) fn holds(&self, b: [f64; 4]) -> bool {
+        b[0] >= self.fx0 && b[2] <= self.fx1 && b[1] >= self.fy0 && b[3] <= self.fy1
     }
 }

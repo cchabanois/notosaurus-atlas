@@ -123,9 +123,12 @@ fn own_words(key: &str) -> String {
     out
 }
 
-/// Levenshtein's table's rows, kept from key to key
+/// Levenshtein's table's rows, kept from key to key: the last worked out (row), the one worked out
+/// from it (next)
+#[derive(Default)]
 struct Measure {
-    rows: (Vec<i64>, Vec<i64>),
+    row: Vec<i64>,
+    next: Vec<i64>,
 }
 
 impl Measure {
@@ -145,7 +148,7 @@ impl Measure {
         if (a.len() as i64 - b.len() as i64).abs() > most {
             return None;
         }
-        let (row, next) = (&mut self.rows.0, &mut self.rows.1);
+        let (row, next) = (&mut self.row, &mut self.next);
         row.clear();
         row.extend(0..=b.len() as i64);
         for (i, ca) in a.iter().enumerate() {
@@ -193,9 +196,7 @@ pub(crate) fn nearest(key: &str, places: &[Vec<&str>]) -> Vec<(usize, i64, Vec<u
     let len = key.len() as i64;
     let own_len_of_key = own.len() as i64;
     let (whole, part) = ((len.div_euclid(6)).max(1), (own_len_of_key.div_euclid(4)).max(1));
-    let mut measure = Measure {
-        rows: (Vec::new(), Vec::new()),
-    };
+    let mut measure = Measure::default();
     let mut found = Vec::new();
     for (i, keys) in places.iter().enumerate() {
         let mut best: Option<(i64, Vec<usize>)> = None;
@@ -233,9 +234,7 @@ mod tests {
     use super::*;
 
     fn measure() -> Measure {
-        Measure {
-            rows: (Vec::new(), Vec::new()),
-        }
+        Measure::default()
     }
 
     /// The graphemes' way, whatever the string

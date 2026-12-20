@@ -76,9 +76,9 @@ fn thinned_cell_edge() {
     assert_eq!(m.thinned(&[a, b]), [(1828.8, 100.0)]);
 }
 
-/// A ring point on a cell's edge of the atlas's grid (shape-paths' gridded, `x / cell`): in the
-/// cell it ends (3540.548333333333 / 1.8203333333333334 is 1944.99...; times its inverse, 1945),
-/// left out after a point of that cell
+/// A ring point on a cell's edge of the atlas's grid (`shape_paths`' `grid_thinned`, `x / cell`):
+/// in the cell it ends (3540.548333333333 / 1.8203333333333334 is 1944.99...; times its inverse,
+/// 1945), left out after a point of that cell
 #[test]
 fn gridded_cell_edge() {
     let mut m = flat_map();

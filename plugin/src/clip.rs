@@ -1,16 +1,16 @@
 //! The page: rings cut to the frame, put on the page and thinned, wrapped round the 180th
-//! meridian, copied a turn east or west (map-clip)
+//! meridian, copied a turn east or west (map-clip's, once)
 
 use std::borrow::Cow;
 
-use crate::calc::{max2, min2};
+use crate::calc::x_range;
 use crate::map::{Map, Plane};
 use crate::{P, PT};
 
 impl Map {
-    /// map-clip's thinned: on the page, one a cell for each run in it. A length as Typst keeps
-    /// it: its raw value, a point 127 of them (`unit`, a length per atlas unit, raw); in points
-    /// (`x / 1pt`) its raw value divided by 127, as Typst divides it
+    /// Points on the page, thinned: one a cell for each run in it (map-clip's thinned, once). A
+    /// length as Typst keeps it: its raw value, a point 127 of them (`unit`, a length per atlas
+    /// unit, raw); in points (`x / 1pt`) its raw value divided by 127, as Typst divides it
     pub(crate) fn thinned(&self, points: &[P]) -> Vec<P> {
         let step = self.step;
         let mut kept: Vec<P> = Vec::new();
@@ -33,8 +33,8 @@ impl Map {
         kept
     }
 
-    /// map-clip's clipped: a ring cut to the frame (a little beyond), side after side, each cut
-    /// into the buffer the one before read from
+    /// A ring cut to the frame (a little beyond), side after side, each cut into the buffer the
+    /// one before read from (map-clip's clipped, once)
     pub(crate) fn clipped(&self, points: &[P]) -> Vec<P> {
         let mut p = cut(points, 0, self.fx0, true);
         let mut spare = Vec::new();
@@ -48,31 +48,28 @@ impl Map {
         p
     }
 
-    /// map-clip's wrapped: on Equal Earth, a ring beyond the 180th meridian cut there, its part
-    /// beyond moved round; none: the ring itself
+    /// On Equal Earth, a ring beyond the 180th meridian cut there, its part beyond moved round
+    /// (map-clip's wrapped, once); none: the ring itself
     pub(crate) fn wrapped(&self, points: &[P]) -> Option<Vec<Vec<P>>> {
-        if !self.world_edge || points.is_empty() {
+        if !self.world_edge {
             return None;
         }
         let edge = self.edge;
-        let (mut lo, mut hi) = (points[0].0, points[0].0);
-        for &(x, _) in &points[1..] {
-            lo = min2(lo, x);
-            hi = max2(hi, x);
-        }
+        let (lo, hi) = x_range(points)?;
         if lo >= -edge && hi <= edge {
             return None;
         }
-        let mut inner = cut(points, 0, -edge, true);
-        if !inner.is_empty() {
-            inner = cut(&inner, 0, edge, false);
-        }
-        let west = moved(&cut(points, 0, edge, true), -2.0 * edge).into_owned();
-        let east = moved(&cut(points, 0, -edge, false), 2.0 * edge).into_owned();
-        Some([inner, west, east].into_iter().filter(|p| p.len() >= 3).collect())
+        Some(
+            [Side::In, Side::West, Side::East]
+                .into_iter()
+                .map(|which| world_side(points, which, edge).into_owned())
+                .filter(|p| p.len() >= 3)
+                .collect(),
+        )
     }
 
-    /// geometry.typ's copies
+    /// The turns a shape is seen at (`spans`: on a plane, none but its own), each where its box
+    /// (none: wherever it is) meets the frame
     pub(crate) fn copies(&self, b: Option<[f64; 4]>) -> Vec<f64> {
         if self.plane != Plane::Flat {
             return vec![0.0];
@@ -80,15 +77,43 @@ impl Map {
         self.spans
             .iter()
             .copied()
-            .filter(|d| match b {
-                None => true,
-                Some(b) => b[2] + d >= self.fx0 && b[0] + d <= self.fx1 && b[3] >= self.fy0 && b[1] <= self.fy1,
-            })
+            .filter(|&d| b.is_none_or(|b| self.meets(turned(b, d))))
             .collect()
     }
 }
 
-/// map-clip's cut: a ring cut to one side of the frame (Sutherland-Hodgman)
+/// A side of the 180th meridian, on Equal Earth (`world_side`)
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Side {
+    /// The ring itself
+    Whole,
+    /// Its part within the world
+    In,
+    /// Its part beyond the meridian east, moved a turn west
+    West,
+    /// Its part beyond the meridian west, moved a turn east
+    East,
+}
+
+/// A ring on one side of the 180th meridian (`edge`, in atlas units, either way), the part beyond
+/// it moved round (`wrapped`'s parts)
+pub(crate) fn world_side(points: &[P], which: Side, edge: f64) -> Cow<'_, [P]> {
+    match which {
+        Side::Whole => Cow::Borrowed(points),
+        Side::In => {
+            let inner = cut(points, 0, -edge, true);
+            Cow::Owned(if !inner.is_empty() {
+                cut(&inner, 0, edge, false)
+            } else {
+                inner
+            })
+        }
+        Side::West => Cow::Owned(moved(&cut(points, 0, edge, true), -2.0 * edge).into_owned()),
+        Side::East => Cow::Owned(moved(&cut(points, 0, -edge, false), 2.0 * edge).into_owned()),
+    }
+}
+
+/// A ring cut to one side of the frame (Sutherland-Hodgman: map-clip's cut, once)
 pub(crate) fn cut(points: &[P], axis: usize, bound: f64, low: bool) -> Vec<P> {
     let mut out = Vec::new();
     cut_into(points, axis, bound, low, &mut out);
@@ -135,6 +160,11 @@ pub(crate) fn moved(points: &[P], d: f64) -> Cow<'_, [P]> {
         return Cow::Borrowed(points);
     }
     Cow::Owned(points.iter().map(|&(x, y)| (x + d, y)).collect())
+}
+
+/// A box (x0, y0, x1, y1) moved `d` east
+pub(crate) fn turned(b: [f64; 4], d: f64) -> [f64; 4] {
+    [b[0] + d, b[1], b[2] + d, b[3]]
 }
 
 #[cfg(test)]

@@ -132,14 +132,17 @@ impl<'a> Reader<'a> {
 
     pub(crate) fn text(&mut self) -> Result<&'a str, String> {
         match self.head()? {
-            (3, _, n) => {
-                let end = self.i.saturating_add(length(n)?);
-                let s = self.b.get(self.i..end).ok_or("cbor: cut short")?;
-                self.i = end;
-                std::str::from_utf8(s).map_err(|e| format!("cbor: a string not UTF-8 ({e})"))
-            }
+            (3, _, n) => self.text_of(n),
             (m, _, _) => Err(format!("cbor: a string expected, not major type {m}")),
         }
+    }
+
+    /// A string's `n` bytes, its head read
+    fn text_of(&mut self, n: u64) -> Result<&'a str, String> {
+        let end = self.i.saturating_add(length(n)?);
+        let s = self.b.get(self.i..end).ok_or("cbor: cut short")?;
+        self.i = end;
+        std::str::from_utf8(s).map_err(|e| format!("cbor: a string not UTF-8 ({e})"))
     }
 
     /// none: true (and read)
@@ -156,16 +159,7 @@ impl<'a> Reader<'a> {
         let (major, ai, arg) = self.head()?;
         Ok(match major {
             0 | 1 => V::Num(Self::num_of(major, ai, arg)?),
-            3 => {
-                self.i -= 1 + match ai {
-                    24 => 1,
-                    25 => 2,
-                    26 => 4,
-                    27 => 8,
-                    _ => 0,
-                };
-                V::Text(self.text()?.to_string())
-            }
+            3 => V::Text(self.text_of(arg)?.to_string()),
             4 | 5 => {
                 if self.depth == DEEPEST {
                     return Err(format!("cbor: arrays and dictionaries more than {DEEPEST} deep"));
@@ -249,30 +243,7 @@ impl<'a> Reader<'a> {
             (m, _, _) => Err(format!("cbor: a whole number expected, not major type {m}")),
         }
     }
-}
 
-pub(crate) fn field<'v>(map: &'v [(String, V)], key: &str) -> Result<&'v V, String> {
-    map.iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v)
-        .ok_or(format!("config: no {key}"))
-}
-
-pub(crate) fn num(map: &[(String, V)], key: &str) -> Result<f64, String> {
-    match field(map, key)? {
-        V::Num(v) => Ok(*v),
-        _ => Err(format!("config: {key} is no number")),
-    }
-}
-
-pub(crate) fn flag(map: &[(String, V)], key: &str) -> Result<bool, String> {
-    match field(map, key)? {
-        V::Bool(v) => Ok(*v),
-        _ => Err(format!("config: {key} is no boolean")),
-    }
-}
-
-impl<'a> Reader<'a> {
     /// Lines: points each
     pub(crate) fn lines(&mut self) -> Result<Vec<Vec<P>>, String> {
         let n = self.array()?;
@@ -313,6 +284,56 @@ impl<'a> Reader<'a> {
             return Err("a box is (x0, y0, x1, y1)".into());
         }
         Ok(Some([self.num()?, self.num()?, self.num()?, self.num()?]))
+    }
+}
+
+/// A dictionary read whole (`value`'s), its entries looked up by key: a config's
+pub(crate) struct Dict<'v>(pub(crate) &'v [(String, V)]);
+
+impl<'v> Dict<'v> {
+    /// Its value at `key`, or none
+    pub(crate) fn get(&self, key: &str) -> Option<&'v V> {
+        self.0.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+    }
+
+    /// Its value at `key`: none, refused
+    pub(crate) fn field(&self, key: &str) -> Result<&'v V, String> {
+        self.get(key).ok_or(format!("config: no {key}"))
+    }
+
+    /// Its number at `key`
+    pub(crate) fn num(&self, key: &str) -> Result<f64, String> {
+        match self.field(key)? {
+            V::Num(v) => Ok(*v),
+            _ => Err(format!("config: {key} is no number")),
+        }
+    }
+
+    /// Its boolean at `key`
+    pub(crate) fn flag(&self, key: &str) -> Result<bool, String> {
+        match self.field(key)? {
+            V::Bool(v) => Ok(*v),
+            _ => Err(format!("config: {key} is no boolean")),
+        }
+    }
+
+    /// Its number at `key`, or 0 when it has none (a call is given what it needs: the rest none
+    /// of its business)
+    pub(crate) fn num_or_0(&self, key: &str) -> Result<f64, String> {
+        if self.get(key).is_some() {
+            self.num(key)
+        } else {
+            Ok(0.0)
+        }
+    }
+
+    /// Its boolean at `key`, or false when it has none (`num_or_0`'s)
+    pub(crate) fn flag_or_false(&self, key: &str) -> Result<bool, String> {
+        if self.get(key).is_some() {
+            self.flag(key)
+        } else {
+            Ok(false)
+        }
     }
 }
 
@@ -423,15 +444,21 @@ mod tests {
         let V::Map(m) = Reader::new(&bytes).value().unwrap() else {
             panic!("a dictionary");
         };
-        assert_eq!(num(&m, "n").unwrap(), -2.5);
-        assert!(flag(&m, "t").unwrap());
-        assert!(!flag(&m, "f").unwrap());
-        assert!(matches!(field(&m, "s").unwrap(), V::Text(t) if t == "lambert"));
-        assert!(matches!(field(&m, "long").unwrap(), V::Text(t) if t == long));
-        assert!(matches!(field(&m, "a").unwrap(), V::Arr(a) if a.len() == 2));
-        assert_eq!(field(&m, "z").err().unwrap(), "config: no z");
-        assert_eq!(num(&m, "t").err().unwrap(), "config: t is no number");
-        assert_eq!(flag(&m, "n").err().unwrap(), "config: n is no boolean");
+        let m = Dict(&m);
+        assert_eq!(m.num("n").unwrap(), -2.5);
+        assert!(m.flag("t").unwrap());
+        assert!(!m.flag("f").unwrap());
+        assert!(matches!(m.field("s").unwrap(), V::Text(t) if t == "lambert"));
+        assert!(matches!(m.field("long").unwrap(), V::Text(t) if t == long));
+        assert!(matches!(m.field("a").unwrap(), V::Arr(a) if a.len() == 2));
+        assert_eq!(m.field("z").err().unwrap(), "config: no z");
+        assert_eq!(m.num("t").err().unwrap(), "config: t is no number");
+        assert_eq!(m.flag("n").err().unwrap(), "config: n is no boolean");
+        // (one the call is not given: 0, false; one given of another kind, refused)
+        assert_eq!(m.num_or_0("z").unwrap(), 0.0);
+        assert!(!m.flag_or_false("z").unwrap());
+        assert_eq!(m.num_or_0("n").unwrap(), -2.5);
+        assert!(m.num_or_0("t").is_err());
         assert!(matches!(Reader::new(&[0xf6]).value().unwrap(), V::Null));
         assert!(matches!(Reader::new(&[0xf7]).value().unwrap(), V::Null));
         assert!(Reader::new(&[0xc0]).value().is_err());

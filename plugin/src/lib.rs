@@ -63,12 +63,12 @@ fn called(call: &str, answer: impl FnOnce() -> Result<Vec<u8>, String>) -> Resul
     answer().map_err(|e| format!("{call}: {e} {BUG}"))
 }
 
-/// Rings as `ring` draws them, a layer's at once: `config` the map (map-clip's), `items` the
-/// rings (p: points, b: box or none, g: its group, whose rings' sides along the 180th meridian
-/// are its own (meridian-sides), or none: its own; l: the least it is drawn from, raw). For each,
-/// its parts (wrapped's: the ring itself, but on Equal Earth across the 180th meridian), each
-/// (drawn: each copy seen (d, its points on the page, its seams' sides as lines, its sides but
-/// its seams as lines), seams: each seam's index)
+/// Rings as map-clip's `rings` and `ring-parts` draw them, a layer's at once: `config` the map
+/// (map-clip's), `items` the rings (p: points, b: box or none, g: its group, whose rings' sides
+/// along the 180th meridian are its own (`meridian_sides`), or none: its own; l: the least it is
+/// drawn from, raw). For each, its parts (`wrapped`'s: the ring itself, but on Equal Earth across
+/// the 180th meridian), each (drawn: each copy seen (d, its points on the page, its seams' sides as
+/// lines, its sides but its seams as lines), seams: each seam's index)
 #[wasm_func]
 pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("rings", || {
@@ -79,8 +79,8 @@ pub fn rings(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Points through the projection (plane-of's flats): `config` the projection (its plane, its
-/// constants), `points` ((x, y), ...); the points on its plane, as CBOR (floats)
+/// Points through the projection (map-projection's `flats`): `config` the projection (its plane,
+/// its constants), `points` ((x, y), ...); the points on its plane, as CBOR (floats)
 #[wasm_func]
 pub fn project(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
     called("project", || {
@@ -93,9 +93,10 @@ pub fn project(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Shapes' points on the page, shape-page's (on a plane each point through the projection, as
-/// `page` puts it): `config` the projection and the page (map-projection's), `items` each (p: its
-/// points, d: each side cut every degree first, 1 a ring's (densified's closed), 2 a line's, 0 not)
+/// Shapes' points on the page (map-page's `shape-pages`, map-projection's `plane-pages`: on a
+/// plane each point through the projection, as map-page's `page` puts it): `config` the
+/// projection and the page (map-projection's), `items` each (p: its points, d: each side cut
+/// every degree first, 1 a ring's (`densified`'s closed), 2 a line's, 0 not)
 #[wasm_func]
 pub fn paged(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("paged", || {
@@ -108,8 +109,8 @@ pub fn paged(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Points of the atlas within the frame or not (map-projection's inside): `config` the projection
-/// and the page; `(true, false, ...)`
+/// Points of the atlas within the frame or not (map-projection's `insides`): `config` the
+/// projection and the page; `(true, false, ...)`
 #[wasm_func]
 pub fn inside(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
     called("inside", || {
@@ -121,9 +122,9 @@ pub fn inside(config: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Where names go (map-page's place-of and river-place): `config` the map (map-clip's), `items`
-/// each (at: a region's, relief's or water's places) or (l: a river's lines); each its point, or
-/// none
+/// Where names go (map-page's `places-of` and `river-places`): `config` the map (map-clip's),
+/// `items` each (at: a region's, relief's or water's places) or (l: a river's lines); each its
+/// point, or none
 #[wasm_func]
 pub fn places(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("places", || {
@@ -141,7 +142,7 @@ pub fn places(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// Lines drawn on the page, thinned: `config` the map (map-clip's), `groups` each (k: "runs"
-/// their runs within the frame, through the plane or a turn east or west too (line-runs'), "cut"
+/// their runs within the frame, through the plane or a turn east or west too (`line_runs`), "cut"
 /// their runs within the frame as they are, "flat" each through the plane whole; l: its lines);
 /// each group's lines on the page, of two points or more ("flat": all of them)
 #[wasm_func]
@@ -156,9 +157,10 @@ pub fn lines(config: &[u8], groups: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Routes' ways (draw-routes'): `config` the map (map-clip's), `items` each (p: a way, or on a
-/// plane a piece of it, d: its move a turn east or west); each (its number of points on the
-/// plane, its points on the page, thinned, its end's place last; none when it misses the frame)
+/// Routes' ways (map-clip's `ways-of`, draw-routes'): `config` the map (map-clip's), `items` each
+/// (p: a way, or on a plane a piece of it, d: its move a turn east or west); each (its number of
+/// points on the plane, its points on the page, thinned, its end's place last; none when it misses
+/// the frame)
 #[wasm_func]
 pub fn ways(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     called("ways", || {
@@ -179,7 +181,7 @@ pub fn ways(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Polygons with their holes on the page (map-clip's shape-paths): `config` the map (map-clip's),
+/// Polygons with their holes on the page (map-clip's `shape-paths`): `config` the map (map-clip's),
 /// `items` each (b: its box or none, r: its rings, the outer one first, of points or stored by
 /// delta); each its copies seen, each its rings on the page
 #[wasm_func]
@@ -199,7 +201,7 @@ pub fn shapes(config: &[u8], items: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Points within rings (geometry.typ's on-land, once; the atlas's or the page's, as given):
+/// Points within rings (geometry.typ's `within-rings`; the atlas's or the page's, as given):
 /// `rings` the rings, `points` the points; for each point a byte, 1 when it is within one of the
 /// rings (even-odd), else 0
 #[wasm_func]
@@ -211,10 +213,10 @@ pub fn on_land(rings: &[u8], points: &[u8]) -> Result<Vec<u8>, String> {
     })
 }
 
-/// A name's spots on its country's land (place-names' search): `config` the map (map-clip's),
-/// `rings` the land's rings, `spots` (w: the name's width, h: its height, at: each spot's top
-/// left; raw lengths); for each spot a byte, 1 when its corners and its sides' middles are all on
-/// the land, else 0
+/// A name's spots on its country's land (map-page's `spots-on-land`, place-names'): `config` the
+/// map (map-clip's), `rings` the land's rings, `spots` (w: the name's width, h: its height, at:
+/// each spot's top left; raw lengths); for each spot a byte, 1 when its corners and its sides'
+/// middles are all on the land, else 0
 #[wasm_func]
 pub fn spots_on_land(config: &[u8], rings: &[u8], spots: &[u8]) -> Result<Vec<u8>, String> {
     called("spots_on_land", || {
