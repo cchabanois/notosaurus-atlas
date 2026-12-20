@@ -603,7 +603,7 @@
     let found = spans.map(d => x + d).find(x => x >= fx0 and x <= fx1)
     if found == none { x } else { found }
   }
-  let answer(call, config, items) = if items.len() == 0 { () } else { eval(str(call(config, cbor.encode(items))), scope: (r: RAW)) }
+  let answer(call, items) = if items.len() == 0 { () } else { eval(str(call(clip-bytes, cbor.encode(items))), scope: (r: RAW)) }
   // Points of the atlas on the page, many at once (`page`: one): on a plane through the
   // projection (the geometry plugin's, a call for all), else each where it is seen
   let pages(points) = if plane { plane-pages(points) } else { points.map(((x, y)) => (px(seen-x(x)), py(y))) }
@@ -612,12 +612,12 @@
   // first, 1 a ring's, 2 a line's, 0 not), all on one side of the world (the turn putting its
   // middle nearest the frame's): a line or an outline across the 180th meridian never split in
   // two; on a plane, each point through the projection
-  let shape-pages(items) = answer(geometry.paged, page-bytes, items)
+  let shape-pages(items) = if items.len() == 0 { () } else { eval(str(geometry.paged(page-bytes, cbor.encode(items))), scope: (r: RAW)) }
   // Where names go, many at once: a region's, relief's or water's (`items`, each its places, `at`)
   // first place in the frame nearest its middle; a river's (each its lines, `l`) middle point
   // within it; none where none is
-  let places-of(items) = answer(geometry.places, clip-bytes, items.map(item => (at: item.at)))
-  let river-places(items) = answer(geometry.places, clip-bytes, items.map(item => (l: item.l)))
+  let places-of(items) = answer(geometry.places, items.map(item => (at: item.at)))
+  let river-places(items) = answer(geometry.places, items.map(item => (l: item.l)))
   // A name's spots on a country's land, all at once (place-names'): `land` its rings, encoded
   // (cbor.encode), `w` and `h` the name's size, `spots` each spot's top left; for each, whether
   // its corners and its sides' middles are all on the land, back on the atlas (through a curved
