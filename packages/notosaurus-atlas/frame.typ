@@ -629,7 +629,7 @@
   // one side, Chukotka's east of 180°: cut there, its part beyond drawn at the world's other
   // edge, where it is)
   let edge = 180 * s
-  // (its points worked out by the geometry plugin (plugin/src/lib.rs), a layer's rings in one
+  // (its points worked out by the geometry plugin (plugin/src/), a layer's rings in one
   // call: each through the projection, a long side cut every degree first, cut to the frame,
   // put on the page and thinned, a copy a turn east or west where it meets the frame, its seams
   // found, the same numbers as Typst's to the last digit. `items`, each ring as (p: its points,

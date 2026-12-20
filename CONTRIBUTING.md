@@ -111,7 +111,7 @@ the images again and commit them.
 
 ## The geometry plugin
 
-The map's per-point geometry runs in a WebAssembly plugin (`plugin/src/lib.rs`, loaded by
+The map's per-point geometry runs in a WebAssembly plugin (`plugin/src/`, loaded by
 `frame.typ` as `geometry`): each ring a map fills or outlines through the projection (Equal Earth,
 Albers, Lambert, polar), its long sides cut every degree, thinned on the atlas's grid, cut to the
 frame, a copy a turn east or west, Equal Earth's cut at the 180th meridian, put on the page and
@@ -127,7 +127,14 @@ Typst's own `libm` (the version Typst's `Cargo.lock` has: `calc.sin`, `cos`, `as
 and `round`. A change keeps them so: the maps' SVG the same, byte for byte, before and after
 (compile the examples and a few maps of each projection on both, `cmp`).
 
-To change it: edit `plugin/src/lib.rs` (and the Typst that calls it, `frame.typ`'s `map-clip`),
+Its files, as the Typst's: `lib.rs` the function Typst calls (`rings`) and the rings it is given,
+`map.rs` the map (its projection, page and frame, map-clip's), `projection.rs` a ring through the
+projection (map-projection's densified, plane-of's flats), `clip.rs` cut to the frame, put on the
+page and thinned (map-clip's), `seams.rs` its sides along the 180th meridian (geometry.typ's
+meridian-sides and seam-side), `calc.rs` Typst's own arithmetic (`calc.pow`, `round`, `min`,
+`max`), `cbor.rs` what Typst sends, `answer.rs` what it is answered.
+
+To change it: edit `plugin/src/` (and the Typst that calls it, `frame.typ`'s `map-clip`),
 build it with `tools/plugin.sh` (rustup's toolchain of `plugin/rust-toolchain.toml`: `rustup
 toolchain install 1.100.1 --target wasm32-unknown-unknown`), try it (`pytest -n auto`, the SVGs).
 The committed `geometry.wasm` is CI's build: the `plugin` job of `tests.yml` builds it again with
