@@ -100,13 +100,13 @@ k`). A key added goes in both, the builder and its reader.
 - `testing.rs`: their fixtures (projections and maps as `frame.typ` makes them, configs by level
   as `plugin.typ` builds them, `config_of`; CBOR as Typst writes it and as it never does).
 
-A snapshot failing means the arithmetic changed. Compare the maps first: `tests/atlas_typst.py`'s
-`compile_svg` draws a map with the checkout's packages, `geometry.wasm` included; write the SVGs
-of the examples and of a few maps of each projection (equirectangular across the 180th meridian,
-Equal Earth, Albers, Lambert, both poles) with the plugin before the change and after it, and
-`cmp` them. Only when they are the same, take the bits the failing test prints, and the answers'
-file anew: `UPDATE_SNAPSHOTS=1 cargo test snapshots` (the answers now in
-`target/answer-snapshots/`, to compare).
+A snapshot failing means the arithmetic changed. Compare the maps first:
+`tests/test_svg_references.py` draws the reference maps (`tests/maps/`: every projection, across
+the 180th meridian, both poles, every option, the past's years) with the checkout's packages,
+`geometry.wasm` included, and compares their SVGs byte for byte with their references
+(CONTRIBUTING.md, Tests); the examples are drawn by `tests/test_docs.py`. Only when they are the
+same, take the bits the failing test prints, and the answers' file anew: `UPDATE_SNAPSHOTS=1 cargo
+test snapshots` (the answers now in `target/answer-snapshots/`, to compare).
 
 ## Building it
 
@@ -126,7 +126,7 @@ line, column) are in the bytes. The job runs `cargo fmt --check`, `cargo clippy 
 (`mul_add`, `hypot`, `midpoint`, `clamp`): never take such a fix.
 
 A change: `plugin/src/` and the Typst that calls it (`plugin.typ`, its callers in the table),
-built with `tools/plugin.sh`, tried (`cargo test`, `pytest -n auto`, the SVGs), CI's
+built with `tools/plugin.sh`, tried (`cargo test`, `pytest -n auto`: the reference maps' SVGs), CI's
 `geometry.wasm` committed.
 
 ## Its errors

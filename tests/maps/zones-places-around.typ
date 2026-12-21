@@ -1,0 +1,1 @@
+#map(countries: "France", zones: ((legend: "Z1", regions: ("Bretagne", "Normandie")), (legend: "Z2", places: ("Lyon", "Grenoble", "Saint-Étienne")), (legend: "Z3", around: ((45, 2), (46, 4), (44, 5)))))

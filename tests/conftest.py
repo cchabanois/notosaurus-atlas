@@ -20,3 +20,28 @@ def pytest_collection_modifyitems(config, items):
     kept = shared([item.nodeid for item in items], shard)
     config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in kept])
     items[:] = [item for item in items if item.nodeid in kept]
+
+
+# UPDATE_SVG_REFERENCES (test_svg_references.py): the maps' SVGs written anew in their folder, then
+# their results gathered into the reference file, once every map is drawn (by the session alone,
+# not each pytest-xdist worker)
+def _controller(config) -> bool:
+    return bool(os.environ.get("UPDATE_SVG_REFERENCES")) and not hasattr(config, "workerinput")
+
+
+def pytest_sessionstart(session):
+    if _controller(session.config):
+        import shutil
+
+        from test_svg_references import OUT
+
+        shutil.rmtree(OUT, ignore_errors=True)
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    if _controller(config):
+        from test_svg_references import OUT, REFERENCES, gathered
+
+        changed = gathered()
+        terminalreporter.write_sep("-", f"{REFERENCES.relative_to(REFERENCES.parents[2])} written anew")
+        terminalreporter.write_line(f"maps changed: {', '.join(changed) or 'none'}; every map's SVG in {OUT}")

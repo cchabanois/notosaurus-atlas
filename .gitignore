@@ -7,3 +7,5 @@ dist/
 # the live demo's packages and build (tools/demo: npm ci, npm run build)
 tools/demo/node_modules/
 tools/demo/dist/
+# the reference maps' SVGs (tests/test_svg_references.py), written for a contributor to look at
+tests/out/
