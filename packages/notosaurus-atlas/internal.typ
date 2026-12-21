@@ -150,7 +150,7 @@
   m += grid-labels(m)
   // The shapes, from the back to the front
   m += map-styles(m, hatch)
-  let drawn = box(width: m.bw, height: m.bh, clip: true, fill: m.water, {
+  let drawn = box(width: m.bw, height: m.bh, clip: true, fill: m.water, canvas({
     draw-land(m)
     draw-regions(m)
     draw-shaded-shapes(m)
@@ -165,7 +165,7 @@
     draw-routes(m)
     draw-flows(m)
     draw-marks(m)
-  })
+  }))
   // Its zoom insets, each framed as its rectangle on the map, titled by its letter and its place
   // (« A · Île-de-France »), how much it enlarges in its corner (×4: no word, any language; a
   // scale bar too when the map has one, in its own kilometres), its places named in it alone: in
@@ -187,7 +187,7 @@
   })
   let corners = if locator or zoom-insets.len() == 0 { none } else { zoom-corners(m, zoom-insets.map(measure)) }
   let drawn = if corners == none { drawn } else {
-    box(width: m.bw, height: m.bh, {
+    box(width: m.bw, height: m.bh, canvas({
       place(top, drawn)
       for (b, (x, y), frame) in zoom-insets.zip(corners, m.zoom-frames) {
         let size = measure(b)
@@ -196,7 +196,7 @@
         }
         place(top, dx: x, dy: y, b)
       }
-    })
+    }))
   }
   let under = if corners == none { zoom-insets } else { () }
   // Around the map: the locator, the grid's labels (outside the frame: never under a corner's

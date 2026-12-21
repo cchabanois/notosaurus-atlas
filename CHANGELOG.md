@@ -31,6 +31,7 @@ Versions up to 0.21.0: their release notes on GitHub.
 
 ### Fixed
 
+- A map's shapes where their points say, whatever the document's alignment or direction: in a cell or a block aligned `horizon` or `bottom` (a grid's), a land crossing the map's bottom edge was raised, Spain's border showing above France's along the Pyrenees, Sardinia over Corsica's tip, and a legend's line or arrow lowered; in a text right to left, every shape was pushed against the right edge.
 - A country lying in another drawn over it, whatever the groups' order: Lesotho in South Africa, West Berlin in East Germany, Brussels in Flanders; on the past maps, Berlin's sectors in the Soviet zone and the small German states in Prussia now show.
 - No dot hides an icon's or a peak's mark (icons drawn first, then rings and peaks, then dots); names kept apart by their letters, descenders included (Kilimandjaro's j no longer over Grand Rift).
 - An enclave's outline kept fine: West Berlin drawn as it was, not a trapezoid of six points.

@@ -3,6 +3,18 @@
 
 #import "data.typ": *
 
+// What the atlas places on a box of its own (the map, its zoom insets in its corners, the
+// locator, the grid's frame, the scale, the north arrow, a legend's lines and arrows), laid out
+// as on a plain page: from its top left, left to right, whatever the document around the map
+// sets. A place() states no vertical alignment: in a grid's cell `align: horizon`, a shape
+// larger than its box was centred on it (Spain, crossing the map's bottom edge, raised above
+// France's border); in a text right to left, `start` the right edge, every shape against it
+#let canvas(body) = {
+  set align(top + left)
+  set text(dir: ltr)
+  body
+}
+
 #let size(b) = (b.at(2) - b.at(0)) * (b.at(3) - b.at(1))
 
 // Points cut back into the lines they were joined from (`lines`: points each; `points` as
