@@ -1,5 +1,5 @@
 // The United States: the Mississippi, the Missouri and the Colorado
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(

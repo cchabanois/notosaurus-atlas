@@ -1,7 +1,7 @@
 # notosaurus-atlas-history
 
 School maps of a past year for Typst: the map of
-[notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/v0.30.0/packages/notosaurus-atlas),
+[notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/v0.31.0/packages/notosaurus-atlas),
 with the borders of any year from 1815 to 1991.
 
 Its `map` is notosaurus-atlas's, the same in every way. `year` draws the states of that year:
@@ -15,15 +15,15 @@ code.
 
 ## Quick start
 
-The package is not on Typst Universe yet: download `notosaurus-atlas-history-0.30.0.tar.gz` from
+The package is not on Typst Universe yet: download `notosaurus-atlas-history-0.31.0.tar.gz` from
 the [releases](https://github.com/cchabanois/notosaurus-atlas/releases) and unpack it as a local
-package in `{data-dir}/typst/packages/preview/notosaurus-atlas-history/0.30.0/`. On Linux,
+package in `{data-dir}/typst/packages/preview/notosaurus-atlas-history/0.31.0/`. On Linux,
 `{data-dir}` is `~/.local/share`. [Typst's local packages](https://github.com/typst/packages#local-packages)
 gives it for other systems. notosaurus-atlas, which it imports at the same version, is on Typst
 Universe: Typst downloads it. Then import its map function and draw a past year:
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 
 #map(year: 1938, countries: "Czechoslovakia", cities: "Prague")
 ```
@@ -35,7 +35,7 @@ Two alliances in 1914:
 ![Europe in 1914: the Triple Entente and the Triple Alliance](examples/europe-1914.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1914, groups: (
@@ -49,7 +49,7 @@ An empire and every land it ruled, framed on a continent:
 ![Africa in 1900: the colonial empires](examples/africa-1900.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #map(year: 1900, frame: "Africa", groups: (
   (legend: "British Empire", empire: "United Kingdom"),
   (legend: "French Empire", empire: "France"),
@@ -66,7 +66,7 @@ States by their names at the time:
 ![Germany in 1946: the four occupation zones](examples/germany-1946.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #map(year: 1946, groups: (
   (legend: "American zone", countries: "American occupation zone in Germany"),
   (legend: "British zone", countries: "British occupation zone in Germany"),
@@ -80,7 +80,7 @@ The Cold War's blocs:
 ![Europe in 1960: NATO and the Warsaw Pact](examples/europe-1960.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #map(year: 1960, frame: "Europe", groups: (
   (legend: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "Belgium",
     "Netherlands", "Luxembourg", "Norway", "Denmark", "Iceland", "Portugal", "Italy", "Greece",
@@ -95,7 +95,7 @@ After the Congress of Vienna:
 ![Europe in 1815: the Holy Alliance](examples/europe-1815.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #map(year: 1815, groups: (
   (legend: "Holy Alliance", countries: ("Russia", "Austria", "Prussia")),
 ), cities: ("Vienna", "Paris", "London"))
@@ -141,7 +141,7 @@ atlas's regions are today's; nor `cities: (largest: 5)`, nor a part of the world
 both are today's countries'. A group's `empire: "France"` holds the state and every land it ruled that year: its
 colonies and protectorates. Its labels follow the document's language (`lang: auto`), states included ("Austria-Hungary" in an
 English document, "Österreich-Ungarn" in a German one). Every other parameter is notosaurus-atlas's: see its
-[README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.30.0/packages/notosaurus-atlas#readme).
+[README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.31.0/packages/notosaurus-atlas#readme).
 
 ## Data and licences
 
