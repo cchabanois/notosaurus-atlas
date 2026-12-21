@@ -1309,9 +1309,9 @@ map; `false`, the default, stops it on every refusal above.
 
 = Performance <performance>
 
-The atlas is some 7 MB of data (13 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
+The atlas is some 7.4 MB of data (13.5 MB unpacked), in CBOR (a binary JSON, which Typst reads), its
 outlines stored by delta (a ring's first point, then each point's difference to the one before: a
-third lighter, read back as its file is read), a border two regions share once. A map
+third lighter, read back by the geometry plugin as it draws them), a border two regions share once. A map
 reads only what it needs, and Typst keeps each file it has read for the rest of the document:
 
 - `atlas.cbor` (the countries, cities, lakes and parts of the world, 1 MB) on every map;
