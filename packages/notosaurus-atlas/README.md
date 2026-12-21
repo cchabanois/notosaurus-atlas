@@ -58,6 +58,20 @@ Reliefs (a peak a ▲, a volcano a red one) and waters:
 )
 ```
 
+The land in tints of its altitude (`elevation: true`), the legend giving each class:
+
+![France's relief in tints of altitude, with its mountains, rivers and cities](examples/france-elevation.png)
+
+```typ
+#map(
+  countries: "France",
+  cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux"),
+  rivers: ("Seine", "Loire", "Garonne", "Rhône"),
+  reliefs: ("Alps", "Pyrenees", "Massif Central", "Jura", "Vosges", "Armorican Massif", "Paris Basin"),
+  elevation: true,
+)
+```
+
 Groups, each in its own color, with a legend:
 
 ![The European Union's founders and its other members](examples/european-union.png)

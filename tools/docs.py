@@ -35,9 +35,9 @@ PPI = 200  # an 8 cm map some 630 pixels wide: sharp on a README, light enough t
 
 # The gallery's order (the simplest first); an example not listed comes after, by name
 ORDER = (
-    "france", "france-regions", "us-regions", "italy-reliefs-waters", "deutschland", "european-union",
-    "two-languages", "megacities", "france-ports-industry", "flags", "vasco-da-gama", "oil-flows", "arctic",
-    "france-overseas", "france-zoom",
+    "france", "france-regions", "us-regions", "italy-reliefs-waters", "france-elevation", "deutschland",
+    "european-union", "two-languages", "megacities", "france-ports-industry", "flags", "vasco-da-gama", "oil-flows",
+    "arctic", "france-overseas", "france-zoom",
     "europe-1815", "africa-1900", "europe-1914", "germany-1946", "europe-1960",
 )  # fmt: skip
 
@@ -53,10 +53,10 @@ REGIONS = (
 )
 # The region of each of notosaurus-atlas's examples in the gallery
 EXAMPLE_REGIONS = {
-    "france": "europe", "france-regions": "europe", "italy-reliefs-waters": "europe", "deutschland": "europe",
-    "european-union": "europe", "two-languages": "europe", "france-ports-industry": "europe", "flags": "europe",
-    "france-overseas": "europe", "france-zoom": "europe", "us-regions": "americas", "megacities": "americas",
-    "vasco-da-gama": "world", "oil-flows": "world", "arctic": "oceania",
+    "france": "europe", "france-regions": "europe", "italy-reliefs-waters": "europe", "france-elevation": "europe",
+    "deutschland": "europe", "european-union": "europe", "two-languages": "europe", "france-ports-industry": "europe",
+    "flags": "europe", "france-overseas": "europe", "france-zoom": "europe", "us-regions": "americas",
+    "megacities": "americas", "vasco-da-gama": "world", "oil-flows": "world", "arctic": "oceania",
 }  # fmt: skip
 GALLERY = ROOT / "docs" / "gallery"
 # The past's maps of the gallery's own (notosaurus-atlas-history), after its examples
