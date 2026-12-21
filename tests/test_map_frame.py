@@ -556,3 +556,34 @@ def test_a_country_s_whole_on_a_large_page_on_its_own_outline():
     drawn = sum(len(re.findall(r"[lL] ", d)) for d in re.findall(r'<path fill="#ffffff"[^>]*\sd="([^"]+)"', svg))
     france = read_data(atlas_folder() / "atlas.cbor")["countries"]["FRA"]["r"]
     assert drawn <= sum(map(len, france)), drawn
+
+
+def _shapes(svg: str) -> list[tuple[str, str]]:
+    """The lands' shapes as drawn: each grey land's and each shown country's outline path, its own
+    move (a `transform` of its own, none when it lies where its points say) and its points."""
+    found = []
+    for tag in re.findall(r"<path [^>]*>", svg):
+        if 'fill="#e4e4e4"' in tag or ('stroke="#000000"' in tag and 'stroke-width="0.7"' in tag):
+            move = re.search(r'\stransform="([^"]+)"', tag)
+            found.append((move.group(1) if move else "", re.search(r'\sd="([^"]+)"', tag).group(1)))
+    return sorted(found)
+
+
+@pytest.mark.parametrize(
+    "around",
+    [
+        "#grid(columns: 2, align: horizon, column-gutter: 14pt, {map}, [x])",
+        "#set text(dir: rtl)\n#{map}",
+        "#align(center + bottom, block(height: 9cm, {map}))",
+    ],
+)
+def test_a_map_s_shapes_where_their_points_say_whatever_the_document_s_alignment(around):
+    """A map's shapes are placed at its top left, their points alone moving them, never by the
+    document's alignment or direction: in a grid's cell `align: horizon` (the manual's cover,
+    France beside Europe), each shape crossing the frame's bottom edge (Spain, Sardinia) was
+    raised by half its overflow, Spain's border above France's along the Pyrenees, Sardinia on
+    Corsica's tip; in a text right to left, every shape pushed against the right edge."""
+    body = 'map(countries: "France", cities: ("Paris",), labels: false, width: 7cm, height: 7cm)'
+    alone = _shapes(compile_svg("#" + body))
+    assert any(d.count("M") for _, d in alone) and all(move == "" for move, _ in alone)
+    assert _shapes(compile_svg(around.replace("{map}", body))) == alone

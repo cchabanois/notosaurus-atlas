@@ -70,7 +70,7 @@
   let unit = width / ((r - l) * k)
   let height = (t - b) * unit
   let at((x, y)) = ((x - l) * k * unit, (t - y) * unit)
-  box(width: width, height: height, clip: true, fill: rgb("#dbe9f6"), stroke: 0.6pt + luma(90), {
+  box(width: width, height: height, clip: true, fill: rgb("#dbe9f6"), stroke: 0.6pt + luma(90), canvas({
     for (code, c) in atlas().countries {
       if "t" in c or not touches(c.b, (l, b, r, t)) { continue }
       for ring in country-outline(code, none, none) {
@@ -93,7 +93,7 @@
       place(dx: a.at(0), dy: a.at(1), rect(width: z.at(0) - a.at(0), height: z.at(1) - a.at(1),
         stroke: 1pt + LOCATOR-RED))
     }
-  })
+  }))
 }
 
 // The atlas's rings (or lines; by delta read back) on the page as drawn, all at once: on a curved projection, through
@@ -138,7 +138,7 @@
     (names + dots, picked.map(c => overlap(here, c)).sum(default: 0), on)
   }
   let (x, y) = corners.zip(on-land).sorted(key: cost).first().first()
-  box(width: bw, height: bh, { place(top, drawn); place(top, dx: x, dy: y, small) })
+  box(width: bw, height: bh, canvas({ place(top, drawn); place(top, dx: x, dy: y, small) }))
 }
 
 // The zoom insets in the map's corners (`sizes`, each's), when each hides nothing of what it is
@@ -256,7 +256,7 @@
     }).filter(x => x != none)
   }
   let step(axis) = if axis == "lat" { grid.lat-step } else { grid.lon-step }
-  box(width: l + bw + room.right, height: t + bh + room.bottom, {
+  box(width: l + bw + room.right, height: t + bh + room.bottom, canvas({
     place(dx: l, dy: t, drawn)
     place(dx: l, dy: t, rect(width: bw, height: bh, stroke: 0.6pt + black))
     for edge in ("left", "right", "top", "bottom") {
@@ -286,7 +286,7 @@
         place(dx: lx, dy: ly, k.body)
       }
     }
-  })
+  }))
 }
 
 // The scale asked: a bar under the map, a round number of kilometres about a quarter of its
@@ -294,11 +294,11 @@
 // than 80° of latitude, the world's: no one scale holds there)
 // The north arrow: an arrowhead, its left half black, pointing up, an N above it (the same
 // letter in the page's six languages); the map's north is up wherever it is not centred on a pole
-#let north-arrow = box(width: 10pt, height: 22pt, {
+#let north-arrow = box(width: 10pt, height: 22pt, canvas({
   place(dx: 5pt - 2.5pt, text(7pt, weight: "bold", "N"))
   place(dy: 9pt, polygon(fill: black, stroke: 0.5pt + black, (5pt, 0pt), (0pt, 12pt), (5pt, 9pt)))
   place(dy: 9pt, polygon(fill: white, stroke: 0.5pt + black, (5pt, 0pt), (10pt, 12pt), (5pt, 9pt)))
-})
+}))
 
 // Under the map: its scale bar (`scale`, left), its north arrow (`north`, right)
 #let add-scale(drawn, m, scale: true, north: false) = {
@@ -318,12 +318,12 @@
     let km = (5, 2, 1).map(f => f * magnitude).find(v => v <= wanted)
     let length = km / km-per-pt * 1pt
     let km-text = if km == calc.round(km) { str(int(km)) } else { str(km) }
-    let bar = box(height: 14pt, width: length + 30pt, {
+    let bar = box(height: 14pt, width: length + 30pt, canvas({
       place(dy: 9pt, rect(width: length / 2, height: 3pt, fill: black, stroke: 0.5pt + black))
       place(dx: length / 2, dy: 9pt, rect(width: length / 2, height: 3pt, fill: white, stroke: 0.5pt + black))
       place(dx: -2pt, text(7pt, "0"))
       place(dx: length - 4pt, text(7pt, km-text + " km"))
-    })
+    }))
     bar
   } else { none }
   // (the scale alone as ever, under the map's left edge; a grid's labels around it, under its frame's)
@@ -383,10 +383,10 @@
     // The legend under the map: each group's colour and its name, each route's line, each
     // kind of flow's arrow, in their order
     let key(sample, name) = box(inset: (right: 5pt), stack(dir: ltr, spacing: 3pt, sample, text(8pt, name)))
-    let arrow(colour, thickness, dash) = box(width: 16pt, height: 7pt, {
+    let arrow(colour, thickness, dash) = box(width: 16pt, height: 7pt, canvas({
       place(dy: 3.5pt, line(length: 11pt, stroke: (paint: colour, thickness: thickness, dash: dash)))
       place(dx: 10pt, polygon(fill: colour, (0pt, 0.5pt), (6pt, 3.5pt), (0pt, 6.5pt)))
-    })
+    }))
     // (a pattern's sample larger: two of its lines seen at least)
     let (sw, sh) = if hatch { (14pt, 11pt) } else { (10pt, 7pt) }
     // (the shades first, the map's subject: their unit, then each class, light to dark)
@@ -408,12 +408,12 @@
     keys += named-kinds.map(((i, k)) => key(arrow(ink(trips.len() + i), 2pt, none), k))
     keys += zone-sets.enumerate().map(((i, z)) => key(box(width: sw, height: sh, fill: zone-tint(i),
       stroke: (paint: zone-ink(i), thickness: 1pt, dash: "dashed")), z.name))
-    keys += named-lines.map(l => key(box(width: 16pt, height: 7pt, place(dy: 3.5pt, line(length: 16pt, stroke: line-styles.at(l.style)))), l.name))
+    keys += named-lines.map(l => key(box(width: 16pt, height: 7pt, canvas(place(dy: 3.5pt, line(length: 16pt, stroke: line-styles.at(l.style))))), l.name))
     keys += icon-keys.map(k => key(box(height: 10pt, k.glyph), k.label))
     if approximate-drawn {
       let word = (fr: "frontière approximative", en: "approximate border", de: "ungefähre Grenze",
         es: "frontera aproximada", it: "confine approssimativo", pt: "fronteira aproximada")
-      keys.push(key(box(width: 16pt, height: 7pt, place(dy: 3.5pt, line(length: 16pt, stroke: edge-sample))),
+      keys.push(key(box(width: 16pt, height: 7pt, canvas(place(dy: 3.5pt, line(length: 16pt, stroke: edge-sample)))),
         word.at(if lang == none { "en" } else { lang })))
     }
     // The circles: the largest value's and a round one below it, each its number
