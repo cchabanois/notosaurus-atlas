@@ -49,7 +49,7 @@ An empire and every land it ruled, framed on a continent:
 ![Africa in 1900: the colonial empires](examples/africa-1900.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #map(year: 1900, frame: "Africa", groups: (
   (legend: "British Empire", empire: "United Kingdom"),
   (legend: "French Empire", empire: "France"),
@@ -66,7 +66,7 @@ States by their names at the time:
 ![Germany in 1946: the four occupation zones](examples/germany-1946.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #map(year: 1946, groups: (
   (legend: "American zone", countries: "American occupation zone in Germany"),
   (legend: "British zone", countries: "British occupation zone in Germany"),
@@ -80,7 +80,7 @@ The Cold War's blocs:
 ![Europe in 1960: NATO and the Warsaw Pact](examples/europe-1960.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #map(year: 1960, frame: "Europe", groups: (
   (legend: "NATO", countries: ("United States", "Canada", "United Kingdom", "France", "Belgium",
     "Netherlands", "Luxembourg", "Norway", "Denmark", "Iceland", "Portugal", "Italy", "Greece",
@@ -95,7 +95,7 @@ After the Congress of Vienna:
 ![Europe in 1815: the Holy Alliance](examples/europe-1815.png)
 
 ```typ
-#import "@preview/notosaurus-atlas-history:0.30.0": map
+#import "@preview/notosaurus-atlas-history:0.31.0": map
 #map(year: 1815, groups: (
   (legend: "Holy Alliance", countries: ("Russia", "Austria", "Prussia")),
 ), cities: ("Vienna", "Paris", "London"))

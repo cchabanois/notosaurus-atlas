@@ -50,7 +50,7 @@ Reliefs (a peak a ▲, a volcano a red one) and waters:
 ![Italy with the Alps, the Apennines, the Po Valley, Vesuvius, Etna and four seas](examples/italy-reliefs-waters.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #map(
   countries: "Italy",
   reliefs: ("Alps", "Apennines", "Po Valley", "Vesuvius", "Etna"),
@@ -64,7 +64,7 @@ The land in tints of its altitude (`elevation: true`), the legend giving each cl
 ![France's relief in tints of altitude, with its mountains, rivers and cities](examples/france-elevation.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #map(
   countries: "France",
   cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux"),
@@ -79,7 +79,7 @@ Groups, each in its own color, with a legend:
 ![The European Union's founders and its other members](examples/european-union.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #map(
   groups: (
     (legend: "Founders (1957)", countries: ("France", "Germany", "Italy", "Belgium", "Netherlands", "Luxembourg")),
@@ -96,7 +96,7 @@ A sea route. The map works out its way over the sea, round Africa here:
 ![Vasco da Gama's route from Lisbon to Calicut](examples/vasco-da-gama.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #map(routes: (
   (legend: "Vasco da Gama (1497–1498)", places: ("Lisbon", "Cape of Good Hope", "Mombasa", "Calicut"), by: "sea"),
 ))
@@ -108,7 +108,7 @@ with the map:
 ![The largest cities of the Americas sized by their population in 2018](examples/megacities.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #map(
   circles: (values: ("São Paulo": 21.7, "Mexico City": 21.6, "New York": 18.8, "Buenos Aires": 15.0,
     "Rio de Janeiro": 13.3, "Los Angeles": 12.5, "Bogotá": 10.6, "Lima": 10.4),
@@ -129,7 +129,7 @@ A country's far lands, each in an inset:
 ![France with its overseas départements in insets](examples/france-overseas.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #map(
   countries: ("France", "Guadeloupe", "Martinique", "Guyane", "La Réunion", "Mayotte"),
   cities: ("Paris", "Cayenne"),
@@ -142,7 +142,7 @@ default), the area a rectangle on the map:
 ![France with Paris, Roissy, La Défense and Rungis in a zoom inset](examples/france-zoom.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #map(
   countries: "France",
   cities: ("Paris", "Roissy", "La Défense", "Rungis", "Le Havre", "Lyon", "Marseille", "Toulouse"),
@@ -154,7 +154,7 @@ Points with icons of the map's own (45 of Maki's), the legend saying what they s
 ![France's ports and industrial cities with icons](examples/france-ports-industry.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #map(
   countries: "France",
   points: (
@@ -176,7 +176,7 @@ here the country's two-letter code.
 ![Six countries of Europe, each with its flag](examples/flags.png)
 
 ```typ
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #import "@preview/flagada:1.0.1": flag
 #let flags(word, size: 10pt) = box(stroke: 0.4pt + luma(140), flag(word, height: size * 1.1))
 
