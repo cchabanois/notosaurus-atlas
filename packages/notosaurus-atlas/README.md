@@ -253,7 +253,7 @@ The package is under `MIT AND Unicode-3.0 AND CC0-1.0`:
 
 - The code (`lib.typ`, `internal.typ` and the other `.typ` files) is under the MIT License (`LICENSE`).
 - The geometry plugin (`geometry.wasm`, built from the repository's `plugin/`) is under the MIT License
-  (`LICENSE`); the code of others compiled into it (Rust's standard library, libm, unicode-segmentation) under the MIT
+  (`LICENSE`); the code of others compiled into it (Rust's standard library, dlmalloc, libm, unicode-segmentation) under the MIT
   License too, their notices in `LICENSE-Rust`.
 - The countries' outlines, cities, regions, rivers, reliefs and waters come from
   [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain.
