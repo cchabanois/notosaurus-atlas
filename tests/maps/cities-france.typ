@@ -1,0 +1,1 @@
+#map(frame: "France", cities: ("Paris", "Lyon", "Marseille", "Toulouse", "Nice", "Nantes", "Strasbourg", "Montpellier", "Bordeaux", "Lille", "Rennes", "Reims", "Le Havre", "Saint-Étienne", "Toulon", "Grenoble", "Dijon", "Angers", "Nîmes", "Brest", "Limoges", "Tours", "Amiens", "Perpignan", "Metz", "Besançon"))

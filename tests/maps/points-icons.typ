@@ -1,0 +1,1 @@
+#map(countries: ("France",), points: ((at: "Marseille", icon: "harbor", legend: "Port"), (at: "Rouen", icon: "harbor", legend: "Port"), (at: (45.71, 3.12), icon: "castle", legend: "Oppida"), (at: (48.5, -3.5), name: "Here"), (at: "Lyon")))

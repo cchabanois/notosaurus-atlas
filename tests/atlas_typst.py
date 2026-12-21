@@ -163,10 +163,13 @@ def atlas_folder(name: str = PRESENT) -> Path:
     return packages() / "preview" / name / VERSION
 
 
-def _with_map(body: str, past: bool, run):
+def _with_map(body: str, past: bool, run, files: dict[str, bytes] | None = None):
     """`run(path, typst's arguments)` on a document of the map `body` (notosaurus-atlas-history's
-    when `past`), as Notosaurus draws it; Refused when Typst refuses it (its message)."""
+    when `past`), as Notosaurus draws it, `files` beside it (by their names: a GeoJSON it reads);
+    Refused when Typst refuses it (its message)."""
     with tempfile.TemporaryDirectory(prefix="notosaurus-atlas-map-") as tmp:
+        for name, content in (files or {}).items():
+            (Path(tmp) / name).write_bytes(content)
         path = Path(tmp) / "map.typ"
         path.write_text(preamble(PAST if past else PRESENT) + body.strip() + "\n", encoding="utf-8")
         arguments = {
@@ -182,10 +185,10 @@ def _with_map(body: str, past: bool, run):
             raise Refused(str(e).replace(str(path), "map.typ")) from e
 
 
-def compile_svg(body: str, past: bool = False) -> str:
-    """The map's SVG (notosaurus-atlas-history's map when `past`); Refused when Typst refuses it
-    (its message)."""
-    svg = _with_map(body, past, lambda path, arguments: typst.compile(path, format="svg", **arguments))
+def compile_svg(body: str, past: bool = False, files: dict[str, bytes] | None = None) -> str:
+    """The map's SVG (notosaurus-atlas-history's map when `past`), `files` beside it (by their
+    names); Refused when Typst refuses it (its message)."""
+    svg = _with_map(body, past, lambda path, arguments: typst.compile(path, format="svg", **arguments), files)
     assert isinstance(svg, bytes)
     return svg.decode("utf-8")
 

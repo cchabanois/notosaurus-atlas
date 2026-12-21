@@ -1,0 +1,1 @@
+#map(countries: ("Brazil", "Russia", "China", "India", "United States", "Canada", "Australia", "Japan", "Egypt", "Nigeria", "Mexico", "Argentina"), cities: ("Brasília", "Moscow", "Beijing", "New Delhi", "Washington", "Ottawa", "Canberra", "Tokyo", "Cairo", "Abuja", "Mexico City", "Buenos Aires"), projection: "equirectangular")

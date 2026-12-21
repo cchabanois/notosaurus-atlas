@@ -99,6 +99,30 @@ alone (`ATLAS_SOURCES_RELEASE_ONLY=1`: a source it lacks stops the build), its s
 pre-release first. The site builds it the same way, its gallery (`docs/gallery/<region>/`, maps of
 its own besides the packages' examples) drawn on it.
 
+The reference maps (`tests/maps/*.typ`, each a map's body, drawn as the tests draw maps: those
+named `past-…` with notosaurus-atlas-history, `tests/maps/shapes.geojson` the GeoJSON they read)
+are drawn by `tests/test_svg_references.py` and compared byte for byte with
+`tests/fixtures/svg-references.json`: each map's SVG's sha256, or a map refused, its message. They
+hold every projection and option, the past's years, the 180th meridian, enclaves, a map in a
+grid's cell and in a text right to left, names the atlas lacks. A refactoring keeps them all the
+same; a map that differs fails, its new SVG written to `tests/out/svg-references/<map>.svg`
+(ignored by git). A change of drawing meant is looked at map by map before its references are
+taken, as the plugin's answers are ([plugin/README.md](plugin/README.md), Its tests):
+
+```sh
+# before the change (a checkout of main): every map's SVG
+UPDATE_SVG_REFERENCES=1 .venv/bin/pytest -n auto tests/test_svg_references.py
+# then keep tests/out/svg-references/ aside, and after the change, the same: the reference file
+# written anew, the maps whose result changed named, every map's SVG in tests/out/svg-references/
+UPDATE_SVG_REFERENCES=1 .venv/bin/pytest -n auto tests/test_svg_references.py
+```
+
+Look at each map it names, before and after; then commit `tests/fixtures/svg-references.json`. A
+map added to `tests/maps/` (or removed) takes (or loses) its reference the same way. The hashes
+hold on any machine: the data is built byte for byte the same (CI's own build too), the fonts are
+`tests/fonts/`, Typst is `requirements-dev.txt`'s; the map's import (the packages' version) is
+`compile_svg`'s, so a version raised changes no map.
+
 The examples (`packages/<name>/examples/*.typ`) are drawn by the tests too, each against the
 image beside it: after a change to an example or to a `lib.typ` that changes how it draws, make
 the images again and commit them.
