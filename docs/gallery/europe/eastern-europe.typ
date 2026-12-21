@@ -1,5 +1,5 @@
 // Framed on a part of the world: Eastern Europe, the Volga and its reservoirs
-#import "@preview/notosaurus-atlas:0.30.0": map
+#import "@preview/notosaurus-atlas:0.31.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(
