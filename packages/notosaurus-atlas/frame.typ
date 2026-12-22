@@ -649,16 +649,19 @@
   let regions-of = if fine { code => fine-regions(code, near: (fx0, fy0, fx1, fy1)) } else { regions-file }
   // (a country's fine outline only where the frame meets it, its file's other rings left packed:
   // Canada, the United States, Russia and China shown on a map of Nova Scotia read Canada's alone)
-  let fine-of(code) = if code in fine-codes and near-frame(states().at(code).b) { fine-outline(code) } else { () }
+  let fine-of(code) = if code in fine-codes and near-frame(states().at(code).b) { fine-outline(code) } else { (r: (), w: ()) }
   let outline(code) = {
     let own = if code in regioned { regions-of(code).outline } else { () }
     if own.len() > 0 { own } else {
-      let found = fine-of(code)
+      let found = fine-of(code).r
       if found.len() > 0 { found } else { country-outline(code, year, history, coarse: coarse) }
     }
   }
-  // (a regioned country's waters its regions surround, fine: drawn as water over its outline)
-  let holes(code) = if fine and code in regioned { regions-of(code).at("holes", default: ()) } else { () }
+  // (the waters the outline drawn closes, fine: drawn as water over it; a regioned country's
+  // its regions surround, else those of its own fine outline)
+  let holes(code) = if not fine { () } else if code in regioned and regions-of(code).outline.len() > 0 {
+    regions-of(code).at("holes", default: ())
+  } else { fine-of(code).w }
   // A country as the map draws it: its outline without its own copy of a far part the atlas
   // has as a place of its own (France's La Réunion, Portugal's Azores: Natural Earth's
   // countries hold them, coarse), and those parts on their own outline instead, in its style:

@@ -530,7 +530,7 @@ def test_a_water_a_country_s_fine_regions_surround_stays_water():
     """The waters a country's fine regions close (Lac Saint-Pierre, the St. Lawrence's banks met
     on the grid at Quebec; the Limfjord; Lake Pontchartrain) are kept with their outline ("h") and
     drawn as water over it, on a map of Central Jutland: the outline, their union's outer rings
-    alone, drew them white, as land. Another country's land in them is none: Lesotho, in South
+    alone, drew them white, as land (and so does its own fine outline's, without its regions). Another country's land in them is none: Lesotho, in South
     Africa's regions, never a lake."""
     import shapely
 
@@ -544,7 +544,29 @@ def test_a_water_a_country_s_fine_regions_surround_stays_water():
     assert not in_a_hole("ZAF", 2816, -2961)
     regioned = compile_svg('#map(countries: "Denmark", regions: ("Jutland-Central",), labels: false)')
     plain = compile_svg('#map(countries: "Denmark", labels: false)')
-    assert regioned.count('fill="#e8f1f8"') > plain.count('fill="#e8f1f8"')
+    # (its own fine outline's, without its regions, the same: drawn as water too)
+    assert regioned.count('fill="#e8f1f8"') == plain.count('fill="#e8f1f8"')
+
+
+def test_a_water_a_country_s_fine_outline_closes_stays_water():
+    """The waters a country's own fine outline closes ("w"), its regions not drawn: the Garonne
+    below Bordeaux, the sea's at 1:10m up to the city, its banks met on the grid at the Bec
+    d'Ambès, left a hole the outline, its outer rings alone, drew white, as land; the river ended
+    some 11 km short of the coast drawn. Kept and drawn as water on a map of the Gironde. Another
+    country's land in one is none: San Marino, in Italy's, never a lake."""
+    import shapely
+
+    folder = atlas_folder()
+
+    def in_a_water(code: str, x: float, y: float) -> bool:
+        fine = read_data(folder / "fine" / f"{code}.cbor")
+        return any(shapely.Polygon(r).contains(shapely.Point(x, y)) for r in fine.get("w", {}).get("r", []))
+
+    assert in_a_water("FRA", -55, 4497)
+    assert not in_a_water("ITA", 1245, 4394)
+    svg = compile_svg('#map(countries: "France", frame: "Gironde", labels: false)')
+    regioned = compile_svg('#map(countries: "France", regions: ("Gironde",), frame: "Gironde", labels: false)')
+    assert svg.count('fill="#e8f1f8"') == regioned.count('fill="#e8f1f8"') > 0
 
 
 def test_a_country_s_whole_on_a_large_page_on_its_own_outline():

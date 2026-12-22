@@ -635,6 +635,32 @@ def _outer_rings(union, detail: float) -> list:
     return [ints(r) for r in rings if len(r) >= 3]
 
 
+def fine_waters(fine: dict, lands: dict, countries: dict) -> dict[str, list]:
+    """The waters each country's fine outline closes (`lands`: fine_outlines'; `fine`:
+    finer_countries'; `countries`: atlas.cbor's), drawn as water over it as a regioned country's
+    are: a river's tidal reach or an inlet whose mouth its banks' rounding narrows to nothing (the
+    Garonne below Bordeaux, the sea's at 1:10m), filled as land by the outline, its outer rings
+    alone; another country's land in one taken out (San Marino in Italy's); a far part's none
+    (its rings its country's, cut)."""
+    shapes = {
+        f["properties"]["ADM0_A3"]: shapely.make_valid(shape(f["geometry"])) for f in fine["features"] if f["geometry"]
+    }
+    codes = list(shapes)
+    tree = shapely.STRtree([shapes[c] for c in codes])
+    out = {}
+    for code in lands:
+        if code not in shapes or "t" in countries.get(code, {}):
+            continue
+        g = shapes[code]
+        if not any(p.interiors for p in parts(g) if p.geom_type == "Polygon"):
+            continue
+        others = [shapes[codes[i]] for i in tree.query(g) if codes[i] != code]
+        waters = closed_waters(g, FINE_TOLERANCE, others)
+        if waters:
+            out[code] = waters
+    return out
+
+
 FAR_REACH = 0.3  # degrees: a far part's own rings grown by this, its country's fine outline cut to them
 
 
@@ -731,6 +757,13 @@ def outer_rings_and_holes(simple: list, detail: float, others: list = ()) -> tup
     outline fills; another country's land in one (`others`: Lesotho in South Africa's, an
     enclave) taken out, never drawn as water; each on the grid, as outer_rings'."""
     union = shapely.union_all(simple)
+    return _outer_rings(union, detail), closed_waters(union, detail, others)
+
+
+def closed_waters(union, detail: float, others: list = ()) -> list:
+    """The holes a land's outline leaves (`union`, made already) that are no smaller than a part
+    kept, on the grid as its outline is: outer_rings_and_holes' (a region's), fine_waters' (a
+    country's)."""
     least = (3 * detail) ** 2
     # (on the grid first, as the outline is: a river its banks' rounding closes, the St. Lawrence
     # at Quebec, leaves the water upstream a hole of the outline, Lac Saint-Pierre, never of the
@@ -753,7 +786,7 @@ def outer_rings_and_holes(simple: list, detail: float, others: list = ()) -> tup
         for g in parts(shapely.set_precision(shapely.make_valid(w), 1 / SCALE))
         if g.geom_type == "Polygon" and g.area >= least
     ]
-    return _outer_rings(union, detail), [ints(r) for r in one_side(holes) if len(r) >= 3]
+    return [ints(r) for r in one_side(holes) if len(r) >= 3]
 
 
 # A country's far parts (its overseas departments, its archipelagos across the sea): places
