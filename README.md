@@ -1,5 +1,8 @@
 # notosaurus-atlas
 
+[![notosaurus-atlas on Typst Universe](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Ftypst%2Fpackages%2Fcontents%2Fpackages%2Fpreview%2Fnotosaurus-atlas&query=%24%5B-1%3A%5D.name&prefix=v&logo=typst&label=notosaurus-atlas&color=239DAD)](https://typst.app/universe/package/notosaurus-atlas)
+[![Licences: MIT for the code, open licences for the data](https://img.shields.io/badge/licence-MIT%20%2B%20open%20data-blue)](#licences)
+
 A ready-made school atlas for [Typst](https://typst.app): one function, `map()`, draws a
 geographic map from names only. You never give an outline, a coordinate or a position: the
 atlas has the places, the map frames them, colors them, places their names and draws its legend.
