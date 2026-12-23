@@ -250,10 +250,12 @@
       for points in rings { filled.push((p: points, fill: tint(i), b: states().at(code).b, g: sides)) }
     }
   }
-  // (a regioned country's waters its regions surround, as water over its outline, the largest
-  // first with the land: an island in one drawn over it)
+  // (the waters a country's fine outline closes, as water over it, outlined as a lake is (a
+  // water with no shore drawn read as a smudge: the Seudre's at Marennes), the largest first with
+  // the land: an island in one drawn over it)
+  let shore = 0.3pt + luma(160)
   for code in (others + shown + zoned + sets.map(g => g.countries).join(default: ())).dedup() {
-    for points in holes(code) { filled.push((p: points, fill: water, b: states().at(code).b)) }
+    for points in holes(code) { filled.push((p: points, fill: water, stroke: shore, b: states().at(code).b)) }
   }
   let afters = ()
   // (`g` a ring's group: its country's rings, whose sides along the meridian are its own)
@@ -269,9 +271,9 @@
   }
   if raised {
     draw-elevation(m)
-    // (a regioned country's waters again, over the tints: they cover its whole outline)
+    // (those waters again, over the tints: they cover its whole outline)
     let waters = (others + shown + zoned).dedup().map(code => holes(code).map(points => (p: points, b: states().at(code).b))).join(default: ())
-    (m.rings)(waters, fill: water)
+    (m.rings)(waters, fill: water, stroke: shore)
     afters.join()
   }
   // (the groups' borders drawn last, seen over the smaller lands' around them, as before)

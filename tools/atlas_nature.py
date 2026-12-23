@@ -2,6 +2,7 @@
 waters.cbor, atlas.cbor's lakes): Natural Earth's, named in the page's languages (RIVER_NAMES',
 Wikidata's), the reservoirs dated."""
 
+import heapq
 import json
 import math
 import re
@@ -16,6 +17,7 @@ from atlas_download import WIKIDATA_SPARQL, asked, download, wikidata_places, wr
 from atlas_names import CLDR_LANGUAGES, fold, in_languages, named, names, tagged
 from atlas_seaways import CANALS
 from atlas_shapes import (
+    FINE_TOLERANCE,
     SCALE,
     TOLERANCE,
     area_of,
@@ -753,6 +755,150 @@ def rivers(main_rivers: dict, europe: dict, lakes: dict | None = None) -> list:
                 )
             )
     return out
+
+
+# A river's end Natural Earth puts at its sea (its 1:10m coast this near, degrees) that a map
+# draws this far inland or more: prolonged to the water the map draws (rivers_to_sea)
+SEA_NEAR = 0.01
+SEA_GAP = 0.03
+SEA_REACH = 4  # degrees: the water a river is prolonged through sought this far around its end
+MEDIAL_STEP = 0.003  # degrees: a water's shore cut at this step for its medial axis
+
+
+def rivers_to_sea(found: list, countries_10m: dict, countries: dict, fine_lands: dict, lakes: list) -> list:
+    """The rivers, each end Natural Earth puts at its sea that a map draws inland prolonged to
+    the water it draws. Natural Earth's 1:10m coast runs up a river's tidal reach (the Garonne to
+    Bordeaux, the St. Lawrence to Cornwall, the Elbe to Hamburg), the river's line ending there;
+    the coast a map draws, simplified, closes that reach (at the Bec d'Ambès, at Quebec, at
+    Cuxhaven), the river ending inland. Its line is drawn on, at each scale (its own, "l": a
+    country's map; its fine one, "_fine": a regional map), along the medial axis of the 1:10m
+    water that map draws as land (medial_way), to the water it draws (a sea, a lake): Natural
+    Earth's own water, its middle, nothing placed by eye. The way meeting another one first (in
+    a water several rivers end in, the longest way from it to the sea first: the St. Lawrence's
+    from Cornwall) stops there: a tributary joins it (the Ottawa, the Richelieu). An end at
+    another river's line already, or at no water Natural Earth has, as it was."""
+    land10 = shapely.union_all([shape(f["geometry"]) for f in countries_10m["features"] if f["geometry"]])
+    shapely.prepare(land10)
+    coast10 = shapely.STRtree(list(shapely.get_parts(shapely.segmentize(land10.boundary, 0.5))))
+    normal = [c["r"] for c in countries.values() if c.get("r")]
+    fine = [fine_lands.get(code) or c["r"] for code, c in countries.items() if c.get("r") or fine_lands.get(code)]
+    drawn = {
+        "l": (land_of([r for rings in normal for r in rings]), [lake["r"] for lake in lakes]),
+        "_fine": (
+            land_of([r for rings in fine for r in rings]),
+            [lake.get("_fine", {}).get("r") or lake["r"] for lake in lakes],
+        ),
+    }
+    out = [{**river} for river in found]
+    for key, (land, lake_rings_) in drawn.items():
+        land = land.difference(land_of([r for rings in lake_rings_ for r in rings]))
+        shapely.prepare(land)
+        coast = shapely.STRtree(list(shapely.get_parts(shapely.segmentize(land.boundary, 0.5))))
+        detail = (FINE_TOLERANCE if key == "_fine" else TOLERANCE) / 2
+        lines = {i: [list(map(tuple, line)) for line in lines_of(river, key)] for i, river in enumerate(out)}
+        owners, shapes = [], []
+        for i, ls in lines.items():
+            for line in ls:
+                if len(line) >= 2:
+                    owners.append(i)
+                    shapes.append(shapely.LineString([(x / SCALE, y / SCALE) for x, y in line]))
+        others = shapely.STRtree(shapes)
+        ways = []
+        for i, ls in lines.items():
+            for j, line in enumerate(ls):
+                for last in (False, True):
+                    x, y = line[-1] if last else line[0]
+                    end = shapely.Point(x / SCALE, y / SCALE)
+                    if nearest(coast10, end) > SEA_NEAR or not land.contains(end) or nearest(coast, end) < SEA_GAP:
+                        continue
+                    # (at another river's line already: it meets it)
+                    near = others.query(end.buffer(SEA_NEAR))
+                    if any(owners[k] != i and shapes[k].distance(end) < SEA_NEAR for k in near):
+                        continue
+                    around = end.buffer(SEA_REACH)
+                    water = around.difference(land10).intersection(land)
+                    met = [g for g in parts(water) if g.geom_type == "Polygon" and g.distance(end) < SEA_NEAR]
+                    if not met:
+                        continue
+                    drawn_water = around.difference(land).buffer(SEA_NEAR / 2)
+                    shapely.prepare(drawn_water)
+                    way = medial_way(max(met, key=lambda g: g.area), (end.x, end.y), drawn_water)
+                    if way:
+                        ways.append((i, j, last, way))
+        # (the longest way first; one meeting a way kept stops there)
+        ways.sort(key=lambda w: -shapely.LineString(w[3]).length)
+        kept: list = []
+        for i, j, last, way in ways:
+            if kept:
+                met_way = shapely.union_all([k.buffer(SEA_NEAR / 2) for k in kept])
+                shapely.prepare(met_way)
+                at = next((n for n, q in enumerate(way[1:], 1) if met_way.contains(shapely.Point(q))), None)
+                way = way[: at + 1] if at is not None else way
+            kept.append(shapely.LineString(way))
+            simple = shapely.LineString(way).simplify(detail)
+            added = [(round(x * SCALE), round(y * SCALE)) for x, y in simple.coords][1:]
+            line = lines[i][j]
+            added = [q for n, q in enumerate(added) if q != (added[n - 1] if n else (line[-1] if last else line[0]))]
+            lines[i][j] = line + added if last else added[::-1] + line
+        for i, ls in lines.items():
+            if ls == [list(map(tuple, line)) for line in lines_of(out[i], key)]:
+                continue
+            new = [[list(q) for q in line] for line in ls]
+            if key == "l":
+                out[i] = {**out[i], "l": new, "b": box(new)}
+            else:
+                out[i] = {**out[i], "_fine": {**out[i].get("_fine", {}), "l": new}}
+    # (fine lines kept only when finer than its own, as rivers' are: its own drawn on may have
+    # caught up with them)
+    for i, river in enumerate(out):
+        if "_fine" in river and sum(map(len, river["_fine"]["l"])) <= sum(map(len, river["l"])):
+            out[i] = {k: v for k, v in river.items() if k != "_fine"}
+    return out
+
+
+def lines_of(river: dict, key: str) -> list:
+    """A river's lines at a scale: its own ("l"), or its fine ones ("_fine": a regional map's;
+    a river without, its own, which a regional map draws then)."""
+    return river["l"] if key == "l" else river.get("_fine", {}).get("l") or river["l"]
+
+
+def nearest(tree, point) -> float:
+    """How far a point lies from the nearest of a tree's geometries."""
+    return tree.geometries[tree.query_nearest(point)[0]].distance(point)
+
+
+def medial_way(water, start: tuple, stop) -> list | None:
+    """The way from `start` through `water` along its medial axis (the edges of the Voronoi
+    diagram of its shore, cut at MEDIAL_STEP, that lie within it) to the first point within
+    `stop` (prepared): its points from `start`, or None when none reaches it."""
+    shore = [q for ring in parts(water.boundary) for q in shapely.segmentize(ring, MEDIAL_STEP).coords]
+    edges = shapely.get_parts(shapely.voronoi_polygons(shapely.MultiPoint(shore), only_edges=True))
+    segments = [shapely.LineString(pair) for e in edges for pair in zip(e.coords, e.coords[1:], strict=False)]
+    inside = shapely.contains(water.buffer(1e-9), segments)
+    graph: dict = defaultdict(list)
+    for segment, kept in zip(segments, inside, strict=True):
+        if kept:
+            a, b = segment.coords
+            graph[a].append((b, math.dist(a, b)))
+            graph[b].append((a, math.dist(a, b)))
+    if not graph:
+        return None
+    first = min(graph, key=lambda n: math.dist(n, start))
+    far, before, queue = {first: 0.0}, {}, [(0.0, first)]
+    while queue:
+        d, n = heapq.heappop(queue)
+        if d > far[n]:
+            continue
+        if d > 0 and stop.contains(shapely.Point(n)):
+            way = [n]
+            while way[-1] in before:
+                way.append(before[way[-1]])
+            return [start, *way[::-1]]
+        for m, step in graph[n]:
+            if d + step < far.get(m, math.inf):
+                far[m], before[m] = d + step, n
+                heapq.heappush(queue, (d + step, m))
+    return None
 
 
 RIVERS_FILE = ROOT / "tools" / "atlas-rivers.json"  # what Wikidata gave for the rivers, kept

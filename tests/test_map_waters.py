@@ -271,3 +271,42 @@ def test_a_rivers_reservoirs_drawn_as_its_water():
     assert rings and all(river in r for r in rings)
     bare = compile_svg('#map(countries: ("Spain", "Portugal"), labels: false)')
     assert 'fill="#b5d2ec"' not in bare
+
+
+def test_a_river_ending_at_the_sea_natural_earth_draws_reaches_the_sea_the_map_draws():
+    """Natural Earth's coast runs up a river's tidal reach, the river's line ending there; the
+    coast the atlas draws closes that reach, the river ended inland: the Garonne 11 km short of the
+    Gironde, no St. Lawrence between Cornwall and Quebec. Each drawn on along the middle of that
+    water (rivers_to_sea), at both scales: the Garonne to the Bec d'Ambès, where the Gironde
+    begins (Wikidata's Q2893412, 45.0417° N 0.60667° W: a few km at most); the St. Lawrence by
+    Montreal and Trois-Rivières, the Ottawa joining it."""
+    import math
+
+    import shapely
+
+    folder = atlas_folder()
+    atlas = read_data(folder / "atlas.cbor")
+    rivers = read_data(folder / "rivers.cbor")
+    fine = read_data(folder / "fine" / "rivers.cbor")
+    s = atlas["scale"]
+
+    def lines(key: str, fine_lines: bool) -> shapely.MultiLineString:
+        (i,) = [i for i, r in enumerate(rivers) if key in r["k"]][:1]
+        found = (fine[i].get("l") if fine_lines else None) or rivers[i]["l"]
+        return shapely.MultiLineString([[(x / s, y / s) for x, y in line] for line in found if len(line) >= 2])
+
+    def city(key: str) -> shapely.Point:
+        (c,) = [c for c in atlas["cities"] if key in c["k"]][:1]
+        return shapely.Point(c["x"] / s, c["y"] / s)
+
+    bec = shapely.Point(-0.60667, 45.0417)
+    for fine_lines in (False, True):
+        garonne = lines("garonne", fine_lines)
+        end = min((shapely.Point(line.coords[-1]) for line in garonne.geoms), key=bec.distance)
+        km = math.hypot((end.x - bec.x) * math.cos(math.radians(45)), end.y - bec.y) * 111
+        assert km < 5, (fine_lines, km)
+        st_lawrence = lines("saint laurent", fine_lines)
+        # (the middle of the water: some 6 km from Montreal's point, the Bassin de La Prairie wide)
+        for town in ("montreal", "trois rivieres"):
+            assert st_lawrence.distance(city(town)) * 111 < 8, (fine_lines, town)
+        assert lines("ottawa", fine_lines).distance(st_lawrence) * 111 < 1

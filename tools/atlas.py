@@ -139,6 +139,7 @@ from atlas_nature import (
     reservoir_items,
     river_labels,
     rivers,
+    rivers_to_sea,
     waters,
 )
 from atlas_past import (
@@ -249,6 +250,11 @@ def _fine_outlines(fine: dict, whole: dict) -> dict:
 def _fine_waters(fine: dict, lands: dict, whole: dict) -> dict:
     """fine_waters of atlas.cbor's countries."""
     return fine_waters(fine, lands, whole["countries"])
+
+
+def _rivers_to_sea(found: list, countries_10m: dict, whole: dict, fine_lands: dict) -> list:
+    """rivers_to_sea on atlas.cbor's countries and lakes, the fine outlines."""
+    return rivers_to_sea(found, countries_10m, whole["countries"], fine_lands, whole["lakes"])
 
 
 def _whole_world(world: dict, areas_found: list, found_territories: dict, small: dict, admin1: dict) -> dict:
@@ -569,9 +575,11 @@ def build(
     named_rivers = cache.step(
         _named_rivers, found_rivers, cache.value("river names", river_labels(found_rivers.get(), refresh_history))
     )
+    # (each end Natural Earth puts at its sea and a map inland drawn on to the water it draws)
+    to_sea = cache.step(_rivers_to_sea, named_rivers, countries_10m, whole, fine_lands)
     by_file = {
         "atlas.cbor": whole,
-        "rivers.cbor": named_rivers,
+        "rivers.cbor": to_sea,
         "reliefs.cbor": all_reliefs,
         "waters.cbor": all_waters,
         "ways.cbor": cache.step(seaways, whole, all_waters, all_reliefs, capes, *states.values()),
