@@ -270,3 +270,29 @@ def test_the_regional_rivers_the_worlds_layer_lacks():
     assert georgina["name_en"] == "Georgina" and georgina["name_es"] == "Georgina"
     (river,) = [r for r in atlas_nature.rivers({"features": []}, {"features": found[2:]}) if r["n"][0] == "Georgina"]
     assert river["i"] == 1
+
+
+def test_a_river_ending_at_a_sea_the_map_draws_as_land_drawn_on_to_the_sea():
+    """Natural Earth's coast runs up a river's tidal reach, its line ending there (the Garonne at
+    Bordeaux); the coast a map draws closes that reach, the river ending inland. Its line is drawn
+    on along the middle of that water to the coast drawn; a tributary ending in the same water
+    joins it there, never running beside it to the sea; a river ending far from it, as it was."""
+    # (the land, 4° across, a channel of the sea 0.01° wide running in from its east side to its
+    # middle: the coast at 1:10m; the map draws the land whole, the channel closed)
+    land = [[0, 0], [4, 0], [4, 1.995], [2, 1.995], [2, 2.005], [4, 2.005], [4, 4], [0, 4], [0, 0]]
+    countries_10m = {"features": [{"properties": {}, "geometry": {"type": "Polygon", "coordinates": [land]}}]}
+    countries = {"XXX": {"r": [[[0, 0], [400, 0], [400, 400], [0, 400]]]}}
+    main = {"n": ["Main"], "l": [[[50, 200], [200, 200]]], "b": [50, 200, 200, 200]}
+    tributary = {"n": ["Tributary"], "l": [[[300, 50], [300, 199]]], "b": [300, 50, 300, 199]}
+    inland = {"n": ["Inland"], "l": [[[50, 50], [100, 100]]], "b": [50, 50, 100, 100]}
+    out = atlas_nature.rivers_to_sea([main, tributary, inland], countries_10m, countries, {}, [])
+    (line,) = out[0]["l"]
+    assert line[0] == [50, 200] and line[-1][0] >= 395 and all(abs(y - 200) <= 1 for _, y in line)
+    assert out[0]["b"][2] >= 395  # (its box with it)
+    (joined,) = out[1]["l"]
+    assert abs(joined[-1][0] - 300) <= 1 and abs(joined[-1][1] - 200) <= 1, joined
+    assert out[2] == inland
+    # (the map drawing the channel: nothing to draw on)
+    channel = [[0, 0], [400, 0], [400, 199], [199, 199], [199, 201], [400, 201], [400, 400], [0, 400]]
+    open_sea = {"XXX": {"r": [channel]}}
+    assert atlas_nature.rivers_to_sea([main], countries_10m, open_sea, {}, [])[0] == main
