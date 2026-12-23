@@ -169,6 +169,7 @@ from atlas_world import (
     country_nations,
     fine_outlines,
     fine_regions,
+    fine_waters,
     finer_countries,
     nation_names,
     recognised_countries,
@@ -243,6 +244,11 @@ def _arced(regions_found: dict) -> dict:
 def _fine_outlines(fine: dict, whole: dict) -> dict:
     """fine_outlines of atlas.cbor's countries."""
     return fine_outlines(fine, whole["countries"])
+
+
+def _fine_waters(fine: dict, lands: dict, whole: dict) -> dict:
+    """fine_waters of atlas.cbor's countries."""
+    return fine_waters(fine, lands, whole["countries"])
 
 
 def _whole_world(world: dict, areas_found: list, found_territories: dict, small: dict, admin1: dict) -> dict:
@@ -541,6 +547,7 @@ def build(
         finer_countries, countries_50m, countries_10m, tolerance=FINE_TOLERANCE, name="fine countries"
     )
     fine_lands = cache.step(_fine_outlines, fine_countries, whole)
+    fine_closed = cache.step(_fine_waters, fine_countries, fine_lands, whole)
     fine_divisions = cache.step(fine_regions, admin1, own_nations)
 
     # (today's package alone, `present_only`: the past's states and the history package not
@@ -608,6 +615,7 @@ def build(
         ways,
         kinds,
         fine_lands.get(),
+        fine_closed.get(),
         fine_divisions.get(),
         arcs.get(),
         coarse.get(),

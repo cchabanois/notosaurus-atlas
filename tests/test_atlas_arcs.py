@@ -86,15 +86,17 @@ def test_a_past_periods_arcs_shared_across_states_and_years():
 
 def test_a_country_s_fine_outlines_stored_in_arcs_and_read_back():
     """A country's outlines for a regional map as the build ships them (arced_fine): its own
-    rings ("r"), its units' and groups' ("u", "g"), their outline ("o") and the waters it closes
-    ("h"), in arcs, the file's keys kept; read back, every ring the points it was made of, a
-    border shared by a unit, its group and the outline stored once."""
+    rings ("r") and the waters they close ("w"), its units' and groups' ("u", "g"), their outline
+    ("o") and the waters it closes ("h"), in arcs, the file's keys kept; read back, every ring
+    the points it was made of, a border shared by a unit, its group and the outline stored once."""
     left = [[0, 0], [10, 0], [10, 5], [10, 10], [0, 10]]
     right = [[10, 10], [10, 5], [10, 0], [20, 0], [20, 10]]
     whole = [[0, 0], [10, 0], [20, 0], [20, 10], [10, 10], [0, 10]]
     lake = [[2, 2], [4, 2], [4, 4]]
+    inlet = [[12, 2], [14, 2], [14, 4]]
     found = {
         "r": [whole],
+        "w": {"r": [inlet]},
         "u": [{"r": [left]}, {"r": [right]}],
         "g": [{"r": [whole]}],
         "o": {"r": [whole]},
@@ -103,11 +105,13 @@ def test_a_country_s_fine_outlines_stored_in_arcs_and_read_back():
     shipped = atlas_archives.arced_fine(found)
     assert set(shipped) == {"arcs", *found}
     assert read_data_of(shipped) == found
-    # (the outline's six points and the common side's three, the lake's three: once each, their
-    # arcs' ends twice)
-    assert sum(len(arc) for arc in shipped["arcs"]) // 2 < sum(len(r) for r in (whole, left, right, whole, whole, lake))
-    # (the country's own rings' arcs first: fine-outline reads those alone)
-    assert {i if i >= 0 else ~i for ring in shipped["r"] for i in ring} == set(range(len(shipped["r"][0])))
+    # (the outline's six points and the common side's three, the lake's and the inlet's three:
+    # once each, their arcs' ends twice)
+    rings = (whole, inlet, left, right, whole, whole, lake)
+    assert sum(len(arc) for arc in shipped["arcs"]) // 2 < sum(len(r) for r in rings)
+    # (the country's own rings' and waters' arcs first: fine-outline reads those alone)
+    own = [*shipped["r"], *shipped["w"]["r"]]
+    assert {i if i >= 0 else ~i for ring in own for i in ring} == set(range(sum(map(len, own))))
 
 
 def read_data_of(shipped: dict) -> dict:
@@ -162,7 +166,8 @@ def test_typst_reads_a_fine_file_as_python_does():
     fine = read_data(atlas_folder() / "fine" / "DNK.cbor")
     regions = read_data(atlas_folder() / "regions" / "DNK.cbor")
     drawn = internals('#metadata((fine-outline("DNK"), fine-regions("DNK"))) <found>')
-    assert [_points(r) for r in drawn[0]] == fine["r"]
+    assert [_points(r) for r in drawn[0]["r"]] == fine["r"]
+    assert [_points(r) for r in drawn[0]["w"]] == fine.get("w", {}).get("r", [])
     assert [unpacked(u)["r"] for u in drawn[1]["units"]] == [u["r"] for u in fine["u"]]
     back = [[_points(r) for r in drawn[1][k]] for k in ("outline", "holes")]
     assert back == [fine["o"]["r"], fine["h"]["r"]]

@@ -76,16 +76,18 @@
 }
 
 // A country's outlines for a regional map (fine/<code>.cbor, tools/atlas.py's: simplified
-// finer, a border two share one line as ever): its own rings (`r`); its regions' units' and
-// groups' rings in regions/<code>.cbor's order (`u`, `g`), the outline they make (`o`) and the
-// waters it closes (`h`), read by fine-regions; all in arcs (`arcs`, a border stored once:
-// `arced`), its own rings' first. Its own alone, the regions' left packed: a map drawing the
-// country, not its regions, reads only their arcs (Canada's file some 21,000 points of regions
-// besides)
+// finer, a border two share one line as ever): its own rings (`r`) and the waters they close
+// (`w`: a river's tidal reach its banks' rounding cut off from the sea, the Garonne below
+// Bordeaux; none in a file made before them); its regions' units' and groups' rings in
+// regions/<code>.cbor's order (`u`, `g`), the outline they make (`o`) and the waters it closes
+// (`h`), read by fine-regions; all in arcs (`arcs`, a border stored once: `arced`), its own
+// rings' and waters' first. Its own alone, the regions' left packed: a map drawing the country,
+// not its regions, reads only their arcs (Canada's file some 21,000 points of regions besides)
 #let fine-outline(code) = {
   let file = cbor("fine/" + code + ".cbor")
-  if "r" not in file { return () }
-  arced(((r: file.r),), file.arcs).first().r
+  if "r" not in file { return (r: (), w: ()) }
+  let (own, waters) = arced(((r: file.r), file.at("w", default: (r: ()))), file.arcs)
+  (r: own.r, w: waters.r)
 }
 
 // A country's regions as a regional map draws them: regions-file's, each its fine rings (the
