@@ -530,8 +530,8 @@ def test_a_water_a_country_s_fine_regions_surround_stays_water():
     """The waters a country's fine regions close (Lac Saint-Pierre, the St. Lawrence's banks met
     on the grid at Quebec; the Limfjord; Lake Pontchartrain) are kept with their outline ("h") and
     drawn as water over it, on a map of Central Jutland: the outline, their union's outer rings
-    alone, drew them white, as land (and so does its own fine outline's, without its regions). Another country's land in them is none: Lesotho, in South
-    Africa's regions, never a lake."""
+    alone, drew them white, as land (and so does its own fine outline's, without its regions).
+    Another country's land in them is none: Lesotho, in South Africa's regions, never a lake."""
     import shapely
 
     folder = atlas_folder()
