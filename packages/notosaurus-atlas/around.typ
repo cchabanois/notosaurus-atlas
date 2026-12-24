@@ -408,7 +408,7 @@
     keys += named-kinds.map(((i, k)) => key(arrow(ink(trips.len() + i), 2pt, none), k))
     keys += zone-sets.enumerate().map(((i, z)) => key(box(width: sw, height: sh, fill: zone-tint(i),
       stroke: (paint: zone-ink(i), thickness: 1pt, dash: "dashed")), z.name))
-    keys += named-lines.map(l => key(box(width: 16pt, height: 7pt, canvas(place(dy: 3.5pt, line(length: 16pt, stroke: line-styles.at(l.style))))), l.name))
+    keys += named-lines.map(l => key(box(width: 16pt, height: 7pt, canvas(place(dy: 3.5pt, line(length: 16pt, stroke: line-stroke(l))))), l.name))
     keys += icon-keys.map(k => key(box(height: 10pt, k.glyph), k.label))
     if approximate-drawn {
       let word = (fr: "frontière approximative", en: "approximate border", de: "ungefähre Grenze",

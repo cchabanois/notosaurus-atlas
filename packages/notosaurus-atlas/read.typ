@@ -188,7 +188,7 @@
 #let group-form = "a group is (legend: \"…\", countries: (…), regions: (…), color: \"…\"): what the legend says of it, what it holds, its color if the lesson says one"
 #let route-form = "a route is (legend: \"…\", places: (…), by: \"sea\" or \"land\", color: \"…\"): what the legend says of it, the places it passes in their order, its color if the lesson says one"
 #let flow-form = "a flow is (from: …, to: …, legend: \"…\", value: …, label: \"…\", color: \"…\"): where it leaves and where it goes, a place or several, what the legend says of its kind (one color each), its size, what is written on it, its kind's color if the lesson says one"
-#let line-form = "a line is (name: \"…\", through: ((latitude, longitude), …), style: \"wall\"): its name, its points in their order, its style; or its shape, json(\"….geojson\"), in place of through"
+#let line-form = "a line is (name: \"…\", through: ((latitude, longitude), \"Paris\", …), style: \"wall\", color: \"…\"): its name, its points in their order (coordinates, or cities of the atlas), its style, its color if the lesson says one; or, in place of through, between: (…, …), the places on each side of it (countries or regions: the border they share), or its shape, json(\"….geojson\")"
 #let point-form = "a point is (at: \"Rouen\" or (latitude, longitude), name: \"…\", icon: \"harbor\", legend: \"…\"): where (a place of the atlas, or coordinates and the name written), its icon, what the legend says of it; or (shape: json(\"….geojson\"), key: \"name\", icon: …, legend: …): a point each of its Points, named by its features' property"
 #let zone-form = "a zone is (legend: \"…\", regions: (…), countries: (…), places: (…), around: (…), shape: json(\"….geojson\"), color: \"…\"): what the legend says of it, what it covers, its color if the lesson says one; or (shape: json(\"….geojson\"), key: \"name\"): a zone each value of its features' property"
 
@@ -503,6 +503,8 @@
   border: (paint: luma(40), thickness: 1pt, dash: "dash-dotted", join: "round"),
   line: (paint: rgb("#1d4ed8"), thickness: 1.4pt, join: "round"),
 )
+// A line's stroke: its style's, in its own colour when asked (a route's shade of it)
+#let line-stroke(l) = line-styles.at(l.style) + if l.colour != none { (paint: palette.at(l.colour).darken(15%)) }
 
 // GeoJSON's geometries
 #let geojson-kinds = ("Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon")
@@ -1076,35 +1078,153 @@
   (about: about, among: among, valued: valued, values: values, towns: towns, town-icons: town-icons, left-out: m.left-out + left)
 }
 
-// Lines as asked, checked: (name, style, at: their points); with what a lenient map left out of
-// them (their keys unknown), (lines, left)
-#let read-lines(asked-lines, lenient: false) = {
+// The places on each side of a line (its `between`): two sides, each a country (a past year's
+// state) or a region, or a list of them; each found: (sides: each its places, (code) a country,
+// (code, level, index) a region, left: what a lenient map left out of them). A name both a
+// country's and a region's (Georgia, Luxembourg): the region of a country the map is about,
+// unless the map or the line is about that country too (or about the region's own)
+#let read-sides(m, between, what) = {
+  let (past, year, about, lenient, ..) = m
+  let (states, history) = (m.states, (m.borders)())
+  let sides = if type(between) == array { between.map(side => if type(side) == array { side } else { (side,) }) } else { () }
+  if sides.len() != 2 or sides.any(side => side.len() == 0 or side.any(n => type(n) != str)) {
+    panic(what + ": between is the places on each side of it, two sides, each a country or a region or a list of them: (\"France\", (\"Germany\", \"Belgium\")), not " + repr(between))
+  }
+  let named = sides.join().map(n => country-code(n, states: states)).filter(c => c != none)
+  let lookup(n) = {
+    let code = country-code(n, states: states)
+    if past or code in about { return country-lookup(n, states: states, year: if past { year }, history: history) }
+    let region = region-of(n, about)
+    if region != none and (code == none or region.code not in named) { return region }
+    if code != none { return code }
+    // (neither: refused, said; a region whose country the map doesn't show, as one)
+    country-lookup(n, states: states, history: history)
+  }
+  let (out, left) = ((), ())
+  for side in sides {
+    let (kept, l) = sifted(side, lookup, "country", lenient)
+    out.push(kept.map(((_, at)) => if type(at) == str { (code: at) } else { at }))
+    left += l
+  }
+  (out, left)
+}
+
+// Whether place `a` lies in place `b` (a region in its country or its group, a far part in its
+// country: Réunion in France): they share an outline, no border between them
+#let lies-in(a, b, states) = {
+  if "level" in b {
+    return ("level" in a and a.code == b.code and (a == b or (a.level == "units" and b.level == "groups"
+      and within-rings(region((at: b)).r, region((at: a)).at).filter(on => on).len() * 2 > region((at: a)).at.len())))
+  }
+  if a.code == b.code { return true }
+  let c = states().at(a.code)
+  "t" in c and c.at("o", default: none) == b.code
+}
+
+// The border the places on two sides share, as `rings-of` gives each one's rings: its runs
+#let border-between(sides, rings-of) = {
+  let rings(side) = side.map(rings-of).join(default: ()).map(points-of)
+  shared-runs(rings(sides.at(0)), rings(sides.at(1)))
+}
+
+// Lines as asked, checked: (name, style, colour: its place in the palette when asked, at: their
+// points; `sides`: the places a border's are between, on its first run, () on its others); with
+// what a lenient map left out of them, (lines, left)
+#let read-lines(m, asked-lines) = {
+  let (about, among, past, lenient, ..) = m
+  let (states, history) = (m.states, (m.borders)())
   let asked-lines = items(asked-lines, line-form)
   let left = ()
   let traced = ()
   for l in asked-lines {
-    let (l, unknown) = item-read(l, ("name", "through", "shape", "style"), lenient, any-of: ("through", "shape"),
-      form: line-form, holds: "a line holds a name, through or a shape, and a style")
+    let (l, unknown) = item-read(l, ("name", "through", "between", "shape", "style", "colour"), lenient, any-of: ("through", "between", "shape"),
+      form: line-form, holds: "a line holds a name, through, between or a shape, a style and a color")
     left += unknown
     if "through" in l and "shape" in l { panic("a line goes through its points or has a shape, not both") }
+    if "between" in l and ("through" in l or "shape" in l) {
+      panic("a line goes between places (the border they share), through its points or has a shape: one of them")
+    }
     let style = l.at("style", default: "line")
     if style not in line-styles {
       panic("a line's style is " + line-styles.keys().map(repr).join(", ") + ", not " + repr(style))
     }
     let name = l.at("name", default: none)
+    let what = "the line " + repr(name)
+    let (colour, unknown) = colour-or-left(l.at("colour", default: none), what, lenient)
+    left += unknown
+    // (the border two sides share, on the outlines as they are: map-lines takes those drawn)
+    if "between" in l {
+      let (sides, unknown) = read-sides(m, l.between, what)
+      left += unknown
+      let (a, b) = sides
+      let runs = if a.any(p => b.any(q => lies-in(p, q, states) or lies-in(q, p, states))) { () } else {
+        border-between(sides, p => if "level" in p { region((at: p)).r } else { states().at(p.code).r })
+      }
+      if runs.len() == 0 {
+        let listed(side) = if type(side) == array { side.map(repr).join(", ") } else { repr(side) }
+        let said = (what + ": " + listed(l.between.at(0)) + " and " + listed(l.between.at(1)) + " share no border"
+          + if past { " in " + str(m.year) } + ": the places on each side of it, two that touch at least, or its points (through)")
+        if not lenient { panic(said) }
+        left.push(left-out("line", if type(name) == str { name } else { repr(name) }, said))
+        continue
+      }
+      traced += runs.enumerate().map(((i, at)) => (name: if i == 0 { name }, style: style, colour: colour, at: at,
+        sides: if i == 0 { sides } else { () }))
+      continue
+    }
     // (a shape: GeoJSON's lines, each a line of that style, the legend naming the first)
     if "shape" in l {
       let parts = geojson-lines(l.shape, "the line " + repr(name))
       if parts.len() == 0 { geojson-none(l.shape, "the line " + repr(name), ("LineString", "MultiLineString")) }
-      traced += parts.enumerate().map(((i, at)) => (name: if i == 0 { name }, style: style, at: at))
+      traced += parts.enumerate().map(((i, at)) => (name: if i == 0 { name }, style: style, colour: colour, at: at))
       continue
     }
-    if type(l.through) != array or l.through.len() < 2 { panic("a line goes through two points (latitude, longitude) at least") }
+    if type(l.through) != array or l.through.len() < 2 { panic("a line goes through two points at least, each (latitude, longitude) or a city of the atlas") }
+    // (a city by its name, as the cities asked are found; else its coordinates)
+    let points = ()
+    for q in l.through {
+      if type(q) != str { points.push(geo(q, what)); continue }
+      let city = city-lookup(q, about, history: history, among: among)
+      left += left-if-refused(city, "city", q, lenient)
+      if not refused(city) { points.push((city.x, city.y)) }
+    }
+    if points.len() < 2 {
+      left.push(left-out("line", if type(name) == str { name } else { repr(name) }, what + " goes through fewer than two places the atlas has"))
+      continue
+    }
     // (each point on the side of the 180th meridian nearest the one before: a line across the
     // Pacific the short way, as a way is)
-    traced.push((name: name, style: style, at: unwrapped(l.through.map(q => geo(q, "the line " + repr(name))))))
+    traced.push((name: name, style: style, colour: colour, at: unwrapped(points)))
   }
   (traced, left)
+}
+
+// The lines as the map draws them: a border between two sides (read-lines' `sides`) on the
+// outlines drawn (map-outlines': a wide frame's coarse ones, a regional map's fine ones, never
+// one side's beside the other's coarser: a border is shared at one level only), the line on the
+// border seen; a border too short for them, as it was read
+#let map-lines(m) = {
+  let (traced, coarse, fine, regions-of, year, ..) = m
+  if traced.all(l => "sides" not in l) { return (:) }
+  let history = (m.borders)()
+  let fine-codes = if fine { atlas().at("fine", default: ()) } else { () }
+  let out = ()
+  let found = false  // (the runs of the border before replaced: its others left out)
+  for l in traced {
+    if "sides" not in l { out.push(l); continue }
+    if l.sides == () { if not found { out.push(l) }; continue }
+    let places = l.sides.join()
+    let regional = places.any(p => "level" in p)
+    let as-fine = places.all(p => p.code in fine-codes)
+    let runs = if not as-fine and (regional or not coarse) { () } else {
+      border-between(l.sides, p => if "level" in p { regions-of(p.code).at(p.level).at(p.index).r } else if as-fine {
+        fine-outline(p.code).r
+      } else { country-outline(p.code, year, history) })
+    }
+    found = runs.len() > 0
+    if found { out += runs.enumerate().map(((i, at)) => l + (name: if i == 0 { l.name }, at: at)) } else { out.push(l) }
+  }
+  (traced: out)
 }
 
 // Routes and flows: the places they pass, a sea route's way over the sea, the cities they pass

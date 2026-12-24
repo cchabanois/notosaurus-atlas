@@ -73,7 +73,7 @@
   m += read-towns(m, cities, values, points)
   // (a zoom inset: the towns the map gave it, found there)
   if zoomed != none { m += (towns: zoomed.towns, town-icons: zoomed.town-icons) }
-  let (traced, left) = read-lines(lines, lenient: lenient)
+  let (traced, left) = read-lines(m, lines)
   m += (traced: traced, left-out: m.left-out + left)
   m += read-moving(m, routes, flows)
   m += route-colours(m)
@@ -107,6 +107,7 @@
   m += map-clip(m + (detail: detail))
   m += map-page(m)
   m += map-outlines(m)
+  m += map-lines(m)
   m += fine-places(m)
   // Marks too close to be told apart: enlarged in zoom insets (none with routes, flows or
   // circles, nor centred on a pole: map refuses one asked there), each inset as wide as the
@@ -262,7 +263,7 @@
   labels: auto, insets: true, zoom: auto, locator: false, scale: false, north: false, parallels: false, grid: false, print: "color", icon-set: auto,
   width: 8cm, height: 7cm, lang: auto, borders: none, shades: none, detail: 1pt, lenient: false, projection: auto,
   elevation: false) = {
-  let (groups, zones, routes, flows, shades) = (groups, zones, routes, flows, shades).map(in-british)
+  let (groups, zones, routes, flows, lines, shades) = (groups, zones, routes, flows, lines, shades).map(in-british)
   // (each list a list, one item given alone without its comma; another value refused with its
   // item's form, before any reads it)
   let (groups, zones, routes, flows, points, lines) = ((groups, group-form), (zones, zone-form), (routes, route-form),

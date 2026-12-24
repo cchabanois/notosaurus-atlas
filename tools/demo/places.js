@@ -144,6 +144,8 @@ export function kindsAt(at, past = false) {
   if (param === "rivers" || param === "reliefs" || param === "waters") return [param];
   if (param === "routes" && key === "places") return ["cities", "capes", "canals", "seas", "countries"];
   if (param === "flows" && (key === "from" || key === "to" || key === "places")) return ["cities", "countries", "areas"];
+  if (param === "lines" && key === "through") return ["cities"];
+  if (param === "lines" && key === "between") return past ? ["countries"] : ["countries", "regions"];
   if (param === "zones" && (key === "places" || key === "around")) return ["cities", "reliefs", "waters", "rivers"];
   // (a point at a country: its icon where the map names it, today's country, never a past state:
   // a past map's point at a town)

@@ -1,0 +1,1 @@
+#map(year: 1985, frame: "Europe", groups: ((legend: "W", countries: ("West Germany", "France", "Italy")), (legend: "E", countries: ("East Germany", "Czechoslovakia", "Hungary"))), lines: ((name: "Iron Curtain", style: "wall", between: (("West Germany", "Austria"), ("East Germany", "Czechoslovakia", "Hungary"))),))
