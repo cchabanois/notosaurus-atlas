@@ -58,7 +58,7 @@
 // ring goes, joined into runs as long as they go, one ring's into the next's where they meet
 // (West Germany's border with East Germany into its one with Czechoslovakia: one line, its
 // dashes even), over a gap of `gap` at most too (a corner one of the two draws a point more at,
-// some km: a past year's borders, twelve such on the Iron Curtain); a point alone shared is none
+// some km: a past year's borders, fourteen such on the Iron Curtain); a point alone shared is none
 #let shared-runs(ours, theirs, gap: BORDER-GAP) = {
   let edge((ax, ay), (bx, by)) = if (ax, ay) < (bx, by) { str(ax) + "," + str(ay) + "," + str(bx) + "," + str(by) } else {
     str(bx) + "," + str(by) + "," + str(ax) + "," + str(ay)
