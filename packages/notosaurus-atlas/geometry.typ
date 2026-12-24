@@ -51,6 +51,75 @@
    calc.max(..pts.map(q => q.at(0))), calc.max(..pts.map(q => q.at(1))))
 }
 
+// The gap a shared border is drawn on over (shared-runs), in the atlas's units: 0.1°
+#let BORDER-GAP = 10
+
+// The border two sets of rings share (points each): the edges found in both, whichever way each
+// ring goes, joined into runs as long as they go, one ring's into the next's where they meet
+// (West Germany's border with East Germany into its one with Czechoslovakia: one line, its
+// dashes even), over a gap of `gap` at most too (a corner one of the two draws a point more at,
+// some km: a past year's borders, fourteen such on the Iron Curtain); a point alone shared is none
+#let shared-runs(ours, theirs, gap: BORDER-GAP) = {
+  let edge((ax, ay), (bx, by)) = if (ax, ay) < (bx, by) { str(ax) + "," + str(ay) + "," + str(bx) + "," + str(by) } else {
+    str(bx) + "," + str(by) + "," + str(ax) + "," + str(ay)
+  }
+  let kept = ours.filter(points => points.len() > 1)
+  if kept.len() == 0 { return () }
+  // (their edges near ours alone: Russia's beside Norway's)
+  let (x0, y0, x1, y1) = bounds(kept)
+  let held = (:)
+  for points in theirs {
+    if points.len() < 2 { continue }
+    let a = points.last()
+    for b in points {
+      if a != b and b.at(0) >= x0 and b.at(0) <= x1 and b.at(1) >= y0 and b.at(1) <= y1 { held.insert(edge(a, b), true) }
+      a = b
+    }
+  }
+  let runs = ()
+  for points in kept {
+    let own = ()
+    let run = ()
+    let a = points.last()
+    for b in points {
+      if a != b {
+        if edge(a, b) in held {
+          if run.len() == 0 { run.push(a) }
+          run.push(b)
+        } else if run.len() > 0 {
+          own.push(run)
+          run = ()
+        }
+      }
+      a = b
+    }
+    if run.len() > 0 { own.push(run) }
+    runs += own
+  }
+  // (each run joined to the nearest it meets, either way round, within `gap`)
+  let out = ()
+  for run in runs {
+    while true {
+      let best = none
+      for (i, other) in out.enumerate() {
+        for (of-other, end) in (("last", other.last()), ("first", other.first())) {
+          for (of-run, start) in (("first", run.first()), ("last", run.last())) {
+            let far = calc.max(calc.abs(end.at(0) - start.at(0)), calc.abs(end.at(1) - start.at(1)))
+            if far <= gap and (best == none or far < best.far) { best = (far: far, i: i, of-other: of-other, of-run: of-run) }
+          }
+        }
+      }
+      if best == none { break }
+      let other = out.remove(best.i)
+      if best.of-other == "first" { other = other.rev() }
+      if best.of-run == "last" { run = run.rev() }
+      run = other + if best.far == 0 { run.slice(1) } else { run }
+    }
+    out.push(run)
+  }
+  out
+}
+
 // The frame's width (in degrees) from which a country is drawn with its coarse outline
 #let COARSE = 120
 

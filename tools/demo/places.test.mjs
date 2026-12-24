@@ -106,6 +106,8 @@ test("kindsAt: what a parameter or a key takes", () => {
   assert.deepEqual(kindsAt({ param: "groups", holder: "countries" }), ["countries", "areas"]);
   assert.deepEqual(kindsAt({ param: "routes", holder: "places" }).slice(0, 2), ["cities", "capes"]);
   assert.deepEqual(kindsAt({ param: "routes", holder: "name" }), []);
+  assert.deepEqual(kindsAt({ param: "lines", holder: "through" }), ["cities"]);
+  assert.deepEqual(kindsAt({ param: "lines", holder: "between" }), ["countries", "regions"]);
 });
 
 test("cities: the map's countries', their capitals first, then by population", () => {

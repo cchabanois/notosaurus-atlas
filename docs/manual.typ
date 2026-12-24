@@ -729,9 +729,29 @@ icon alone showing them. Below, the oppida Wikidata places in France (Q192601), 
 == Lines <lines>
 
 #parameter("lines") draws a line through points: a wall, a road, a railway, a front, a border of
-your own. A line is `(name: …, through: ((lat, lon), …), style: …)`, two points at least, in their
-order. Its style is `"wall"`, `"road"`, `"rail"`, `"front"`, `"border"` or `"line"` (the default);
-a named line is in the legend. In place of `through`, a line can be a shape of your own,
+your own. A line is `(name: …, through: ((lat, lon), "Paris", …), style: …)`, two points at least, in
+their order, each a city of the atlas or its latitude and longitude; the line goes straight from one to
+the next (the atlas has no roads nor railways), and #parameter("cities") marks the cities it passes. Its style is `"wall"`, `"road"`, `"rail"`, `"front"`, `"border"` or `"line"` (the default);
+a named line is in the legend. Its `color` is one of the ten named (@groups), its style's own else.
+
+A line can also follow a border: in place of `through`, `between` gives the places on each side of it,
+a country, a region of a country shown, or a list of them. The line is drawn on the border the two sides
+share, all along it, on the outline the map draws. Two sides that share none are refused. On a
+map of a past year, the sides are the states of then.
+
+#example(```typ
+#map(
+  countries: ("North Korea", "South Korea"),
+  lines: ((
+    name: "Demilitarized zone",
+    style: "wall",
+    between: ("North Korea", "South Korea"),
+  ),),
+  width: 6cm,
+)
+```)
+
+In place of both, a line can be a shape of your own,
 `shape: json("way.geojson")`: a GeoJSON's LineStrings and MultiLineStrings, each part a line of
 that style, the legend naming it once; in WGS 84, as a zone's (@zones).
 
@@ -1395,7 +1415,7 @@ in #link(history-manual)[its manual].
   [`routes`], [`(legend, places, by: "sea" or "land", color)`], [@routes],
   [`flows`], [`(from, to, legend, value, label, color)`; an end `(places, name)`], [@flows],
   [`points`], [`(at: a place or (lat, lon), name, icon, legend)`; `(shape, key, icon, legend)`], [@points],
-  [`lines`], [`(name, through or shape, style)`], [@lines],
+  [`lines`], [`(name, through, between or shape, style, color)`], [@lines],
   [`icon-set`], [`auto` (the map's own icons), `none` or a function], [@icons],
   [`frame`], [a continent, a part of the world, a country, a region, a sea], [@frame],
   [`pole`], [`none`, `"north"`, `"south"`], [@pole],

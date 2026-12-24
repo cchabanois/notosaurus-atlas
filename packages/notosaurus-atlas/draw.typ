@@ -405,9 +405,16 @@
   let (traced, traced-at, flow-zones: zones, shown, pole, s, sign, drawn-of, approximate, dashed, elevation, ..) = m
   let states = m.states
   // Lines by their points, in their style
-  for (l, pts) in traced.zip(traced-at) {
-    if pts.len() >= 2 { polyline(pts, line-styles.at(l.style)) }
+  // (a border two places share over their outlines, below: they are drawn on it)
+  let on-border(l) = "sides" in l
+  let drawn-lines(kept) = for (l, pts) in traced.zip(traced-at) {
+    if not kept(l) or pts.len() < 2 { continue }
+    let stroke = line-stroke(l)
+    // (a dashed one on a border: over white, the outline under it never filling its gaps)
+    if on-border(l) and "dash" in stroke { polyline(pts, (paint: white, thickness: stroke.thickness + 1pt, join: "round")) }
+    polyline(pts, stroke)
   }
+  drawn-lines(l => not on-border(l))
   // The regions flows leave from or go to, in their flow's colour
   // (with the elevation, outlined alone, thicker: the land's tints are its altitude's)
   let places = zones.map(z => {
@@ -423,6 +430,7 @@
     for (r, (now, _)) in outlines.zip(parts).filter(((r, _)) => r.g == code) { now }
     if approximate(code) { dashes.at(approximates.position(c => c == code)) }
   }
+  drawn-lines(on-border)
   // Centred on a pole: its polar circle, dashed
   if pole != none {
     let circle = PARALLELS.find(p => p.at > 60).at

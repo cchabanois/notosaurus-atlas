@@ -3,11 +3,12 @@ points, lines and icons, the scale bar, the parallels, the locator, the north ar
 numbers (atlas_typst: how a map is drawn here)."""
 
 import io
+import itertools
 import re
 
 import pytest
 from atlas_typst import Refused, atlas_folder, compile_svg, internals, read_data, to_png
-from map_helpers import _atlas_folder, _dashed_length, _labels, _size
+from map_helpers import _atlas_folder, _dashed_length, _labels, _left_out, _size
 
 
 def _bubbles(svg: str) -> list[float]:
@@ -114,6 +115,101 @@ def test_a_line_through_its_points_in_its_style_with_its_legend():
     assert len(re.findall(r"<use", svg)) >= len(re.findall(r"<use", plain)) + 5  # its name in the legend
 
 
+def test_a_line_through_cities_by_their_names():
+    """A line's points by the atlas's cities, mixed with coordinates: drawn as by the cities' own
+    coordinates, no city marked by it."""
+    paris, lyon = _city_degrees("Paris"), _city_degrees("Lyon")
+    line = '#map(countries: "France", lines: ((name: "L", '
+    by_name = compile_svg(line + 'style: "rail", through: ("Paris", (46, 4), "Lyon")),))')
+    by_point = compile_svg(line + f'style: "rail", through: ({paris}, (46, 4), {lyon})),))')
+    assert by_name == by_point
+
+
+def test_a_lines_own_colour():
+    """`color`: the line and its legend's sample in it, as a route's shade; its style's else."""
+    asked = '#map(countries: "France", lines: ((name: "L", through: ("Paris", "Lyon"), style: "wall"{}),))'
+    plain, green, british = (compile_svg(asked.format(c)) for c in ("", ', color: "green"', ', colour: "green"'))
+    assert plain.count("#5b3a1e") == 2 and "#5b3a1e" not in green
+    assert green == british
+
+
+def _between(asked: str, past: bool = False) -> list[list[tuple[float, float]]]:
+    """The runs of the border a line `between` places follows, as read (in degrees)."""
+    year, borders = ("1985", "past-borders + (year: 1985)") if past else ("none", "none")
+    runs = internals(
+        f"#let states = year-borders({year}, {borders})\n"
+        f"#let m = (past: {str(past).lower()}, year: {year}, about: (), among: (), lenient: false,"
+        f" states: () => states, borders: () => {borders})\n"
+        f'#metadata(read-lines(m, ((name: "L", between: {asked}),)).at(0).map(l => l.at)) <found>\n',
+        past=past,
+    )
+    return [[(x / 100, y / 100) for x, y in run] for run in runs]
+
+
+def test_a_line_between_two_countries_follows_the_border_they_share():
+    """The two Koreas' border: one run, from the Yellow Sea to the Sea of Japan, the same whichever
+    side is said first; no piece of either's coast."""
+    (run,) = _between('("North Korea", "South Korea")')
+    (back,) = _between('("South Korea", "North Korea")')
+    assert set(run) == set(back)
+    (west, _), (east, _) = sorted((run[0], run[-1]))
+    assert 126 < west < 127 and 128 < east < 129
+    assert all(37.5 < y < 38.8 for _, y in run)
+
+
+def test_a_line_between_several_states_of_the_past_is_one_run():
+    """The Iron Curtain in 1985, two states on one side, three on the other: one line from the
+    Baltic to Austria's south-east, joined where three states meet and over the corners one of the
+    two states draws otherwise."""
+    runs = _between('(("West Germany", "Austria"), ("East Germany", "Czechoslovakia", "Hungary"))', past=True)
+    assert len(runs) == 1
+    south, north = sorted((runs[0][0], runs[0][-1]), key=lambda q: q[1])
+    # (no stride across country: a gap drawn over is a corner's)
+    assert max(max(abs(a[0] - b[0]), abs(a[1] - b[1])) for a, b in itertools.pairwise(runs[0])) < 0.5
+    assert 53.7 < north[1] < 54.2 and 10.5 < north[0] < 11.2
+    assert 46.5 < south[1] < 47.2 and 15.8 < south[0] < 16.6
+
+
+def test_a_dashed_line_on_a_border_over_white():
+    """A dashed line between two countries shown: a white line under it, their outlines not seen
+    through its gaps; none under a plain one."""
+    asked = '#map(countries: ("France", "Spain"), lines: ((style: "{}", between: ("France", "Spain")),))'
+    white = [
+        len(re.findall(r'stroke="#ffffff"[^>]*stroke-width="2"', compile_svg(asked.format(s))))
+        for s in ("border", "wall")
+    ]
+    assert white == [2, 0]  # (each side of Andorra)
+
+
+def test_a_line_between_places_a_region_or_a_country_of_one_name():
+    """Georgia and Florida, the United States shown: its states, not the country; the country when
+    the map shows it."""
+    line = 'lines: ((name: "L", between: ("Georgia", "{}")),)'
+    assert "<svg" in compile_svg(f'#map(countries: "United States", {line.format("Florida")})')
+    assert "<svg" in compile_svg(f'#map(countries: "Georgia", {line.format("Armenia")})')
+
+
+def test_a_line_between_regions_on_a_past_map_refused_as_a_region():
+    """A region on one side of a line, on a map of a past year: refused as regions are elsewhere,
+    no state of then offered in its place; a country of today, the states then on its land."""
+    asked = '#map(year: 1985, countries: "France", lines: ((name: "L", between: ("{}", "{}")),))'
+    with pytest.raises(Refused, match=r"no regions on a map of a past year") as refused:
+        compile_svg(asked.format("Bretagne", "Normandie"), past=True)
+    assert "maybe" not in str(refused.value)
+    with pytest.raises(Refused, match=r"its land was then"):
+        compile_svg(asked.format("France", "Germany"), past=True)
+
+
+def test_a_line_a_lenient_map_cant_draw_left_out():
+    """Lenient: a line between places sharing no border, or through one city found, left out, said."""
+    body = (
+        '#map(countries: "France", lenient: true, lines: ((name: "A", between: ("France", "Poland")),'
+        ' (name: "B", through: ("Paris", "Atlantis"))))'
+    )
+    left = _left_out(body)[0]
+    assert [(x["kind"], x["name"]) for x in left] == [("line", "A"), ("city", "Atlantis"), ("line", "B")]
+
+
 def test_a_zone_by_its_outline():
     """A zone no region nor city makes, given by its outline (three points or more): tinted,
     its outline dashed, as the other zones."""
@@ -133,6 +229,14 @@ def test_a_zone_by_its_outline():
         ('lines: ((name: "L", through: ((48, 2), (47, 3)), style: "zigzag"),)', r"a line's style is"),
         ('zones: ((legend: "Z", around: ((48, 2), (47, 3))),)', r"three points"),
         ('cities: ("Atlantis",)', r"no city called .Atlantis."),
+        ('lines: ((name: "L", between: "France"),)', r"two sides"),
+        ('lines: ((name: "L", between: ("France", "Poland")),)', r"share no border"),
+        ('lines: ((name: "L", between: ("Bretagne", "France")),)', r"share no border"),
+        ('lines: ((name: "L", between: ("Loire-Atlantique", "Pays de la Loire")),)', r"share no border"),
+        ('lines: ((name: "L", between: ("Réunion", "France")),)', r"share no border"),
+        ('lines: ((name: "L", between: ("France", "Spain"), through: ("Paris", "Lyon")),)', r"one of them"),
+        ('lines: ((name: "L", through: ("Paris", "Atlantis")),)', r"no city called .Atlantis."),
+        ('lines: ((name: "L", through: ("Paris", "Lyon"), color: "mauve"),)', r"color is one of the map's"),
         ("points: 3", r"a point is \(at: .*; or a list of them, not 3"),
         ("lines: 3", r"a line is \(name: .*; or a list of them, not 3"),
         ("cities: 3", r"cities is a name, a list of them, or \(name: .…., label: false\), not 3"),
