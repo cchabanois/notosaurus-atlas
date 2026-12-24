@@ -1093,6 +1093,10 @@
   let named = sides.join().map(n => country-code(n, states: states)).filter(c => c != none)
   let lookup(n) = {
     let code = country-code(n, states: states)
+    // (a past year's: its states alone; a region of today's, no state then, said as elsewhere)
+    if past and code == none and country-code(n) == none and cbor("names.cbor").regions.at(fold(n), default: ()).len() > 0 {
+      return refusal(what + ": \"" + n + "\" is a region: no regions on a map of a past year: the atlas's regions are today's; its states only")
+    }
     if past or code in about { return country-lookup(n, states: states, year: if past { year }, history: history) }
     let region = region-of(n, about)
     if region != none and (code == none or region.code not in named) { return region }

@@ -189,6 +189,17 @@ def test_a_line_between_places_a_region_or_a_country_of_one_name():
     assert "<svg" in compile_svg(f'#map(countries: "Georgia", {line.format("Armenia")})')
 
 
+def test_a_line_between_regions_on_a_past_map_refused_as_a_region():
+    """A region on one side of a line, on a map of a past year: refused as regions are elsewhere,
+    no state of then offered in its place; a country of today, the states then on its land."""
+    asked = '#map(year: 1985, countries: "France", lines: ((name: "L", between: ("{}", "{}")),))'
+    with pytest.raises(Refused, match=r"no regions on a map of a past year") as refused:
+        compile_svg(asked.format("Bretagne", "Normandie"), past=True)
+    assert "maybe" not in str(refused.value)
+    with pytest.raises(Refused, match=r"its land was then"):
+        compile_svg(asked.format("France", "Germany"), past=True)
+
+
 def test_a_line_a_lenient_map_cant_draw_left_out():
     """Lenient: a line between places sharing no border, or through one city found, left out, said."""
     body = (
