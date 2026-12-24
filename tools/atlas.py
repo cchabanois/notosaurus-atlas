@@ -44,7 +44,7 @@ sha256, not their keys: a step made again the same keeps those after it), the li
 tools/) and its code (its function's, every helper's of tools/atlas*.py it reaches, the values of
 the constants they read): a build redoes only the steps whose code or data changed, and writes
 the archive a whole build would, byte for byte. A whole build takes some 25 minutes from an
-empty cache (the past's 20 years, four at once, some 20 minutes; the sea ways some 2.5), 4 with
+empty cache (the past's 22 years, four at once, some 20 minutes; the sea ways some 2.5), 4 with
 --present-only; nothing changed, 10 seconds; lib.typ alone changed, the same; a list of names,
 the steps reading it. --no-cache: every step made, nothing kept. The
 folder can be deleted at any time; it grows with each version of a step: a whole build keeps
@@ -151,6 +151,7 @@ from atlas_past import (
     check_ohm_credited,
     ohm_credits,
     ohm_licences,
+    ohm_tags,
     ohm_ways_licensed_query,
     on,
     overpass,
@@ -302,7 +303,8 @@ def _asked_states(ever: dict) -> dict[int, str]:
 def _state_items(ever: dict, fills: dict, *layers: dict) -> set[str]:
     """The Wikidata items of the states the layers draw, and FILLS_FILE's."""
     drawn = {r["id"] for data in layers for r in data["elements"]}
-    found = {r["tags"]["wikidata"] for r in ever["elements"] if r["id"] in drawn and "wikidata" in r["tags"]}
+    states = [ohm_tags(r) for r in ever["elements"] if r["id"] in drawn]
+    found = {tags["wikidata"] for tags in states if "wikidata" in tags}
     return found | {fill["item"] for listed in fills.values() for fill in listed if "item" in fill}
 
 

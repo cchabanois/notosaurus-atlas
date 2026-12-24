@@ -1,5 +1,5 @@
 """Divided Berlin (tools/atlas.py, notosaurus-atlas-history): West Berlin and East Berlin, asked
-by their names on a map of 1949 to 1991's layers, parts of the two Germanies drawn only when
+by their names on a map of 1949 to 1989's layers, parts of the two Germanies drawn only when
 asked. West Berlin's outline is OpenHistoricalMap's (CC0), West Germany's ring lying in East
 Germany; East Berlin's what it leaves of today's Berlin (Natural Earth's division, public
 domain): its outer edge is today's, East Berlin's own in no source of the atlas. Kept on a grid

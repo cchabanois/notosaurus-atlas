@@ -77,10 +77,11 @@ inland in 1900) reads as land, never as the sea.
 
 = The years <years>
 
-`year` is any year from 1815 to 1991. The atlas has twenty layers of borders, nine of them for
+`year` is any year from 1815 to 1991. The atlas has twenty-two layers of borders, nine of them for
 decolonisation, each taken on one day of its year (the 1st of July; the 1st of January for 1866,
-1963 and 1969) and standing for the years around it, a few at most from 1945 to 1978 (1985's:
-1979–1991). A year from 1992 on draws today's countries, as notosaurus-atlas does: the lands as
+1963 and 1969; the 31st of August for 1939, the eve of the war; the 1st of December for 1990,
+Germany one again) and standing for the years around it, a few at most from 1945 to 1978 (1985's:
+1979–1989). A year from 1992 on draws today's countries, as notosaurus-atlas does: the lands as
 the United Nations recognise them.
 
 #table(
@@ -93,7 +94,8 @@ the United Nations recognise them.
   [1914], [1914–1918], [the First World War's Europe],
   [1925], [1919–1937], [between the wars],
   [1938], [1938], [after the Anschluss, before Munich],
-  [1942], [1939–1944], [Europe under Germany, Asia under Japan],
+  [1939], [1939], [Europe on the eve of the war],
+  [1942], [1940–1944], [Europe under Germany, Asia under Japan],
   [1946], [1945–1946], [Germany's four zones],
   [1948], [1947–1948], [India and Pakistan, Burma, Ceylon, Israel],
   [1950], [1949–1952], [the two Germanies, the People's Republic of China, Indonesia],
@@ -105,7 +107,8 @@ the United Nations recognise them.
   [1969], [1967–1970], [Botswana, Lesotho, Mauritius, Swaziland, Equatorial Guinea],
   [1972], [1971–1973], [Bangladesh, the Gulf's emirates],
   [1976], [1974–1978], [the Portuguese Empire's end],
-  [1985], [1979–1991], [the Cold War's last years],
+  [1985], [1979–1989], [the Cold War's last years],
+  [1990], [1990–1991], [Germany one again, before the Soviet Union's end],
 )
 
 = States and empires <states>
@@ -131,7 +134,7 @@ regions. Its cities, rivers, reliefs, waters, routes and flows are the present's
 
 == Divided Berlin <berlin>
 
-From 1949 on, a map can show the two halves of Berlin by their names, `"West Berlin"` and
+From 1949 to 1989, a map can show the two halves of Berlin by their names, `"West Berlin"` and
 `"East Berlin"`, as it shows a state. They are drawn only when asked, and a map of them alone is
 framed on the city. A line `between` West Berlin and East Germany goes all round West Berlin, as
 the Wall did; between the two Berlins, it is the part that cut the city in two. The Wall was
@@ -168,7 +171,7 @@ The messages below are the map's own; notosaurus-atlas's manual has the others.
 
 A year out of the layers' years:
 
-#refusal(`#map(year: 1700, countries: "France")`, `no borders of 1700 in the atlas: it has those of 1815–1858, 1859–1870, 1871–1884, 1885–1913, 1914–1918, 1919–1937, 1938–1938, 1939–1944, 1945–1946, 1947–1948, 1949–1952, 1953–1955, 1956–1958, 1959–1960, 1961–1963, 1964–1966, 1967–1970, 1971–1973, 1974–1978, 1979–1991 and today's (from 1992); no year for another time`)
+#refusal(`#map(year: 1700, countries: "France")`, `no borders of 1700 in the atlas: it has those of 1815–1858, 1859–1870, 1871–1884, 1885–1913, 1914–1918, 1919–1937, 1938–1938, 1939–1939, 1940–1944, 1945–1946, 1947–1948, 1949–1952, 1953–1955, 1956–1958, 1959–1960, 1961–1963, 1964–1966, 1967–1970, 1971–1973, 1974–1978, 1979–1989, 1990–1991 and today's (from 1992); no year for another time`)
 
 A state of the past without its year, and today's country in a year it was not a state:
 

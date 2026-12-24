@@ -135,7 +135,7 @@
 #let history-package = "notosaurus-atlas-history"
 
 // The layer a year draws: the first year of the one whose time it falls in (1914's from 1914
-// to 1918, 1960's from 1949 to 1991); none for today's, from 1992; another year refused, said
+// to 1918, 1960's in 1959 and 1960); none for today's, from 1992; another year refused, said
 // (never a past map drawn with the wrong borders)
 #let year-layer(year, history) = {
   if year == none or year >= today-from { return none }

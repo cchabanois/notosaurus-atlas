@@ -1,4 +1,4 @@
-"""Divided Berlin (tools/atlas_parts.py): West Berlin and East Berlin on a map of 1949 to 1991's
+"""Divided Berlin (tools/atlas_parts.py): West Berlin and East Berlin on a map of 1949 to 1989's
 layers, asked by their names, and the Wall, a line `between` them and East Germany."""
 
 import sys
@@ -121,10 +121,11 @@ def test_the_berlins_found_in_the_six_languages(side):
 
 
 def test_the_berlins_only_while_germany_was_divided():
-    """1949 to 1991's layers have them; 1946's says so, and the years that do; today's too."""
+    """1949 to 1989's layers have them; 1946's and 1990's say so, today's the years that do."""
     for year in (1949, 1961, 1989):
         assert "<svg" in compile_svg(f"#map(year: {year}, {BERLINS})", past=True)
-    with pytest.raises(Refused, match='no state called "West Berlin" in 1946'):
-        compile_svg(f"#map(year: 1946, {BERLINS})", past=True)
+    for year in (1946, 1990):
+        with pytest.raises(Refused, match=f'no state called "West Berlin" in {year}'):
+            compile_svg(f"#map(year: {year}, {BERLINS})", past=True)
     with pytest.raises(Refused, match=r"a state of the past in the atlas.*1950.*1985"):
         compile_svg(f"#map({BERLINS})", past=True)
