@@ -40,7 +40,7 @@
 // The frame's boxes: the countries, regions, groups and cities asked; else the rivers, reliefs
 // and waters (an ocean only when nothing smaller is); a frame asked alone: (boxes, framed)
 #let frame-boxes(m, frame) = {
-  let (lenient, shown, areas, towns, sets, grouped, group-areas, zone-sets, zone-areas, zone-towns, traced, trips, arrows,
+  let (lenient, past, shown, areas, towns, sets, grouped, group-areas, zone-sets, zone-areas, zone-towns, traced, trips, arrows,
     lines, lands, seas, s, ..) = m
   let states = m.states
   let boxes = shown.map(code => states().at(code).f) + areas.map(a => region(a).b)
@@ -94,7 +94,12 @@
     if left.len() > 0 and found.len() == 0 { framed = false } else { boxes = found }
   }
   if boxes.len() == 0 { panic("a map shows at least one country, city, region, group, zone, route, flow, river, relief, water, point or line") }
-  (boxes: boxes, framed: framed, left-out: m.left-out + left)
+  // (framed on a past state's parts alone, the two Berlins: as close as they are)
+  let about = if not past { () } else if framed {
+    (if type(frame) == str { (frame,) } else { frame }).map(name => country-code(name, states: states))
+  } else { shown + grouped }
+  let close = about.len() > 0 and about.all(code => code != none and "t" in states().at(code))
+  (boxes: boxes, framed: framed, close: close, left-out: m.left-out + left)
 }
 
 // The frame's extent: (boxes: with a place for each river's, relief's or water's name, k: a
@@ -132,7 +137,7 @@
   // lines alone their names around them); a map of areas (a small country, a region's areas)
   // grown the less the more they span, their own extent once its longer side reaches `least`:
   // never a band 2° high in a frame of 4
-  let least = least * s
+  let least = if m.at("close", default: false) { 0 } else { least * s }
   let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2)
   let areas = boxes.any(b => b.at(0) != b.at(2) or b.at(1) != b.at(3))
   let grown = if areas { calc.max(0, least - calc.max(x1 - x0, y1 - y0)) } else { least }

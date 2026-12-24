@@ -86,8 +86,8 @@ atlas_download.py (the sources: downloaded, kept, the places Wikidata gave), atl
 180th meridian, a wide frame's outlines), atlas_world.py (countries, cities, regions, far parts,
 small lands, the world's parts), atlas_nature.py (rivers, lakes, reliefs, waters),
 atlas_elevation.py (the elevation's tints), atlas_past.py
-(the past's states, OpenHistoricalMap's), atlas_seaways.py (ways.cbor), atlas_archives.py (the
-packages' files, the data encoded, the archives written).
+(the past's states, OpenHistoricalMap's), atlas_parts.py (the two Berlins),
+atlas_seaways.py (ways.cbor), atlas_archives.py (the packages' files, the data encoded, the archives written).
 """
 
 import hashlib
@@ -142,6 +142,7 @@ from atlas_nature import (
     rivers_to_sea,
     waters,
 )
+from atlas_parts import berlin_rings, with_berlin
 from atlas_past import (
     FILLS_FILE,
     ITEMS,
@@ -341,6 +342,11 @@ def _past_written(states: list, nations: tuple[dict, list], year: int) -> dict:
     return past_written(year, states, nations[1])
 
 
+def _berlin(data: dict, admin1: dict, year: int) -> dict:
+    """The two Berlins' rings on a layer's day (`berlin_rings`)."""
+    return berlin_rings(data, admin1, LAYERS[year][0])
+
+
 def past_fills() -> dict[str, list]:
     """FILLS_FILE: each layer's states OHM lacks."""
     fills = json.loads(FILLS_FILE.read_text(encoding="utf-8"))
@@ -437,7 +443,13 @@ def _past_layers(
     ids = cache.step(_state_items, ever, fills, *ohm.values())
     titles = cache.step(_state_articles)
     named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
-    return {year: _past_stages(cache, year, ohm[year], named, nations, pieces, fills) for year in LAYERS}
+    return {
+        year: (
+            *_past_stages(cache, year, ohm[year], named, nations, pieces, fills),
+            cache.step(_berlin, ohm[year], held_admin1, year=year, name=f"Berlin {year}"),
+        )
+        for year in LAYERS
+    }
 
 
 def cache_folder() -> Path:
@@ -567,7 +579,12 @@ def build(
     # quarters of a cold build: made side by side, some gigabyte each, the oldest (longest) first,
     # a year's next stage as soon as the one before is made)
     cache.make_all([step for steps in layers.values() for step in steps], workers=min(4, os.process_cpu_count() or 1))
-    states = {year: steps[-1] for year, steps in layers.items()}
+    states = {year: steps[-2] for year, steps in layers.items()}
+    # (as shipped: with their two Berlins, which no sea way nor coarse outline reads)
+    shipped_states = {
+        year: cache.step(with_berlin, states[year], steps[-1], name=f"with Berlin {year}")
+        for year, steps in layers.items()
+    }
     # (the rivers' names in the page's languages they lack: Wikidata's, kept in RIVERS_FILE)
     found_rivers = cache.step(
         rivers, main_rivers, cache.step(regional_rivers, europe, north_america, australia, main_rivers), lakes
@@ -614,7 +631,7 @@ def build(
     ]
     steps = [*elevation.values(), *fine]
     cache.make_all(steps, workers=min(len(steps), os.process_cpu_count() or 1))
-    names = cache.step(_names, all_regions, whole, *states.values()).get()
+    names = cache.step(_names, all_regions, whole, *shipped_states.values()).get()
     ways = by_file["ways.cbor"].get()  # (read once: some 2.5 MB unpickled)
     world_data = whole.get()
     kinds = {name: step.get() for name, step in by_file.items() if name not in ("atlas.cbor", "ways.cbor")}
@@ -630,7 +647,7 @@ def build(
         names,
         {level: step.get() for level, step in elevation.items()} | {"fine": [step.get() for step in fine]},
     )
-    states_data = {year: step.get() for year, step in states.items()}
+    states_data = {year: step.get() for year, step in shipped_states.items()}
     past_coarse_data = {year: step.get() for year, step in past_coarse.items()}
     past = past_files(world_data, names, states_data, past_coarse_data, ways.get("past", {}))
     write_archives(((PRESENT, present), (PAST, past))[: 1 if present_only else 2])

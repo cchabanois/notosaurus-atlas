@@ -24,6 +24,11 @@
   out
 }
 
+// A ring stored by delta on a grid ten times finer than the atlas's (thousandths of a degree,
+// some 100 m: a city's that fills the map, tools/atlas_parts.py), its points in the atlas's
+// units: each the same division, so that two rings' common points stay the same
+#let exact-ring(ring) = points-of(ring).map(((x, y)) => (x / 10, y / 10))
+
 // A file of places (rivers.cbor, reliefs.cbor, waters.cbor), each its place in it (`index`); its
 // rings ("r") and lines ("l"), a river's course through its reservoirs ("h": each a year and its
 // lines) by delta, as stored (by a loop, never a function given each place: `atlas` says why)
@@ -152,7 +157,18 @@
   if layer == none { return atlas().countries }
   // (its states' rings stored in arcs, the period's: the history's layer gives them so)
   let layer = (history.layer)(layer)
-  layer.countries.keys().zip(arced(layer.countries.values(), layer.arcs)).to-dict()
+  let states = layer.countries.keys().zip(arced(layer.countries.values(), layer.arcs)).to-dict()
+  // (a state's parts asked by their names, the two Berlins ("t", tools/atlas_parts.py): their
+  // rings ("x") on a finer grid; a state one of whose rings is a part's own ("y"): that ring)
+  let exact = (:)
+  for (code, state) in states {
+    if "x" in state { exact.insert(code, state.x.map(exact-ring)) }
+  }
+  for (code, rings) in exact { states.at(code).r = rings }
+  for (code, state) in states {
+    if "y" in state { states.at(code).r += state.y.map(part => exact.at(part)).join() }
+  }
+  states
 }
 
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or

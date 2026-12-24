@@ -129,6 +129,30 @@ protectorates, in its colour:
 A map of a past year takes no `regions` (the atlas's regions are today's), and no zones of
 regions. Its cities, rivers, reliefs, waters, routes and flows are the present's.
 
+== Divided Berlin <berlin>
+
+From 1949 on, a map can show the two halves of Berlin by their names, `"West Berlin"` and
+`"East Berlin"`, as it shows a state. They are drawn only when asked, and a map of them alone is
+framed on the city. A line `between` West Berlin and East Germany goes all round West Berlin, as
+the Wall did; between the two Berlins, it is the part that cut the city in two. The Wall was
+built in August 1961: before, the same line is a border, and its name is yours to give.
+
+#example(```typ
+#map(
+  year: 1985,
+  countries: ("West Berlin", "East Berlin"),
+  lines: (
+    name: "Berlin Wall",
+    style: "wall",
+    between: ("West Berlin", "East Germany"),
+  ),
+  width: 5cm,
+)
+```)
+
+East Berlin's outer edge is approximate: it is today's Berlin's. The atlas has no streets, and
+its rivers are too coarse for a map of a city.
+
 == Names
 
 A state is found by its name in any of the six languages, and written in the document's, as
@@ -167,7 +191,7 @@ notosaurus-atlas's map reads; a document of many maps reads each file once.
   table.header[Source][What][Licence],
   [#link("https://www.openhistoricalmap.org/")[OpenHistoricalMap]], [the past's borders], [CC0; parts CC BY (below)],
   [#link("https://www.naturalearthdata.com/")[Natural Earth] 5.1.2],
-  [the states OpenHistoricalMap lacks, made of today's countries and divisions], [public domain],
+  [the states OpenHistoricalMap lacks, made of today's countries and divisions; East Berlin's outer edge], [public domain],
   [#link("https://www.wikidata.org/")[Wikidata]], [the past states' names], [CC0],
   [the package's `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
 )

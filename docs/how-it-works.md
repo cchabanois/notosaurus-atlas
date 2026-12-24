@@ -65,6 +65,11 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      period's table (`borders/rings-<first year>.cbor`, a state's outline unchanged from one
      year to the next once), the layer giving its index there; the history's `layer` and
      `coarse` put them back, the present's map given each layer as if it held them.
+   - The two Berlins (`tools/atlas_parts.py`, the layers from 1950 to 1985): parts of a state (`t`,
+     `o` the state), drawn only when asked, their rings (`x`) on a grid ten times finer, thousandths of a
+     degree (`exact-ring`): OpenHistoricalMap's West Berlin, and what it leaves of Natural Earth's Berlin.
+     West Germany's ring there is West Berlin's (`y`); East Germany lists it as surrounded (`e`), a state
+     holding no holes, so that a line between them finds the Wall (`border-between`).
    - A border two outlines share is stored once (`arced`, TopoJSON's arcs): the rings of a
      country's regions (`regions/<code>.cbor`: units, groups and outline), of its outlines for
      a regional map (`fine/<code>.cbor`: its own, its regions' units, groups, outline and the

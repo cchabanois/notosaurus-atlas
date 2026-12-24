@@ -24,6 +24,7 @@ notosaurus-atlas-history: which file is under what.
       - South African Municipal Demarcation Board, through OCHA's Common Operational Datasets (HDX, cod-ab-zaf) (https://data.humdata.org/dataset/cod-ab-zaf);
   - the land it leaves to no state: the states OpenHistoricalMap lacks (tools/atlas-past-fills.json),
     made of today's countries and first-level divisions of Natural Earth;
+  - East Berlin: today's Berlin, a division of Natural Earth, less OpenHistoricalMap's West Berlin;
   - cut to the land of Natural Earth (https://www.naturalearthdata.com/, public domain);
   - the states' names from Wikidata (https://www.wikidata.org/, CC0).
 
