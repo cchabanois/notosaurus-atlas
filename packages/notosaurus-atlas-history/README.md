@@ -140,7 +140,9 @@ land, the error names the states that were there. A map of a past year takes no 
 atlas's regions are today's; nor `cities: (largest: 5)`, nor a part of the world (`"East Asia"`):
 both are today's countries'. A group's `empire: "France"` holds the state and every land it ruled that year: its
 colonies and protectorates. Its labels follow the document's language (`lang: auto`), states included ("Austria-Hungary" in an
-English document, "Österreich-Ungarn" in a German one). Every other parameter is notosaurus-atlas's: see its
+English document, "Österreich-Ungarn" in a German one). From 1949 on, `"West Berlin"` and `"East Berlin"` are
+shown by their names too, the map framed on the city, and a line `between: ("West Berlin", "East Germany")` draws the
+Wall all round West Berlin (East Berlin's outer edge is today's Berlin's). Every other parameter is notosaurus-atlas's: see its
 [README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.31.0/packages/notosaurus-atlas#readme).
 
 ## Data and licences
@@ -155,7 +157,7 @@ The package is under `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`:
   BY-IGO (OCHA's Common Operational Datasets): each credited in `NOTICE`, the licences' texts
   in `LICENSE-CC-BY-4.0` and `LICENSE-CC-BY-3.0-IGO`.
 - The states OpenHistoricalMap lacks are made of today's countries and first-level divisions of
-  Natural Earth, named by Wikidata.
+  Natural Earth, named by Wikidata; East Berlin is today's Berlin less West Berlin.
 - The borders are cut to the land of [Natural Earth](https://www.naturalearthdata.com/) (public
   domain).
 - The states' names come from [Wikidata](https://www.wikidata.org/) (CC0).

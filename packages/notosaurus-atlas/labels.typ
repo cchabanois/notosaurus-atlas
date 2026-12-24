@@ -579,7 +579,7 @@
         let (left, y0, right, y1) = frame
         // (by a loop, never a function given each state: data.typ's atlas)
         for (c, x) in states() {
-          if "f" in x and x.n.len() > 0 and x.f.at(0) < right and x.f.at(2) > left and x.f.at(1) < y1 and x.f.at(3) > y0 {
+          if "f" in x and "t" not in x and x.n.len() > 0 and x.f.at(0) < right and x.f.at(2) > left and x.f.at(1) < y1 and x.f.at(3) > y0 {
             listed.push((if past { x.n.first() } else { name-in(x, "en") }, c, false))
           }
         }

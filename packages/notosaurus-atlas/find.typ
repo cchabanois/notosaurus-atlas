@@ -141,7 +141,7 @@
   let (x0, y0, x1, y1) = today.f
   let grid = range(1, 8).map(i => range(1, 8).map(j => (x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * j / 8))).join()
   let points = grid.zip(within-rings(today.r, grid)).filter(((_, on)) => on).map(((q, _)) => q)
-  let near = all.pairs().filter(((_, c)) => c.n.len() > 0 and touches(c.b, today.f))
+  let near = all.pairs().filter(((_, c)) => c.n.len() > 0 and "t" not in c and touches(c.b, today.f))
   let counts = near.map(((k, c)) => (c.n.first(), within-rings(c.r, points).filter(on => on).len())).filter(((_, n)) => n > 0)
   counts.sorted(key: ((_, n)) => -n).map(((name, _)) => name)
 }

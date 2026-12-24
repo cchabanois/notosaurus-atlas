@@ -144,13 +144,15 @@ def undelta(flat: list[int]) -> list[list[int]]:
 
 
 def encoded(data, outlines: bool = False):
-    """A data file as a package ships it: every place's rings ("r") and lines ("l") stored by
-    delta, at any depth; `outlines`: a file of rings by code (coarse.cbor, borders' coarse)."""
+    """A data file as a package ships it: every place's rings ("r"; "x", a part's on its finer
+    grid) and lines ("l") stored by delta, at any depth; `outlines`: a file of rings by code
+    (coarse.cbor, borders' coarse)."""
     if outlines:
         return {code: [delta(ring) for ring in rings] for code, rings in data.items()}
     if isinstance(data, dict):
         return {
-            k: [delta(p) for p in v] if k in ("r", "l") and isinstance(v, list) else encoded(v) for k, v in data.items()
+            k: [delta(p) for p in v] if k in ("r", "l", "x") and isinstance(v, list) else encoded(v)
+            for k, v in data.items()
         }
     if isinstance(data, list):
         return [encoded(v) for v in data]

@@ -1,0 +1,1 @@
+#map(year: 1985, groups: ((legend: "W", countries: "West Berlin"), (legend: "E", countries: "East Berlin")), lines: (name: "Berlin Wall", style: "wall", between: ("West Berlin", "East Germany")), cities: "Potsdam", scale: true)

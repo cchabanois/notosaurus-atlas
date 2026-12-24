@@ -229,7 +229,7 @@
       let ruler = country-lookup(g.empire, states: states, year: year, history: history)
       left += left-if-refused(ruler, "country", g.empire, lenient)
       let ruler = if refused(ruler) { none } else { ruler }
-      let lands = states().pairs().filter(((_, c)) => ruler != none and c.at("o", default: none) == ruler).map(((code, _)) => code)
+      let lands = states().pairs().filter(((_, c)) => ruler != none and "t" not in c and c.at("o", default: none) == ruler).map(((code, _)) => code)
       for code in (ruler, ..lands).filter(c => c != none and c not in codes) {
         codes.push(code)
         names.push(states().at(code).n.first(default: code))  // (a land of no name: its code)
@@ -1125,10 +1125,17 @@
   "t" in c and c.at("o", default: none) == b.code
 }
 
-// The border the places on two sides share, as `rings-of` gives each one's rings: its runs
-#let border-between(sides, rings-of) = {
-  let rings(side) = side.map(rings-of).join(default: ()).map(points-of)
-  shared-runs(rings(sides.at(0)), rings(sides.at(1)))
+// The border the places on two sides share, as `rings-of` gives each one's rings: its runs. A
+// state holds no holes: one that surrounds a part asked on the other side ("e": East Germany,
+// West Berlin) borders it by that part's own ring
+#let border-between(sides, rings-of, states) = {
+  let rings(side, other) = {
+    let around = side.filter(p => "level" not in p).map(p => states().at(p.code).at("e", default: ())).join(default: ())
+    let within = other.filter(p => p.code in around)
+    (side + within).map(rings-of).join(default: ()).map(points-of)
+  }
+  let (a, b) = sides
+  shared-runs(rings(a, b), rings(b, a))
 }
 
 // Lines as asked, checked: (name, style, colour: its place in the palette when asked, at: their
@@ -1162,7 +1169,7 @@
       left += unknown
       let (a, b) = sides
       let runs = if a.any(p => b.any(q => lies-in(p, q, states) or lies-in(q, p, states))) { () } else {
-        border-between(sides, p => if "level" in p { region((at: p)).r } else { states().at(p.code).r })
+        border-between(sides, p => if "level" in p { region((at: p)).r } else { states().at(p.code).r }, states)
       }
       if runs.len() == 0 {
         let listed(side) = if type(side) == array { side.map(repr).join(", ") } else { repr(side) }
@@ -1223,7 +1230,7 @@
     let runs = if not as-fine and (regional or not coarse) { () } else {
       border-between(l.sides, p => if "level" in p { regions-of(p.code).at(p.level).at(p.index).r } else if as-fine {
         fine-outline(p.code).r
-      } else { country-outline(p.code, year, history) })
+      } else { country-outline(p.code, year, history) }, m.states)
     }
     found = runs.len() > 0
     if found { out += runs.enumerate().map(((i, at)) => l + (name: if i == 0 { l.name }, at: at)) } else { out.push(l) }

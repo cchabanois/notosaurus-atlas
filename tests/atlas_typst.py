@@ -256,7 +256,10 @@ def internals(body: str, past: bool = False):
 
 
 def _points(flat: list) -> list:
-    """A ring or a line as shipped (tools/atlas.py's delta), its points again."""
+    """A ring or a line as shipped (tools/atlas.py's delta), its points again; its points already
+    (the two Berlins' rings as the map keeps them) as they are."""
+    if flat and isinstance(flat[0], list):
+        return flat
     out, x, y = [], 0, 0
     for i in range(0, len(flat), 2):
         x, y = x + flat[i], y + flat[i + 1]
@@ -355,6 +358,21 @@ def _read_arced(data: dict) -> dict:
     return data | {"units": places[:count], "groups": places[count:], "outline": outline}
 
 
+def _with_parts(data: dict) -> dict:
+    """A past layer with its two Berlins' rings (tools/atlas_parts.py: "x", ten times finer), and
+    West Germany's own there ("y"), put back as data.typ's year-borders does."""
+    states = data.get("countries", {})
+    exact = {
+        code: [[[x / 10, y / 10] for x, y in _points(ring)] for ring in s["x"]]
+        for code, s in states.items()
+        if "x" in s
+    }
+    for code, s in states.items():
+        if code in exact or "y" in s:
+            s["r"] = s["r"] + exact.get(code, []) + [r for part in s.get("y", []) for r in exact[part]]
+    return data
+
+
 def read_data(path: Path):
     """A package's data file, its outlines read back as points (as lib.typ reads them); icons.json
     (the package's own, committed) as JSON."""
@@ -363,5 +381,5 @@ def read_data(path: Path):
     if path.name in ("ways.cbor", "names.cbor", "history.cbor", "icons.json"):
         return data
     if isinstance(data, dict) and "arcs" in data:
-        return _read_arced(data)
+        return _with_parts(_read_arced(data))
     return unpacked(data, outlines=path.name.endswith("coarse.cbor"))
