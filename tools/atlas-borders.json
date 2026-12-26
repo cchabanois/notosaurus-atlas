@@ -363,6 +363,29 @@
    ],
    "until": {}
   },
+  "Q1030": {
+   "country": [],
+   "en": "Namibia",
+   "l": {
+    "de": "Namibia",
+    "en": "Namibia",
+    "es": "Namibia",
+    "fr": "Namibie",
+    "it": "Namibia",
+    "pt": "Namíbia"
+   },
+   "n": [
+    "Namibie",
+    "Namibia",
+    "Namíbia"
+   ],
+   "part": [
+    "European Union tax haven blacklist"
+   ],
+   "until": {
+    "European Union tax haven blacklist": "2018-11-06"
+   }
+  },
   "Q1032": {
    "country": [],
    "en": "Niger",
@@ -3797,6 +3820,28 @@
    ],
    "until": {}
   },
+  "Q183": {
+   "country": [],
+   "en": "Germany",
+   "l": {
+    "de": "Deutschland",
+    "en": "Germany",
+    "es": "Alemania",
+    "fr": "Allemagne",
+    "it": "Germania",
+    "pt": "Alemanha"
+   },
+   "n": [
+    "Allemagne",
+    "Germany",
+    "Deutschland",
+    "Alemania",
+    "Germania",
+    "Alemanha"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q183032": {
    "country": [
     "Malaysia"
@@ -4398,6 +4443,28 @@
     "Territori Settentrionali della Costa d'Oro"
    ],
    "part": []
+  },
+  "Q1998866": {
+   "country": [],
+   "en": "Czech and Slovak Federal Republic",
+   "l": {
+    "de": "Tschechische und Slowakische Föderative Republik",
+    "en": "Czech and Slovak Federal Republic",
+    "es": "República Federal Checa y Eslovaca",
+    "fr": "République fédérale tchèque et slovaque",
+    "it": "Repubblica Federale Ceca e Slovacca",
+    "pt": "República Federal Checa e Eslovaca"
+   },
+   "n": [
+    "République fédérale tchèque et slovaque",
+    "Czech and Slovak Federal Republic",
+    "Tschechische und Slowakische Föderative Republik",
+    "República Federal Checa y Eslovaca",
+    "Repubblica Federale Ceca e Slovacca",
+    "República Federal Checa e Eslovaca"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q20": {
    "country": [],
@@ -5127,6 +5194,28 @@
     "Estado Livre de Orange"
    ],
    "part": []
+  },
+  "Q219": {
+   "country": [],
+   "en": "Bulgaria",
+   "l": {
+    "de": "Bulgarien",
+    "en": "Bulgaria",
+    "es": "Bulgaria",
+    "fr": "Bulgarie",
+    "it": "Bulgaria",
+    "pt": "Bulgária"
+   },
+   "n": [
+    "Bulgarie",
+    "Bulgaria",
+    "Bulgarien",
+    "Bulgária"
+   ],
+   "part": [
+    "European Economic Area"
+   ],
+   "until": {}
   },
   "Q2201031": {
    "country": [
@@ -6400,6 +6489,30 @@
    ],
    "part": []
   },
+  "Q28": {
+   "country": [],
+   "en": "Hungary",
+   "l": {
+    "de": "Ungarn",
+    "en": "Hungary",
+    "es": "Hungría",
+    "fr": "Hongrie",
+    "it": "Ungheria",
+    "pt": "Hungria"
+   },
+   "n": [
+    "Hongrie",
+    "Hungary",
+    "Ungarn",
+    "Hungría",
+    "Ungheria",
+    "Hungria"
+   ],
+   "part": [
+    "Central Europe"
+   ],
+   "until": {}
+  },
   "Q28179": {
    "country": [],
    "en": "Joseon",
@@ -7620,6 +7733,31 @@
    ],
    "part": []
   },
+  "Q36": {
+   "country": [],
+   "en": "Poland",
+   "l": {
+    "de": "Polen",
+    "en": "Poland",
+    "es": "Polonia",
+    "fr": "Pologne",
+    "it": "Polonia",
+    "pt": "Polónia"
+   },
+   "n": [
+    "Pologne",
+    "Poland",
+    "Polen",
+    "Polonia",
+    "Polônia",
+    "Polónia"
+   ],
+   "part": [
+    "Central Europe",
+    "European Economic Area"
+   ],
+   "until": {}
+  },
   "Q36823": {
    "country": [
     "New Zealand"
@@ -7657,6 +7795,30 @@
     "Reino de Cacongo"
    ],
    "part": []
+  },
+  "Q37": {
+   "country": [],
+   "en": "Lithuania",
+   "l": {
+    "de": "Litauen",
+    "en": "Lithuania",
+    "es": "Lituania",
+    "fr": "Lituanie",
+    "it": "Lituania",
+    "pt": "Lituânia"
+   },
+   "n": [
+    "Lituanie",
+    "Lithuania",
+    "Litauen",
+    "Lituania",
+    "Lituânia"
+   ],
+   "part": [
+    "European Economic Area",
+    "Baltic states"
+   ],
+   "until": {}
   },
   "Q370372": {
    "country": [],
@@ -10475,6 +10637,28 @@
    ],
    "until": {}
   },
+  "Q702": {
+   "country": [],
+   "en": "Federated States of Micronesia",
+   "l": {
+    "de": "Föderierte Staaten von Mikronesien",
+    "en": "Federated States of Micronesia",
+    "es": "Estados Federados de Micronesia",
+    "fr": "États fédérés de Micronésie",
+    "it": "Stati Federati di Micronesia",
+    "pt": "Micronésia"
+   },
+   "n": [
+    "États fédérés de Micronésie",
+    "Federated States of Micronesia",
+    "Föderierte Staaten von Mikronesien",
+    "Estados Federados de Micronesia",
+    "Stati Federati di Micronesia",
+    "Micronésia"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q704300": {
    "country": [
     "German Confederation",
@@ -11889,6 +12073,30 @@
     "European Union tax haven blacklist": "2018-01-23"
    }
   },
+  "Q805": {
+   "country": [],
+   "en": "Yemen",
+   "l": {
+    "de": "Jemen",
+    "en": "Yemen",
+    "es": "Yemen",
+    "fr": "Yémen",
+    "it": "Yemen",
+    "pt": "Iémen"
+   },
+   "n": [
+    "Yémen",
+    "Yemen",
+    "Jemen",
+    "Iêmen",
+    "Iémen"
+   ],
+   "part": [
+    "Middle East",
+    "West Asia"
+   ],
+   "until": {}
+  },
   "Q807068": {
    "country": [
     "Senegal"
@@ -12134,6 +12342,26 @@
     "Império Sique"
    ],
    "part": []
+  },
+  "Q836": {
+   "country": [],
+   "en": "Myanmar",
+   "l": {
+    "de": "Myanmar",
+    "en": "Myanmar",
+    "es": "Birmania",
+    "fr": "Birmanie",
+    "it": "Myanmar",
+    "pt": "Myanmar"
+   },
+   "n": [
+    "Birmanie",
+    "Myanmar",
+    "Birmania",
+    "Birmânia"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q83618": {
    "country": [],

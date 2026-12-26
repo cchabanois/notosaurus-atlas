@@ -64,9 +64,14 @@ def test_a_past_years_states_with_their_borders_then():
         (1900, ("Afrique-Occidentale française", "Éthiopie", "Afrique orientale allemande")),
         (1923, ("URSS", "république de Weimar", "Tchécoslovaquie", "Yougoslavie", "Pologne")),
         (1938, ("Troisième Reich", "Tchécoslovaquie", "URSS")),
+        (1939, ("Troisième Reich", "Pologne", "Slovaquie", "Hongrie", "Lituanie", "Estonie", "URSS", "Espagne")),
+        (1940, ("régime de Vichy", "Croatie")),
         (1942, ("Allemagne", "régime de Vichy", "Slovaquie", "Hongrie", "Croatie", "Mandchoukouo")),
         (1946, ("zone d'occupation soviétique en Allemagne", "zone d'occupation française en Allemagne", "Autriche")),
         (1960, ("RDA", "RFA", "Algérie", "Angola", "Chine")),
+        (1989, ("RDA", "RFA", "URSS", "Tchécoslovaquie", "Yougoslavie")),
+        (1990, ("Allemagne", "URSS", "Tchécoslovaquie", "Yougoslavie", "Namibie", "Yémen")),
+        (1991, ("Allemagne", "URSS")),
         # (states OpenHistoricalMap lacks: tools/atlas-past-fills.json)
         (1900, ("Khedivate of Egypt", "Emirate of Jabal Shammar", "Wadai Sultanate")),
         (1914, ("Emirate of Nejd and Hasa", "Emirate of Jabal Shammar", "Imamate of Oman")),
@@ -80,7 +85,8 @@ def test_a_past_years_states_with_their_borders_then():
 )
 def test_the_years_of_history_lessons(year, states):
     """The Congress of Vienna's Europe, Italy made, after Germany's unity, Africa partitioned,
-    between the wars, before the war, Europe under Germany, Germany's zones, the Cold War:
+    between the wars, before the war, its eve, Europe under Germany, Germany's zones, the Cold War,
+    Germany one again:
     every year from 1815 to 1991, its states by their names then or their short names (a
     kingdom of Hungary « Hongrie », the Ethiopian Empire « Éthiopie »: the country of today
     each mostly is)."""
@@ -357,6 +363,53 @@ def test_a_refusal_says_what_the_atlas_has_instead(body, said):
     part), for the next try to be right, never "leave it out" when it can tell."""
     with pytest.raises(Refused, match=said):
         compile_svg(body, past=True)
+
+
+def test_the_eve_of_the_war_and_germany_one_again():
+    """1939 was drawn with 1942's borders, Poland the Reich's, and 1990 with 1985's, Germany still
+    two: a layer each. On the 31st of August 1939, Warsaw is Poland's, Danzig neither its nor
+    the Reich's, Prague the Reich's; in December 1990, East Berlin Germany's, Riga the Soviet Union's."""
+
+    def holds(year, lon, lat, name):
+        states = _past_states(year)
+        return any(name in s["n"] for s in states.values() if s["n"] and s["n"][0] in _holding(states, lon, lat))
+
+    assert holds(1939, 21.0, 52.23, "Pologne") and not holds(1942, 21.0, 52.23, "Pologne")
+    assert holds(1939, 14.42, 50.09, "Troisième Reich") and holds(1938, 14.42, 50.09, "Tchécoslovaquie")
+    assert not holds(1939, 18.65, 54.35, "Pologne") and not holds(1939, 18.65, 54.35, "Troisième Reich")
+    assert holds(1990, 13.41, 52.52, "Allemagne") and holds(1990, 13.33, 52.51, "Allemagne")
+    assert holds(1990, 24.1, 56.95, "URSS") and holds(1985, 24.1, 56.95, "URSS")
+
+
+@pytest.mark.parametrize("year", [1815, 1866, 1880])
+def test_a_land_near_its_ruler_keeps_its_name(year):
+    """Taiwan, about as near China as East Prussia is to the Reich, is named: still a land of its own."""
+    assert any("Taïwan" in s["n"] and s.get("o") for s in _past_states(year).values())
+
+
+def test_a_land_over_the_sea_is_not_its_rulers_own():
+    """New Guinea's south-east, nearer Australia than East Prussia is to the Reich, isn't Australia itself in 1914."""
+    states = _past_states(1914)
+    assert "Australie" not in _holding(states, 145.0, -7.5) and "Australie" in _holding(states, 145.0, -25.0)
+
+
+@pytest.mark.parametrize("year", [1925, 1938, 1939])
+def test_east_prussia_is_the_reichs(year):
+    """East Prussia, a degree from the rest of the Reich, was taken for a land it ruled, with no
+    name: grey on a map of the Reich."""
+    states = _past_states(year)
+    assert any(
+        "Troisième Reich" in s["n"] and s["n"][0] in _holding(states, 20.8, 54.4) for s in states.values() if s["n"]
+    )
+
+
+def test_a_state_is_not_given_anothers_name():
+    """OpenHistoricalMap gives Yemen, one from 1990, the United Arab Emirates' Wikidata item: both
+    were drawn as the Emirates (ITEM_OF)."""
+    states = _past_states(1990)
+    for lon, lat, name in ((44.2, 15.4, "Yémen"), (45.0, 13.0, "Yémen"), (54.5, 23.7, "Émirats arabes unis")):
+        held = _holding(states, lon, lat)
+        assert name in next((s["n"] for s in states.values() if s["n"] and s["n"][0] in held), [])
 
 
 def test_the_sites_of_history_are_places():
@@ -715,7 +768,7 @@ def test_the_history_gives_the_present_each_layer_as_it_was():
     folder = atlas_folder(PAST)
     tables = sorted(p.name for p in folder.glob("borders/rings-*.cbor"))
     assert tables and len(tables) < len(list(folder.glob("borders/[0-9][0-9][0-9][0-9].cbor")))
-    for year in (1815, 1914, 1985):
+    for year in (1815, 1914, 1939, 1985, 1990):
         layer, coarse = _past_value(f"((past-borders.layer)({year}), (past-borders.coarse)({year}))")
         stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())
         assert list(layer) == ["year", "countries", "arcs"] and layer["year"] == year

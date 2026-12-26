@@ -1567,6 +1567,44 @@
    "source": "Mangyshlak, Soviet"
   }
  ],
+ "1939": [
+  {
+   "item": "Q2342282",
+   "en": "Imamate of Oman",
+   "land": [
+    "OM-WU",
+    "OM-ZA",
+    "OM-DA"
+   ],
+   "source": "Imamate of Oman",
+   "approximate": true
+  },
+  {
+   "join": "Q157734",
+   "land": [
+    "OM-ZU"
+   ],
+   "source": "Dhofar, Muscat and Oman's"
+  },
+  {
+   "join": "Q1865132",
+   "land": [
+    "YE-SH",
+    "YE-AB",
+    "YE-HD",
+    "YE-MR",
+    "YE-LA"
+   ],
+   "source": "Aden Protectorate"
+  },
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  }
+ ],
  "1942": [
   {
    "item": "Q2342282",
@@ -2220,6 +2258,22 @@
   }
  ],
  "1985": [
+  {
+   "join": "Q15180",
+   "land": [
+    "KAZ"
+   ],
+   "source": "Mangyshlak, Soviet"
+  },
+  {
+   "join": "Q212056",
+   "land": [
+    "MNG"
+   ],
+   "source": "Mongolian People's Republic"
+  }
+ ],
+ "1990": [
   {
    "join": "Q15180",
    "land": [

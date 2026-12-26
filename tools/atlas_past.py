@@ -56,7 +56,8 @@ LAYERS = {
     1914: ("1914-07-01", 1914, 1918),
     1925: ("1925-07-01", 1919, 1937),  # between the wars
     1938: ("1938-07-01", 1938, 1938),  # after the Anschluss, before Munich
-    1942: ("1942-07-01", 1939, 1944),  # Europe under Germany, Asia under Japan
+    1939: ("1939-08-31", 1939, 1939),  # the eve of the war: Bohemia-Moravia and Memel the Reich's, Poland whole
+    1942: ("1942-07-01", 1940, 1944),  # Europe under Germany, Asia under Japan
     1946: ("1946-07-01", 1945, 1946),  # Germany's four zones
     # Decolonisation, its waves a layer each (a year drawn by its layer's day, a few years at most)
     1948: ("1948-07-01", 1947, 1948),  # India and Pakistan, Burma, Ceylon, Israel
@@ -69,7 +70,8 @@ LAYERS = {
     1969: ("1969-01-01", 1967, 1970),  # Botswana, Lesotho, Mauritius, Swaziland, Equatorial Guinea
     1972: ("1972-07-01", 1971, 1973),  # Bangladesh, the Gulf's emirates
     1976: ("1976-07-01", 1974, 1978),  # the Portuguese Empire's end
-    1985: ("1985-07-01", 1979, 1991),
+    1985: ("1985-07-01", 1979, 1989),
+    1990: ("1990-12-01", 1990, 1991),  # Germany one again, the Soviet Union not yet ended
 }
 # The states that ruled others, each by the names a colony's sources give it (OHM's
 # colony_of, Wikidata's "part of" and "country", FILLS_FILE's ruler), the first word of a
@@ -148,6 +150,9 @@ OHM_ONLY = ("North Vietnam", "Empire of Japan", "Japan")
 # Wikidata's items OHM gives a past state that stand for another one before a year: the
 # names of the article given instead (China's republic before 1949 given Taiwan's)
 ITEMS = {"Q865": (1949, "Republic of China (1912–1949)")}
+# The Wikidata item of a state OHM gives another's, by its relation (the name it would be drawn
+# with): Yemen, one from 1990, given the United Arab Emirates' (Natural Earth has its own)
+ITEM_OF = {2905946: "Q805"}
 # The short names a state goes by (a page's « URSS », « RDA », « Allemagne » in 1914), by its
 # English name (Wikidata's)
 GERMANY = "Allemagne|Germany|Deutschland|Alemania|Germania|Alemanha"
@@ -199,6 +204,7 @@ ALSO = {
     "First Czechoslovak Republic": CZECHOSLOVAKIA,
     "Czechoslovak Socialist Republic": CZECHOSLOVAKIA,
     "Third Czechoslovak Republic": CZECHOSLOVAKIA,
+    "Czech and Slovak Federal Republic": CZECHOSLOVAKIA,
     "Kingdom of Yugoslavia": YUGOSLAVIA,
     "Federal People's Republic of Yugoslavia": YUGOSLAVIA,
     "Socialist Federal Republic of Yugoslavia": YUGOSLAVIA,
@@ -225,6 +231,9 @@ ALSO = {
 }
 APPROXIMATE_NEAR = 0.01  # degrees: an approximate state's outline this near another's, or no state's, is shared
 FAR = 0.8  # degrees: a past state's land farther from its own, on another country, a land it ruled (Korea, Japan's)
+# degrees: such a land no farther, reached by land and with no name to give it, its own (East
+# Prussia, the Reich's; not New Guinea's south-east, nearer Australia, over the sea)
+NEAR = 1.1
 
 
 def overpass_query(query: str) -> str:
@@ -335,6 +344,12 @@ def check_ohm_credited(used: list[tuple[str, str]]) -> None:
         raise SystemExit("notosaurus-atlas-history doesn't credit what its data owes: " + "; ".join(lacking))
 
 
+def ohm_tags(relation: dict) -> dict:
+    """An OHM state's tags, its Wikidata item its own (ITEM_OF)."""
+    tags, item = relation["tags"], ITEM_OF.get(relation.get("id", 0))
+    return {**tags, "wikidata": item} if item else tags
+
+
 def ohm_shapes(data: dict) -> list[tuple[dict, object]]:
     """Each OHM state's tags and shape: its outer ways' polygons, its inner ones taken away,
     simplified to a tenth of what the atlas keeps."""
@@ -349,7 +364,7 @@ def ohm_shapes(data: dict) -> list[tuple[dict, object]]:
         made = shapely.make_valid(outer.difference(inner) if not inner.is_empty else outer)
         made = shapely.make_valid(made.simplify(TOLERANCE / 10))
         if not made.is_empty:
-            found.append((relation["tags"], made))
+            found.append((ohm_tags(relation), made))
     return found
 
 
@@ -621,6 +636,12 @@ def taken_from_larger(states: list[dict]) -> list[dict]:
     return [s for s in states if s["shape"].area > max(SMALLEST, s["size"] / 50)]
 
 
+def by_land(piece, core, nations: list) -> bool:
+    """Whether a land and its state's largest part lie on one land of today's countries', no sea between."""
+    lands = parts(shapely.union_all([nation for _, nation in nations]))
+    return any(land.intersects(piece) and land.intersects(core) for land in lands if land.geom_type == "Polygon")
+
+
 def far_lands(states: list[dict], nations: list, nations_tree) -> None:
     """Each state's land far from its own on another of today's countries, a state of its own
     added to `states` (`past_states`), taken from the state's."""
@@ -675,6 +696,8 @@ def far_lands(states: list[dict], nations: list, nations_tree) -> None:
                 )
                 whole = [w for n, w in WHOLE.items() if n in names_now]
                 land_names = [] if taken or more else [*whole[0].split("|"), *names_now] if whole else names_now
+                if not land_names and piece.distance(core) <= NEAR and by_land(piece, core, nations):
+                    continue
                 states.append({"key": f"{state['key']}-{n}", "n": land_names, "shape": piece, "of": i, "said": []})
                 state["shape"] = shapely.make_valid(state["shape"].difference(piece))
 

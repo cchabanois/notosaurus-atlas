@@ -103,9 +103,9 @@ After the Congress of Vienna:
 
 ## The years
 
-`year` takes any year from 1815 to 1991. The atlas has twenty layers of borders, nine of them for
+`year` takes any year from 1815 to 1991. The atlas has twenty-two layers of borders, nine of them for
 decolonisation, its waves one by one. Each was taken on one day of its year and stands for the
-years around it, a few at most from 1945 to 1978 (1985's: 1979–1991):
+years around it, a few at most from 1945 to 1978 (1985's: 1979–1989):
 
 | Layer | Stands for | What it shows |
 | --- | --- | --- |
@@ -116,7 +116,8 @@ years around it, a few at most from 1945 to 1978 (1985's: 1979–1991):
 | 1914 | 1914–1918 | the First World War's Europe |
 | 1925 | 1919–1937 | between the wars |
 | 1938 | 1938 | after the Anschluss, before Munich |
-| 1942 | 1939–1944 | Europe under Germany, Asia under Japan |
+| 1939 | 1939 | Europe on the eve of the war, the 31st of August |
+| 1942 | 1940–1944 | Europe under Germany, Asia under Japan |
 | 1946 | 1945–1946 | Germany's four zones |
 | 1948 | 1947–1948 | India and Pakistan, Burma, Ceylon, Israel |
 | 1950 | 1949–1952 | the two Germanies, the People's Republic of China, Indonesia |
@@ -128,7 +129,8 @@ years around it, a few at most from 1945 to 1978 (1985's: 1979–1991):
 | 1969 | 1967–1970 | Botswana, Lesotho, Mauritius, Swaziland, Equatorial Guinea |
 | 1972 | 1971–1973 | Bangladesh, the Gulf's emirates |
 | 1976 | 1974–1978 | the Portuguese Empire's end |
-| 1985 | 1979–1991 | the Cold War's last years |
+| 1985 | 1979–1989 | the Cold War's last years |
+| 1990 | 1990–1991 | Germany one again, before the Soviet Union's end |
 
 From 1992 on, `year` draws today's countries. A year before 1815 stops the map with a message
 listing the years the atlas has.
@@ -140,7 +142,7 @@ land, the error names the states that were there. A map of a past year takes no 
 atlas's regions are today's; nor `cities: (largest: 5)`, nor a part of the world (`"East Asia"`):
 both are today's countries'. A group's `empire: "France"` holds the state and every land it ruled that year: its
 colonies and protectorates. Its labels follow the document's language (`lang: auto`), states included ("Austria-Hungary" in an
-English document, "Österreich-Ungarn" in a German one). From 1949 on, `"West Berlin"` and `"East Berlin"` are
+English document, "Österreich-Ungarn" in a German one). From 1949 to 1989, `"West Berlin"` and `"East Berlin"` are
 shown by their names too, the map framed on the city, and a line `between: ("West Berlin", "East Germany")` draws the
 Wall all round West Berlin (East Berlin's outer edge is today's Berlin's). Every other parameter is notosaurus-atlas's: see its
 [README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.31.0/packages/notosaurus-atlas#readme).

@@ -44,7 +44,7 @@ sha256, not their keys: a step made again the same keeps those after it), the li
 tools/) and its code (its function's, every helper's of tools/atlas*.py it reaches, the values of
 the constants they read): a build redoes only the steps whose code or data changed, and writes
 the archive a whole build would, byte for byte. A whole build takes some 25 minutes from an
-empty cache (the past's 20 years, four at once, some 20 minutes; the sea ways some 2.5), 4 with
+empty cache (the past's 22 years, four at once, some 20 minutes; the sea ways some 2.5), 4 with
 --present-only; nothing changed, 10 seconds; lib.typ alone changed, the same; a list of names,
 the steps reading it. --no-cache: every step made, nothing kept. The
 folder can be deleted at any time; it grows with each version of a step: a whole build keeps
@@ -151,6 +151,7 @@ from atlas_past import (
     check_ohm_credited,
     ohm_credits,
     ohm_licences,
+    ohm_tags,
     ohm_ways_licensed_query,
     on,
     overpass,
@@ -299,10 +300,17 @@ def _asked_states(ever: dict) -> dict[int, str]:
     }
 
 
+def _said_of(layer: dict) -> dict:
+    """A layer's states without their outlines: their ids and tags. What the steps reading every
+    layer at once are given: whole, a layer takes some 600 MB, the 22 more than CI's machine has."""
+    return {"elements": [{k: v for k, v in r.items() if k in ("type", "id", "tags")} for r in layer["elements"]]}
+
+
 def _state_items(ever: dict, fills: dict, *layers: dict) -> set[str]:
     """The Wikidata items of the states the layers draw, and FILLS_FILE's."""
     drawn = {r["id"] for data in layers for r in data["elements"]}
-    found = {r["tags"]["wikidata"] for r in ever["elements"] if r["id"] in drawn and "wikidata" in r["tags"]}
+    states = [ohm_tags(r) for r in ever["elements"] if r["id"] in drawn]
+    found = {tags["wikidata"] for tags in states if "wikidata" in tags}
     return found | {fill["item"] for listed in fills.values() for fill in listed if "item" in fill}
 
 
@@ -434,13 +442,15 @@ def _past_layers(
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
+    # (read one at a time, their outlines left out, for the steps reading them all)
+    said = [cache.step(_said_of, data, name=f"said of {year}") for year, data in ohm.items()]
     # (their licences: each state's, each of its ways' (asked apart: their tags), credited)
     licensed = source("ohm-ways-licensed.json", query=ohm_ways_licensed_query(asked.get()))
     known = cache.value("ohm licences", ohm_licences())
-    check_ohm_credited(cache.step(ohm_credits, licensed, known, *ohm.values()).get())
+    check_ohm_credited(cache.step(ohm_credits, licensed, known, *said).get())
     fills = cache.value("fills", past_fills())
     pieces = cache.step(_fill_pieces, held_countries, held_admin1, fills)
-    ids = cache.step(_state_items, ever, fills, *ohm.values())
+    ids = cache.step(_state_items, ever, fills, *said)
     titles = cache.step(_state_articles)
     named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
     return {
