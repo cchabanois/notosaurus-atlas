@@ -5,6 +5,23 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Updated
 each release: a release's notes on GitHub are its section here (`tools/changelog_section.py`).
 Versions up to 0.21.0: their release notes on GitHub.
 
+## [0.31.0]
+
+### Added
+
+- `lines`: `between`, the places on each side of a line, drawn all along the border they share (`between: (("West Germany", "Austria"), ("East Germany", "Czechoslovakia", "Hungary"))`, the Iron Curtain): countries, the states of a past year, regions of a country shown, or a list of them. Two sides sharing no border are refused.
+- `lines`: `through` takes cities by their names, mixed with coordinates (`through: ("Paris", "Lyon", (44.93, 4.89), "Marseille")`), straight from one to the next; `color`, one of the ten named, in place of the style's own.
+- Divided Berlin on a map of 1949 to 1991: `"West Berlin"` and `"East Berlin"` by their names, in the map's six languages, drawn only when asked, a map of them alone framed on the city; the Berlin Wall as a line `between` West Berlin and East Germany (all round West Berlin) or between the two Berlins (the part through the city). East Berlin's outer edge, today's Berlin's, is approximate.
+
+### Changed
+
+- West Berlin's outline ten times finer on every map of 1949 to 1991, its zoom inset less angular.
+
+### Fixed
+
+- Rivers reach the sea the map draws, no longer ending inland where Natural Earth's finer coast begins: the Garonne (16 km short of the Gironde), the St. Lawrence (missing from Cornwall to Quebec), the Elbe (stopped at Hamburg), the Rhône (at Arles), the Congo, the Niger, the Gambia… 167 river ends drawn on, along the middle of Natural Earth's water.
+- A water that a country's fine outline closes (the Garonne below Bordeaux, Ringkøbing Fjord, lagoons of the Mediterranean) drawn as water on a regional map, outlined as a lake is, no longer as land.
+
 ## [0.30.0]
 
 ### Added
