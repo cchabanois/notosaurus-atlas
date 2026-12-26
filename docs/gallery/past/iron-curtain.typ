@@ -1,5 +1,5 @@
 // The Iron Curtain in 1985: the border between the two blocs, from the Baltic to Austria
-#import "@preview/notosaurus-atlas-history:0.31.0": map
+#import "@preview/notosaurus-atlas-history:0.32.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1985, frame: ("West Germany", "Poland", "Italy", "Bulgaria"), groups: (

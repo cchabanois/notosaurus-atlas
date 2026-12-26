@@ -1,5 +1,5 @@
 // The Great Plains: the Missouri's and the Arkansas's tributaries
-#import "@preview/notosaurus-atlas:0.31.0": map
+#import "@preview/notosaurus-atlas:0.32.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(

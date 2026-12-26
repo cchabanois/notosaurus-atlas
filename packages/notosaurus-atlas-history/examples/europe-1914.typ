@@ -1,5 +1,5 @@
 // Europe in 1914: the two alliances
-#import "@preview/notosaurus-atlas-history:0.31.0": map
+#import "@preview/notosaurus-atlas-history:0.32.0": map
 #set page(width: auto, height: auto, margin: 6pt)
 
 #map(year: 1914, groups: (
