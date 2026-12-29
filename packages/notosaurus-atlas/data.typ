@@ -168,6 +168,10 @@
   for (code, state) in states {
     if "y" in state { states.at(code).r += state.y.map(part => exact.at(part)).join() }
   }
+  // (a part of some of the layer's years alone, "in" the first and the last: France's zones)
+  for (code, state) in states {
+    if "in" in state and (year < state.at("in").first() or year > state.at("in").last()) { let _ = states.remove(code) }
+  }
   states
 }
 

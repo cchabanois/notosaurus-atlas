@@ -35,6 +35,18 @@
   none
 }
 
+// A part of a past state of the layer of `year` with years of its own (year-borders' "in"), by a
+// name of its own or the one it is asked by, its country said ("as": "Zone libre, France"), folded:
+// (name: the one to ask, years: its first and its last); none else
+#let dated-part(key, year, history) = {
+  let layer = year-layer(year, history)
+  if layer == none { return none }
+  for part in (history.layer)(layer).countries.values().filter(c => "in" in c) {
+    let name = part.at("as").find(n => key in (fold(n), fold(n.split(",").first())))
+    if name != none { return (name: name, years: part.at("in")) }
+  }
+}
+
 // A part of the world (East Asia, Latin America, the Maghreb: tools/atlas.py's AREAS): its
 // countries' codes; none when the name is no part's
 #let area-codes(name) = {

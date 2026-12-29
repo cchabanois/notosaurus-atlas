@@ -147,7 +147,8 @@ both are today's countries'. A group's `empire: "France"` holds the state and ev
 colonies and protectorates. Its labels follow the document's language (`lang: auto`), states included ("Austria-Hungary" in an
 English document, "Österreich-Ungarn" in a German one). From 1949 to 1989, `"West Berlin"` and `"East Berlin"` are
 shown by their names too, the map framed on the city, and a line `between: ("West Berlin", "East Germany")` draws the
-Wall all round West Berlin (East Berlin's outer edge is today's Berlin's). Every other parameter is notosaurus-atlas's: see its
+Wall all round West Berlin (East Berlin's outer edge is today's Berlin's). From 1940 to 1942, so are France's
+`"Free Zone, France"` and `"Occupied Zone, France"`, the demarcation line `between` them. Every other parameter is notosaurus-atlas's: see its
 [README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.32.0/packages/notosaurus-atlas#readme).
 
 ## Data and licences
@@ -163,6 +164,9 @@ The package is under `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`:
   in `LICENSE-CC-BY-4.0` and `LICENSE-CC-BY-3.0-IGO`.
 - The states OpenHistoricalMap lacks are made of today's countries and first-level divisions of
   Natural Earth, named by Wikidata; East Berlin is today's Berlin less West Berlin.
+- France's demarcation line: [Ligne de démarcation](https://www.data.gouv.fr/datasets/ligne-de-demarcation),
+  Département de l'Ain, simplified ([Licence Ouverte 2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md),
+  compatible with CC BY 4.0).
 - The borders are cut to the land of [Natural Earth](https://www.naturalearthdata.com/) (public
   domain).
 - The states' names come from [Wikidata](https://www.wikidata.org/) (CC0).

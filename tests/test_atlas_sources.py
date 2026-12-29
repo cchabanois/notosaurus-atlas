@@ -259,6 +259,7 @@ def test_the_cis_build_asks_no_server(monkeypatch, tmp_path):
 def test_every_source_a_build_reads_has_its_archive():
     """Each pin the builds use (tools/atlas.py, tools/icons.py) names its source and version:
     an archive of its own; a pin of another source refused, never archived nameless."""
+    import atlas_parts
     import icons
 
     pins = {
@@ -266,6 +267,7 @@ def test_every_source_a_build_reads_has_its_archive():
         atlas_download.CLDR.format("fr"): ("cldr", "46.0.0"),
         f"{atlas_past.OHM} {atlas_past.overpass_query('rel(id:1);out geom;')}": ("ohm", atlas_past.OHM_DATE[:10]),
         icons.SOURCE + "icons/harbor.svg": ("maki", icons.MAKI.removeprefix("v")),
+        atlas_parts.DEMARCATION_URL: ("demarcation", "73760b9e"),
     }
     for pin, said in pins.items():
         assert atlas_sources.family(pin) == said

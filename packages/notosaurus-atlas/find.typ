@@ -150,6 +150,13 @@
   let code = country-code(name, states: states)
   if code == none and year != none {
     let all = states()
+    // (a part of a state, asked without its country, or in a year it was not: France's zones)
+    let part = if history == none { none } else { dated-part(fold(name), year, history) }
+    if part != none {
+      let (first, last) = part.years
+      let when = if year < first or year > last { ", from " + str(first) + " to " + str(last) } else { ", its country said" }
+      return refusal("no state called \"" + name + "\" in " + str(year) + " in the atlas: it has \"" + part.name + "\"" + when)
+    }
     // A country of today: the year's states on its land, said
     let today = country-code(name)
     if today != none and "t" not in atlas().countries.at(today) {
@@ -160,7 +167,7 @@
     }
     // (the year's states sharing a word with it: the name to write, said)
     let words = fold(name).split(" ").filter(w => w.len() > 3)
-    let near = all.values().filter(c => c.n.len() > 0 and words.any(w => c.k.any(k => w in k.split(" ")))).map(c => c.n.first())
+    let near = all.values().filter(c => c.n.len() > 0 and words.any(w => c.k.any(k => w in k.split(" ")))).map(c => c.at("as", default: c.n).first())
     let hint = if near.len() > 0 { ": maybe " + near.slice(0, calc.min(5, near.len())).map(n => "\"" + n + "\"").join(", ") } else {
       ": its name then (\"Autriche-Hongrie\", \"URSS\", \"Afrique-Occidentale française\")"
     }

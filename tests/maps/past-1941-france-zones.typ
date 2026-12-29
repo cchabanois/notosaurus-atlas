@@ -1,0 +1,1 @@
+#map(year: 1941, groups: ((legend: "Zone occupée", countries: "Zone occupée, France"), (legend: "Zone libre", countries: "Zone libre, France")), lines: (name: "Ligne de démarcation", between: ("Zone libre, France", "Zone occupée, France")), cities: ("Paris", "Vichy", "Bordeaux", "Lyon"))
