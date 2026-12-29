@@ -63,7 +63,8 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      where it reads the points itself (`points-of`: a locator, a zone's sides, a frame's fitting).
    - A past layer's rings are stored once for several years (`shared_rings`): each in its
      period's table (`borders/rings-<first year>.cbor`, a state's outline unchanged from one
-     year to the next once), the layer giving its index there; the history's `layer` and
+     year to the next once; two periods, `RING_TABLE`: more would store the coasts again in
+     each, a single one be longer to read), the layer giving its index there; the history's `layer` and
      `coarse` put them back, the present's map given each layer as if it held them.
    - The two Berlins (`tools/atlas_parts.py`, the layers from 1950 to 1985): parts of a state (`t`,
      `o` the state), drawn only when asked, their rings (`x`) on a grid ten times finer, thousandths of a
