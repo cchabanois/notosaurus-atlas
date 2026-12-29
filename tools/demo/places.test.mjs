@@ -214,7 +214,7 @@ test("the atlas's own archive", { skip: !process.env.ATLAS_ARCHIVE && "no ATLAS_
   assert.deepEqual(labels(run('#map(points: ((at: "allem')), ["Germany"]);
   assert.deepEqual(markedPlaces('#map(cities: "Chamonix", reliefs: ("Alpes", "mont Blanc", "Etna"), points: ((at: "France", icon: "harbor"),))', atlas, where), ["Chamonix", "mont Blanc", "Etna"]);
   if (process.env.ATLAS_HISTORY_ARCHIVE) {
-    assert.deepEqual(yearsOf(atlas).slice(0, 2), [{ label: "1815", detail: "1815–1858" }, { label: "1866", detail: "1859–1870" }]);
+    assert.deepEqual(yearsOf(atlas).slice(0, 2), [{ label: "1812", detail: "1810–1813" }, { label: "1815", detail: "1814–1829" }]);
     assert.ok(yearsOf(atlas).some(y => y.label === "1938" && y.detail === "1938"));
     assert.ok(labels(run('#map(year: 1914, countries: ("austria')).some(l => /^Austria.Hungary$/.test(l)));
     assert.ok(labels(run('#map(year: 1914, countries: ("German Empire",), cities: ("')).includes("Berlin"));

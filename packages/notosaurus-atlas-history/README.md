@@ -2,7 +2,7 @@
 
 School maps of a past year for Typst: the map of
 [notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas/tree/v0.32.0/packages/notosaurus-atlas),
-with the borders of any year from 1815 to 1991.
+with the borders of any year from 1810 to 1991.
 
 Its `map` is notosaurus-atlas's, the same in every way. `year` draws the states of that year:
 their borders, their names, and the colonies with their empire. Made for
@@ -103,13 +103,15 @@ After the Congress of Vienna:
 
 ## The years
 
-`year` takes any year from 1815 to 1991. The atlas has twenty-two layers of borders, nine of them for
+`year` takes any year from 1810 to 1991. The atlas has twenty-four layers of borders, nine of them for
 decolonisation, its waves one by one. Each was taken on one day of its year and stands for the
 years around it, a few at most from 1945 to 1978 (1985's: 1979–1989):
 
 | Layer | Stands for | What it shows |
 | --- | --- | --- |
-| 1815 | 1815–1858 | the Congress of Vienna's Europe |
+| 1812 | 1810–1813 | Napoleon's Empire at its largest |
+| 1815 | 1814–1829 | the Congress of Vienna's Europe |
+| 1850 | 1830–1858 | Belgium, Greece and Latin America's states, before Italy's unity |
 | 1866 | 1859–1870 | Italy made, Germany not yet |
 | 1880 | 1871–1884 | after Germany's unity, before Africa's partition |
 | 1900 | 1885–1913 | Africa partitioned |
@@ -132,7 +134,7 @@ years around it, a few at most from 1945 to 1978 (1985's: 1979–1989):
 | 1985 | 1979–1989 | the Cold War's last years |
 | 1990 | 1990–1991 | Germany one again, before the Soviet Union's end |
 
-From 1992 on, `year` draws today's countries. A year before 1815 stops the map with a message
+From 1992 on, `year` draws today's countries. A year before 1810 stops the map with a message
 listing the years the atlas has.
 
 A state is named as it was then, in any of the six languages (`"Austria-Hungary"`,

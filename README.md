@@ -19,7 +19,7 @@ It comes as two packages, built together from this repository at one version:
 - [**notosaurus-atlas**](packages/notosaurus-atlas/README.md): today's world. Licence
   `MIT AND Unicode-3.0 AND CC0-1.0`.
 - [**notosaurus-atlas-history**](packages/notosaurus-atlas-history/README.md): the same map with
-  the borders of a past year, 1815 to 1991. Licence `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`.
+  the borders of a past year, 1810 to 1991. Licence `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`.
 
 What the map draws:
 
@@ -45,7 +45,7 @@ What the map draws:
   (Brittany's moors, the Alps' valleys).
 - **Sea and land routes** that find their way by sea (round Africa, or through Suez when it is
   named), **flows** as arrows as wide as their value.
-- **Borders of a past year**, from 1815 to 1991 (the Congress of Vienna, the colonial empires,
+- **Borders of a past year**, from 1810 to 1991 (Napoleon's Empire, the Congress of Vienna, the colonial empires,
   1914's alliances, the Cold War's blocs): notosaurus-atlas-history's map.
 - **Polar views** (`pole: "north"` or `"south"`), a **frame** on a part of the world, a
   **locator** map, a **scale**, the **parallels** and a **grid** of latitudes and longitudes labelled

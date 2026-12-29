@@ -43,7 +43,7 @@ do not overlap, and draws its legend.
 It comes as two packages, built together at one version:
 
 - *notosaurus-atlas* draws today's world. Its licence is `MIT AND Unicode-3.0 AND CC0-1.0`.
-- *notosaurus-atlas-history* draws the same map with the borders of a past year, from 1815 to
+- *notosaurus-atlas-history* draws the same map with the borders of a past year, from 1810 to
   1991. Its `map` is notosaurus-atlas's, given those borders and a `year`; it has a
   #link(history-manual)[manual of its own], about the past only: this one teaches every other
   parameter.

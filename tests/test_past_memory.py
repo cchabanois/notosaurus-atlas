@@ -22,7 +22,7 @@ def test_no_step_reads_two_layers_outlines(monkeypatch):
     cache = Watched(None)
     state = {"type": "relation", "id": 1, "tags": {"wikidata": "Q1"}, "members": [{"geometry": []}]}
 
-    def source(name, url=None, query=None):
+    def source(name, url=None, query=None, date=None):
         return cache.source(name, lambda: {"elements": [state]}, name)
 
     monkeypatch.setattr(atlas, "on", lambda tags, day: True)

@@ -4,6 +4,7 @@ layer's day (LAYERS), asked of its Overpass, their licences credited, their name
 and written (past_states' stages)."""
 
 import json
+import re
 import tomllib
 import urllib.parse
 import urllib.request
@@ -32,11 +33,16 @@ from atlas_shapes import (
 from shapely.ops import polygonize, polylabel
 
 # The borders of past years (a map's `year`): OpenHistoricalMap's states (CC0) as they were on
-# each layer's day, as its database stood on OHM_DATE (the same atlas whatever day it is made).
+# each layer's day, as its database stood on OHM_DATE, or the layer's own of OHM_DATES (the same
+# atlas whatever day it is made).
 # The land it leaves to no state: FILLS_FILE's. Their names from Wikidata (CC0), kept in
 # BORDERS_FILE
 OHM = "https://overpass-api.openhistoricalmap.org/api/interpreter"
 OHM_DATE = "2026-11-01T00:00:00Z"
+# A layer added since, with what OHM's contributors have drawn meanwhile (Burma, Kandy, the Cape,
+# the Company's India of 1812): the day of its own its database is read at, the others' unmoved
+OHM_DATES = {1812: "2026-12-28T00:00:00Z", 1850: "2026-12-28T00:00:00Z"}
+OHM_BATCH = 12  # states asked at once: a layer's two hundred in one query, Overpass stops halfway
 BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for the states, kept
 # Each layer's land OHM leaves to no state is filled from FILLS_FILE: each state OHM lacks, by
 # its Wikidata item (its names, CC0), made of
@@ -49,7 +55,9 @@ BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for t
 FILLS_FILE = ROOT / "tools" / "atlas-past-fills.json"
 # Each layer: the day its borders are taken on, and the years it stands for; another year has none
 LAYERS = {
-    1815: ("1815-07-01", 1815, 1858),  # the Congress of Vienna's Europe
+    1812: ("1812-06-01", 1810, 1813),  # Napoleon's Empire at its largest, before the Russian campaign
+    1815: ("1815-07-01", 1814, 1829),  # the Congress of Vienna's Europe
+    1850: ("1850-07-01", 1830, 1858),  # Belgium, Greece and Latin America's states, before Italy's unity
     1866: ("1866-01-01", 1859, 1870),  # Italy made, Germany not yet
     1880: ("1880-07-01", 1871, 1884),  # after Germany's unity, before Africa's partition
     1900: ("1900-07-01", 1885, 1913),  # Africa partitioned
@@ -93,7 +101,9 @@ EMPIRES = (
         "Kingdom of France",
         "French State",
         "French Empire",
+        "First French Empire",
         "Second French Empire",
+        "French Second Republic",
         "French Third Republic",
         "Bourbon Restoration in France",
         "July Monarchy",
@@ -151,8 +161,11 @@ OHM_ONLY = ("North Vietnam", "Empire of Japan", "Japan")
 # names of the article given instead (China's republic before 1949 given Taiwan's)
 ITEMS = {"Q865": (1949, "Republic of China (1912–1949)")}
 # The Wikidata item of a state OHM gives another's, by its relation (the name it would be drawn
-# with): Yemen, one from 1990, given the United Arab Emirates' (Natural Earth has its own)
-ITEM_OF = {2905946: "Q805"}
+# with): Yemen, one from 1990, given the United Arab Emirates' (Natural Earth has its own); the
+# Second Republic of 1848, the Second Empire's; Peru from 1840, "the history of Peru from 1821 to
+# 1842"; Cuba and Puerto Rico from 1823, New Spain's, Mexico by then; Mexico of 1849 to 1854, a
+# republic's of its history; Denmark from 1815 to 1851, "Unitary State", its realm's own form
+ITEM_OF = {2905946: "Q805", 2742092: "Q58326", 2851023: "Q419", 2845857: "Q2039931", 2841936: "Q96", 2870400: "Q756617"}
 # The short names a state goes by (a page's « URSS », « RDA », « Allemagne » in 1914), by its
 # English name (Wikidata's)
 GERMANY = "Allemagne|Germany|Deutschland|Alemania|Germania|Alemanha"
@@ -183,6 +196,9 @@ ALSO = {
     "Kingdom of the Netherlands": NETHERLANDS,
     "People's Republic of China": CHINA,
     "Bourbon Restoration in France": FRANCE + "|Royaume de France",
+    "First French Empire": FRANCE + "|Premier Empire|Empire napoléonien|Napoleonic Empire|Napoleonisches Kaiserreich"
+    "|Imperio napoleónico|Impero napoleonico|Império napoleónico",
+    "French Second Republic": FRANCE + "|Deuxième République",
     "Second French Empire": FRANCE + "|Second Empire",
     "French Third Republic": FRANCE,
     "Vichy France": FRANCE + "|France de Vichy|régime de Vichy|État français",
@@ -196,6 +212,31 @@ ALSO = {
     "United Kingdom of Great Britain and Ireland": BRITAIN,
     "United Kingdom": BRITAIN,
     "Ottoman Empire": "Empire turc|Turquie",
+    # (the states of Germany and Italy before their unity, and of 1850: a page's short names)
+    "Kingdom of Bavaria": "Bavière|Bavaria|Bayern|Baviera",
+    "Kingdom of Saxony": "Saxe|Saxony|Sachsen|Sajonia|Sassonia|Saxônia|Saxónia",
+    "Kingdom of Württemberg": "Wurtemberg|Württemberg|Vurtemberg|Vurtemberga",
+    "Grand Duchy of Baden": "Bade|Baden",
+    "Kingdom of Westphalia": "Westphalie|Westphalia|Westfalen|Westfalia|Vestfalia|Vestfália",
+    "Duchy of Nassau": "Nassau",
+    "Duchy of Warsaw": "grand-duché de Varsovie|Grand Duchy of Warsaw|Großherzogtum Warschau|Gran Ducado de Varsovia"
+    "|Granducato di Varsavia|Grão-Ducado de Varsóvia",
+    "Congress Poland": POLAND,
+    "Kingdom of Sardinia": "Piémont-Sardaigne|Sardaigne|Piémont|Piedmont-Sardinia|Sardinia|Sardinien-Piemont|Sardinien"
+    "|Piamonte-Cerdeña|Cerdeña|Piemonte-Sardegna|Regno di Sardegna|Sardegna|Piemonte-Sardenha|Sardenha",
+    "Kingdom of the Two Sicilies": "Deux-Siciles|Two Sicilies|Beider Sizilien|Dos Sicilias|Due Sicilie|Duas Sicílias",
+    "Kingdom of Naples": "Naples|Neapel|Nápoles|Napoli",
+    "Kingdom of Sicily": "Sicile|Sicily|Sizilien|Sicilia|Sicília",
+    "Grand Duchy of Tuscany": "Toscane|Tuscany|Toskana|Toscana",
+    "Duchy of Parma and Piacenza": "Parme|Parma|duché de Parme|Duchy of Parma|Ducato di Parma",
+    "Duchy of Modena and Reggio": "Modène|Modena|Módena|duché de Modène|Duchy of Modena|Ducato di Modena",
+    "Kingdom of Greece": "Grèce|Greece|Griechenland|Grecia|Grécia",
+    "Argentine Confederation": "Argentine|Argentina|Argentinien",
+    "Province of Canada": "Canada|Kanada|Canadá",
+    "Company rule in India": "Inde britannique|Inde|British India|India|Britisch-Indien|Indien|India británica"
+    "|India britannica|Índia Britânica|Índia",
+    "Qajar Iran": "Perse|Persia|Persien|Pérsia",
+    "Joseon": "Corée|Korea|Corea|Coreia",
     "Turkey": TURKEY,
     "Empire of Japan": JAPAN,
     "Qing dynasty": CHINA + "|Empire chinois",
@@ -236,9 +277,9 @@ FAR = 0.8  # degrees: a past state's land farther from its own, on another count
 NEAR = 1.1
 
 
-def overpass_query(query: str) -> str:
-    """An Overpass query as OpenHistoricalMap is asked it: as its database stood on OHM_DATE."""
-    return f'[out:json][timeout:900][date:"{OHM_DATE}"];{query}'
+def overpass_query(query: str, date: str = OHM_DATE) -> str:
+    """An Overpass query as OpenHistoricalMap is asked it: as its database stood on `date`."""
+    return f'[out:json][timeout:900][date:"{date}"];{query}'
 
 
 class OverpassError(ValueError):
@@ -268,6 +309,20 @@ def overpass(query: str) -> bytes:
         OHM, data=urllib.parse.urlencode({"data": query}).encode(), headers={"User-Agent": "notosaurus-atlas"}
     )
     return asked(request, timeout=1200, waits=(30, 60, 120), check=overpass_checked)
+
+
+def overpass_whole(query: str, date: str = OHM_DATE) -> bytes:
+    """What OpenHistoricalMap answers `query` on `date`; the outlines of more than OHM_BATCH
+    states asked a batch after the other, their elements put together in one answer."""
+    states = re.fullmatch(r"rel\(id:([\d,]+)\);out geom;", query)
+    ids = states[1].split(",") if states else []
+    if len(ids) <= OHM_BATCH:
+        return overpass(overpass_query(query, date))
+    elements = []
+    for start in range(0, len(ids), OHM_BATCH):
+        batch = f"rel(id:{','.join(ids[start : start + OHM_BATCH])});out geom;"
+        elements += json.loads(overpass(overpass_query(batch, date)))["elements"]
+    return json.dumps({"elements": elements}, ensure_ascii=False).encode()
 
 
 def on(tags: dict, day: str) -> bool:

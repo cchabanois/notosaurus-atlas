@@ -1,4 +1,4 @@
-// The atlas's past: the borders of a past year, 1815 to 1991 (tools/atlas.py: OpenHistoricalMap's
+// The atlas's past: the borders of a past year, 1810 to 1991 (tools/atlas.py: OpenHistoricalMap's
 // states, the states it lacks made of Natural Earth's countries and divisions, their names
 // Wikidata's), and a map
 // that draws them: notosaurus-atlas's own, given them (its `borders`), so that `year` draws the
@@ -53,5 +53,5 @@
   },
 )
 
-// notosaurus-atlas's map, `year` drawing the states of then (from 1815 to 1991)
+// notosaurus-atlas's map, `year` drawing the states of then (from 1810 to 1991)
 #let map = present.map.with(borders: past-borders)
