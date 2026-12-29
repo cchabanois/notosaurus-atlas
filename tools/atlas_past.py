@@ -41,7 +41,7 @@ OHM = "https://overpass-api.openhistoricalmap.org/api/interpreter"
 OHM_DATE = "2026-11-01T00:00:00Z"
 # A layer added since, with what OHM's contributors have drawn meanwhile (Burma, Kandy, the Cape,
 # the Company's India of 1812): the day of its own its database is read at, the others' unmoved
-OHM_DATES = {1812: "2026-12-28T00:00:00Z", 1850: "2026-12-28T00:00:00Z"}
+OHM_DATES = {1812: "2026-12-28T00:00:00Z", 1840: "2026-12-28T00:00:00Z", 1850: "2026-12-28T00:00:00Z"}
 OHM_BATCH = 12  # states asked at once: a layer's two hundred in one query, Overpass stops halfway
 BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for the states, kept
 # Each layer's land OHM leaves to no state is filled from FILLS_FILE: each state OHM lacks, by
@@ -51,13 +51,16 @@ BORDERS_FILE = ROOT / "tools" / "atlas-borders.json"  # what Wikidata gave for t
 # ruler, an EMPIRES name, when it was a colony; or that land joined to OHM's state that held it
 # (`join`: its Wikidata item or English name, the Ottoman Empire's Libya); `within`, a box of a
 # division's (west, south, east, north); `source`, what its borders and date were checked against;
-# `approximate`, a state made of today's divisions (its borders theirs, not its own: dashed)
+# `approximate`, a state made of today's divisions (its borders theirs, not its own: dashed);
+# `from`, OHM's state that has this land by mistake (its Wikidata item or English name: the
+# Punjab, the Company's in OHM from 1835, the Sikhs' until 1849), taken from it as well
 FILLS_FILE = ROOT / "tools" / "atlas-past-fills.json"
 # Each layer: the day its borders are taken on, and the years it stands for; another year has none
 LAYERS = {
     1812: ("1812-06-01", 1810, 1813),  # Napoleon's Empire at its largest, before the Russian campaign
     1815: ("1815-07-01", 1814, 1829),  # the Congress of Vienna's Europe
-    1850: ("1850-07-01", 1830, 1858),  # Belgium, Greece and Latin America's states, before Italy's unity
+    1840: ("1840-11-10", 1830, 1847),  # Belgium, Greece, Latin America's states; California Mexico's, Texas a republic
+    1850: ("1850-07-01", 1848, 1858),  # California the United States', before Italy's unity
     1866: ("1866-01-01", 1859, 1870),  # Italy made, Germany not yet
     1880: ("1880-07-01", 1871, 1884),  # after Germany's unity, before Africa's partition
     1900: ("1900-07-01", 1885, 1913),  # Africa partitioned
@@ -163,9 +166,22 @@ ITEMS = {"Q865": (1949, "Republic of China (1912–1949)")}
 # The Wikidata item of a state OHM gives another's, by its relation (the name it would be drawn
 # with): Yemen, one from 1990, given the United Arab Emirates' (Natural Earth has its own); the
 # Second Republic of 1848, the Second Empire's; Peru from 1840, "the history of Peru from 1821 to
-# 1842"; Cuba and Puerto Rico from 1823, New Spain's, Mexico by then; Mexico of 1849 to 1854, a
-# republic's of its history; Denmark from 1815 to 1851, "Unitary State", its realm's own form
-ITEM_OF = {2905946: "Q805", 2742092: "Q58326", 2851023: "Q419", 2845857: "Q2039931", 2841936: "Q96", 2870400: "Q756617"}
+# 1842"; the July Monarchy, the Restoration's; Cuba and Puerto Rico from 1823, New Spain's, Mexico
+# by then; Mexico of 1849 to 1854, a republic's of its history; Denmark from 1815 to 1851,
+# "Unitary State", its realm's own form
+ITEM_OF = {
+    2905946: "Q805",
+    2742092: "Q58326",
+    2913637: "Q58202",
+    2851023: "Q419",
+    2845857: "Q2039931",
+    2841936: "Q96",
+    2870400: "Q756617",
+}
+# OHM's lands two states claimed, given to one of them (its item), by their relation: neither's,
+# drawn without a name (from Texas's independence to its joining the United States, the land from
+# the Nueces to the Rio Grande and Santa Fe, which Mexico still administered)
+DISPUTED = {2693046}
 # The short names a state goes by (a page's « URSS », « RDA », « Allemagne » in 1914), by its
 # English name (Wikidata's)
 GERMANY = "Allemagne|Germany|Deutschland|Alemania|Germania|Alemanha"
@@ -196,6 +212,7 @@ ALSO = {
     "Kingdom of the Netherlands": NETHERLANDS,
     "People's Republic of China": CHINA,
     "Bourbon Restoration in France": FRANCE + "|Royaume de France",
+    "July Monarchy": FRANCE + "|Royaume de France",
     "First French Empire": FRANCE + "|Premier Empire|Empire napoléonien|Napoleonic Empire|Napoleonisches Kaiserreich"
     "|Imperio napoleónico|Impero napoleonico|Império napoleónico",
     "French Second Republic": FRANCE + "|Deuxième République",
@@ -237,6 +254,14 @@ ALSO = {
     "|India britannica|Índia Britânica|Índia",
     "Qajar Iran": "Perse|Persia|Persien|Pérsia",
     "Joseon": "Corée|Korea|Corea|Coreia",
+    "Republic of Texas": "Texas",
+    "Republic of New Granada": "Nouvelle-Grenade|Neugranada|Nuova Granada|Nova Granada",
+    "Republic of Haiti (1820–1849)": "Haïti|Haiti|Haití",
+    "Second Empire of Haiti": "Haïti|Haiti|Haití",
+    "Free City of Kraków": "Cracovie|Kraków|Cracow|Krakau|Cracovia|Cracóvia",
+    "Duchy of Lucca": "Lucques|Lucca",
+    "French Algeria": "Algérie|Algeria|Algerien|Argelia|Argélia",
+    "Rattanakosin Kingdom": "Siam|Sião",
     "Turkey": TURKEY,
     "Empire of Japan": JAPAN,
     "Qing dynasty": CHINA + "|Empire chinois",
@@ -653,8 +678,12 @@ def past_written(year: int, states: list[dict], nations: list) -> dict:
 
 def ohm_states(year: int, data: dict, named: dict, today: dict, land) -> list[dict]:
     """The states OHM has on LAYERS' day of `year` (`data`), one each (its parts joined by their
-    Wikidata item), cut to the land and its coast's margin, named (`name_state`)."""
+    Wikidata item), cut to the land and its coast's margin, less the land two claimed (DISPUTED),
+    named (`name_state`)."""
     day = LAYERS[year][0]
+    claimed = {"elements": [r for r in data["elements"] if r["id"] in DISPUTED and on(r["tags"], day)]}
+    data = {"elements": [r for r in data["elements"] if r["id"] not in DISPUTED]}
+    disputed = {tags["wikidata"]: made for tags, made in ohm_shapes(claimed)}  # (by the state OHM gives it)
     by_key: dict[str, list] = defaultdict(list)
     for tags, made in ohm_shapes(data):
         if on(tags, day):
@@ -664,6 +693,8 @@ def ohm_states(year: int, data: dict, named: dict, today: dict, land) -> list[di
     for key, found in by_key.items():
         tags = max(found, key=lambda f: f[1].area)[0]
         made = shapely.make_valid(shapely.union_all([m for _, m in found]).intersection(coast))
+        if key in disputed:  # (from it alone: the Comanches' land there stays theirs)
+            made = shapely.make_valid(made.difference(disputed[key]))
         if not made.is_empty:
             states.append({"key": key, "tags": tags, "shape": made, "size": made.area})
     for state in states:
@@ -774,26 +805,30 @@ def filled(
     # the states OHM lacks, from FILLS_FILE, and the land it left out of its own states: each
     # only on the land it leaves to none
     empty = []
+
+    def ohm_state(asked: str) -> dict:  # (by its Wikidata item or its English name)
+        for s in states:
+            if "tags" in s and (asked in (s["tags"].get("wikidata"), english(s["tags"])) or asked in s["n"]):
+                return s
+        raise ValueError(f"{year}: OHM has no state {asked} to join land to or take it from ({FILLS_FILE.name})")
+
     for fill in fills or []:
         land = shapely.union_all([fill_land[code] for code in fill["land"]])
         if "within" in fill:  # (west, south, east, north: a part of a division)
             land = land.intersection(shapely.box(*fill["within"]))
-        made = polygonal(shapely.make_valid(land.intersection(left)))
+        holder = ohm_state(fill["from"]) if "from" in fill else None
+        free = shapely.make_valid(left.union(holder["shape"])) if holder else left
+        made = polygonal(shapely.make_valid(land.intersection(free)))
         said = fill.get("en") or fill["join"]
         if made.area < SMALLEST:
             empty.append(said)
             continue
         left = shapely.make_valid(left.difference(made))
-        if "join" in fill:  # (OHM's state, by its Wikidata item or its English name)
-            ohm = [
-                s
-                for s in states
-                if "tags" in s
-                and (fill["join"] in (s["tags"].get("wikidata"), english(s["tags"])) or fill["join"] in s["n"])
-            ]
-            if not ohm:
-                raise ValueError(f"{year}: OHM has no state {fill['join']} to join land to ({FILLS_FILE.name})")
-            ohm[0]["shape"] = shapely.make_valid(ohm[0]["shape"].union(made))
+        if holder:
+            holder["shape"] = shapely.make_valid(holder["shape"].difference(made))
+        if "join" in fill:
+            joined = ohm_state(fill["join"])
+            joined["shape"] = shapely.make_valid(joined["shape"].union(made))
             continue
         tags = {"wikidata": fill["item"], "name:en": fill["en"], "place": "country"}
         if fill.get("ruler"):

@@ -363,6 +363,28 @@
    ],
    "until": {}
   },
+  "Q1029847": {
+   "country": [],
+   "en": "Natalia Republic",
+   "l": {
+    "de": "Republik Natalia",
+    "en": "Natalia Republic",
+    "es": "República de Natal",
+    "fr": "république du Natalia",
+    "it": "Repubblica di Natalia",
+    "pt": "República de Natália"
+   },
+   "n": [
+    "république du Natalia",
+    "Natalia Republic",
+    "Republik Natalia",
+    "República de Natal",
+    "Repubblica di Natalia",
+    "República de Natália"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q1030": {
    "country": [],
    "en": "Namibia",
@@ -542,6 +564,18 @@
     "Capitania-Geral da Venezuela"
    ],
    "part": []
+  },
+  "Q104830524": {
+   "country": [],
+   "en": "Colony of Liberia",
+   "l": {
+    "en": "Colony of Liberia"
+   },
+   "n": [
+    "Colony of Liberia"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q1048340": {
    "country": [],
@@ -3766,6 +3800,28 @@
    ],
    "part": []
   },
+  "Q170588": {
+   "country": [],
+   "en": "Republic of Texas",
+   "l": {
+    "de": "Republik Texas",
+    "en": "Republic of Texas",
+    "es": "República de Texas",
+    "fr": "république du Texas",
+    "it": "Repubblica del Texas",
+    "pt": "República do Texas"
+   },
+   "n": [
+    "république du Texas",
+    "Republic of Texas",
+    "Republik Texas",
+    "República de Texas",
+    "Repubblica del Texas",
+    "República do Texas"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q170603": {
    "country": [
     "Spanish Empire",
@@ -4489,6 +4545,28 @@
     "Selangor"
    ],
    "part": []
+  },
+  "Q190025": {
+   "country": [],
+   "en": "Federal Republic of Central America",
+   "l": {
+    "de": "Zentralamerikanische Konföderation",
+    "en": "Federal Republic of Central America",
+    "es": "República Federal de Centroamérica",
+    "fr": "République fédérale d'Amérique centrale",
+    "it": "Repubblica Federale del Centro America",
+    "pt": "República Federal da América Central"
+   },
+   "n": [
+    "République fédérale d'Amérique centrale",
+    "Federal Republic of Central America",
+    "Zentralamerikanische Konföderation",
+    "República Federal de Centroamérica",
+    "Repubblica Federale del Centro America",
+    "República Federal da América Central"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q191": {
    "country": [],
@@ -5524,6 +5602,30 @@
    ],
    "part": []
   },
+  "Q218272": {
+   "country": [
+    "France"
+   ],
+   "en": "French Algeria",
+   "l": {
+    "de": "Französisch-Algerien",
+    "en": "French Algeria",
+    "es": "Argelia francesa",
+    "fr": "Algérie française",
+    "it": "Algeria francese",
+    "pt": "Argélia francesa"
+   },
+   "n": [
+    "Algérie française",
+    "French Algeria",
+    "Französisch-Algerien",
+    "Argelia francesa",
+    "Algeria francese",
+    "Argélia francesa"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q219": {
    "country": [],
    "en": "Bulgaria",
@@ -5606,6 +5708,26 @@
     "Congresso da Polónia"
    ],
    "part": []
+  },
+  "Q2225895": {
+   "country": [
+    "British Raj"
+   ],
+   "en": "Satara state",
+   "l": {
+    "de": "Satara",
+    "en": "Satara state",
+    "es": "Estado Satara",
+    "it": "Satara (stato)"
+   },
+   "n": [
+    "Satara state",
+    "Satara",
+    "Estado Satara",
+    "Satara (stato)"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q223": {
    "country": [
@@ -8794,6 +8916,29 @@
    ],
    "until": {}
   },
+  "Q40030": {
+   "country": [
+    "Brazil"
+   ],
+   "en": "Rio Grande do Sul",
+   "l": {
+    "de": "Rio Grande do Sul",
+    "en": "Rio Grande do Sul",
+    "es": "Río Grande del Sur",
+    "fr": "Rio Grande do Sul",
+    "it": "Rio Grande do Sul",
+    "pt": "Rio Grande do Sul"
+   },
+   "n": [
+    "Rio Grande do Sul",
+    "Río Grande del Sur"
+   ],
+   "part": [
+    "South Region",
+    "South America Midwest Integrated Zone"
+   ],
+   "until": {}
+  },
   "Q404774": {
    "country": [
     "Yemen"
@@ -9425,6 +9570,26 @@
     "Costa do Ouro"
    ],
    "part": []
+  },
+  "Q5062192": {
+   "country": [],
+   "en": "Centralist Republic of Mexico",
+   "l": {
+    "en": "Centralist Republic of Mexico",
+    "es": "República Centralista",
+    "fr": "République centraliste mexicaine",
+    "it": "Repubblica Centralista messicana",
+    "pt": "República Centralista (México)"
+   },
+   "n": [
+    "République centraliste mexicaine",
+    "Centralist Republic of Mexico",
+    "República Centralista",
+    "Repubblica Centralista messicana",
+    "República Centralista (México)"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q508014": {
    "country": [
@@ -10168,6 +10333,30 @@
     "Reino do Iêmen"
    ],
    "part": []
+  },
+  "Q58202": {
+   "country": [
+    "France"
+   ],
+   "en": "July Monarchy",
+   "l": {
+    "de": "Julimonarchie",
+    "en": "July Monarchy",
+    "es": "Monarquía de Julio",
+    "fr": "monarchie de Juillet",
+    "it": "Monarchia di Luglio",
+    "pt": "Monarquia de Julho"
+   },
+   "n": [
+    "monarchie de Juillet",
+    "July Monarchy",
+    "Julimonarchie",
+    "Monarquía de Julio",
+    "Monarchia di Luglio",
+    "Monarquia de Julho"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q58326": {
    "country": [
@@ -14109,6 +14298,28 @@
    ],
    "part": []
   },
+  "Q918121": {
+   "country": [
+    "British Empire"
+   ],
+   "en": "British Kaffraria",
+   "l": {
+    "de": "Britisch-Kaffraria",
+    "en": "British Kaffraria",
+    "es": "Kaffraria Británica",
+    "fr": "Cafrerie britannique",
+    "it": "Kaffraria britannica"
+   },
+   "n": [
+    "Cafrerie britannique",
+    "British Kaffraria",
+    "Britisch-Kaffraria",
+    "Kaffraria Británica",
+    "Kaffraria britannica"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q918126": {
    "country": [
     "United Kingdom of Great Britain and Ireland"
@@ -14508,6 +14719,24 @@
    "part": [
     "Southern Africa"
    ],
+   "until": {}
+  },
+  "Q95408244": {
+   "country": [],
+   "en": "Republic of Haiti (1820–1849)",
+   "l": {
+    "en": "Republic of Haiti (1820–1849)",
+    "es": "República de Haití (1820-1849)",
+    "fr": "République d’Haïti",
+    "it": "Repubblica di Haiti"
+   },
+   "n": [
+    "République d’Haïti",
+    "Republic of Haiti (1820–1849)",
+    "República de Haití (1820-1849)",
+    "Repubblica di Haiti"
+   ],
+   "part": [],
    "until": {}
   },
   "Q955457": {

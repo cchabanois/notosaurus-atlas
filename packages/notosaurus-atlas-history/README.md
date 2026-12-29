@@ -103,7 +103,7 @@ After the Congress of Vienna:
 
 ## The years
 
-`year` takes any year from 1810 to 1991. The atlas has twenty-four layers of borders, nine of them for
+`year` takes any year from 1810 to 1991. The atlas has twenty-five layers of borders, nine of them for
 decolonisation, its waves one by one. Each was taken on one day of its year and stands for the
 years around it, a few at most from 1945 to 1978 (1985's: 1979–1989):
 
@@ -111,7 +111,8 @@ years around it, a few at most from 1945 to 1978 (1985's: 1979–1989):
 | --- | --- | --- |
 | 1812 | 1810–1813 | Napoleon's Empire at its largest |
 | 1815 | 1814–1829 | the Congress of Vienna's Europe |
-| 1850 | 1830–1858 | Belgium, Greece and Latin America's states, before Italy's unity |
+| 1840 | 1830–1847 | Belgium, Greece and Latin America's states; California Mexico's, Texas a republic |
+| 1850 | 1848–1858 | California the United States', before Italy's unity |
 | 1866 | 1859–1870 | Italy made, Germany not yet |
 | 1880 | 1871–1884 | after Germany's unity, before Africa's partition |
 | 1900 | 1885–1913 | Africa partitioned |

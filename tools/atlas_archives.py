@@ -166,10 +166,11 @@ def _outlines(data, outlines: bool = False) -> bytes:
 
 # How many numbers a past period's table of rings holds at most, as a multiple of its largest
 # layer's own (a map of one year reads its period's table whole, while a coast that never moved
-# is stored again in each period's). At 6, the 24 layers in two periods, 1812 to 1942 and 1946 to
-# 1990: the archive 2.42 MB, not 2.90 as at 3 (five periods), a map some 0.03 s longer (Belgium in
-# 1914, 0.96 s for 0.94); one table for all, 0.1 MB lighter still, up to 0.08 s longer
-RING_TABLE = 6
+# is stored again in each period's). At 7, the 25 layers in two periods, 1812 to 1948 and 1950 to
+# 1990 (the coarse ones to 1946, from 1948). Measured on the 24 layers before 1840's: two periods
+# 2.42 MB, not 2.90 as five, a map some 0.03 s longer (Belgium in 1914, 0.96 s for 0.94); one
+# table for all, 0.1 MB lighter still, up to 0.08 s longer
+RING_TABLE = 7
 
 
 def periods(rings: dict[int, list]) -> list[list[int]]:
