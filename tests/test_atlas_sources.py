@@ -335,3 +335,30 @@ def test_a_build_with_a_folder_given_publishes_its_sources(tmp_path):
     nothing.write_used(dist / "sources.json")
     with pytest.raises(SystemExit, match="kept nowhere"):
         atlas_sources.publish(dist, tmp_path / "machine", "o/r", True, download)
+
+
+def test_a_layers_states_asked_in_batches(monkeypatch):
+    """A layer's two hundred states in one query stop OpenHistoricalMap's Overpass halfway: asked
+    OHM_BATCH at a time, on the layer's day, their elements one answer; another query, whole."""
+    asked = []
+
+    def overpass(query):
+        asked.append(query)
+        ids = query.split("rel(id:")[1].split(")")[0].split(",") if "rel(id:" in query else ["0"]
+        return json.dumps({"elements": [{"id": int(i)} for i in ids]}).encode()
+
+    monkeypatch.setattr(atlas_past, "overpass", overpass)
+    ids = [str(i) for i in range(1, 2 * atlas_past.OHM_BATCH + 2)]
+    day = "2026-12-28T00:00:00Z"
+    got = json.loads(atlas_past.overpass_whole(f"rel(id:{','.join(ids)});out geom;", day))
+    assert [e["id"] for e in got["elements"]] == [int(i) for i in ids]
+    assert len(asked) == 3 and all(f'[date:"{day}"]' in q for q in asked)
+    asked.clear()
+    atlas_past.overpass_whole("rel(id:1,2);out geom;")
+    assert asked == [atlas_past.overpass_query("rel(id:1,2);out geom;")]
+
+
+def test_a_later_layers_day_leaves_the_others_pins():
+    """A layer read at a day of its own (OHM_DATES) is a layer, its day later than the others'."""
+    assert set(atlas_past.OHM_DATES) <= set(atlas_past.LAYERS)
+    assert all(day > atlas_past.OHM_DATE for day in atlas_past.OHM_DATES.values())

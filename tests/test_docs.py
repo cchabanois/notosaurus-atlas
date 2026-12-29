@@ -218,7 +218,7 @@ def test_the_live_demo_helps_with_every_parameter_of_map():
     # year, notosaurus-atlas-history's, from its README)
     assert taken - {"borders"} == set(names), (taken - {"borders"}) ^ set(names)
     (year,) = [row for row in found["rows"] if row.get("package")]
-    assert year["names"] == ["year"] and year["package"] == PAST and "1815" in year["takes"]
+    assert year["names"] == ["year"] and year["package"] == PAST and "1810" in year["takes"]
     assert year["draws"].startswith("the states of that year")
     # (labels' keys, as the table gives them, the kinds the map takes)
     labels = next(row for row in found["rows"] if row["names"] == ["labels"])

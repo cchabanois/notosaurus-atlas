@@ -148,15 +148,17 @@ from atlas_past import (
     ITEMS,
     LAYERS,
     OHM,
+    OHM_DATE,
+    OHM_DATES,
     check_ohm_credited,
     ohm_credits,
     ohm_licences,
     ohm_tags,
     ohm_ways_licensed_query,
     on,
-    overpass,
     overpass_checked,
     overpass_query,
+    overpass_whole,
     past_filled,
     past_found,
     past_written,
@@ -292,12 +294,9 @@ def _elevation_fine(dem, land: list, ice, band: int, gdal: str) -> dict:
     return fine_band(dem, land, ice, band)
 
 
-def _asked_states(ever: dict) -> dict[int, str]:
-    """The states OHM is asked for on each layer's day, by their ids."""
-    return {
-        year: ",".join(str(r["id"]) for r in ever["elements"] if on(r["tags"], day))
-        for year, (day, _, _) in LAYERS.items()
-    }
+def _asked_states(ever: dict, years: tuple[int, ...]) -> dict[int, str]:
+    """The states OHM is asked for on the day of each of the layers `years`, by their ids."""
+    return {year: ",".join(str(r["id"]) for r in ever["elements"] if on(r["tags"], LAYERS[year][0])) for year in years}
 
 
 def _said_of(layer: dict) -> dict:
@@ -306,10 +305,15 @@ def _said_of(layer: dict) -> dict:
     return {"elements": [{k: v for k, v in r.items() if k in ("type", "id", "tags")} for r in layer["elements"]]}
 
 
-def _state_items(ever: dict, fills: dict, *layers: dict) -> set[str]:
+def _credits(known: dict, *data: dict, ways: int) -> list[tuple[str, str]]:
+    """What the layers' data owes (`ohm_credits`): `data`, the ways' tags of each day OHM is read
+    at (the first `ways`), then the layers' states."""
+    return ohm_credits({"elements": [w for d in data[:ways] for w in d["elements"]]}, known, *data[ways:])
+
+
+def _state_items(fills: dict, *layers: dict) -> set[str]:
     """The Wikidata items of the states the layers draw, and FILLS_FILE's."""
-    drawn = {r["id"] for data in layers for r in data["elements"]}
-    states = [ohm_tags(r) for r in ever["elements"] if r["id"] in drawn]
+    states = [ohm_tags(r) for data in layers for r in data["elements"]]
     found = {tags["wikidata"] for tags in states if "wikidata" in tags}
     return found | {fill["item"] for listed in fills.values() for fill in listed if "item" in fill}
 
@@ -433,24 +437,39 @@ def _past_layers(
     """Each layer's states (its year's stages): OHM's, and FILLS_FILE's for the land it leaves
     to none (`held_countries`, `held_admin1`: Natural Earth's as it gives them)."""
     ever_query = 'rel["boundary"="administrative"]["admin_level"="2"];out tags;'
-    ever = source("ohm-states.json", query=ever_query)
-    asked = cache.step(_asked_states, ever)
+
+    def named_on(date: str) -> str:  # (a folder given keeps its sources by their names)
+        return "" if date == OHM_DATE else f"-{date[:10]}"
+
+    # (OHM's states read once per day its database is read at: OHM_DATE, a later layer's own)
+    dates = {year: OHM_DATES.get(year, OHM_DATE) for year in LAYERS}
+    evers = {
+        date: source(f"ohm-states{named_on(date)}.json", query=ever_query, date=date)
+        for date in dict.fromkeys(dates.values())
+    }
+    asked = {
+        date: cache.step(_asked_states, ever, years=tuple(y for y in LAYERS if dates[y] == date), name=f"asked {date}")
+        for date, ever in evers.items()
+    }
 
     def layer(year: int) -> Node:
         name = f"ohm-{year}.json"
-        return source(name, query=f"rel(id:{asked.get()[year]});out geom;")
+        return source(name, query=f"rel(id:{asked[dates[year]].get()[year]});out geom;", date=dates[year])
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         ohm = dict(zip(LAYERS, pool.map(layer, LAYERS), strict=True))
     # (read one at a time, their outlines left out, for the steps reading them all)
     said = [cache.step(_said_of, data, name=f"said of {year}") for year, data in ohm.items()]
     # (their licences: each state's, each of its ways' (asked apart: their tags), credited)
-    licensed = source("ohm-ways-licensed.json", query=ohm_ways_licensed_query(asked.get()))
+    licensed = [
+        source(f"ohm-ways-licensed{named_on(date)}.json", query=ohm_ways_licensed_query(of.get()), date=date)
+        for date, of in asked.items()
+    ]
     known = cache.value("ohm licences", ohm_licences())
-    check_ohm_credited(cache.step(ohm_credits, licensed, known, *said).get())
+    check_ohm_credited(cache.step(_credits, known, *licensed, *said, ways=len(licensed)).get())
     fills = cache.value("fills", past_fills())
     pieces = cache.step(_fill_pieces, held_countries, held_admin1, fills)
-    ids = cache.step(_state_items, ever, fills, *said)
+    ids = cache.step(_state_items, fills, *said)
     titles = cache.step(_state_articles)
     named = cache.value("named", wikidata_items(folder, refresh_history, ids.get(), titles.get()))
     return {
@@ -487,15 +506,15 @@ def build(
         root=ROOT,
     )
 
-    def source(name: str, url: str | None = None, query: str | None = None) -> Node:
+    def source(name: str, url: str | None = None, query: str | None = None, date: str = OHM_DATE) -> Node:
         """A source, by what it holds: kept by `sources` (read again for each step reading it),
-        else downloaded (or asked: Overpass's `query`), once, then kept."""
-        pin = f"{OHM} {overpass_query(query)}" if query is not None else url or SOURCE + name
+        else downloaded (or asked: Overpass's `query`, on `date`), once, then kept."""
+        pin = f"{OHM} {overpass_query(query, date)}" if query is not None else url or SOURCE + name
         path = sources.path(name, pin)
         # (an Overpass answer kept, by a build before this check or by hand: refused unless whole)
         read = overpass_checked if query is not None else json.loads
         if not (path and path.is_file()):
-            ask = (lambda: overpass(overpass_query(query))) if query is not None else lambda: fetch(name, None, url)
+            ask = (lambda: overpass_whole(query, date)) if query is not None else lambda: fetch(name, None, url)
             raw = sources.get(name, pin, ask)
             if not (path and path.is_file()):
                 return cache.source(name, lambda: read(raw), hashlib.sha256(raw).hexdigest())

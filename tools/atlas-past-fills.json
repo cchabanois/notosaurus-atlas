@@ -1,4 +1,425 @@
 {
+ "1812": [
+  {
+   "join": "Q12560",
+   "land": [
+    "LBY",
+    "EGY",
+    "IRQ",
+    "JOR"
+   ],
+   "source": "Ottoman Tripolitania, Egypt, Iraq, Syria"
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "RUS"
+   ],
+   "within": [
+    20,
+    40,
+    178,
+    77.5
+   ],
+   "source": "Siberia's Arctic, Russian"
+  },
+  {
+   "join": "Q131429368",
+   "land": [
+    "MA-14"
+   ],
+   "source": "Alawi Sultanate: the Sous and the Draa"
+  },
+  {
+   "join": "Q1155700",
+   "land": [
+    "MY-03",
+    "MY-11",
+    "MY-02"
+   ],
+   "source": "Kelantan, Terengganu, Kedah: Siam's tributaries"
+  },
+  {
+   "item": "Q207521",
+   "en": "Ethiopian Empire",
+   "land": [
+    "ET-TI",
+    "ET-AM",
+    "ER-MA",
+    "ER-DU",
+    "ER-AN"
+   ],
+   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)",
+   "approximate": true
+  },
+  {
+   "item": "Q894030",
+   "en": "Bornu Empire",
+   "land": [
+    "NG-BO",
+    "NG-YO",
+    "NE-2",
+    "TD-KA",
+    "TD-LC",
+    "TD-BG"
+   ],
+   "source": "Bornu Empire, Kanem with it",
+   "approximate": true
+  },
+  {
+   "item": "Q1132786",
+   "en": "Wadai Sultanate",
+   "land": [
+    "TD-OD",
+    "TD-WF",
+    "TD-SI",
+    "TD-BA",
+    "TD-SA"
+   ],
+   "source": "Wadai Sultanate",
+   "approximate": true
+  },
+  {
+   "item": "Q1472873",
+   "en": "Kingdom of Baguirmi",
+   "land": [
+    "TD-CB",
+    "TD-HL",
+    "TD-GR"
+   ],
+   "source": "Kingdom of Baguirmi",
+   "approximate": true
+  },
+  {
+   "item": "Q4154364",
+   "en": "Sultanate of Damagaram",
+   "land": [
+    "NE-7"
+   ],
+   "source": "Sultanate of Damagaram (Zinder)",
+   "approximate": true
+  },
+  {
+   "item": "Q1502813",
+   "en": "Sultanate of Agadez",
+   "land": [
+    "NE-1"
+   ],
+   "source": "Sultanate of Agadez (Aïr)",
+   "approximate": true
+  },
+  {
+   "join": "Sokoto Caliphate",
+   "land": [
+    "NG-NI",
+    "NG-BA",
+    "NG-KD",
+    "NG-KE",
+    "NG-ZA",
+    "NG-SO",
+    "NG-AD",
+    "NG-GO",
+    "NG-JI",
+    "NG-KN",
+    "NG-KT",
+    "NG-KW",
+    "CM-AD",
+    "CM-NO"
+   ],
+   "source": "Sokoto Caliphate: its emirates (Adamawa from 1809)"
+  },
+  {
+   "item": "Q171203",
+   "en": "Benin Empire",
+   "land": [
+    "NG-ED"
+   ],
+   "source": "Kingdom of Benin, until 1897",
+   "approximate": true
+  },
+  {
+   "item": "Q862522",
+   "en": "Mossi Kingdoms",
+   "land": [
+    "BF-KAD",
+    "BF-OUB",
+    "BF-BAZ",
+    "BF-KOW",
+    "BF-BLK",
+    "BF-PAS",
+    "BF-YAT",
+    "BF-ZON",
+    "BF-LOR",
+    "BF-SMT",
+    "BF-BAM",
+    "BF-NAM",
+    "BF-GAN",
+    "BF-KOT",
+    "BF-ZOU"
+   ],
+   "source": "Mossi Kingdoms: Ouagadougou and Yatenga",
+   "approximate": true
+  },
+  {
+   "item": "Q722071",
+   "en": "Ashanti Empire",
+   "land": [
+    "GH-AH",
+    "GH-BA"
+   ],
+   "source": "Ashanti Empire: Ashanti and Brong",
+   "approximate": true
+  },
+  {
+   "item": "Q760741",
+   "en": "Imamate of Futa Jallon",
+   "land": [
+    "GN-LA",
+    "GN-PI",
+    "GN-MM",
+    "GN-DL",
+    "GN-LE",
+    "GN-KB",
+    "GN-TO",
+    "GN-ML",
+    "GN-GA"
+   ],
+   "source": "Imamate of Futa Jallon",
+   "approximate": true
+  },
+  {
+   "item": "Q146871",
+   "en": "Emirate of Diriyah",
+   "land": [
+    "SA-01",
+    "SA-02",
+    "SA-03",
+    "SA-04",
+    "SA-05",
+    "SA-06",
+    "SA-08",
+    "SA-12",
+    "SA-14"
+   ],
+   "source": "First Saudi State (Emirate of Diriyah), until 1818; the Hejaz's inland its until Medina and Mecca were retaken, late 1812 and January 1813",
+   "approximate": true
+  },
+  {
+   "join": "Q22684779",
+   "land": [
+    "OMN"
+   ],
+   "source": "Omani Empire"
+  },
+  {
+   "item": "Q1475713",
+   "en": "Sennar Sultanate",
+   "land": [
+    "SD-SI",
+    "SD-GZ",
+    "SD-NB",
+    "SD-KH",
+    "SD-NW",
+    "SD-NR",
+    "SD-GD"
+   ],
+   "source": "Funj Sultanate of Sennar, until 1821",
+   "approximate": true
+  },
+  {
+   "item": "Q1474791",
+   "en": "Sultanate of Darfur",
+   "land": [
+    "SD-DN",
+    "SD-DS",
+    "SD-DE",
+    "SD-DW",
+    "SD-KN"
+   ],
+   "source": "Sultanate of Darfur, Kordofan its 1785–1821",
+   "approximate": true
+  },
+  {
+   "item": "Q762084",
+   "en": "Bamana Empire",
+   "land": [
+    "ML-4",
+    "ML-2"
+   ],
+   "source": "Bamana Empire of Ségou, until 1861",
+   "approximate": true
+  },
+  {
+   "item": "Q924833",
+   "en": "Kaarta",
+   "land": [
+    "ML-1"
+   ],
+   "source": "Kaarta, until 1855",
+   "approximate": true
+  },
+  {
+   "item": "Q849623",
+   "en": "Oyo Empire",
+   "land": [
+    "NG-OY",
+    "NG-OS",
+    "NG-OG",
+    "NG-EK",
+    "NG-ON"
+   ],
+   "source": "Oyo Empire, until 1836",
+   "approximate": true
+  },
+  {
+   "item": "Q467627",
+   "en": "Durrani Empire",
+   "land": [
+    "AFG",
+    "PK-KP",
+    "PK-TA",
+    "PK-JK",
+    "IN-JK"
+   ],
+   "source": "Durrani Empire: Kashmir its until 1819, Peshawar until 1818",
+   "approximate": true
+  },
+  {
+   "item": "Q83572",
+   "en": "Sikh Empire",
+   "land": [
+    "PK-PB",
+    "IN-PB",
+    "IN-HP"
+   ],
+   "source": "Sikh Empire (Lahore 1799, Kangra 1809)",
+   "approximate": true
+  },
+  {
+   "item": "Q266923",
+   "en": "Kingdom of Mysore",
+   "land": [
+    "IN-KA"
+   ],
+   "ruler": "United Kingdom",
+   "source": "Kingdom of Mysore, under British subsidiary alliance",
+   "approximate": true
+  },
+  {
+   "item": "Q2308237",
+   "en": "Ahom Kingdom",
+   "land": [
+    "IN-AS"
+   ],
+   "source": "Ahom Kingdom, until Burma's invasion of 1817",
+   "approximate": true
+  },
+  {
+   "item": "Q1078602",
+   "en": "Kingdom of Nepal",
+   "land": [
+    "NPL"
+   ],
+   "source": "Kingdom of Nepal (Treaty of Sugauli, 1816)"
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "SA-07"
+   ],
+   "source": "Hejaz's north, the Ottomans' landing at Yanbu in 1811"
+  },
+  {
+   "item": "Q836680",
+   "en": "Duchy of Nassau",
+   "land": [
+    "DE-RP",
+    "DE-HE"
+   ],
+   "within": [
+    7.2,
+    49.9,
+    8.46,
+    50.95
+   ],
+   "source": "Duchy of Nassau, 1806–1866",
+   "approximate": true
+  },
+  {
+   "item": "Q704312",
+   "en": "Grand Duchy of Frankfurt",
+   "land": [
+    "DE-HE"
+   ],
+   "within": [
+    8.46,
+    49.9,
+    10.3,
+    51.05
+   ],
+   "source": "Grand Duchy of Frankfurt, 1810–1813: Frankfurt, Hanau, Fulda, Wetzlar",
+   "approximate": true
+  },
+  {
+   "join": "Q704312",
+   "land": [
+    "DE-BY"
+   ],
+   "within": [
+    8.9,
+    49.75,
+    9.4,
+    50.25
+   ],
+   "source": "Grand Duchy of Frankfurt: Aschaffenburg"
+  },
+  {
+   "item": "Q672502",
+   "en": "Ernestine duchies",
+   "land": [
+    "DE-TH",
+    "DE-ST",
+    "DE-SN"
+   ],
+   "within": [
+    9.8,
+    50.1,
+    12.7,
+    51.5
+   ],
+   "source": "The Saxon duchies (Weimar-Eisenach, Gotha-Altenburg, Meiningen, Hildburghausen, Coburg-Saalfeld) as one",
+   "approximate": true
+  },
+  {
+   "join": "Q672502",
+   "land": [
+    "DE-BY"
+   ],
+   "within": [
+    10.72,
+    50.12,
+    11.4,
+    50.6
+   ],
+   "source": "Saxe-Coburg: Coburg"
+  },
+  {
+   "item": "Q698089",
+   "en": "Grand Duchy of Würzburg",
+   "land": [
+    "DE-BY",
+    "DE-BW"
+   ],
+   "within": [
+    9,
+    49.3,
+    11,
+    50.75
+   ],
+   "source": "Grand Duchy of Würzburg, 1806–1814",
+   "approximate": true
+  }
+ ],
  "1815": [
   {
    "join": "Q12560",
@@ -385,6 +806,300 @@
     "DE-BY"
    ],
    "source": "Kingdom of Bavaria",
+   "approximate": true
+  }
+ ],
+ "1850": [
+  {
+   "join": "Q12560",
+   "land": [
+    "LBY",
+    "EGY",
+    "IRQ",
+    "JOR"
+   ],
+   "source": "Ottoman Tripolitania, Egypt, Iraq, Syria"
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "RUS"
+   ],
+   "within": [
+    20,
+    40,
+    178,
+    77.5
+   ],
+   "source": "Siberia's Arctic, Russian"
+  },
+  {
+   "join": "Q131429368",
+   "land": [
+    "MA-14"
+   ],
+   "source": "Alawi Sultanate: the Sous and the Draa"
+  },
+  {
+   "join": "Q1155700",
+   "land": [
+    "MY-03",
+    "MY-11",
+    "MY-02"
+   ],
+   "source": "Kelantan, Terengganu, Kedah: Siam's tributaries"
+  },
+  {
+   "item": "Q207521",
+   "en": "Ethiopian Empire",
+   "land": [
+    "ET-TI",
+    "ET-AM",
+    "ER-MA",
+    "ER-DU",
+    "ER-AN"
+   ],
+   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)",
+   "approximate": true
+  },
+  {
+   "item": "Q894030",
+   "en": "Bornu Empire",
+   "land": [
+    "NG-BO",
+    "NG-YO",
+    "NE-2",
+    "TD-KA",
+    "TD-LC",
+    "TD-BG"
+   ],
+   "source": "Bornu Empire, Kanem with it",
+   "approximate": true
+  },
+  {
+   "item": "Q1132786",
+   "en": "Wadai Sultanate",
+   "land": [
+    "TD-OD",
+    "TD-WF",
+    "TD-SI",
+    "TD-BA",
+    "TD-SA"
+   ],
+   "source": "Wadai Sultanate",
+   "approximate": true
+  },
+  {
+   "item": "Q1472873",
+   "en": "Kingdom of Baguirmi",
+   "land": [
+    "TD-CB",
+    "TD-HL",
+    "TD-GR"
+   ],
+   "source": "Kingdom of Baguirmi",
+   "approximate": true
+  },
+  {
+   "item": "Q4154364",
+   "en": "Sultanate of Damagaram",
+   "land": [
+    "NE-7"
+   ],
+   "source": "Sultanate of Damagaram (Zinder)",
+   "approximate": true
+  },
+  {
+   "item": "Q1502813",
+   "en": "Sultanate of Agadez",
+   "land": [
+    "NE-1"
+   ],
+   "source": "Sultanate of Agadez (Aïr)",
+   "approximate": true
+  },
+  {
+   "join": "Sokoto Caliphate",
+   "land": [
+    "NG-NI",
+    "NG-BA",
+    "NG-KD",
+    "NG-KE",
+    "NG-ZA",
+    "NG-SO",
+    "NG-AD",
+    "NG-GO",
+    "NG-JI",
+    "NG-KN",
+    "NG-KT",
+    "NG-KW",
+    "CM-AD",
+    "CM-NO"
+   ],
+   "source": "Sokoto Caliphate: its emirates (Adamawa from 1809)"
+  },
+  {
+   "item": "Q171203",
+   "en": "Benin Empire",
+   "land": [
+    "NG-ED"
+   ],
+   "source": "Kingdom of Benin, until 1897",
+   "approximate": true
+  },
+  {
+   "item": "Q862522",
+   "en": "Mossi Kingdoms",
+   "land": [
+    "BF-KAD",
+    "BF-OUB",
+    "BF-BAZ",
+    "BF-KOW",
+    "BF-BLK",
+    "BF-PAS",
+    "BF-YAT",
+    "BF-ZON",
+    "BF-LOR",
+    "BF-SMT",
+    "BF-BAM",
+    "BF-NAM",
+    "BF-GAN",
+    "BF-KOT",
+    "BF-ZOU"
+   ],
+   "source": "Mossi Kingdoms: Ouagadougou and Yatenga",
+   "approximate": true
+  },
+  {
+   "item": "Q722071",
+   "en": "Ashanti Empire",
+   "land": [
+    "GH-AH",
+    "GH-BA"
+   ],
+   "source": "Ashanti Empire: Ashanti and Brong",
+   "approximate": true
+  },
+  {
+   "item": "Q760741",
+   "en": "Imamate of Futa Jallon",
+   "land": [
+    "GN-LA",
+    "GN-PI",
+    "GN-MM",
+    "GN-DL",
+    "GN-LE",
+    "GN-KB",
+    "GN-TO",
+    "GN-ML",
+    "GN-GA"
+   ],
+   "source": "Imamate of Futa Jallon",
+   "approximate": true
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "KAZ"
+   ],
+   "source": "The Kazakh steppe, Russian (the khanate abolished 1847)"
+  },
+  {
+   "item": "Q146862",
+   "en": "Emirate of Nejd",
+   "land": [
+    "SA-01",
+    "SA-04",
+    "SA-05",
+    "SA-10"
+   ],
+   "source": "Second Saudi State (Emirate of Nejd), 1824–1891; al-Hasa its until 1871",
+   "approximate": true
+  },
+  {
+   "item": "Q5362837",
+   "en": "Emirate of Jabal Shammar",
+   "land": [
+    "SA-06",
+    "SA-08",
+    "SA-12"
+   ],
+   "source": "Emirate of Jabal Shammar, from 1836",
+   "approximate": true
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "SA-02",
+    "SA-03",
+    "SA-07"
+   ],
+   "source": "Hejaz Eyalet"
+  },
+  {
+   "join": "Turkish-Egyptian Sudan",
+   "land": [
+    "SD-NO"
+   ],
+   "source": "Turkish-Egyptian Sudan: Dongola"
+  },
+  {
+   "item": "Q1474791",
+   "en": "Sultanate of Darfur",
+   "land": [
+    "SD-DN",
+    "SD-DS",
+    "SD-DE",
+    "SD-DW"
+   ],
+   "source": "Sultanate of Darfur, until 1874",
+   "approximate": true
+  },
+  {
+   "item": "Q729768",
+   "en": "Zulu Kingdom",
+   "land": [
+    "ZA-NL"
+   ],
+   "source": "Zulu Kingdom, north of Natal",
+   "approximate": true
+  },
+  {
+   "item": "Q1193853",
+   "en": "Mthwakazi",
+   "land": [
+    "ZW-MN",
+    "ZW-MS",
+    "ZW-BU",
+    "ZW-MI"
+   ],
+   "source": "Northern Ndebele kingdom (Matabeleland), from 1840",
+   "approximate": true
+  },
+  {
+   "join": "Q22684779",
+   "land": [
+    "OMN"
+   ],
+   "source": "Omani Empire"
+  },
+  {
+   "item": "Q762084",
+   "en": "Bamana Empire",
+   "land": [
+    "ML-4",
+    "ML-2"
+   ],
+   "source": "Bamana Empire of Ségou, until 1861",
+   "approximate": true
+  },
+  {
+   "item": "Q924833",
+   "en": "Kaarta",
+   "land": [
+    "ML-1"
+   ],
+   "source": "Kaarta, until 1855",
    "approximate": true
   }
  ],

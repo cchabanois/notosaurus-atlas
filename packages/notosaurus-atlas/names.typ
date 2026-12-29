@@ -75,7 +75,7 @@
     return quoted + " is one of the states of " + str(history.year) + ", the map's year: in countries, a group's countries or a flow's from or to"
   }
   if years.len() > 0 {
-    return quoted + " is a state of the past in the atlas: year: a year of its time (the atlas has it in " + years.map(str).join(", ") + "); before 1815, today's countries on its land"
+    return quoted + " is a state of the past in the atlas: year: a year of its time (the atlas has it in " + years.map(str).join(", ") + "); before 1810, today's countries on its land"
   }
   if asked != "city" and key in city-keys() { return quoted + " is a city: in cities" }
   none

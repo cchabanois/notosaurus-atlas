@@ -1,4 +1,4 @@
-"""notosaurus-atlas-history: a past year's map (its `year`, from 1815 to 1991), the present's
+"""notosaurus-atlas-history: a past year's map (its `year`, from 1810 to 1991), the present's
 map given the borders of then; the past's states, their names and refusals, empires and colonies
 (atlas_typst: how a map is drawn here)."""
 
@@ -78,6 +78,11 @@ def test_a_past_years_states_with_their_borders_then():
         (1925, ("Kingdom of Hejaz", "Sultanate of Nejd", "Kingdom of Yemen")),
         (1946, ("Groenland",)),
         (1960, ("États-Unis", "Porto Rico", "Niger")),
+        (1812, ("France", "Empire russe", "duché de Varsovie", "Bavière", "Westphalie", "Naples", "Suisse", "Espagne")),
+        (1812, ("Nassau", "grand-duché de Francfort", "grand-duché de Wurtzbourg", "Emirate of Diriyah", "Oyo Empire")),
+        (1830, ("Belgique", "Grèce", "Pays-Bas", "Mexique", "Brésil", "Argentine", "Chili", "Pérou", "Venezuela")),
+        (1850, ("Piémont-Sardaigne", "Deux-Siciles", "Toscane", "États pontificaux", "Bavière", "Hanovre", "Pologne")),
+        (1850, ("Deuxième République", "Danemark", "Canada", "Inde britannique", "Emirate of Nejd", "Bamana Empire")),
         (1815, ("Congress Poland", "Kingdom of Bavaria", "Durrani Empire", "Sikh Empire", "Kingdom of Nepal")),
         (1866, ("Tukulor Empire", "Zulu Kingdom", "Emirate of Nejd", "Sultanate of Darfur", "Mthwakazi")),
         (1880, ("Turkish-Egyptian Sudan", "Wassoulou Empire", "Ethiopian Empire", "Bornu Empire")),
@@ -87,7 +92,7 @@ def test_the_years_of_history_lessons(year, states):
     """The Congress of Vienna's Europe, Italy made, after Germany's unity, Africa partitioned,
     between the wars, before the war, its eve, Europe under Germany, Germany's zones, the Cold War,
     Germany one again:
-    every year from 1815 to 1991, its states by their names then or their short names (a
+    every year from 1810 to 1991, its states by their names then or their short names (a
     kingdom of Hungary « Hongrie », the Ethiopian Empire « Éthiopie »: the country of today
     each mostly is)."""
     names = ", ".join(f'"{s}"' for s in states)
@@ -239,7 +244,7 @@ def test_a_past_state_with_no_coast_is_no_sea_routes_place(year, state):
     ],
 )
 def test_a_past_year_the_atlas_lacks_said_never_drawn_wrong(body, said):
-    """Another time than the atlas's years (1789, before 1815) refused, said, rather than drawn
+    """Another time than the atlas's years (1789, before 1810) refused, said, rather than drawn
     with the borders of another; a state that didn't exist then refused too."""
     with pytest.raises(Refused, match=said):
         compile_svg(body, past=True)
@@ -381,7 +386,27 @@ def test_the_eve_of_the_war_and_germany_one_again():
     assert holds(1990, 24.1, 56.95, "URSS") and holds(1985, 24.1, 56.95, "URSS")
 
 
-@pytest.mark.parametrize("year", [1815, 1866, 1880])
+def test_napoleons_empire_and_the_states_of_1850():
+    """1812 had no borders at all, and 1850 was drawn with 1815's: Brussels the Netherlands', Athens
+    the Ottomans', Santiago Spain's. Napoleon's Empire holds Hamburg, Rome and Amsterdam in 1812, and
+    no longer in 1815; Havana is still Spain's captaincy in 1850, never New Spain's."""
+
+    def holder(year, lon, lat):
+        states = _past_states(year)
+        held = _holding(states, lon, lat)
+        return {n for s in states.values() if s["n"] and s["n"][0] in held for n in s["n"]}
+
+    for lon, lat in ((2.35, 48.85), (10.0, 53.5), (12.5, 41.9), (4.9, 52.3)):
+        assert "Premier Empire" in holder(1812, lon, lat)
+    assert "Premier Empire" not in holder(1815, 10.0, 53.5) and "duché de Varsovie" in holder(1812, 21.0, 52.2)
+    assert "Belgique" in holder(1850, 4.4, 50.8) and "Pays-Bas" in holder(1815, 4.4, 50.8)
+    assert "Grèce" in holder(1850, 23.7, 38.1) and "Empire ottoman" in holder(1815, 23.7, 38.1)
+    assert "Chili" in holder(1850, -70.6, -33.4) and "Mexique" in holder(1850, -99.1, 19.4)
+    assert "Captaincy General of Cuba" in holder(1850, -82.0, 22.9)
+    assert "Kingdom of Denmark" in holder(1850, 9.5, 56.2)
+
+
+@pytest.mark.parametrize("year", [1812, 1815, 1850, 1866, 1880])
 def test_a_land_near_its_ruler_keeps_its_name(year):
     """Taiwan, about as near China as East Prussia is to the Reich, is named: still a land of its own."""
     assert any("Taïwan" in s["n"] and s.get("o") for s in _past_states(year).values())
@@ -768,7 +793,7 @@ def test_the_history_gives_the_present_each_layer_as_it_was():
     folder = atlas_folder(PAST)
     tables = sorted(p.name for p in folder.glob("borders/rings-*.cbor"))
     assert tables and len(tables) < len(list(folder.glob("borders/[0-9][0-9][0-9][0-9].cbor")))
-    for year in (1815, 1914, 1939, 1985, 1990):
+    for year in (1812, 1815, 1850, 1914, 1939, 1985, 1990):
         layer, coarse = _past_value(f"((past-borders.layer)({year}), (past-borders.coarse)({year}))")
         stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())
         assert list(layer) == ["year", "countries", "arcs"] and layer["year"] == year

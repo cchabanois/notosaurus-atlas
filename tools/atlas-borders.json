@@ -750,6 +750,50 @@
    ],
    "part": []
   },
+  "Q1063498": {
+   "country": [],
+   "en": "United States of the Ionian Islands",
+   "l": {
+    "de": "Republik der Ionischen Inseln",
+    "en": "United States of the Ionian Islands",
+    "es": "Estados Unidos de las Islas Jónicas",
+    "fr": "république des îles Ioniennes",
+    "it": "Stati Uniti delle Isole Ionie",
+    "pt": "Estados Unidos das Ilhas Jônicas"
+   },
+   "n": [
+    "république des îles Ioniennes",
+    "United States of the Ionian Islands",
+    "Republik der Ionischen Inseln",
+    "Estados Unidos de las Islas Jónicas",
+    "Stati Uniti delle Isole Ionie",
+    "Estados Unidos das Ilhas Jônicas"
+   ],
+   "part": [],
+   "until": {}
+  },
+  "Q10685185": {
+   "country": [
+    "Sweden"
+   ],
+   "en": "Swedish colony of Saint Barthélemy",
+   "l": {
+    "en": "Swedish colony of Saint Barthélemy",
+    "es": "colonia sueca de San Bartolomé",
+    "fr": "colonie suédoise de Saint-Barthélemy",
+    "it": "Colonia svedese di Saint Barthélemy",
+    "pt": "Colônia sueca de São Bartolomeu"
+   },
+   "n": [
+    "colonie suédoise de Saint-Barthélemy",
+    "Swedish colony of Saint Barthélemy",
+    "colonia sueca de San Bartolomé",
+    "Colonia svedese di Saint Barthélemy",
+    "Colônia sueca de São Bartolomeu"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q1071439": {
    "country": [],
    "en": "Merina Kingdom",
@@ -918,6 +962,26 @@
    ],
    "part": []
   },
+  "Q11024667": {
+   "country": [],
+   "en": "Duchy of Mecklenburg-Schwerin",
+   "l": {
+    "de": "Herzogtum Mecklenburg-Schwerin",
+    "en": "Duchy of Mecklenburg-Schwerin",
+    "es": "Ducado de Mecklemburgo-Schwerin",
+    "fr": "duché de Mecklembourg-Schwerin",
+    "it": "Ducato di Meclemburgo-Schwerin"
+   },
+   "n": [
+    "duché de Mecklembourg-Schwerin",
+    "Duchy of Mecklenburg-Schwerin",
+    "Herzogtum Mecklenburg-Schwerin",
+    "Ducado de Mecklemburgo-Schwerin",
+    "Ducato di Meclemburgo-Schwerin"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q1121436": {
    "country": [
     "British Empire"
@@ -1069,6 +1133,26 @@
     "Bornéu do Norte britânico"
    ],
    "part": []
+  },
+  "Q1150344": {
+   "country": [],
+   "en": "Johor Sultanate",
+   "l": {
+    "en": "Johor Sultanate",
+    "es": "Sultanato de Johor",
+    "fr": "sultanat de Johor",
+    "it": "Sultanato di Johor",
+    "pt": "Sultanato de Johore"
+   },
+   "n": [
+    "sultanat de Johor",
+    "Johor Sultanate",
+    "Sultanato de Johor",
+    "Sultanato di Johor",
+    "Sultanato de Johore"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q1155700": {
    "country": [],
@@ -1594,6 +1678,20 @@
    ],
    "part": []
   },
+  "Q130316047": {
+   "country": [
+    "British Empire"
+   ],
+   "en": "Bight of Biafra Protectorate",
+   "l": {
+    "en": "Bight of Biafra Protectorate"
+   },
+   "n": [
+    "Bight of Biafra Protectorate"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q130802": {
    "country": [],
    "en": "Alawite State",
@@ -1677,6 +1775,22 @@
    ],
    "part": []
   },
+  "Q1317579": {
+   "country": [],
+   "en": "Kedah Sultanate",
+   "l": {
+    "en": "Kedah Sultanate",
+    "it": "Sultanato di Kedah",
+    "pt": "Sultanato de Kedah"
+   },
+   "n": [
+    "Kedah Sultanate",
+    "Sultanato di Kedah",
+    "Sultanato de Kedah"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q131964": {
    "country": [],
    "en": "Austrian Empire",
@@ -1752,6 +1866,24 @@
     "British Military Administration"
    ],
    "part": []
+  },
+  "Q13816636": {
+   "country": [
+    "Germany"
+   ],
+   "en": "Principality Isenburg",
+   "l": {
+    "de": "Fürstentum Isenburg",
+    "en": "Principality Isenburg",
+    "fr": "principauté d'Isenbourg"
+   },
+   "n": [
+    "principauté d'Isenbourg",
+    "Principality Isenburg",
+    "Fürstentum Isenburg"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q139948": {
    "country": [
@@ -2018,6 +2150,24 @@
     "Principato di Lippe"
    ],
    "part": []
+  },
+  "Q14555010": {
+   "country": [
+    "South Africa"
+   ],
+   "en": "Pondoland",
+   "l": {
+    "de": "Pondoland",
+    "en": "Pondoland",
+    "es": "Pondolandia",
+    "fr": "Pondoland"
+   },
+   "n": [
+    "Pondoland",
+    "Pondolandia"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q1458014": {
    "country": [
@@ -2463,6 +2613,29 @@
    ],
    "part": []
   },
+  "Q152115": {
+   "country": [],
+   "en": "Duchy of Warsaw",
+   "l": {
+    "de": "Herzogtum Warschau",
+    "en": "Duchy of Warsaw",
+    "es": "Gran Ducado de Varsovia",
+    "fr": "duché de Varsovie",
+    "it": "ducato di Varsavia",
+    "pt": "ducado de Varsóvia"
+   },
+   "n": [
+    "duché de Varsovie",
+    "Duchy of Warsaw",
+    "Herzogtum Warschau",
+    "Gran Ducado de Varsovia",
+    "ducato di Varsavia",
+    "Ducado de Varsóvia",
+    "ducado de Varsóvia"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q1521499": {
    "country": [
     "Myanmar"
@@ -2581,6 +2754,28 @@
    ],
    "part": []
   },
+  "Q1530762": {
+   "country": [],
+   "en": "Kingdom of Kandy",
+   "l": {
+    "de": "Königreich Kandy",
+    "en": "Kingdom of Kandy",
+    "es": "Reino de Kandy",
+    "fr": "Royaume de Kandy",
+    "it": "Regno di Kandy",
+    "pt": "Reino de Candia"
+   },
+   "n": [
+    "Royaume de Kandy",
+    "Kingdom of Kandy",
+    "Königreich Kandy",
+    "Reino de Kandy",
+    "Regno di Kandy",
+    "Reino de Candia"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q153128": {
    "country": [],
    "en": "Independent State of Croatia",
@@ -2624,6 +2819,28 @@
     "Sudoeste Africano Alemão"
    ],
    "part": []
+  },
+  "Q153943": {
+   "country": [],
+   "en": "Kingdom of Westphalia",
+   "l": {
+    "de": "Königreich Westphalen",
+    "en": "Kingdom of Westphalia",
+    "es": "Reino de Westfalia",
+    "fr": "royaume de Westphalie",
+    "it": "Regno di Vestfalia",
+    "pt": "Reino da Vestfália"
+   },
+   "n": [
+    "royaume de Westphalie",
+    "Kingdom of Westphalia",
+    "Königreich Westphalen",
+    "Reino de Westfalia",
+    "Regno di Vestfalia",
+    "Reino da Vestfália"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q153963": {
    "country": [
@@ -3372,6 +3589,26 @@
    ],
    "part": []
   },
+  "Q1679856": {
+   "country": [
+    "Dutch East Indies"
+   ],
+   "en": "Jambi Sultanate",
+   "l": {
+    "de": "Jambi (Sultanat)",
+    "en": "Jambi Sultanate",
+    "es": "Sultanato de Jambi",
+    "it": "Jambi"
+   },
+   "n": [
+    "Jambi Sultanate",
+    "Jambi (Sultanat)",
+    "Sultanato de Jambi",
+    "Jambi"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q16850784": {
    "country": [
     "Senegal"
@@ -3733,6 +3970,30 @@
    ],
    "part": []
   },
+  "Q1780114": {
+   "country": [
+    "United Kingdom of Great Britain and Ireland"
+   ],
+   "en": "Van Diemen's Land",
+   "l": {
+    "en": "Van Diemen's Land",
+    "es": "Tierra de Van Diemen",
+    "fr": "Terre de Van Diemen",
+    "it": "Terra di Van Diemen",
+    "pt": "Terra de Van Diemen"
+   },
+   "n": [
+    "Terre de Van Diemen",
+    "Van Diemen's Land",
+    "Tierra de Van Diemen",
+    "Terra di Van Diemen",
+    "Terra de Van Diemen"
+   ],
+   "part": [
+    "British Empire"
+   ],
+   "until": {}
+  },
   "Q178469": {
    "country": [],
    "en": "Biafra",
@@ -3769,6 +4030,28 @@
     "Ilhas de Sotavento Britânicas"
    ],
    "part": []
+  },
+  "Q180393": {
+   "country": [],
+   "en": "Kingdom of the Two Sicilies",
+   "l": {
+    "de": "Königreich beider Sizilien",
+    "en": "Kingdom of the Two Sicilies",
+    "es": "Reino de las Dos Sicilias",
+    "fr": "royaume des Deux-Siciles",
+    "it": "Regno delle Due Sicilie",
+    "pt": "Reino das Duas Sicílias"
+   },
+   "n": [
+    "royaume des Deux-Siciles",
+    "Kingdom of the Two Sicilies",
+    "Königreich beider Sizilien",
+    "Reino de las Dos Sicilias",
+    "Regno delle Due Sicilie",
+    "Reino das Duas Sicílias"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q180573": {
    "country": [
@@ -4403,6 +4686,28 @@
    ],
    "part": []
   },
+  "Q1995553": {
+   "country": [
+    "Italy"
+   ],
+   "en": "Principality of Lucca and Piombino",
+   "l": {
+    "en": "Principality of Lucca and Piombino",
+    "es": "Principado de Lucca y Piombino",
+    "fr": "Principauté de Lucques et Piombino",
+    "it": "Principato di Lucca e Piombino",
+    "pt": "Principado de Lucca e Piombino"
+   },
+   "n": [
+    "Principauté de Lucques et Piombino",
+    "Principality of Lucca and Piombino",
+    "Principado de Lucca y Piombino",
+    "Principato di Lucca e Piombino",
+    "Principado de Lucca e Piombino"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q19955896": {
    "country": [
     "France"
@@ -4650,6 +4955,30 @@
    "part": [
     "Allies of the First World War"
    ],
+   "until": {}
+  },
+  "Q2039931": {
+   "country": [
+    "Spanish Empire"
+   ],
+   "en": "Captaincy General of Cuba",
+   "l": {
+    "de": "Generalkapitanat Kuba",
+    "en": "Captaincy General of Cuba",
+    "es": "Capitanía General de Cuba",
+    "fr": "capitainerie générale de Cuba",
+    "it": "capitaneria generale di Cuba",
+    "pt": "Antilhas Espanholas"
+   },
+   "n": [
+    "capitainerie générale de Cuba",
+    "Captaincy General of Cuba",
+    "Generalkapitanat Kuba",
+    "Capitanía General de Cuba",
+    "capitaneria generale di Cuba",
+    "Antilhas Espanholas"
+   ],
+   "part": [],
    "until": {}
   },
   "Q2051582": {
@@ -5305,6 +5634,28 @@
    ],
    "until": {}
   },
+  "Q223936": {
+   "country": [],
+   "en": "Kingdom of Italy",
+   "l": {
+    "de": "Königreich Italien",
+    "en": "Kingdom of Italy",
+    "es": "Reino de Italia",
+    "fr": "royaume d'Italie",
+    "it": "Regno d'Italia",
+    "pt": "Reino de Itália"
+   },
+   "n": [
+    "royaume d'Italie",
+    "Kingdom of Italy",
+    "Königreich Italien",
+    "Reino de Italia",
+    "Regno d'Italia",
+    "Reino de Itália"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q2257830": {
    "country": [
     "Somalia"
@@ -5785,6 +6136,26 @@
    "part": [
     "Uttar Pradesh"
    ],
+   "until": {}
+  },
+  "Q249428": {
+   "country": [],
+   "en": "Grand Duchy of Berg",
+   "l": {
+    "de": "Großherzogtum Berg",
+    "en": "Grand Duchy of Berg",
+    "es": "Gran Ducado de Berg",
+    "fr": "grand-duché de Berg",
+    "it": "Granducato di Berg"
+   },
+   "n": [
+    "grand-duché de Berg",
+    "Grand Duchy of Berg",
+    "Großherzogtum Berg",
+    "Gran Ducado de Berg",
+    "Granducato di Berg"
+   ],
+   "part": [],
    "until": {}
   },
   "Q2510000": {
@@ -6454,6 +6825,30 @@
    ],
    "until": {}
   },
+  "Q2751106": {
+   "country": [
+    "Mecklenburg"
+   ],
+   "en": "Duchy of Mecklenburg-Strelitz",
+   "l": {
+    "de": "Herzogtum Mecklenburg-Strelitz",
+    "en": "Duchy of Mecklenburg-Strelitz",
+    "es": "Ducado de Mecklemburgo-Strelitz",
+    "fr": "duché de Mecklembourg-Strelitz",
+    "it": "Ducato di Meclemburgo-Strelitz"
+   },
+   "n": [
+    "duché de Mecklembourg-Strelitz",
+    "Duchy of Mecklenburg-Strelitz",
+    "Herzogtum Mecklenburg-Strelitz",
+    "Ducado de Mecklemburgo-Strelitz",
+    "Ducato di Meclemburgo-Strelitz"
+   ],
+   "part": [
+    "Holy Roman Empire"
+   ],
+   "until": {}
+  },
   "Q2753015": {
    "country": [
     "British Empire"
@@ -6647,6 +7042,28 @@
    "part": [
     "European Economic Area"
    ],
+   "until": {}
+  },
+  "Q2979717": {
+   "country": [],
+   "en": "Second Empire of Haiti",
+   "l": {
+    "de": "Kaiserreich Haiti",
+    "en": "Second Empire of Haiti",
+    "es": "Segundo Imperio de Haití",
+    "fr": "second empire d'Haïti",
+    "it": "Secondo Impero di Haiti",
+    "pt": "Império do Haiti"
+   },
+   "n": [
+    "second empire d'Haïti",
+    "Second Empire of Haiti",
+    "Kaiserreich Haiti",
+    "Segundo Imperio de Haití",
+    "Secondo Impero di Haiti",
+    "Império do Haiti"
+   ],
+   "part": [],
    "until": {}
   },
   "Q298": {
@@ -6855,6 +7272,25 @@
    ],
    "part": []
   },
+  "Q3048062": {
+   "country": [
+    "South Africa"
+   ],
+   "en": "Orange River Sovereignty",
+   "l": {
+    "de": "Orange River Sovereignty",
+    "en": "Orange River Sovereignty",
+    "fr": "Souveraineté de la rivière Orange",
+    "pt": "Soberania do Rio Orange"
+   },
+   "n": [
+    "Souveraineté de la rivière Orange",
+    "Orange River Sovereignty",
+    "Soberania do Rio Orange"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q30607493": {
    "country": [],
    "en": "Wituland",
@@ -6992,6 +7428,25 @@
     "Governo militare statunitense delle isole Filippine"
    ],
    "part": []
+  },
+  "Q3137802": {
+   "country": [],
+   "en": "Principality of Neuchâtel",
+   "l": {
+    "en": "Principality of Neuchâtel",
+    "es": "Principado de Neuchâtel",
+    "fr": "Principauté de Neuchâtel",
+    "it": "Principato di Neuchâtel",
+    "pt": "Principado de Neuchâtel"
+   },
+   "n": [
+    "Principauté de Neuchâtel",
+    "Principality of Neuchâtel",
+    "Principado de Neuchâtel",
+    "Principato di Neuchâtel"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q3173090": {
    "country": [
@@ -7565,6 +8020,26 @@
     "Kingdom of Denmark",
     "Scandinavia"
    ],
+   "until": {}
+  },
+  "Q3503553": {
+   "country": [
+    "Indonesia"
+   ],
+   "en": "Riau-Lingga Sultanate",
+   "l": {
+    "en": "Riau-Lingga Sultanate",
+    "es": "Sultanato de Riua-Lingga",
+    "fr": "sultanat de Lingga-Riau",
+    "it": "Lingga-Riau (stato)"
+   },
+   "n": [
+    "sultanat de Lingga-Riau",
+    "Riau-Lingga Sultanate",
+    "Sultanato de Riua-Lingga",
+    "Lingga-Riau (stato)"
+   ],
+   "part": [],
    "until": {}
   },
   "Q3511905": {
@@ -8213,6 +8688,28 @@
    ],
    "part": []
   },
+  "Q39501433": {
+   "country": [
+    "Venezuela"
+   ],
+   "en": "State of Venezuela",
+   "l": {
+    "en": "State of Venezuela",
+    "es": "Estado de Venezuela",
+    "fr": "État du Venezuela",
+    "it": "Stato del Venezuela",
+    "pt": "Estado da Venezuela"
+   },
+   "n": [
+    "État du Venezuela",
+    "State of Venezuela",
+    "Estado de Venezuela",
+    "Stato del Venezuela",
+    "Estado da Venezuela"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q39760": {
    "country": [
     "Palestine",
@@ -8490,6 +8987,24 @@
     "Coreia do Norte"
    ],
    "part": []
+  },
+  "Q42378126": {
+   "country": [
+    "Malaysia"
+   ],
+   "en": "Kingdom of Setul Mambang Segara",
+   "l": {
+    "en": "Kingdom of Setul Mambang Segara",
+    "es": "Reino de Setul Mambang Segara",
+    "fr": "royaume Setul Mambang Segara"
+   },
+   "n": [
+    "royaume Setul Mambang Segara",
+    "Kingdom of Setul Mambang Segara",
+    "Reino de Setul Mambang Segara"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q43": {
    "country": [],
@@ -8793,6 +9308,26 @@
    ],
    "part": []
   },
+  "Q48779892": {
+   "country": [],
+   "en": "Kingdom of Naples",
+   "l": {
+    "de": "Königreich Neapel (Napoleonisch)",
+    "en": "Kingdom of Naples",
+    "es": "Reino de Nápoles",
+    "fr": "royaume de Naples",
+    "it": "Regno di Napoli (1806-1815)"
+   },
+   "n": [
+    "royaume de Naples",
+    "Kingdom of Naples",
+    "Königreich Neapel (Napoleonisch)",
+    "Reino de Nápoles",
+    "Regno di Napoli (1806-1815)"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q4969463": {
    "country": [
     "United Kingdom of Great Britain and Ireland"
@@ -9015,6 +9550,24 @@
    ],
    "part": []
   },
+  "Q51545918": {
+   "country": [],
+   "en": "First Republic (Dominican Republic)",
+   "l": {
+    "en": "First Republic (Dominican Republic)",
+    "es": "Primera República (República Dominicana)",
+    "fr": "Première République (République dominicaine)",
+    "it": "Prima Repubblica Dominicana"
+   },
+   "n": [
+    "Première République (République dominicaine)",
+    "First Republic (Dominican Republic)",
+    "Primera República (República Dominicana)",
+    "Prima Repubblica Dominicana"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q51547013": {
    "country": [
     "Dominican Republic"
@@ -9125,6 +9678,27 @@
    "until": {
     "German Confederation": "1866-00-00"
    }
+  },
+  "Q530428": {
+   "country": [],
+   "en": "Principality of Leyen",
+   "l": {
+    "de": "Fürstentum von der Leyen",
+    "en": "Principality of Leyen",
+    "es": "Principado de Leyen",
+    "fr": "Principauté de la Leyen",
+    "it": "Leyen",
+    "pt": "Principado de Leyen"
+   },
+   "n": [
+    "Principauté de la Leyen",
+    "Principality of Leyen",
+    "Fürstentum von der Leyen",
+    "Principado de Leyen",
+    "Leyen"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q531783": {
    "country": [],
@@ -9251,6 +9825,26 @@
     "Federazione di Nigeria"
    ],
    "part": []
+  },
+  "Q544630": {
+   "country": [],
+   "en": "Republic of Maryland",
+   "l": {
+    "de": "Maryland in Liberia",
+    "en": "Republic of Maryland",
+    "es": "República de Maryland",
+    "fr": "République du Maryland",
+    "it": "Repubblica del Maryland"
+   },
+   "n": [
+    "République du Maryland",
+    "Republic of Maryland",
+    "Maryland in Liberia",
+    "República de Maryland",
+    "Repubblica del Maryland"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q5501842": {
    "country": [
@@ -9435,6 +10029,28 @@
    ],
    "part": []
   },
+  "Q56064": {
+   "country": [
+    "Uruguay",
+    "Portuguese Empire",
+    "Empire of Brazil"
+   ],
+   "en": "Colonia del Sacramento",
+   "l": {
+    "de": "Colonia del Sacramento",
+    "en": "Colonia del Sacramento",
+    "es": "Colonia del Sacramento",
+    "fr": "Colonia del Sacramento",
+    "it": "Colonia del Sacramento",
+    "pt": "Colônia do Sacramento"
+   },
+   "n": [
+    "Colonia del Sacramento",
+    "Colônia do Sacramento"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q56850459": {
    "country": [
     "United Kingdom of Great Britain and Ireland"
@@ -9552,6 +10168,30 @@
     "Reino do Iêmen"
    ],
    "part": []
+  },
+  "Q58326": {
+   "country": [
+    "France"
+   ],
+   "en": "French Second Republic",
+   "l": {
+    "de": "Zweite Französische Republik",
+    "en": "French Second Republic",
+    "es": "Segunda República francesa",
+    "fr": "Deuxième République",
+    "it": "Seconda Repubblica francese",
+    "pt": "Segunda República Francesa"
+   },
+   "n": [
+    "Deuxième République",
+    "French Second Republic",
+    "Zweite Französische Republik",
+    "Segunda República francesa",
+    "Seconda Repubblica francese",
+    "Segunda República Francesa"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q5848651": {
    "country": [
@@ -9860,6 +10500,28 @@
    ],
    "part": []
   },
+  "Q62651": {
+   "country": [],
+   "en": "Denmark–Norway",
+   "l": {
+    "de": "Dänemark-Norwegen",
+    "en": "Denmark–Norway",
+    "es": "Reino de Dinamarca y Noruega",
+    "fr": "royaume de Danemark et de Norvège",
+    "it": "Danimarca-Norvegia",
+    "pt": "Reino da Dinamarca e Noruega"
+   },
+   "n": [
+    "royaume de Danemark et de Norvège",
+    "Denmark–Norway",
+    "Dänemark-Norwegen",
+    "Reino de Dinamarca y Noruega",
+    "Danimarca-Norvegia",
+    "Reino da Dinamarca e Noruega"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q630163": {
    "country": [
     "Germany"
@@ -9882,6 +10544,30 @@
    "part": [
     "Thuringian states"
    ],
+   "until": {}
+  },
+  "Q630882": {
+   "country": [
+    "Colombia"
+   ],
+   "en": "Republic of New Granada",
+   "l": {
+    "de": "Republik Neugranada",
+    "en": "Republic of New Granada",
+    "es": "República de la Nueva Granada",
+    "fr": "République de Nouvelle-Grenade",
+    "it": "Repubblica della Nuova Granada",
+    "pt": "República de Nova Granada"
+   },
+   "n": [
+    "République de Nouvelle-Grenade",
+    "Republic of New Granada",
+    "Republik Neugranada",
+    "República de la Nueva Granada",
+    "Repubblica della Nuova Granada",
+    "República de Nova Granada"
+   ],
+   "part": [],
    "until": {}
   },
   "Q63158027": {
@@ -10197,6 +10883,28 @@
    ],
    "until": {}
   },
+  "Q672502": {
+   "country": [],
+   "en": "Ernestine duchy",
+   "l": {
+    "de": "Ernestinische Herzogtümer",
+    "en": "Ernestine duchy",
+    "es": "ducado ernestino",
+    "fr": "duchés saxons",
+    "it": "ducati ernestini",
+    "pt": "ducados ernestinos"
+   },
+   "n": [
+    "duchés saxons",
+    "Ernestine duchy",
+    "Ernestinische Herzogtümer",
+    "ducado ernestino",
+    "ducati ernestini",
+    "ducados ernestinos"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q6740997": {
    "country": [],
    "en": "Malagasy Republic",
@@ -10232,6 +10940,28 @@
     "Colônia da Coroa de Malta"
    ],
    "part": []
+  },
+  "Q6744683": {
+   "country": [],
+   "en": "Malta Protectorate",
+   "l": {
+    "de": "Maltaprotektorat",
+    "en": "Malta Protectorate",
+    "es": "Protectorado de Malta",
+    "fr": "Protectorat de Malte",
+    "it": "Protettorato di Malta",
+    "pt": "Protetorado de Malta"
+   },
+   "n": [
+    "Protectorat de Malte",
+    "Malta Protectorate",
+    "Maltaprotektorat",
+    "Protectorado de Malta",
+    "Protettorato di Malta",
+    "Protetorado de Malta"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q675321": {
    "country": [
@@ -10564,6 +11294,28 @@
    ],
    "part": []
   },
+  "Q698089": {
+   "country": [],
+   "en": "Grand Duchy of Würzburg",
+   "l": {
+    "de": "Großherzogtum Würzburg",
+    "en": "Grand Duchy of Würzburg",
+    "es": "Gran Ducado de Wurzburgo",
+    "fr": "grand-duché de Wurtzbourg",
+    "it": "Granducato di Würzburg",
+    "pt": "Grão-Ducado de Wurzburgo"
+   },
+   "n": [
+    "grand-duché de Wurtzbourg",
+    "Grand Duchy of Würzburg",
+    "Großherzogtum Würzburg",
+    "Gran Ducado de Wurzburgo",
+    "Granducato di Würzburg",
+    "Grão-Ducado de Wurzburgo"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q69829": {
    "country": [
     "France"
@@ -10683,6 +11435,30 @@
    ],
    "part": []
   },
+  "Q704312": {
+   "country": [
+    "Germany"
+   ],
+   "en": "Grand Duchy of Frankfurt",
+   "l": {
+    "de": "Großherzogtum Frankfurt",
+    "en": "Grand Duchy of Frankfurt",
+    "es": "Gran Ducado de Fráncfort",
+    "fr": "grand-duché de Francfort",
+    "it": "Granducato di Francoforte",
+    "pt": "Grão-ducado de Frankfurt"
+   },
+   "n": [
+    "grand-duché de Francfort",
+    "Grand Duchy of Frankfurt",
+    "Großherzogtum Frankfurt",
+    "Gran Ducado de Fráncfort",
+    "Granducato di Francoforte",
+    "Grão-ducado de Frankfurt"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q7075778": {
    "country": [
     "United Arab Republic"
@@ -10779,6 +11555,28 @@
    ],
    "until": {}
   },
+  "Q71084": {
+   "country": [],
+   "en": "First French Empire",
+   "l": {
+    "de": "Erstes Kaiserreich",
+    "en": "First French Empire",
+    "es": "Primer Imperio francés",
+    "fr": "Premier Empire français",
+    "it": "Primo Impero francese",
+    "pt": "Primeiro Império Francês"
+   },
+   "n": [
+    "Premier Empire français",
+    "First French Empire",
+    "Erstes Kaiserreich",
+    "Primer Imperio francés",
+    "Primo Impero francese",
+    "Primeiro Império Francês"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q71092": {
    "country": [
     "France"
@@ -10867,6 +11665,23 @@
     "occupazione giapponese della Malesia"
    ],
    "part": []
+  },
+  "Q7145245": {
+   "country": [
+    "Chile"
+   ],
+   "en": "Patria Vieja",
+   "l": {
+    "en": "Patria Vieja",
+    "es": "Patria Vieja",
+    "fr": "Patria Vieja",
+    "pt": "Patria Vieja"
+   },
+   "n": [
+    "Patria Vieja"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q7185043": {
    "country": [],
@@ -11223,6 +12038,29 @@
    ],
    "part": []
   },
+  "Q751725": {
+   "country": [
+    "Honduras"
+   ],
+   "en": "Bay Islands Department",
+   "l": {
+    "de": "Islas de la Bahía",
+    "en": "Bay Islands Department",
+    "es": "Departamento de Islas de la Bahía",
+    "fr": "Islas de la Bahía",
+    "it": "dipartimento di Islas de la Bahía",
+    "pt": "Ilhas da Baía"
+   },
+   "n": [
+    "Islas de la Bahía",
+    "Bay Islands Department",
+    "Departamento de Islas de la Bahía",
+    "dipartimento di Islas de la Bahía",
+    "Ilhas da Baía"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q752431": {
    "country": [
     "France",
@@ -11293,6 +12131,28 @@
     "República Somali"
    ],
    "part": []
+  },
+  "Q756617": {
+   "country": [],
+   "en": "Kingdom of Denmark",
+   "l": {
+    "de": "Königreich Dänemark",
+    "en": "Kingdom of Denmark",
+    "es": "Reino de Dinamarca",
+    "fr": "royaume de Danemark",
+    "it": "Regno di Danimarca",
+    "pt": "Reino da Dinamarca"
+   },
+   "n": [
+    "royaume de Danemark",
+    "Kingdom of Denmark",
+    "Königreich Dänemark",
+    "Reino de Dinamarca",
+    "Regno di Danimarca",
+    "Reino da Dinamarca"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q757": {
    "country": [],
@@ -11488,6 +12348,24 @@
    ],
    "until": {}
   },
+  "Q76495389": {
+   "country": [],
+   "en": "Invasion of the Spice Islands",
+   "l": {
+    "en": "Invasion of the Spice Islands",
+    "es": "invasión de las islas de las Especias",
+    "it": "Invasione delle Molucche"
+   },
+   "n": [
+    "Invasion of the Spice Islands",
+    "invasión de las islas de las Especias",
+    "Invasione delle Molucche"
+   ],
+   "part": [
+    "Napoleonic Wars"
+   ],
+   "until": {}
+  },
   "Q766": {
    "country": [],
    "en": "Jamaica",
@@ -11587,6 +12465,26 @@
    ],
    "until": {}
   },
+  "Q774": {
+   "country": [],
+   "en": "Guatemala",
+   "l": {
+    "de": "Guatemala",
+    "en": "Guatemala",
+    "es": "Guatemala",
+    "fr": "Guatemala",
+    "it": "Guatemala",
+    "pt": "Guatemala"
+   },
+   "n": [
+    "Guatemala"
+   ],
+   "part": [
+    "Latin America",
+    "Middle America"
+   ],
+   "until": {}
+  },
   "Q778": {
    "country": [],
    "en": "The Bahamas",
@@ -11608,6 +12506,22 @@
    "until": {
     "European Union tax haven blacklist": "2018-05-25"
    }
+  },
+  "Q7781208": {
+   "country": [
+    "South Africa"
+   ],
+   "en": "Thembuland",
+   "l": {
+    "en": "Thembuland",
+    "es": "Tembulandia"
+   },
+   "n": [
+    "Thembuland",
+    "Tembulandia"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q779011": {
    "country": [],
@@ -12184,6 +13098,18 @@
    ],
    "until": {}
   },
+  "Q81896804": {
+   "country": [],
+   "en": "Gcaleka people",
+   "l": {
+    "en": "Gcaleka people"
+   },
+   "n": [
+    "Gcaleka people"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q822": {
    "country": [],
    "en": "Lebanon",
@@ -12271,6 +13197,28 @@
     "Índias Ocidentais Dinamarquesas"
    ],
    "part": []
+  },
+  "Q832554": {
+   "country": [
+    "Argentina"
+   ],
+   "en": "Argentine Confederation",
+   "l": {
+    "en": "Argentine Confederation",
+    "es": "Confederación Argentina",
+    "fr": "Confédération argentine",
+    "it": "Confederazione argentina",
+    "pt": "Confederação Argentina"
+   },
+   "n": [
+    "Confédération argentine",
+    "Argentine Confederation",
+    "Confederación Argentina",
+    "Confederazione argentina",
+    "Confederação Argentina"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q83286": {
    "country": [],
@@ -12596,6 +13544,26 @@
    ],
    "part": []
   },
+  "Q860407": {
+   "country": [
+    "British India"
+   ],
+   "en": "Kahlur State",
+   "l": {
+    "de": "Bilaspur",
+    "en": "Kahlur State",
+    "fr": "État de Kahlur",
+    "it": "Kahlur"
+   },
+   "n": [
+    "État de Kahlur",
+    "Kahlur State",
+    "Bilaspur",
+    "Kahlur"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q861795": {
    "country": [],
    "en": "Imamate of Futa Toro",
@@ -12797,21 +13765,6 @@
     "European Union tax haven blacklist": "2018-01-23"
    }
   },
-  "Q878461": {
-   "country": [
-    "Denmark"
-   ],
-   "en": "Unitary State",
-   "l": {
-    "de": "Dänischer Gesamtstaat",
-    "en": "Unitary State"
-   },
-   "n": [
-    "Unitary State",
-    "Dänischer Gesamtstaat"
-   ],
-   "part": []
-  },
   "Q881": {
    "country": [],
    "en": "Vietnam",
@@ -12966,6 +13919,30 @@
    ],
    "part": []
   },
+  "Q8935": {
+   "country": [
+    "Venezuela"
+   ],
+   "en": "First Republic of Venezuela",
+   "l": {
+    "de": "Die erste Republik von Venezuela",
+    "en": "First Republic of Venezuela",
+    "es": "Primera República de Venezuela",
+    "fr": "première république du Venezuela",
+    "it": "Prima Repubblica del Venezuela",
+    "pt": "Primeira República da Venezuela"
+   },
+   "n": [
+    "première république du Venezuela",
+    "First Republic of Venezuela",
+    "Die erste Republik von Venezuela",
+    "Primera República de Venezuela",
+    "Prima Repubblica del Venezuela",
+    "Primeira República da Venezuela"
+   ],
+   "part": [],
+   "until": {}
+  },
   "Q894030": {
    "country": [
     "Nigeria"
@@ -13011,6 +13988,30 @@
     "Vice-Reino de Nova Granada"
    ],
    "part": []
+  },
+  "Q901974": {
+   "country": [
+    "Poland"
+   ],
+   "en": "Free City of Danzig",
+   "l": {
+    "de": "Republik Danzig",
+    "en": "Free City of Danzig",
+    "es": "Ciudad Libre de Danzig",
+    "fr": "République de Dantzig",
+    "it": "Libera Città di Danzica",
+    "pt": "República de Danzig"
+   },
+   "n": [
+    "République de Dantzig",
+    "Free City of Danzig",
+    "Republik Danzig",
+    "Ciudad Libre de Danzig",
+    "Libera Città di Danzica",
+    "República de Danzig"
+   ],
+   "part": [],
+   "until": {}
   },
   "Q902": {
    "country": [],
@@ -13923,6 +14924,22 @@
    "part": [
     "British North America"
    ],
+   "until": {}
+  },
+  "Q99930377": {
+   "country": [],
+   "en": "Republic of Zoutpansberg",
+   "l": {
+    "de": "Republik Zoutpansberg",
+    "en": "Republic of Zoutpansberg",
+    "fr": "république du Zoutpansberg"
+   },
+   "n": [
+    "république du Zoutpansberg",
+    "Republic of Zoutpansberg",
+    "Republik Zoutpansberg"
+   ],
+   "part": [],
    "until": {}
   }
  },
