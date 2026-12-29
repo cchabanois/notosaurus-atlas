@@ -61,6 +61,7 @@ def _ohm_state(name: str, box: tuple) -> dict:
     x0, y0, x1, y1 = box
     ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
     return {
+        "id": 0,
         "tags": {"name:en": name, "start_date": "1900", "boundary": "administrative", "admin_level": "2"},
         "members": [{"type": "way", "role": "outer", "geometry": [{"lon": x, "lat": y} for x, y in ring]}],
     }
@@ -88,6 +89,41 @@ def test_a_fill_takes_only_the_land_left_to_none():
     assert filled.area == pytest.approx(4, rel=0.02)  # (1 to 3: not OHM's quarter)
     assert filled.bounds[0] == pytest.approx(1, abs=0.02)
     assert held.area == pytest.approx(4, rel=0.02)  # its quarter and the land joined to it
+
+
+def test_a_fill_takes_from_the_state_ohm_gives_its_land_by_mistake():
+    """`from`: the land of OHM's state named is taken from it as well as the land left to none (the
+    Punjab, the Company's in OHM while the Sikhs held it); a state OHM lacks, said."""
+    ohm = {"elements": [_ohm_state("Held", (0, 0, 2, 2))]}
+    named, nations = {"items": {}, "articles": {}}, [(["Somewhere"], shapely.box(0, 0, 4, 2))]
+    pieces = {"AAA": shapely.box(1, 0, 3, 2)}
+    fill = {"item": "Q1", "en": "Filled", "land": ["AAA"], "from": "Held", "source": "a test"}
+    found = atlas_past.past_states(1946, ohm, named, {}, nations, [fill], pieces)
+    assert _drawn(found, "Filled").area == pytest.approx(4, rel=0.02)
+    assert _drawn(found, "Held").bounds[2] == pytest.approx(1, abs=0.02)
+    with pytest.raises(ValueError, match="no state Other"):
+        atlas_past.past_states(1946, ohm, named, {}, nations, [{**fill, "from": "Other"}], pieces)
+
+
+def test_land_two_states_claimed_given_to_neither(monkeypatch):
+    """OHM gives Texas the land Mexico claimed too (one item): DISPUTED's, taken from Texas alone,
+    no state's; another state's land within it stays its own."""
+    texas, claim, other = (
+        _ohm_state("Texas", (0, 0, 4, 2)),
+        _ohm_state("Claim", (2, 0, 4, 2)),
+        _ohm_state("Other", (3, 0, 4, 1)),
+    )
+    for n, state in enumerate((texas, claim, other)):
+        state["id"] = n
+        state["tags"]["wikidata"] = "Q2" if state is other else "Q1"
+    monkeypatch.setattr(atlas_past, "DISPUTED", {1})
+    nations = [(["Somewhere"], shapely.box(0, 0, 4, 2))]
+    found = atlas_past.past_states(
+        1946, {"elements": [texas, claim, other]}, {"items": {}, "articles": {}}, {}, nations
+    )
+    assert _drawn(found, "Texas").bounds[2] == pytest.approx(2, abs=0.02)
+    assert _drawn(found, "Other").area == pytest.approx(1, rel=0.03)
+    assert not any("Claim" in c["n"] for c in found["countries"].values())
 
 
 def test_a_fill_on_land_ohm_holds_says_so():

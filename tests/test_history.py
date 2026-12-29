@@ -81,6 +81,8 @@ def test_a_past_years_states_with_their_borders_then():
         (1812, ("France", "Empire russe", "duché de Varsovie", "Bavière", "Westphalie", "Naples", "Suisse", "Espagne")),
         (1812, ("Nassau", "grand-duché de Francfort", "grand-duché de Wurtzbourg", "Emirate of Diriyah", "Oyo Empire")),
         (1830, ("Belgique", "Grèce", "Pays-Bas", "Mexique", "Brésil", "Argentine", "Chili", "Pérou", "Venezuela")),
+        (1840, ("Texas", "Mexique", "Nouvelle-Grenade", "Haïti", "Bas-Canada", "Empire sikh", "Cracovie", "Algérie")),
+        (1847, ("Monarchie de Juillet", "Luxembourg", "Lucques", "Siam", "Amérique russe")),
         (1850, ("Piémont-Sardaigne", "Deux-Siciles", "Toscane", "États pontificaux", "Bavière", "Hanovre", "Pologne")),
         (1850, ("Deuxième République", "Danemark", "Canada", "Inde britannique", "Emirate of Nejd", "Bamana Empire")),
         (1815, ("Congress Poland", "Kingdom of Bavaria", "Durrani Empire", "Sikh Empire", "Kingdom of Nepal")),
@@ -406,7 +408,35 @@ def test_napoleons_empire_and_the_states_of_1850():
     assert "Kingdom of Denmark" in holder(1850, 9.5, 56.2)
 
 
-@pytest.mark.parametrize("year", [1812, 1815, 1850, 1866, 1880])
+def test_mexico_and_texas_before_1848():
+    """1830 to 1847 were drawn with 1850's borders: California and Texas the United States'. In 1840
+    Sacramento's place is Mexico's and Austin the Republic of Texas's; Santa Fe and Laredo, which both
+    claimed, no state's (Texas's in OpenHistoricalMap); 1848 on, all four the United States'."""
+
+    def holder(year, lon, lat):
+        return set(_holding(_past_states(year), lon, lat)) - {""}
+
+    sacramento, austin, santa_fe, laredo = (-121.5, 38.6), (-97.7, 30.3), (-105.9, 35.7), (-99.4, 27.6)
+    assert holder(1840, *sacramento) == {"République centraliste mexicaine"}
+    assert holder(1840, *austin) == {"république du Texas"}
+    assert holder(1840, *santa_fe) == holder(1840, *laredo) == set()
+    assert all(holder(1850, *at) == {"États-Unis"} for at in (sacramento, austin, laredo))
+
+
+def test_the_punjab_the_sikhs_until_1849():
+    """OpenHistoricalMap gives the Punjab to the Company from 1835: taken back from it in 1840
+    (FILLS_FILE's `from`), to the Sutlej, the border of the 1809 treaty; the Cape, which it lacks
+    from 1814 to 1847, a colony of Britain's."""
+    states = _past_states(1840)
+    for lon, lat in ((74.3, 31.5), (75.6, 31.33), (71.4, 30.2), (74.8, 34.1)):  # Lahore, Jalandhar, Multan, Srinagar
+        assert "Empire sikh" in _holding(states, lon, lat), (lon, lat)
+    assert "Empire sikh" not in _holding(states, 76.4, 30.33)  # (Patiala, under the Company)
+    (cape,) = [s for s in states.values() if "Cape Colony" in s["n"]]
+    assert cape["n"][0] in _holding(states, 19.2, -33.6) and "Royaume-Uni" in " ".join(states[cape["o"]]["n"])
+    assert "monarchie de Juillet" in _holding(states, 2.35, 48.85)
+
+
+@pytest.mark.parametrize("year", [1812, 1815, 1840, 1850, 1866, 1880])
 def test_a_land_near_its_ruler_keeps_its_name(year):
     """Taiwan, about as near China as East Prussia is to the Reich, is named: still a land of its own."""
     assert any("Taïwan" in s["n"] and s.get("o") for s in _past_states(year).values())
@@ -720,6 +750,9 @@ def test_a_past_states_exclave_is_kept_not_left_to_none(year):
 
     land = _todays_land()
     then = _land_of(_past_states(year))
+    # (Koh Kong's estuary, 3 km of water between Siam's bank and Vietnam's in 1840, closed at its
+    # mouth by their outlines: today's land, simplified, has no water there)
+    koh_kong = shapely.Point(102.97, 11.63).buffer(0.05)
     holes = [
         shapely.Polygon(hole)
         for g in getattr(then, "geoms", [then])
@@ -734,6 +767,7 @@ def test_a_past_states_exclave_is_kept_not_left_to_none(year):
         if 0.002 <= h.area < 0.02
         and 4 * math.pi * h.area / h.length**2 >= 0.2
         and h.intersection(land).area >= 0.9 * h.area
+        and not h.intersects(koh_kong)
     ]
     assert not left, (year, [tuple(round(c, 2) for c in h.representative_point().coords[0]) for h in left])
 
@@ -804,7 +838,7 @@ def test_the_history_gives_the_present_each_layer_as_it_was():
     folder = atlas_folder(PAST)
     tables = sorted(p.name for p in folder.glob("borders/rings-*.cbor"))
     assert tables and len(tables) < len(list(folder.glob("borders/[0-9][0-9][0-9][0-9].cbor")))
-    for year in (1812, 1815, 1850, 1914, 1939, 1985, 1990):
+    for year in (1812, 1815, 1840, 1850, 1914, 1939, 1985, 1990):
         layer, coarse = _past_value(f"((past-borders.layer)({year}), (past-borders.coarse)({year}))")
         stored = cbor2.loads((folder / "borders" / f"{year}.cbor").read_bytes())
         assert list(layer) == ["year", "countries", "arcs"] and layer["year"] == year

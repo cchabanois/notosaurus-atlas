@@ -77,9 +77,9 @@ inland in 1900) reads as land, never as the sea.
 
 = The years <years>
 
-`year` is any year from 1810 to 1991. The atlas has twenty-four layers of borders, nine of them for
+`year` is any year from 1810 to 1991. The atlas has twenty-five layers of borders, nine of them for
 decolonisation, each taken on one day of its year (the 1st of July; the 1st of June for 1812,
-before Napoleon's campaign in Russia; the 1st of January for 1866,
+before Napoleon's campaign in Russia; the 10th of November for 1840; the 1st of January for 1866,
 1963 and 1969; the 31st of August for 1939, the eve of the war; the 1st of December for 1990,
 Germany one again) and standing for the years around it, a few at most from 1945 to 1978 (1985's:
 1979–1989). A year from 1992 on draws today's countries, as notosaurus-atlas does: the lands as
@@ -90,7 +90,8 @@ the United Nations recognise them.
   table.header[Layer][Stands for][What it shows],
   [1812], [1810–1813], [Napoleon's Empire at its largest],
   [1815], [1814–1829], [the Congress of Vienna's Europe],
-  [1850], [1830–1858], [Belgium, Greece and Latin America's states, before Italy's unity],
+  [1840], [1830–1847], [Belgium, Greece and Latin America's states; California Mexico's, Texas a republic],
+  [1850], [1848–1858], [California the United States', before Italy's unity],
   [1866], [1859–1870], [Italy made, Germany not yet],
   [1880], [1871–1884], [after Germany's unity, before Africa's partition],
   [1900], [1885–1913], [Africa partitioned],
@@ -174,7 +175,7 @@ The messages below are the map's own; notosaurus-atlas's manual has the others.
 
 A year out of the layers' years:
 
-#refusal(`#map(year: 1700, countries: "France")`, `no borders of 1700 in the atlas: it has those of 1810–1813, 1814–1829, 1830–1858, 1859–1870, 1871–1884, 1885–1913, 1914–1918, 1919–1937, 1938–1938, 1939–1939, 1940–1944, 1945–1946, 1947–1948, 1949–1952, 1953–1955, 1956–1958, 1959–1960, 1961–1963, 1964–1966, 1967–1970, 1971–1973, 1974–1978, 1979–1989, 1990–1991 and today's (from 1992); no year for another time`)
+#refusal(`#map(year: 1700, countries: "France")`, `no borders of 1700 in the atlas: it has those of 1810–1813, 1814–1829, 1830–1847, 1848–1858, 1859–1870, 1871–1884, 1885–1913, 1914–1918, 1919–1937, 1938–1938, 1939–1939, 1940–1944, 1945–1946, 1947–1948, 1949–1952, 1953–1955, 1956–1958, 1959–1960, 1961–1963, 1964–1966, 1967–1970, 1971–1973, 1974–1978, 1979–1989, 1990–1991 and today's (from 1992); no year for another time`)
 
 A state of the past without its year, and today's country in a year it was not a state:
 

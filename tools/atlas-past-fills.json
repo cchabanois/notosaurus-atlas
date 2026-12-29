@@ -809,6 +809,378 @@
    "approximate": true
   }
  ],
+ "1840": [
+  {
+   "join": "Q12560",
+   "land": [
+    "LBY",
+    "EGY",
+    "IRQ",
+    "JOR"
+   ],
+   "source": "Ottoman Tripolitania, Egypt, Iraq, Syria"
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "RUS"
+   ],
+   "within": [
+    20,
+    40,
+    178,
+    77.5
+   ],
+   "source": "Siberia's Arctic, Russian"
+  },
+  {
+   "join": "Q131429368",
+   "land": [
+    "MA-14"
+   ],
+   "source": "Alawi Sultanate: the Sous and the Draa"
+  },
+  {
+   "join": "Q1155700",
+   "land": [
+    "MY-03",
+    "MY-11",
+    "MY-02"
+   ],
+   "source": "Kelantan, Terengganu, Kedah: Siam's tributaries"
+  },
+  {
+   "item": "Q207521",
+   "en": "Ethiopian Empire",
+   "land": [
+    "ET-TI",
+    "ET-AM",
+    "ER-MA",
+    "ER-DU",
+    "ER-AN"
+   ],
+   "source": "Ethiopian Empire: Tigray, Amhara, Eritrea's highlands (approximate; Shewa apart)",
+   "approximate": true
+  },
+  {
+   "item": "Q894030",
+   "en": "Bornu Empire",
+   "land": [
+    "NG-BO",
+    "NG-YO",
+    "NE-2",
+    "TD-KA",
+    "TD-LC",
+    "TD-BG"
+   ],
+   "source": "Bornu Empire, Kanem with it",
+   "approximate": true
+  },
+  {
+   "item": "Q1132786",
+   "en": "Wadai Sultanate",
+   "land": [
+    "TD-OD",
+    "TD-WF",
+    "TD-SI",
+    "TD-BA",
+    "TD-SA"
+   ],
+   "source": "Wadai Sultanate",
+   "approximate": true
+  },
+  {
+   "item": "Q1472873",
+   "en": "Kingdom of Baguirmi",
+   "land": [
+    "TD-CB",
+    "TD-HL",
+    "TD-GR"
+   ],
+   "source": "Kingdom of Baguirmi",
+   "approximate": true
+  },
+  {
+   "item": "Q4154364",
+   "en": "Sultanate of Damagaram",
+   "land": [
+    "NE-7"
+   ],
+   "source": "Sultanate of Damagaram (Zinder)",
+   "approximate": true
+  },
+  {
+   "item": "Q1502813",
+   "en": "Sultanate of Agadez",
+   "land": [
+    "NE-1"
+   ],
+   "source": "Sultanate of Agadez (Aïr)",
+   "approximate": true
+  },
+  {
+   "join": "Sokoto Caliphate",
+   "land": [
+    "NG-NI",
+    "NG-BA",
+    "NG-KD",
+    "NG-KE",
+    "NG-ZA",
+    "NG-SO",
+    "NG-AD",
+    "NG-GO",
+    "NG-JI",
+    "NG-KN",
+    "NG-KT",
+    "NG-KW",
+    "CM-AD",
+    "CM-NO"
+   ],
+   "source": "Sokoto Caliphate: its emirates (Adamawa from 1809)"
+  },
+  {
+   "item": "Q171203",
+   "en": "Benin Empire",
+   "land": [
+    "NG-ED"
+   ],
+   "source": "Kingdom of Benin, until 1897",
+   "approximate": true
+  },
+  {
+   "item": "Q862522",
+   "en": "Mossi Kingdoms",
+   "land": [
+    "BF-KAD",
+    "BF-OUB",
+    "BF-BAZ",
+    "BF-KOW",
+    "BF-BLK",
+    "BF-PAS",
+    "BF-YAT",
+    "BF-ZON",
+    "BF-LOR",
+    "BF-SMT",
+    "BF-BAM",
+    "BF-NAM",
+    "BF-GAN",
+    "BF-KOT",
+    "BF-ZOU"
+   ],
+   "source": "Mossi Kingdoms: Ouagadougou and Yatenga",
+   "approximate": true
+  },
+  {
+   "item": "Q722071",
+   "en": "Ashanti Empire",
+   "land": [
+    "GH-AH",
+    "GH-BA"
+   ],
+   "source": "Ashanti Empire: Ashanti and Brong",
+   "approximate": true
+  },
+  {
+   "item": "Q760741",
+   "en": "Imamate of Futa Jallon",
+   "land": [
+    "GN-LA",
+    "GN-PI",
+    "GN-MM",
+    "GN-DL",
+    "GN-LE",
+    "GN-KB",
+    "GN-TO",
+    "GN-ML",
+    "GN-GA"
+   ],
+   "source": "Imamate of Futa Jallon",
+   "approximate": true
+  },
+  {
+   "join": "Q34266",
+   "land": [
+    "KAZ"
+   ],
+   "source": "The Kazakh steppe's north and west OHM leaves out of the Khanate, Russian"
+  },
+  {
+   "item": "Q146862",
+   "en": "Emirate of Nejd",
+   "land": [
+    "SA-01",
+    "SA-04",
+    "SA-05",
+    "SA-10"
+   ],
+   "source": "Second Saudi State (Emirate of Nejd), 1824–1891; al-Hasa its until 1871",
+   "approximate": true
+  },
+  {
+   "item": "Q5362837",
+   "en": "Emirate of Jabal Shammar",
+   "land": [
+    "SA-06",
+    "SA-08",
+    "SA-12"
+   ],
+   "source": "Emirate of Jabal Shammar, from 1836",
+   "approximate": true
+  },
+  {
+   "join": "Q12560",
+   "land": [
+    "SA-02",
+    "SA-03",
+    "SA-07"
+   ],
+   "source": "Hejaz Eyalet"
+  },
+  {
+   "join": "Turkish-Egyptian Sudan",
+   "land": [
+    "SD-NO"
+   ],
+   "source": "Turkish-Egyptian Sudan: Dongola"
+  },
+  {
+   "item": "Q1474791",
+   "en": "Sultanate of Darfur",
+   "land": [
+    "SD-DN",
+    "SD-DS",
+    "SD-DE",
+    "SD-DW"
+   ],
+   "source": "Sultanate of Darfur, until 1874",
+   "approximate": true
+  },
+  {
+   "item": "Q729768",
+   "en": "Zulu Kingdom",
+   "land": [
+    "ZA-NL"
+   ],
+   "source": "Zulu Kingdom, north of Natal",
+   "approximate": true
+  },
+  {
+   "item": "Q1193853",
+   "en": "Mthwakazi",
+   "land": [
+    "ZW-MN",
+    "ZW-MS",
+    "ZW-BU",
+    "ZW-MI"
+   ],
+   "source": "Northern Ndebele kingdom (Matabeleland), from 1840",
+   "approximate": true
+  },
+  {
+   "join": "Q22684779",
+   "land": [
+    "OMN"
+   ],
+   "source": "Omani Empire"
+  },
+  {
+   "item": "Q762084",
+   "en": "Bamana Empire",
+   "land": [
+    "ML-4",
+    "ML-2"
+   ],
+   "source": "Bamana Empire of Ségou, until 1861",
+   "approximate": true
+  },
+  {
+   "item": "Q924833",
+   "en": "Kaarta",
+   "land": [
+    "ML-1"
+   ],
+   "source": "Kaarta, until 1855",
+   "approximate": true
+  },
+  {
+   "item": "Q83572",
+   "en": "Sikh Empire",
+   "land": [
+    "IN-PB",
+    "IN-HP"
+   ],
+   "within": [
+    73,
+    31.05,
+    77.3,
+    33.5
+   ],
+   "from": "Q2001966",
+   "source": "Sikh Empire: Multan 1818, Kashmir 1819, Peshawar 1834; the Company's only from 1849 (OHM: from 1835); its border the Sutlej, by the 1809 treaty",
+   "approximate": true
+  },
+  {
+   "join": "Q83572",
+   "land": [
+    "PK-PB",
+    "PK-IS"
+   ],
+   "within": [
+    69,
+    29.9,
+    76,
+    34.5
+   ],
+   "from": "Q2001966",
+   "source": "Sikh Empire: Multan 1818, Kashmir 1819, Peshawar 1834; the Company's only from 1849 (OHM: from 1835); Bahawalpur, south of the Sutlej, apart"
+  },
+  {
+   "join": "Q83572",
+   "land": [
+    "PK-KP",
+    "PK-TA",
+    "PK-JK",
+    "IN-JK"
+   ],
+   "source": "Sikh Empire: Multan 1818, Kashmir 1819, Peshawar 1834; the Company's only from 1849 (OHM: from 1835)"
+  },
+  {
+   "item": "Q370736",
+   "en": "Cape Colony",
+   "land": [
+    "ZA-WC"
+   ],
+   "ruler": "United Kingdom",
+   "source": "Cape Colony, which OHM lacks from 1814 to 1847",
+   "approximate": true
+  },
+  {
+   "join": "Q370736",
+   "land": [
+    "ZA-EC"
+   ],
+   "within": [
+    22,
+    -35,
+    27.3,
+    -30
+   ],
+   "source": "Cape Colony, to the Keiskamma, its border again from December 1836"
+  },
+  {
+   "join": "Q370736",
+   "land": [
+    "ZA-NC"
+   ],
+   "within": [
+    16,
+    -33.5,
+    25.7,
+    -30
+   ],
+   "source": "Cape Colony's north, before its border was the Orange River: about OHM's Dutch Cape Colony of 1814"
+  }
+ ],
  "1850": [
   {
    "join": "Q12560",
