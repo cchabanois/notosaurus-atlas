@@ -150,6 +150,11 @@
   let code = country-code(name, states: states)
   if code == none and year != none {
     let all = states()
+    // (a part its state had in other years of the layer: France's free zone in 1944)
+    let span = if history == none { none } else { part-years(fold(name), year, history) }
+    if span != none {
+      return refusal("no state called \"" + name + "\" in " + str(year) + " in the atlas: it has it from " + str(span.first()) + " to " + str(span.last()))
+    }
     // A country of today: the year's states on its land, said
     let today = country-code(name)
     if today != none and "t" not in atlas().countries.at(today) {

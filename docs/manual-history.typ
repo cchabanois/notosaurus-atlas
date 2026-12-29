@@ -159,6 +159,32 @@ built in August 1961: before, the same line is a border, and its name is yours t
 East Berlin's outer edge is approximate: it is today's Berlin's. The atlas has no streets, and
 its rivers are too coarse for a map of a city.
 
+== France's zones, 1940 to 1942 <zones>
+
+From 1940 to 1942, a map can show France's `"Free Zone"` and `"Occupied Zone"`, drawn only when
+asked. A line `between` them is the demarcation line.
+
+#example(```typ
+#map(
+  year: 1941,
+  groups: (
+    (legend: "Occupied zone", countries: "Occupied Zone"),
+    (legend: "Free zone", countries: "Free Zone"),
+  ),
+  lines: (
+    name: "Demarcation line",
+    between: ("Free Zone", "Occupied Zone"),
+  ),
+  cities: ("Paris", "Vichy", "Lyon"),
+  width: 6.5cm,
+)
+```)
+
+The free zone was invaded on 11 November 1942: a map of 1942 shows the zones as they were before,
+and 1943 and 1944 refuse them. Alsace and Moselle, annexed by the Reich, and Nord and
+Pas-de-Calais, administered from Brussels, are in neither zone. The forbidden zones and Italy's
+small zone in the Alps are not told apart.
+
 == Names
 
 A state is found by its name in any of the six languages, and written in the document's, as

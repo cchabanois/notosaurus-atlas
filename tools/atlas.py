@@ -86,7 +86,7 @@ atlas_download.py (the sources: downloaded, kept, the places Wikidata gave), atl
 180th meridian, a wide frame's outlines), atlas_world.py (countries, cities, regions, far parts,
 small lands, the world's parts), atlas_nature.py (rivers, lakes, reliefs, waters),
 atlas_elevation.py (the elevation's tints), atlas_past.py
-(the past's states, OpenHistoricalMap's), atlas_parts.py (the two Berlins),
+(the past's states, OpenHistoricalMap's), atlas_parts.py (the two Berlins, France's zones),
 atlas_seaways.py (ways.cbor), atlas_archives.py (the packages' files, the data encoded, the archives written).
 """
 
@@ -142,7 +142,7 @@ from atlas_nature import (
     rivers_to_sea,
     waters,
 )
-from atlas_parts import berlin_rings, with_berlin
+from atlas_parts import DEMARCATION, DEMARCATION_URL, ZONES_LAYER, berlin_rings, with_berlin, with_zones
 from atlas_past import (
     FILLS_FILE,
     ITEMS,
@@ -609,11 +609,17 @@ def build(
     # a year's next stage as soon as the one before is made)
     cache.make_all([step for steps in layers.values() for step in steps], workers=min(4, os.process_cpu_count() or 1))
     states = {year: steps[-2] for year, steps in layers.items()}
-    # (as shipped: with their two Berlins, which no sea way nor coarse outline reads)
+    # (as shipped: with their parts, the two Berlins and France's zones, which no sea way nor
+    # coarse outline reads)
     shipped_states = {
         year: cache.step(with_berlin, states[year], steps[-1], name=f"with Berlin {year}")
         for year, steps in layers.items()
     }
+    if shipped_states:
+        demarcation = source(DEMARCATION, url=DEMARCATION_URL)
+        shipped_states[ZONES_LAYER] = cache.step(
+            with_zones, shipped_states[ZONES_LAYER], demarcation, name="with France's zones"
+        )
     # (the rivers' names in the page's languages they lack: Wikidata's, kept in RIVERS_FILE)
     found_rivers = cache.step(
         rivers, main_rivers, cache.step(regional_rivers, europe, north_america, australia, main_rivers), lakes

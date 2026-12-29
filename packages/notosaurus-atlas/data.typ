@@ -168,7 +168,20 @@
   for (code, state) in states {
     if "y" in state { states.at(code).r += state.y.map(part => exact.at(part)).join() }
   }
+  // (a part of some of the layer's years alone, "in" the first and the last: France's zones)
+  for (code, state) in states {
+    if "in" in state and (year < state.at("in").first() or year > state.at("in").last()) { let _ = states.remove(code) }
+  }
   states
+}
+
+// The years a part of a past state is asked of (year-borders' "in"), by its name folded, when the
+// layer of `year` has it but not that year: (first, last); none else
+#let part-years(key, year, history) = {
+  let layer = year-layer(year, history)
+  if layer == none { return none }
+  let part = (history.layer)(layer).countries.values().find(c => "in" in c and key in c.k)
+  if part != none { part.at("in") }
 }
 
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or

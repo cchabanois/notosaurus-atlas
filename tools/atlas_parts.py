@@ -1,9 +1,14 @@
-"""Divided Berlin (tools/atlas.py, notosaurus-atlas-history): West Berlin and East Berlin, asked
-by their names on a map of 1949 to 1989's layers, parts of the two Germanies drawn only when
-asked. West Berlin's outline is OpenHistoricalMap's (CC0), West Germany's ring lying in East
-Germany; East Berlin's what it leaves of today's Berlin (Natural Earth's division, public
-domain): its outer edge is today's, East Berlin's own in no source of the atlas. Kept on a grid
-of their own, ten times finer than the atlas's: a city fills the map."""
+"""The parts of a past state (tools/atlas.py, notosaurus-atlas-history), asked by their names and
+drawn only then.
+
+Divided Berlin: West Berlin and East Berlin, on a map of 1949 to 1989's layers. West Berlin's
+outline is OpenHistoricalMap's (CC0), West Germany's ring lying in East Germany; East Berlin's what
+it leaves of today's Berlin (Natural Earth's division, public domain): its outer edge is today's,
+East Berlin's own in no source of the atlas. Kept on a grid of their own, ten times finer than the
+atlas's: a city fills the map.
+
+France's free and occupied zones, on each side of the demarcation line, in the years they existed
+only."""
 
 import shapely
 from atlas_names import fold, tagged
@@ -111,4 +116,96 @@ def with_berlin(layer: dict, rings: dict[str, list]) -> dict:
     kept = [r for r in own["r"] if not (len(r) > 2 and (g := ring_shape(r)).area < 1 and g.contains(WEST))]
     countries[west_of] = own | {"r": kept, "y": [codes["west"]]}
     countries[east_of] = countries[east_of] | {"e": [codes["west"]]}
+    return layer | {"countries": countries}
+
+
+# The demarcation line of the armistice of 22 June 1940, from Spain to Switzerland (the Département
+# de l'Ain's data, from the armistice's documents and the maps of the time: Licence Ouverte 2.0,
+# compatible with CC BY; credited in the history package's NOTICE)
+DEMARCATION = "demarcation-line.geojson"
+DEMARCATION_URL = "https://departement-ain.opendata.arcgis.com/api/download/v1/items/73760b9eff0849f6afedc3d8b68b98ce/geojson?layers=5"
+ZONES_LAYER = 1942  # (the layer, 1940 to 1944, its day before the free zone's end)
+ZONES_YEARS = [1940, 1942]  # the free zone invaded on 11 November 1942: neither asked of 1943 or 1944
+ZONES_TOLERANCE = 0.01  # degrees: the line simplified, three times finer than a state's border
+METROPOLE = shapely.box(-6, 41, 10, 52)  # (the state's rings elsewhere, its colonies', in neither)
+# From the line's end back to its start, round the free zone: Geneva, its lake, Corsica's east, Spain
+BY_THE_SOUTH = ((6.15, 46.2), (6.3, 46.45), (20, 46.45), (20, 35), (-1.31, 35))
+PARIS, VICHY = shapely.Point(2.35, 48.85), shapely.Point(3.43, 46.13)
+ZONES = {
+    "free": (
+        {
+            "fr": "Zone libre", "en": "Free Zone", "de": "Freie Zone",
+            "es": "Zona libre", "it": "Zona libera", "pt": "Zona livre",
+        },
+        (
+            "zone non occupée", "Unoccupied Zone", "Unbesetzte Zone",
+            "Zona no ocupada", "Zona non occupata", "Zona não ocupada",
+        ),
+    ),
+    "occupied": (
+        {
+            "fr": "Zone occupée", "en": "Occupied Zone", "de": "Besetzte Zone",
+            "es": "Zona ocupada", "it": "Zona occupata", "pt": "Zona ocupada",
+        },
+        (),
+    ),
+}  # fmt: skip
+
+
+def with_zones(layer: dict, line: dict) -> dict:
+    """The layer of 1942 with France's two zones, each a state "t" as the two Berlins (drawn,
+    named and framed only when asked), "o" the French State, "in" the years it is asked of: the
+    state's own rings in Europe cut by the demarcation line (`line`, GeoJSON), so that a zone's
+    outer edge is the state's; an island (Corsica) in the zone on its side. What the Reich annexed
+    (Alsace, Moselle) and what Brussels administered (Nord, Pas-de-Calais) are other states'
+    there: in neither. Another layer as it is."""
+    if layer["year"] != ZONES_LAYER:
+        return layer
+    countries = dict(layer["countries"])
+    shapes = {
+        code: [
+            p
+            for r in c["r"]
+            if len(r) > 2
+            for p in parts(shapely.make_valid(shapely.Polygon([(x / SCALE, y / SCALE) for x, y in r])))
+            if p.geom_type == "Polygon" and METROPOLE.contains(p)
+        ]
+        for code, c in countries.items()
+    }
+    ((of, main),) = ((code, p) for code, ps in shapes.items() for p in ps if p.contains(PARIS) and p.contains(VICHY))
+    grid = 1 / PARTS_SCALE
+    (feature,) = line["features"]
+    drawn = shapely.geometry.shape(feature["geometry"]).simplify(ZONES_TOLERANCE)
+    # (its ends drawn on across the border, the state's outline being simplified)
+    (a, b), (y, z) = drawn.coords[:2], drawn.coords[-2:]
+
+    def longer(p, q):
+        d = shapely.Point(p).distance(shapely.Point(q)) * 10  # (a tenth of a degree more)
+        return (q[0] + (q[0] - p[0]) / d, q[1] + (q[1] - p[1]) / d)
+
+    drawn = shapely.LineString([longer(b, a), *drawn.coords, longer(y, z)])
+    faces = [
+        f
+        for f in polygonize(parts(shapely.union_all([main.exterior, drawn], grid_size=grid)))
+        if main.contains(f.representative_point())
+    ]
+    # (each piece on the line's side it lies: the free zone's, round by the south; a piece the
+    # state's outline, simplified, pinches off (the Pays de Gex) with its side, never the nearest)
+    south = shapely.make_valid(shapely.Polygon([*drawn.coords, *BY_THE_SOUTH]))
+    found = {"free": [], "occupied": []}
+    for piece in [*faces, *(p for p in shapes[of] if p is not main)]:
+        found["free" if south.contains(piece.representative_point()) else "occupied"].append(piece)
+    for name, pieces in found.items():
+        in_languages, others = ZONES[name]
+        rings = [[[round(x * PARTS_SCALE), round(y * PARTS_SCALE)] for x, y in f.exterior.coords[:-1]] for f in pieces]
+        x0, y0, x1, y1 = shapely.union_all(pieces).bounds
+        box = [round(x0 * SCALE), round(y0 * SCALE), round(x1 * SCALE), round(y1 * SCALE)]
+        inmost = polylabel(max(pieces, key=lambda p: p.area), tolerance=0.01)
+        all_names = list(dict.fromkeys([*in_languages.values(), *others]))
+        entry = {
+            "n": all_names, "at": [round(inmost.x * SCALE), round(inmost.y * SCALE)],
+            "k": sorted({fold(n) for n in all_names}), "b": box, "f": box, "r": [], "t": 1, "o": of, "x": rings,
+            "in": ZONES_YEARS,
+        }  # fmt: skip
+        countries[f"{ZONES_LAYER}-{name}-zone"] = tagged(entry, in_languages)
     return layer | {"countries": countries}

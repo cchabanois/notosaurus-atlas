@@ -71,6 +71,9 @@ Nothing is fetched when a map compiles: everything it reads is in the package's 
      degree (`exact-ring`): OpenHistoricalMap's West Berlin, and what it leaves of Natural Earth's Berlin.
      West Germany's ring there is West Berlin's (`y`); East Germany lists it as surrounded (`e`), a state
      holding no holes, so that a line between them finds the Wall (`border-between`).
+   - France's free and occupied zones (`tools/atlas_parts.py`, the layer of 1942): parts too, the French State's own
+     rings cut by the demarcation line, with years of their own (`in`: 1940 to 1942), narrower than their layer's,
+     1940 to 1944: `year-borders` leaves them out of another year, and a refusal says when they were (`part-years`).
    - A border two outlines share is stored once (`arced`, TopoJSON's arcs): the rings of a
      country's regions (`regions/<code>.cbor`: units, groups and outline), of its outlines for
      a regional map (`fine/<code>.cbor`: its own, its regions' units, groups, outline and the

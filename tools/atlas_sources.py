@@ -43,6 +43,8 @@ FAMILIES = (
     (re.compile(r"https://overpass-api\.openhistoricalmap\.org/api/interpreter .*\[date:\"(\d{4}-\d\d-\d\d)"), "ohm"),
     (re.compile(r"https://raw\.githubusercontent\.com/mapbox/maki/v([\d.]+)/"), "maki"),
     (re.compile(r"https://www\.ngdc\.noaa\.gov/mgg/global/relief/ETOPO(\d{4})/"), "etopo"),
+    # (no version in its URL: its dataset's own id, the release keeping the file as it was read)
+    (re.compile(r"https://departement-ain\.opendata\.arcgis\.com/api/download/v1/items/([0-9a-f]{8})"), "demarcation"),
 )
 
 
