@@ -779,10 +779,21 @@ def test_a_ring_the_same_in_several_years_stored_once():
         "borders/1925-coarse.cbor": {"rings": "rings-1914-coarse", "countries": {"X": [0], "Z": [1]}},
         "borders/rings-1914-coarse.cbor": [a, c],
     }
-    # (years sharing no ring: a period of three layers at most; sharing them: one period)
-    many = {year: [[year, k, 0, 0] for k in range(10)] for year in (1900, 1914, 1925, 1938)}
-    assert atlas_archives.periods(many) == [[1900, 1914, 1925], [1938]]
+    # (years sharing no ring: a period of RING_TABLE layers at most; sharing them: one period)
+    years = list(range(1900, 1901 + atlas_archives.RING_TABLE))
+    many = {year: [[year, k, 0, 0] for k in range(10)] for year in years}
+    assert atlas_archives.periods(many) == [years[:-1], years[-1:]]
     assert atlas_archives.periods({1900: [a, b], 1914: [a, b], 1925: [a, c]}) == [[1900, 1914, 1925]]
+
+
+def test_the_layers_outlines_in_two_tables():
+    """Five periods stored a coast that never moved five times (the archive 2.90 MB, 2.42 in two):
+    the layers' rings in two tables, the coarse ones too, each year's file naming its own."""
+    folder = atlas_folder(PAST) / "borders"
+    for kind in ("", "-coarse"):
+        tables = {p.stem for p in folder.glob("rings-*.cbor") if p.stem.endswith("-coarse") == bool(kind)}
+        named = {cbor2.loads((folder / f"{year}{kind}.cbor").read_bytes())["rings"] for year in atlas_past.LAYERS}
+        assert named == tables and len(tables) == 2, tables
 
 
 def test_the_history_gives_the_present_each_layer_as_it_was():

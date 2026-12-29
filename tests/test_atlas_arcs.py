@@ -76,9 +76,11 @@ def test_typst_reads_a_regions_file_as_python_does():
 
 def test_a_past_periods_arcs_shared_across_states_and_years():
     """A past period's table: a border two states share, and a state's outline from one year
-    to the next where it did not move, stored once (the 1880 period: its arcs hold far fewer
-    points than its rings)."""
-    table = cbor2.loads((atlas_folder(PAST) / "borders" / "rings-1880.cbor").read_bytes())
+    to the next where it did not move, stored once (1880's: its arcs hold far fewer points than
+    its rings)."""
+    borders = atlas_folder(PAST) / "borders"
+    named = cbor2.loads((borders / "1880.cbor").read_bytes())["rings"]
+    table = cbor2.loads((borders / f"{named}.cbor").read_bytes())
     rings = arced(table["arcs"], [{"r": table["rings"]}])[0]["r"]
     assert sum(len(arc) for arc in table["arcs"]) // 2 < 0.6 * sum(len(r) for r in rings)
     assert _back(rings) == rings
