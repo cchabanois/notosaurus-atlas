@@ -163,8 +163,9 @@ The package is under `MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO`:
   in `LICENSE-CC-BY-4.0` and `LICENSE-CC-BY-3.0-IGO`.
 - The states OpenHistoricalMap lacks are made of today's countries and first-level divisions of
   Natural Earth, named by Wikidata; East Berlin is today's Berlin less West Berlin.
-- France's demarcation line: Département de l'Ain, "Ligne de démarcation" (Licence Ouverte 2.0, compatible with
-  CC BY 4.0), simplified.
+- France's demarcation line: [Ligne de démarcation](https://www.data.gouv.fr/datasets/ligne-de-demarcation),
+  Département de l'Ain, simplified ([Licence Ouverte 2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md),
+  compatible with CC BY 4.0).
 - The borders are cut to the land of [Natural Earth](https://www.naturalearthdata.com/) (public
   domain).
 - The states' names come from [Wikidata](https://www.wikidata.org/) (CC0).

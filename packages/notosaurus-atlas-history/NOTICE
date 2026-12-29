@@ -27,8 +27,8 @@ notosaurus-atlas-history: which file is under what.
   - East Berlin: today's Berlin, a division of Natural Earth, less OpenHistoricalMap's West Berlin;
   - France's free and occupied zones: the French State cut by the demarcation line of the Département de l'Ain,
     "Ligne de démarcation", updated 15 July 2025, simplified
-    (https://www.arcgis.com/home/item.html?id=73760b9eff0849f6afedc3d8b68b98ce), under Licence Ouverte 2.0
-    (https://www.etalab.gouv.fr/licence-ouverte-open-licence/), used here under CC BY 4.0, with which it is compatible;
+    (https://www.data.gouv.fr/datasets/ligne-de-demarcation), under Licence Ouverte 2.0
+    (https://github.com/etalab/licence-ouverte/blob/master/LO.md), used here under CC BY 4.0, with which it is compatible;
   - cut to the land of Natural Earth (https://www.naturalearthdata.com/, public domain);
   - the states' names from Wikidata (https://www.wikidata.org/, CC0).
 

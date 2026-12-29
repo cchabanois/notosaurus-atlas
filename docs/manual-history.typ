@@ -225,6 +225,8 @@ notosaurus-atlas's map reads; a document of many maps reads each file once.
   [#link("https://www.openhistoricalmap.org/")[OpenHistoricalMap]], [the past's borders], [CC0; parts CC BY (below)],
   [#link("https://www.naturalearthdata.com/")[Natural Earth] 5.1.2],
   [the states OpenHistoricalMap lacks, made of today's countries and divisions; East Berlin's outer edge], [public domain],
+  [#link("https://www.data.gouv.fr/datasets/ligne-de-demarcation")[Département de l'Ain]], [France's demarcation line, simplified],
+  [#link("https://github.com/etalab/licence-ouverte/blob/master/LO.md")[Licence Ouverte 2.0]],
   [#link("https://www.wikidata.org/")[Wikidata]], [the past states' names], [CC0],
   [the package's `lib.typ` and `internal.typ`, the build tool], [the code], [MIT],
 )
