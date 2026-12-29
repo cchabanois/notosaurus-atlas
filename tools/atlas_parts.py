@@ -131,6 +131,8 @@ METROPOLE = shapely.box(-6, 41, 10, 52)  # (the state's rings elsewhere, its col
 # From the line's end back to its start, round the free zone: Geneva, its lake, Corsica's east, Spain
 BY_THE_SOUTH = ((6.15, 46.2), (6.3, 46.45), (20, 46.45), (20, 35), (-1.31, 35))
 PARIS, VICHY = shapely.Point(2.35, 48.85), shapely.Point(3.43, 46.13)
+FRANCE = ("France", "France", "Frankreich", "Francia", "Francia", "França")  # (fr, en, de, es, it, pt)
+# (their other names in the same order of languages, or none)
 ZONES = {
     "free": (
         {
@@ -138,7 +140,7 @@ ZONES = {
             "es": "Zona libre", "it": "Zona libera", "pt": "Zona livre",
         },
         (
-            "zone non occupée", "Unoccupied Zone", "Unbesetzte Zone",
+            "Zone non occupée", "Unoccupied Zone", "Unbesetzte Zone",
             "Zona no ocupada", "Zona non occupata", "Zona não ocupada",
         ),
     ),
@@ -154,7 +156,8 @@ ZONES = {
 
 def with_zones(layer: dict, line: dict) -> dict:
     """The layer of 1942 with France's two zones, each a state "t" as the two Berlins (drawn,
-    named and framed only when asked), "o" the French State, "in" the years it is asked of: the
+    named and framed only when asked), "o" the French State, "in" the years it is asked of, "as" the
+    names it is asked by, its country said (its own, "n", what the map writes): the
     state's own rings in Europe cut by the demarcation line (`line`, GeoJSON), so that a zone's
     outer edge is the state's; an island (Corsica) in the zone on its side. What the Reich annexed
     (Alsace, Moselle) and what Brussels administered (Nord, Pas-de-Calais) are other states'
@@ -202,10 +205,13 @@ def with_zones(layer: dict, line: dict) -> dict:
         box = [round(x0 * SCALE), round(y0 * SCALE), round(x1 * SCALE), round(y1 * SCALE)]
         inmost = polylabel(max(pieces, key=lambda p: p.area), tolerance=0.01)
         all_names = list(dict.fromkeys([*in_languages.values(), *others]))
+        # (asked with its country, "Zone occupée, France": others were occupied then)
+        listed = [*in_languages.values(), *others]
+        asked = [f"{n}, {FRANCE[i % len(FRANCE)]}" for i, n in enumerate(listed)]
         entry = {
             "n": all_names, "at": [round(inmost.x * SCALE), round(inmost.y * SCALE)],
-            "k": sorted({fold(n) for n in all_names}), "b": box, "f": box, "r": [], "t": 1, "o": of, "x": rings,
-            "in": ZONES_YEARS,
+            "k": sorted({fold(n) for n in asked}), "b": box, "f": box, "r": [], "t": 1, "o": of, "x": rings,
+            "in": ZONES_YEARS, "as": asked,
         }  # fmt: skip
         countries[f"{ZONES_LAYER}-{name}-zone"] = tagged(entry, in_languages)
     return layer | {"countries": countries}

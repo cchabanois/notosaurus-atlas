@@ -161,19 +161,20 @@ its rivers are too coarse for a map of a city.
 
 == France's zones, 1940 to 1942 <zones>
 
-From 1940 to 1942, a map can show France's `"Free Zone"` and `"Occupied Zone"`, drawn only when
-asked. A line `between` them is the demarcation line.
+From 1940 to 1942, a map can show France's `"Free Zone, France"` and `"Occupied Zone, France"`, drawn only when
+asked, by their names with the country after a comma: other countries were occupied too. The map
+writes the zone's name alone. A line `between` them is the demarcation line.
 
 #example(```typ
 #map(
   year: 1941,
   groups: (
-    (legend: "Occupied zone", countries: "Occupied Zone"),
-    (legend: "Free zone", countries: "Free Zone"),
+    (legend: "Occupied zone", countries: "Occupied Zone, France"),
+    (legend: "Free zone", countries: "Free Zone, France"),
   ),
   lines: (
     name: "Demarcation line",
-    between: ("Free Zone", "Occupied Zone"),
+    between: ("Free Zone, France", "Occupied Zone, France"),
   ),
   cities: ("Paris", "Vichy", "Lyon"),
   width: 6.5cm,

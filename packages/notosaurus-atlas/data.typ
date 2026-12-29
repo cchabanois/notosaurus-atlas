@@ -175,15 +175,6 @@
   states
 }
 
-// The years a part of a past state is asked of (year-borders' "in"), by its name folded, when the
-// layer of `year` has it but not that year: (first, last); none else
-#let part-years(key, year, history) = {
-  let layer = year-layer(year, history)
-  if layer == none { return none }
-  let part = (history.layer)(layer).countries.values().find(c => "in" in c and key in c.k)
-  if part != none { part.at("in") }
-}
-
 // The countries' coarse outlines (tools/atlas.py's coarsen), for a wide frame: today's, or
 // those of the layer a year draws (year-layer's); read only by a map that draws them
 #let coarse-outlines(year, history) = {

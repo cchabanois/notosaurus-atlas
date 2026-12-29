@@ -147,7 +147,7 @@ colonies and protectorates. Its labels follow the document's language (`lang: au
 English document, "Österreich-Ungarn" in a German one). From 1949 to 1989, `"West Berlin"` and `"East Berlin"` are
 shown by their names too, the map framed on the city, and a line `between: ("West Berlin", "East Germany")` draws the
 Wall all round West Berlin (East Berlin's outer edge is today's Berlin's). From 1940 to 1942, so are France's
-`"Free Zone"` and `"Occupied Zone"`, the demarcation line `between` them. Every other parameter is notosaurus-atlas's: see its
+`"Free Zone, France"` and `"Occupied Zone, France"`, the demarcation line `between` them. Every other parameter is notosaurus-atlas's: see its
 [README](https://github.com/cchabanois/notosaurus-atlas/tree/v0.32.0/packages/notosaurus-atlas#readme).
 
 ## Data and licences

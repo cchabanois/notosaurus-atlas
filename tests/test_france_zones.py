@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import atlas_parts
 
 BORDERS = "past-borders + (year: 1941)"
-ZONES = '("zone libre", "zone occupée")'
+ZONES = '("zone libre, France", "zone occupée, France")'
 
 
 def _land(name: str):
@@ -30,7 +30,7 @@ def _land(name: str):
 def test_the_towns_of_each_zone():
     """Towns on each side of the line, Gex between it and Switzerland occupied; Corsica free;
     Lille, under Brussels, and Strasbourg, the Reich's, in neither."""
-    free, occupied = _land("zone libre"), _land("zone occupée")
+    free, occupied = _land("zone libre, France"), _land("zone occupée, France")
     towns = {
         "free": ((3.43, 46.13), (4.83, 45.76), (1.44, 43.6), (1.26, 45.83), (-0.37, 43.3), (1.69, 46.81), (9.1, 42.2)),
         "occupied": (
@@ -52,7 +52,7 @@ def test_the_towns_of_each_zone():
 
 def test_the_zones_are_the_state_cut_in_two():
     """No land in both, none of the French State in Europe in neither."""
-    free, occupied = _land("zone libre"), _land("zone occupée")
+    free, occupied = _land("zone libre, France"), _land("zone occupée, France")
     state = _land("France").intersection(atlas_parts.METROPOLE)
     assert free.intersection(occupied).area < 1e-3
     assert state.symmetric_difference(free.union(occupied)).area < 0.02
@@ -85,14 +85,16 @@ def test_the_zones_only_while_they_existed():
     for year in (1943, 1944):
         assert "<svg" in compile_svg(f'#map(year: {year}, countries: "France")', past=True)
         for asked in (
-            'countries: "zone libre"',
-            'countries: "France", groups: ((legend: "Z", countries: "zone libre"),)',
+            'countries: "zone libre, France"',
+            'countries: "France", groups: ((legend: "Z", countries: "zone libre, France"),)',
             f'countries: "France", lines: (name: "L", between: {ZONES})',
         ):
-            with pytest.raises(Refused, match=f'"zone libre" in {year} in the atlas: it has it from 1940 to 1942'):
+            with pytest.raises(
+                Refused, match=f'in {year} in the atlas: it has "Zone libre, France", from 1940 to 1942'
+            ):
                 compile_svg(f"#map(year: {year}, {asked})", past=True)
-    with pytest.raises(Refused, match='no state called "zone libre" in 1939'):
-        compile_svg('#map(year: 1939, countries: "zone libre")', past=True)
+    with pytest.raises(Refused, match='no state called "zone libre, France" in 1939'):
+        compile_svg('#map(year: 1939, countries: "zone libre, France")', past=True)
 
 
 def test_the_zones_drawn_only_when_asked():
@@ -108,10 +110,26 @@ def test_the_zones_drawn_only_when_asked():
     assert names and not any("zone" in name.lower() for name in names)
 
 
+def test_a_zone_asked_with_its_country_written_alone():
+    """Other countries were occupied in 1941: "Zone occupée" alone refused, the name to ask said;
+    the map writes the zone's name without its country, in the page's language."""
+    for name in ("Zone occupée", "Besetzte Zone"):
+        with pytest.raises(Refused, match=f'"{name}" in 1941 in the atlas: it has "{name}, .+", its country said'):
+            compile_svg(f'#map(year: 1941, countries: "{name}")', past=True)
+    written = internals(
+        f"#let states = year-borders(1941, {BORDERS})\n"
+        '#let c = states.at(country-code("Zone occupée, France", states: () => states))\n'
+        '#metadata(("fr", "de").map(l => label-of("Zone occupée, France", c, l))) <found>',
+        past=True,
+    )
+    assert written == ["Zone occupée", "Besetzte Zone"]
+
+
 @pytest.mark.parametrize("zone", ["free", "occupied"])
 def test_the_zones_found_in_the_six_languages(zone):
     in_languages, others = atlas_parts.ZONES[zone]
-    asked = ", ".join(f'"{n}"' for n in (*in_languages.values(), *others))
+    france = atlas_parts.FRANCE
+    asked = ", ".join(f'"{n}, {france[i % 6]}"' for i, n in enumerate((*in_languages.values(), *others)))
     codes = internals(
         f"#let states = year-borders(1941, {BORDERS})\n"
         f"#metadata(({asked}).map(n => country-code(n, states: () => states))) <found>",
